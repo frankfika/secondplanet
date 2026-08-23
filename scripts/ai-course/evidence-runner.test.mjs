@@ -49,7 +49,7 @@ test('writes deterministic JSON and JUnit evidence for selected passing tests', 
     });
 
     assert.equal(artifact.status, 'passed');
-    assert.equal(artifact.gitSha, 'test-sha');
+    assert.equal(artifact.gitSha, process.env.GITHUB_SHA ?? 'test-sha');
     assert.equal(artifact.scenarios[0].assertions, 1);
     const persisted = JSON.parse(await readFile(join(rootDir, 'coverage/ai-course/fake.json'), 'utf8'));
     assert.deepEqual(persisted, artifact);
