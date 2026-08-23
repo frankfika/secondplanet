@@ -8,9 +8,14 @@ fi
 
 domain=${1:-aicourse.49.234.25.35.sslip.io}
 deploy_user=${2:-ubuntu}
-deploy_root=${3:-/opt/aicourse}
+deploy_root=${3:-/opt/secondplanet-enterprise}
+alias_domain=${4:-$domain}
 if [[ ! $domain =~ ^[A-Za-z0-9.-]+$ ]] || [[ $domain == .* ]] || [[ $domain == *. ]]; then
   echo 'Invalid domain' >&2
+  exit 1
+fi
+if [[ ! $alias_domain =~ ^[A-Za-z0-9.-]+$ ]] || [[ $alias_domain == .* ]] || [[ $alias_domain == *. ]]; then
+  echo 'Invalid alias domain' >&2
   exit 1
 fi
 if [[ $deploy_root != /opt/* ]] || [[ $deploy_root == /opt/ ]]; then
@@ -66,7 +71,8 @@ sudo install -d -m 0755 /var/www/html/.well-known/acme-challenge
 script_root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 temporary_config=$(mktemp)
 trap 'rm -f "$temporary_config"' EXIT
-sed "s/academy\.example\.com/$domain/g" \
+sed -e "s/academy-alias\.example\.com/$alias_domain/g" \
+  -e "s/academy\.example\.com/$domain/g" \
   "$script_root/host-nginx-http.conf.example" > "$temporary_config"
 sudo install -m 0644 "$temporary_config" /etc/nginx/sites-available/aicourse
 sudo ln -sfn /etc/nginx/sites-available/aicourse /etc/nginx/sites-enabled/aicourse

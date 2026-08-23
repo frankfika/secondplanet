@@ -2,32 +2,34 @@
 
 本目录与仓库根目录的 `Dockerfile`、`docker-compose.production.yml` 组成单机生产部署方案。Compose 只把 Web 绑定到宿主机 `127.0.0.1:8088`；公网 TLS 由宿主机 Nginx 或云负载均衡终止。生产 Compose 的所有运行镜像都从 GHCR 拉取，避免中国区服务器依赖 Docker Hub。
 
+当前腾讯云单机方案按 4GB 内存主机设置了逐服务内存上限，并要求宿主机准备 4GB Swap；这是企业版 Demo 拓扑，不等同于高可用生产集群。正式商业部署应优先迁移到托管 MySQL、对象存储和独立 Worker 节点。
+
 ## 首次部署
 
 若宿主机是 Ubuntu 22.04，先安装 Docker、Certbot、release 目录和 HTTP 验证站点：
 
 ```bash
 CONFIRM_BOOTSTRAP=install-aicourse-host \
-  ./deploy/bootstrap-host-ubuntu.sh aicourse.49.234.25.35.sslip.io ubuntu /opt/aicourse
+  ./deploy/bootstrap-host-ubuntu.sh www.secondplanet.cc ubuntu /opt/secondplanet-enterprise secondplanet.cc
 ```
 
 该脚本遇到已有冲突容器包会停止，不会自动卸载；安装完成后重新登录 SSH，使 Docker 用户组生效。然后用生成器一次性创建权限为 `0600` 的生产环境文件；它会拒绝覆盖已有文件，并为数据库、Redis、JWT、MinIO、AI 密钥和初始账号分别生成独立随机值：
 
 ```bash
 pnpm deploy:generate-env -- \
-  --output /opt/aicourse/shared/.env.production \
-  --domain aicourse.49.234.25.35.sslip.io \
+  --output /opt/secondplanet-enterprise/shared/.env.production \
+  --domain www.secondplanet.cc \
   --admin-email you@company.cn \
   --student-email student@company.cn \
   --image-sha <已通过 CI 的完整 40 位提交 SHA>
-node deploy/validate-production-env.mjs /opt/aicourse/shared/.env.production
+node deploy/validate-production-env.mjs /opt/secondplanet-enterprise/shared/.env.production
 ```
 
 应用健康后再签发证书并切换到完整 TLS 配置：
 
 ```bash
 CONFIRM_TLS=enable-aicourse-tls \
-  ./deploy/enable-host-tls.sh aicourse.49.234.25.35.sslip.io you@company.cn
+  ./deploy/enable-host-tls.sh www.secondplanet.cc you@company.cn secondplanet.cc
 ```
 
 必须使用独立的 HTTPS 域名，替换模板中的所有占位值，并确保 `DATABASE_URL` 中的协议、用户、密码和库名与 MySQL 配置完全一致。`pnpm deploy:validate` 会在构建前检查域名、密钥格式与复用、数据库身份、对象存储地址、初始密码和 OAuth 回调的一致性。建议用 `openssl rand -hex 32` 分别生成数据库、Redis、JWT、MinIO 和加密密钥；不要复用密钥。初始账号密码还必须包含大小写字母、数字和符号。
@@ -84,9 +86,9 @@ curl --fail http://127.0.0.1:8088/healthz
 curl --fail http://127.0.0.1:8088/api/v1/health/ready
 ```
 
-仓库的 `Deploy production` 工作流只允许手动触发，并要求输入 `deploy-production`、通过 GitHub `production` environment，以及配置 `DEPLOY_SSH_KEY` 与 `DEPLOY_KNOWN_HOSTS`。它会把当前提交打成不可变 release 包上传到 `/opt/aicourse/releases/<sha>`，不要求生产机访问 GitHub；随后备份现有数据、从公开只读的 GHCR 按提交 SHA 拉取镜像、等待健康并切换 `current` 软链接。若健康检查失败，会尽力恢复上一个 release 记录的镜像。
+仓库的 `Deploy production` 工作流只允许手动触发，并要求输入 `deploy-production`、通过 GitHub `production` environment，以及配置 `DEPLOY_SSH_KEY` 与 `DEPLOY_KNOWN_HOSTS`。它会把当前提交打成不可变 release 包上传到 `/opt/secondplanet-enterprise/releases/<sha>`，不要求生产机访问 GitHub；随后备份现有数据、从公开只读的 GHCR 按提交 SHA 拉取镜像、等待健康并切换 `current` 软链接。若健康检查失败，会尽力恢复上一个 release 记录的镜像。
 
-服务器目录只保留运行状态与不可变 release：共享环境位于 `/opt/aicourse/shared/.env.production`，备份位于 `/opt/aicourse/shared/backups/`，当前版本由 `/opt/aicourse/current` 指向 `/opt/aicourse/releases/<sha>`。不要把密钥写入 release 包或仓库。
+服务器目录只保留运行状态与不可变 release：共享环境位于 `/opt/secondplanet-enterprise/shared/.env.production`，备份位于 `/opt/secondplanet-enterprise/shared/backups/`，当前版本由 `/opt/secondplanet-enterprise/current` 指向 `/opt/secondplanet-enterprise/releases/<sha>`。不要把密钥写入 release 包或仓库。
 
 镜像和迁移都验证通过后再切公网流量。应用迁移只允许前向执行；如果发布失败，回滚应用镜像前必须确认新迁移与旧代码兼容，不要删除生产数据卷。恢复数据库或覆盖对象存储属于破坏性操作，必须人工核对 `manifest.txt`、目标环境和恢复窗口后执行，本脚本不会自动恢复。
 

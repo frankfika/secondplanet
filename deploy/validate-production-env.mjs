@@ -191,8 +191,8 @@ export function validateProductionEnv(env) {
     errors.push('WEB_PORT must be an integer between 1 and 65535');
   }
   const imagePatterns = {
-    API_IMAGE: /^ghcr\.io\/frankfika\/aicourse-api:([a-f0-9]{40})$/i,
-    WEB_IMAGE: /^ghcr\.io\/frankfika\/aicourse-web:([a-f0-9]{40})$/i,
+    API_IMAGE: /^ghcr\.io\/secondplanet\/enterprise-api:([a-f0-9]{40})$/i,
+    WEB_IMAGE: /^ghcr\.io\/secondplanet\/enterprise-web:([a-f0-9]{40})$/i,
   };
   for (const [key, pattern] of Object.entries(imagePatterns)) {
     if (env[key] && !pattern.test(env[key])) {

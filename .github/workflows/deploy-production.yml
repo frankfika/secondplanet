@@ -23,9 +23,9 @@ jobs:
     env:
       DEPLOY_HOST: 49.234.25.35
       DEPLOY_USER: ubuntu
-      DEPLOY_PATH: /opt/aicourse
-      API_IMAGE: ghcr.io/frankfika/aicourse-api:${{ github.sha }}
-      WEB_IMAGE: ghcr.io/frankfika/aicourse-web:${{ github.sha }}
+      DEPLOY_PATH: /opt/secondplanet-enterprise
+      API_IMAGE: ghcr.io/secondplanet/enterprise-api:${{ github.sha }}
+      WEB_IMAGE: ghcr.io/secondplanet/enterprise-web:${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
       - name: Require deployment secrets
@@ -47,14 +47,14 @@ jobs:
           chmod 0644 "$HOME/.ssh/known_hosts"
       - name: Upload immutable release bundle
         run: |
-          git archive --format=tar.gz --output "$RUNNER_TEMP/aicourse-release.tar.gz" "$GITHUB_SHA"
+          git archive --format=tar.gz --output "$RUNNER_TEMP/secondplanet-enterprise-release.tar.gz" "$GITHUB_SHA"
           ssh -i "$HOME/.ssh/deploy_key" \
             -o BatchMode=yes -o ConnectTimeout=10 \
             "$DEPLOY_USER@$DEPLOY_HOST" \
             "test -d '$DEPLOY_PATH/incoming' && test -d '$DEPLOY_PATH/releases' && test -d '$DEPLOY_PATH/shared'"
           scp -i "$HOME/.ssh/deploy_key" \
             -o BatchMode=yes -o ConnectTimeout=10 \
-            "$RUNNER_TEMP/aicourse-release.tar.gz" \
+            "$RUNNER_TEMP/secondplanet-enterprise-release.tar.gz" \
             "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/incoming/$GITHUB_SHA.tar.gz"
       - name: Pull and deploy the verified commit
         run: |

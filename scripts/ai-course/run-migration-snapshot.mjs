@@ -38,15 +38,28 @@ async function wipeDedicatedDatabase() {
   const tables = await prisma.$queryRawUnsafe(
     'SELECT TABLE_NAME AS tableName FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()',
   );
-  await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0');
-  try {
-    for (const row of tables) {
-      const name = String(row.tableName);
-      if (!/^[a-zA-Z0-9_]+$/.test(name)) throw new Error('unsafe table identifier');
-      await prisma.$executeRawUnsafe(`DROP TABLE \`${name}\``);
+  const foreignKeys = await prisma.$queryRawUnsafe(
+    `SELECT TABLE_NAME AS tableName, CONSTRAINT_NAME AS constraintName
+       FROM information_schema.REFERENTIAL_CONSTRAINTS
+      WHERE CONSTRAINT_SCHEMA = DATABASE()`,
+  );
+  // FOREIGN_KEY_CHECKS is session-scoped, while Prisma may use a different
+  // pooled connection for every statement. Drop the constraints explicitly so
+  // this destructive, dedicated-test cleanup remains deterministic in CI.
+  for (const row of foreignKeys) {
+    const tableName = String(row.tableName);
+    const constraintName = String(row.constraintName);
+    if (!/^[a-zA-Z0-9_]+$/.test(tableName) || !/^[a-zA-Z0-9_]+$/.test(constraintName)) {
+      throw new Error('unsafe foreign key identifier');
     }
-  } finally {
-    await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1');
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE \`${tableName}\` DROP FOREIGN KEY \`${constraintName}\``,
+    );
+  }
+  for (const row of tables) {
+    const name = String(row.tableName);
+    if (!/^[a-zA-Z0-9_]+$/.test(name)) throw new Error('unsafe table identifier');
+    await prisma.$executeRawUnsafe(`DROP TABLE \`${name}\``);
   }
 }
 

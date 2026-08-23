@@ -507,7 +507,7 @@ flowchart TB
   API --> MINIO
 ```
 
-**8 个服务**:`docker-compose.production.yml` 一键起,镜像来自 `ghcr.io/frankfika/aicourse-{api,web,runtime}:<git-sha>`,**不可变部署**(镜像 SHA 跟 git commit 绑定)。
+**8 个服务**:`docker-compose.production.yml` 一键起,镜像来自 `ghcr.io/secondplanet/enterprise-{api,web,runtime}:<git-sha>`,**不可变部署**(镜像 SHA 跟 git commit 绑定)。
 
 **发布流程**:
 1. `pnpm check` 必过

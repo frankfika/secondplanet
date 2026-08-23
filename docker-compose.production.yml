@@ -36,8 +36,9 @@ x-ai-job-environment: &ai-job-environment
 
 services:
   mysql:
-    image: ghcr.io/frankfika/aicourse-runtime:mysql-8.0-7dcddc01
+    image: ghcr.io/secondplanet/enterprise-runtime:mysql-8.0-7dcddc01
     restart: unless-stopped
+    mem_limit: ${MYSQL_MEMORY_LIMIT:-768m}
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-ai_academy}
@@ -54,8 +55,9 @@ services:
       start_period: 30s
 
   redis:
-    image: ghcr.io/frankfika/aicourse-runtime:redis-7-alpine-6ab0b6e7
+    image: ghcr.io/secondplanet/enterprise-runtime:redis-7-alpine-6ab0b6e7
     restart: unless-stopped
+    mem_limit: ${REDIS_MEMORY_LIMIT:-256m}
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
     command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
@@ -68,8 +70,9 @@ services:
       retries: 12
 
   minio:
-    image: ghcr.io/frankfika/aicourse-runtime:minio-2025-09-07-14cea493
+    image: ghcr.io/secondplanet/enterprise-runtime:minio-2025-09-07-14cea493
     restart: unless-stopped
+    mem_limit: ${MINIO_MEMORY_LIMIT:-384m}
     command: server /data
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER}
@@ -83,8 +86,9 @@ services:
       retries: 12
 
   minio-init:
-    image: ghcr.io/frankfika/aicourse-runtime:mc-2025-08-13-a7fe349e
+    image: ghcr.io/secondplanet/enterprise-runtime:mc-2025-08-13-a7fe349e
     restart: "no"
+    mem_limit: ${MINIO_INIT_MEMORY_LIMIT:-128m}
     depends_on:
       minio:
         condition: service_healthy
@@ -106,6 +110,7 @@ services:
       context: .
       target: api
     restart: "no"
+    mem_limit: ${MIGRATION_MEMORY_LIMIT:-512m}
     depends_on:
       mysql:
         condition: service_healthy
@@ -126,6 +131,7 @@ services:
       context: .
       target: api
     restart: unless-stopped
+    mem_limit: ${API_MEMORY_LIMIT:-768m}
     depends_on:
       migration:
         condition: service_completed_successfully
@@ -207,7 +213,7 @@ services:
       AI_KEY_ENCRYPTION_KEY: ${AI_KEY_ENCRYPTION_KEY:?set AI_KEY_ENCRYPTION_KEY}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
-    mem_limit: ${AI_WORKER_MEMORY_LIMIT:-1g}
+    mem_limit: ${AI_WORKER_MEMORY_LIMIT:-384m}
     cpus: ${AI_WORKER_CPU_LIMIT:-1.0}
     healthcheck:
       test:
@@ -225,6 +231,7 @@ services:
       context: .
       target: web
     restart: unless-stopped
+    mem_limit: ${WEB_MEMORY_LIMIT:-128m}
     depends_on:
       api:
         condition: service_started

@@ -21,3 +21,18 @@ server {
         proxy_send_timeout 3600s;
     }
 }
+
+# Keep the apex/legacy hostname canonical even before TLS is issued.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name academy-alias.example.com;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/html;
+    }
+
+    location / {
+        return 301 http://academy.example.com$request_uri;
+    }
+}

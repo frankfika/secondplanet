@@ -582,10 +582,10 @@ jobs:
         run: |
           set -euo pipefail
           images=(
-            'mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b|ghcr.io/frankfika/aicourse-runtime:mysql-8.0-7dcddc01'
-            'redis:7-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99|ghcr.io/frankfika/aicourse-runtime:redis-7-alpine-6ab0b6e7'
-            'minio/minio:RELEASE.2025-09-07T16-13-09Z@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e|ghcr.io/frankfika/aicourse-runtime:minio-2025-09-07-14cea493'
-            'minio/mc:RELEASE.2025-08-13T08-35-41Z@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727|ghcr.io/frankfika/aicourse-runtime:mc-2025-08-13-a7fe349e'
+            'mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b|ghcr.io/secondplanet/enterprise-runtime:mysql-8.0-7dcddc01'
+            'redis:7-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99|ghcr.io/secondplanet/enterprise-runtime:redis-7-alpine-6ab0b6e7'
+            'minio/minio:RELEASE.2025-09-07T16-13-09Z@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e|ghcr.io/secondplanet/enterprise-runtime:minio-2025-09-07-14cea493'
+            'minio/mc:RELEASE.2025-08-13T08-35-41Z@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727|ghcr.io/secondplanet/enterprise-runtime:mc-2025-08-13-a7fe349e'
           )
           for mapping in "${images[@]}"; do
             source_image=${mapping%%|*}
@@ -605,8 +605,8 @@ jobs:
           target: api
           push: true
           tags: |
-            ghcr.io/frankfika/aicourse-api:${{ github.sha }}
-            ghcr.io/frankfika/aicourse-api:main
+            ghcr.io/secondplanet/enterprise-api:${{ github.sha }}
+            ghcr.io/secondplanet/enterprise-api:main
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -619,8 +619,8 @@ jobs:
           target: web
           push: true
           tags: |
-            ghcr.io/frankfika/aicourse-web:${{ github.sha }}
-            ghcr.io/frankfika/aicourse-web:main
+            ghcr.io/secondplanet/enterprise-web:${{ github.sha }}
+            ghcr.io/secondplanet/enterprise-web:main
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
