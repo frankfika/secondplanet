@@ -2,9 +2,9 @@
   "name": "@ai-academy/api",
   "version": "1.7.0",
   "private": true,
-  "description": "AI Academy API - NestJS backend",
-  "author": "AI Academy",
-  "license": "MIT",
+  "description": "SecondPlanet Enterprise API - NestJS backend",
+  "author": "SecondPlanet",
+  "license": "UNLICENSED",
   "prisma": {
     "schema": "../../prisma/schema.prisma"
   },
