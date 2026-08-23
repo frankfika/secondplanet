@@ -1,8 +1,10 @@
-# AI Academy
+# SecondPlanet Enterprise
 
 **English** | [简体中文](./README.zh-CN.md)
 
-AI Academy is a full-stack learning platform for AI courses, personal AI-generated curricula, nano-degrees, hackathons, certificates, and enterprise training. The current production application uses a React/Vite frontend, a NestJS API, and an independent BullMQ AI Worker. A Go API exists only as an experimental migration target and must not receive production traffic yet.
+SecondPlanet Enterprise（第二星球企业版）is the private commercial distribution of an AI-native learning platform for personal AI-generated curricula, courses, nano-degrees, hackathons, certificates, and enterprise training. The current production application uses a React/Vite frontend, a NestJS API, and an independent BullMQ AI Worker. A Go API exists only as an experimental migration target and must not receive production traffic yet.
+
+> **Edition notice:** this repository is private proprietary software. The public [SecondPlanet Community Edition](https://github.com/frankfika/secondplanet-community) is maintained in a separate AGPL-3.0 repository. Community and Enterprise share a versioned core contract; Enterprise adds organization governance, advanced identity, AI cost controls, high-availability operations, white-label delivery, and commercial support. See [Open Core Strategy](./docs/OPEN_CORE_STRATEGY.md).
 
 ## Release status
 

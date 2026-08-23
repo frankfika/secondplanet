@@ -1,9 +1,9 @@
 {
-  "name": "ai-academy",
+  "name": "secondplanet-enterprise",
   "version": "1.7.0",
   "private": true,
   "packageManager": "pnpm@11.18.0",
-  "description": "AI Academy - AI and LLM education platform",
+  "description": "SecondPlanet Enterprise - AI-native learning and knowledge exploration platform",
   "scripts": {
     "dev": "pnpm -r --parallel dev",
     "dev:web": "pnpm --filter @ai-academy/web dev",
