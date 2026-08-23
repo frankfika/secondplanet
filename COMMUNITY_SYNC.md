@@ -1,6 +1,6 @@
 # Community synchronization runbook
 
-Public upstream: <https://github.com/frankfika/secondplanet-community>
+Public upstream: <https://github.com/SecondPlanet/community>
 
 ## Local remotes
 
@@ -21,4 +21,3 @@ git fetch community --tags
 6. Publish Enterprise only after the corresponding Community release exists.
 
 The first source synchronization is intentionally blocked until the edition extraction described in `docs/OPEN_CORE_STRATEGY.md` is complete.
-

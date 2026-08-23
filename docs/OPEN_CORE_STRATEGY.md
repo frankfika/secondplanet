@@ -4,10 +4,11 @@
 
 | 仓库 | 可见性 | 许可证 | 职责 |
 | --- | --- | --- | --- |
-| `frankfika/secondplanet-community` | Public | AGPL-3.0 | 可独立部署的社区核心、公开 Issue/PR、社区 Release |
-| `frankfika/secondplanet-enterprise` | Private | Proprietary | 企业扩展、商业交付、兼容门禁、企业 Release |
+| [`SecondPlanet/community`](https://github.com/SecondPlanet/community) | Public | AGPL-3.0 | 可独立部署的社区核心、公开 Issue/PR、社区 Release |
+| `SecondPlanet/enterprise` | Private | Proprietary | 企业扩展、商业交付、兼容门禁、企业 Release |
+| `SecondPlanet/website` | Private | Proprietary | 官方网站与 Enterprise Demo；当前仅保留仓库边界，暂不开发 |
 
-官网不放在任何产品 branch 中。需要官网时另建私有仓库；当前产品部署可以作为企业版 Demo，但不是社区源码的发布来源。
+官网不放在任何产品 branch 中，而是作为同一 GitHub Organization 下的独立私有仓库维护。当前产品部署可以作为企业版 Demo，但不是社区源码的发布来源。
 
 ## 为什么不是两个 branch
 
@@ -18,7 +19,7 @@ Git branch 只用于开发和发布，不作为许可证或访问控制边界。
 Community 是公共核心的上游，Enterprise 是兼容消费者：
 
 ```text
-secondplanet-community/main
+SecondPlanet/community:main
           │
           ├── tag vX.Y.Z
           │        │
@@ -71,4 +72,3 @@ secondplanet-community/main
 - Enterprise Release Notes 可以引用 Community tag，再描述专有增量。
 - 两个版本的数据库迁移、容器镜像和 SBOM 分开发布。
 - SecondPlanet / 第二星球商标不随源码许可证授权。
-

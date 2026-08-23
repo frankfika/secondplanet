@@ -3,7 +3,7 @@
   "product": "SecondPlanet",
   "edition": "enterprise",
   "releaseVersion": "1.7.0",
-  "communityRepository": "https://github.com/frankfika/secondplanet-community",
+  "communityRepository": "https://github.com/SecondPlanet/community",
   "communityCoreVersion": null,
   "communityCommit": null,
   "compatibilityStatus": "extraction_pending"

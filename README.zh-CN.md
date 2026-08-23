@@ -5,7 +5,7 @@
 > 第二星球企业版是一套 AI 原生学习与知识探索平台 —— 平台课程 / AI 自建课程 / 学位 / 黑客松 / 实践项目 / 证书 / AI 助教，端到端可上线。
 > pnpm monorepo，React 19 SPA + NestJS 主 API + 独立 BullMQ AI Worker + MySQL/Redis/MinIO；Go API 仍是实验性迁移目标。
 
-> **发行版说明**：本仓库是私有、专有授权的 Enterprise Edition。公开的 [SecondPlanet Community Edition](https://github.com/frankfika/secondplanet-community) 使用 AGPL-3.0。两个版本共享明确的核心版本与兼容合同，企业版额外提供组织治理、高级身份、AI 成本控制、高可用运维、企业白标和商业支持。详细规则见 [Open Core 策略](./docs/OPEN_CORE_STRATEGY.md)。
+> **发行版说明**：本仓库是私有、专有授权的 Enterprise Edition。公开的 [SecondPlanet Community Edition](https://github.com/SecondPlanet/community) 使用 AGPL-3.0。两个版本共享明确的核心版本与兼容合同，企业版额外提供组织治理、高级身份、AI 成本控制、高可用运维、企业白标和商业支持。详细规则见 [Open Core 策略](./docs/OPEN_CORE_STRATEGY.md)。
 
 | 指标 | 数字 |
 | --- | --- |

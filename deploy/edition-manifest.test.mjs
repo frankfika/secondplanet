@@ -12,7 +12,7 @@ test('Enterprise edition manifest matches the repository release identity', () =
   assert.equal(manifest.releaseVersion, packageJson.version);
   assert.equal(
     manifest.communityRepository,
-    'https://github.com/frankfika/secondplanet-community',
+    'https://github.com/SecondPlanet/community',
   );
 });
 
@@ -26,4 +26,3 @@ test('an active compatibility claim pins an immutable Community version and comm
   assert.match(manifest.communityCoreVersion, /^\d+\.\d+\.\d+$/);
   assert.match(manifest.communityCommit, /^[0-9a-f]{40}$/);
 });
-
