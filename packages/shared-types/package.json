@@ -1,6 +1,6 @@
 {
   "name": "@ai-academy/shared-types",
-  "version": "1.5.6",
+  "version": "1.7.0",
   "private": true,
   "description": "Shared TypeScript types for AI Academy",
   "main": "./dist/index.js",
@@ -8,6 +8,8 @@
   "exports": {
     ".": {
       "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "require": "./dist/index.js",
       "default": "./dist/index.js"
     }
   },
@@ -16,6 +18,9 @@
     "dev": "tsc --watch",
     "lint": "tsc --noEmit",
     "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "typescript": "~5.8.2"

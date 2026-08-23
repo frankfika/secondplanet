@@ -2,18 +2,20 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-AI Academy is a full-stack learning platform for AI courses, nano-degrees, hackathons, certificates, and enterprise training. The current production application uses a React/Vite frontend and a NestJS API. A Go API exists only as an experimental migration target and must not receive production traffic yet.
+AI Academy is a full-stack learning platform for AI courses, personal AI-generated curricula, nano-degrees, hackathons, certificates, and enterprise training. The current production application uses a React/Vite frontend, a NestJS API, and an independent BullMQ AI Worker. A Go API exists only as an experimental migration target and must not receive production traffic yet.
 
 ## Release status
 
 | Check | Current result |
 | --- | --- |
-| NestJS API tests | **42 suites / 363 tests passed** |
-| Web unit tests | **30 files / 157 tests passed** |
-| Playwright browser tests | **43 passed / 3 conditional skips** |
-| Real dependency flow | **9/9 passed** |
+| NestJS API tests | **72 suites / 541 tests passed** |
+| Web unit tests | **45 files / 197 tests passed** |
+| AI browser release gate | **5/5 passed; Axe serious/critical = 0** |
+| Real MySQL/Redis AI recovery | **9/9 passed** |
 | TypeScript and production builds | **Passed** |
 | Production API | **NestJS only** |
+
+> **AI personal courses:** v1.7.0 can turn a question, keyword, topic, or book into a private editable course with structured lessons, understanding checks, saved explanation variants, and a course-aware tutor. The production capability remains off by default until the target environment passes the real-provider activation gate.
 
 > **Payments:** mock payment and refund operations are development-only. Production mock endpoints return `503`; paid purchase and refund requests are routed to a traceable enterprise inquiry flow until a real payment provider and verified webhooks are released.
 
@@ -23,6 +25,9 @@ AI Academy is a full-stack learning platform for AI courses, nano-degrees, hacka
 
 ### Learners
 
+- Create a private AI course from a question, keyword, topic, or book, then edit and approve its curriculum before lesson generation.
+- Learn from structured AI lessons, request simpler/deeper/example-based explanations, complete three-question understanding checks, and continue with a project-aware AI tutor.
+- Resume the last lesson and reading position across refreshes and authenticated sessions.
 - Browse published courses, nano-degrees, instructors, and hackathons.
 - Filter free, paid, and charity courses without silently hiding a category.
 - Enroll in free content and track lesson completion.
@@ -33,6 +38,7 @@ AI Academy is a full-stack learning platform for AI courses, nano-degrees, hacka
 
 ### Instructors and administrators
 
+- Control personal-course availability and platform AI budgets independently, inspect queue/provider/cost metrics, evaluate alerts, and replay eligible DLQ jobs with an audit trail.
 - Manage courses, chapters, lessons, degrees, instructors, users, badges, hackathons, enterprise inquiries, reviews, AI settings, and site configuration.
 - Use CMS-backed navigation, page copy, enums, industries, testimonials, search terms, and footer content.
 - Inspect audit logs and operational dashboards based on real stored events.
@@ -48,6 +54,8 @@ AI Academy is a full-stack learning platform for AI courses, nano-degrees, hacka
 - Notification links are constrained to real dashboard routes.
 - Dialogs and drawers include accessible names, Escape handling, focus trapping, and focus restoration.
 - Production request-body limits are applied at the reverse proxy before requests reach the API.
+- Personal AI courses are owner/admin only, never enter public discovery or degree paths, and never grant platform points, badges, or formal certificates.
+- AI generation uses transactional outbox delivery, durable provider checkpoints, per-user concurrency limits, atomic budget reservations, and conservative crash/timeout accounting.
 
 ## Architecture
 
@@ -57,6 +65,9 @@ flowchart LR
   Nginx --> API["NestJS API /api/v1"]
   API --> MySQL["MySQL 8 + Prisma"]
   API --> Redis["Redis throttling and runtime state"]
+  Redis --> Worker["Independent BullMQ AI Worker"]
+  Worker --> MySQL
+  Worker --> Providers
   API --> MinIO["MinIO object storage"]
   API --> Providers["Configured OAuth and external providers"]
   Go["Experimental Go API"] -. "migration verification only" .-> MySQL
@@ -132,6 +143,9 @@ pnpm e2e                 # Playwright browser suite
 pnpm e2e:real            # real API + DB + Redis + MinIO business flow
 pnpm check:go            # Go formatting, vet, build, and non-Docker tests
 pnpm check:full          # complete local release gate
+pnpm e2e:ai-course      # AI course browser release gate
+pnpm test:queue-recovery # real queue and recovery evidence
+pnpm deploy:ai-course:preflight # production AI configuration/contracts
 pnpm deploy:validate     # validate production environment configuration
 ```
 
@@ -151,6 +165,11 @@ Copy `.env.example` to `.env` for local development. Important groups include:
 | `AUTH_OAUTH_*` | OAuth client and callback configuration |
 | `PAYMENT_*` | explicit development-only payment capability switches |
 | `CORS_ORIGIN` | comma-separated allowed production web origins |
+| `AI_PERSONAL_COURSES_ENABLED` | deploy-time personal-course capability flag; defaults to `false` |
+| `AI_PLATFORM_DAILY_BUDGET_USD` | hard daily platform-provider budget |
+| `AI_FEATURE_DAILY_BUDGET_RATIOS` | per-feature budget allocation |
+| `AI_JOB_*` / `AI_WORKER_*` | queue leases, concurrency, reconciliation, and Worker heartbeat |
+| `AI_OPS_ALERT_WEBHOOK` | HTTPS operations alert destination required when the feature is enabled |
 
 Authentication examples:
 
@@ -175,7 +194,7 @@ Before deployment:
 
 ```bash
 pnpm check:full
-pnpm deploy:validate
+pnpm deploy:ai-course:preflight
 docker compose --env-file .env.production -f docker-compose.production.yml config --quiet
 ```
 
@@ -197,8 +216,12 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history.
 | --- | --- |
 | [Chinese README](./README.zh-CN.md) | Chinese-language setup and product guide |
 | [Changelog](./CHANGELOG.md) | release history and verification notes |
+| [v1.7.0 release notes](./docs/releases/v1.7.0.md) | personal AI course release highlights and activation notes |
 | [User manual](./docs/USER_MANUAL.md) | learners and product demonstrations |
 | [Administrator manual](./docs/ADMIN_MANUAL.md) | administrators and operators |
+| [AI personal-course development plan](./docs/AI_SELF_COURSE_DEVELOPMENT_PLAN.md) | product, architecture, APIs, and rollout gates |
+| [AI personal-course frontend specification](./docs/AI_SELF_COURSE_FRONTEND_SPEC.md) | routes, components, states, and accessibility |
+| [AI personal-course test strategy](./docs/AI_SELF_COURSE_TEST_STRATEGY.md) | fixtures, fault matrix, CI, and release evidence |
 | [Glossary](./docs/GLOSSARY.md) | shared product and technical terminology |
 | [Go migration assessment](./docs/go-migration-assessment-2026-08-10.md) | migration risks and current readiness |
 | [Go migration plan](./docs/go-migration-execution-plan.md) | implementation and cutover gates |

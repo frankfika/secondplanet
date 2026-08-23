@@ -2,20 +2,39 @@
 
 [English](./README.md) | **简体中文**
 
-> 一个可二次品牌化(white-label)的在线教育平台 —— 课程 / 学位 / 黑客松 / 实践项目 / 证书 / AI 助教,端到端可上线。
-> pnpm monorepo,React 19 SPA + NestJS 主 API + Go 迁移实现 + MySQL/Redis/MinIO。
+> 一个可二次品牌化（white-label）的在线教育平台 —— 平台课程 / AI 自建课程 / 学位 / 黑客松 / 实践项目 / 证书 / AI 助教，端到端可上线。
+> pnpm monorepo，React 19 SPA + NestJS 主 API + 独立 BullMQ AI Worker + MySQL/Redis/MinIO；Go API 仍是实验性迁移目标。
 
 | 指标 | 数字 |
 | --- | --- |
-| API 测试 | **42 suites / 363 tests** 全过 |
-| Web 测试 | **30 files / 157 tests** 全过 |
-| E2E (Playwright) | **43 passed / 3 conditional skips**（桌面/移动互斥场景均有对应覆盖） |
-| API modules | **26 个域** (auth / courses / hackathons / ai / ...) |
-| Prisma models | **59** / 索引 **105** |
-| 真实业务流 e2e | **9/9 通过** (CI `e2e-real-flow` 任务: 注册 → 选课 → 完课 → 证书 → 通知, v1.5.5 自动化) |
+| API 测试 | **72 suites / 541 tests** 全过 |
+| Web 测试 | **45 files / 197 tests** 全过 |
+| AI 课程浏览器门禁 | **5/5 通过**，Axe serious/critical = 0 |
+| API modules | **37 个域**（auth / courses / ai-jobs / learning-projects / tutor / ...） |
+| Prisma models | **70** / 索引 **119** |
+| 真实 AI 故障恢复 | **9/9 通过**（MySQL + Redis + Worker crash/retry/checkpoint） |
 | Go API 迁移 | **实验性迁移实现，禁止生产切流**：仍有 AI/URL 导入占位实现、生产上传未接通，完整 Docker E2E 尚未形成稳定门禁 |
 
+> **v1.7.0 AI 自建课程**：用户可以从一个问题、关键词、主题或一本书创建自己的私人课程，先编辑课程蓝图，再生成结构化讲义、理解测评、不同解释版本，并由课程级 AI Tutor 持续辅助学习。生产环境默认关闭，必须完成真实 Provider staging 门禁后再开启。
+
 > **支付状态**:开发环境用 mock 流程;**生产环境 mock 接口 503**,购买/付款/退款需求走企业咨询工单(可追踪)。真实支付 + webhook 验证在后续 release 单独发布。
+
+---
+
+## v1.7.0：AI 自建课程
+
+v1.7.0 新增完整的个人 AI 学习闭环：
+
+- **从任意问题建课**：输入问题、关键词、主题或书名，并设置目标水平、可用时间、语言、数学/代码偏好和讲解深度。
+- **先审蓝图再生成**：AI 生成章节、课时、概念关系与时长；用户可以改标题、排序、隐藏课时，再确认生成。
+- **结构化讲义**：支持稳定深链、阅读位置恢复、按需生成下一课和保留旧版本的安全重生成。
+- **三种解释动作**：简单一点、深入一点、换个例子，结果会持久保存。
+- **理解测评**：每次固定三题，提供逐题反馈、误区、掌握度证据和唯一下一步建议，不向客户端泄露答案键。
+- **课程 AI Tutor**：按项目保存会话，自动理解当前课时，可跨课时延续学习上下文。
+- **严格私有隔离**：只有创建者和管理员可访问；不会进入搜索、推荐、Sitemap、学位、公开证书、积分或徽章体系。
+- **成本与可靠性保护**：数据库 Outbox、独立 Worker、幂等重试、Provider checkpoint、并发限制、预算预留/结算、BYOK 隔离和管理员 kill switch。
+
+功能由 `AI_PERSONAL_COURSES_ENABLED` 和数据库运行时开关共同控制。关闭时 Web 会隐藏入口，API/Worker fail-closed，但历史在途请求仍会由 janitor 完成保守成本结算。
 
 ---
 
@@ -30,13 +49,14 @@ flowchart LR
 
   subgraph API["API (apps/api, NestJS 11)"]
     AUTH["Auth<br/>(email / OAuth / SAML)"]
-    DOMAIN["26 domain modules<br/>courses / degrees / hackathons<br/>orders / enrollments / progress<br/>reviews / notes / chat / ai / ..."]
+    DOMAIN["37 domain modules<br/>courses / learning projects / AI jobs<br/>orders / progress / assessments<br/>tutor / operations / ai / ..."]
     CMS["CMS<br/>(16 张配置表,<br/>后台可改零硬编码)"]
     HEALTH["/api/v1/health + /api/v1/health/ready<br/>(redis / mysql / minio 三件套)"]
+    WORKER["独立 AI Worker<br/>BullMQ / budget / checkpoint"]
   end
 
   subgraph DATA["数据 & 基础设施"]
-    MYSQL[("MySQL 8.0<br/>59 models")]
+    MYSQL[("MySQL 8.0<br/>70 models")]
     REDIS[("Redis 7<br/>throttler store")]
     S3[("MinIO / S3<br/>对象存储")]
   end
@@ -53,6 +73,9 @@ flowchart LR
   DOMAIN --> REDIS
   DOMAIN --> S3
   DOMAIN -->|AI 调用| LLM
+  DOMAIN --> REDIS --> WORKER
+  WORKER --> MYSQL
+  WORKER -->|AI 调用| LLM
   AUTH --> MYSQL
   AUTH --> REDIS
   CMS --> MYSQL
@@ -75,10 +98,11 @@ ai-academy/                                 pnpm monorepo
 ├── apps/
 │   ├── api/                                NestJS 11 REST API (port 8080)
 │   │   ├── src/main.ts                     入口 + helmet CSP + 全局 ValidationPipe
+│   │   ├── src/worker.ts                   独立 BullMQ AI Worker 入口
 │   │   ├── src/app.module.ts               根 module + ThrottlerModule(Redis store)
-│   │   ├── src/modules/                    26 domain modules (见 §4)
+│   │   ├── src/modules/                    37 domain modules（见 §4）
 │   │   ├── src/common/                     共享: guards / filters / pipes / redis / prisma
-│   │   └── prisma/                         seed 脚本 (seed.ts / seed-cms / seed-instructors / bootstrap-production)
+│   │   └── prisma/                         seed 脚本 (seed.ts / seed-cms / bootstrap-production)
 │   │
 │   ├── api-go/                             Go/Fiber 实验性迁移实现（禁止生产切流）
 │   │   ├── cmd/server/                     服务入口 + 路由挂载
@@ -99,11 +123,12 @@ ai-academy/                                 pnpm monorepo
 │   └── shared-types/                       前后端共享 TS 类型 (zero deps)
 │
 ├── prisma/
-│   ├── schema.prisma                       59 models / 105 索引
+│   ├── schema.prisma                       70 models / 119 索引
 │   └── migrations/                         22 已提交迁移
 │
 ├── deploy/                                 生产部署工具集
-│   ├── api-entrypoint.sh                   容器启动: migrate deploy → seed cms → bootstrap → start
+│   ├── api-entrypoint.sh                   API 容器启动（不执行 migration）
+│   ├── migration-entrypoint.sh             一次性 migrate deploy → seed cms → bootstrap
 │   ├── generate-production-env.mjs         生成 .env.production (random secrets)
 │   ├── validate-production-env.mjs         校验生产 env 占位符
 │   ├── nginx.conf                          反向代理 + SPA fallback + 静态资源
@@ -111,7 +136,7 @@ ai-academy/                                 pnpm monorepo
 │
 ├── docs/                                   用户 / 管理员 / 术语表 / 路线图
 ├── docker-compose.yml                      dev: mysql + redis + minio
-├── docker-compose.production.yml           prod: 6 服务 (api + web + mysql + redis + minio + nginx)
+├── docker-compose.production.yml           prod: MySQL / Redis / MinIO / migration / API / AI Worker / Web
 ├── .env.example                            dev 模板
 ├── .env.production.example                 prod 模板
 ├── pnpm-workspace.yaml
@@ -218,7 +243,7 @@ erDiagram
   Notification }o--|| User : "recipient"
 ```
 
-设计要点:105 索引、软删(`deletedAt`)统一策略、order/pay 走 `updateMany + status guard` 防并发、`AuditLog` 记录所有管理操作。
+设计要点：119 个索引、软删（`deletedAt`）统一策略、order/pay 走 `updateMany + status guard` 防并发、`AuditLog` 记录所有管理操作。
 
 ---
 
@@ -480,14 +505,14 @@ flowchart TB
   API --> MINIO
 ```
 
-**6 个服务**:`docker-compose.production.yml` 一键起,镜像来自 `ghcr.io/frankfika/aicourse-{api,web,runtime}:<git-sha>`,**不可变部署**(镜像 SHA 跟 git commit 绑定)。
+**8 个服务**:`docker-compose.production.yml` 一键起,镜像来自 `ghcr.io/frankfika/aicourse-{api,web,runtime}:<git-sha>`,**不可变部署**(镜像 SHA 跟 git commit 绑定)。
 
 **发布流程**:
 1. `pnpm check` 必过
 2. `pnpm deploy:generate-env --domain academy.example.com --admin-email x --student-email y --image-sha $(git rev-parse HEAD)` 生成 `.env.production`
 3. `pnpm deploy:validate` 校验
 4. `scp` 上传 + `docker compose -f docker-compose.production.yml up -d`
-5. 容器 entrypoint 跑 `prisma migrate deploy` + `seed-cms` + `seed-instructors` + `bootstrap-production`(空库首次) + start
+5. 一次性 `migration` 服务完成 `prisma migrate deploy` + `seed-cms` + `bootstrap-production`(空库首次)，成功后 API 与独立 `ai-worker` 才启动；API/Worker 自身不执行 migration
 
 完整 SOP + 回滚 + 备份:见 [`deploy/README.md`](./deploy/README.md)
 
@@ -509,9 +534,9 @@ pnpm deploy:validate   # 生产 env 校验
 
 | 维度 | 当前 | 触发条件 |
 | --- | --- | --- |
-| API Jest | 42 suites / 363 tests 全过 | `apps/api` 改 controller / service / dto |
-| Web Vitest | 30 files / 157 tests 全过 | `apps/web` 改组件 / hook / lib |
-| E2E Playwright | 43 passed / 3 conditional skips | 任何路由 / 鉴权 / 公开页改动 |
+| API Jest | 72 suites / 541 tests 全过 | `apps/api` 改 controller / service / dto |
+| Web Vitest | 45 files / 197 tests 全过 | `apps/web` 改组件 / hook / lib |
+| AI 课程 Playwright | 5/5，无 Axe serious/critical 豁免 | AI Hub / 学习工作台 / 鉴权 / capability 改动 |
 | 真实业务流 E2E | 9/9 全过 | API / DB / Redis / MinIO 业务链路改动 |
 | Go API | build / vet / 非 Docker race + 串行 dockertest 验证通过 | `apps/api-go` 改动；完整 e2e 禁止并发跑 |
 | TS check | 0 错 | `pnpm -r lint` |
@@ -533,12 +558,22 @@ pnpm deploy:validate   # 生产 env 校验
 | [Go 迁移执行计划](./docs/go-migration-execution-plan.md) | 架构/后端 | NestJS → Go 的 OpenAPI-first / Strangler Fig 路径 |
 | [生产部署运行手册](./deploy/README.md) | 运维 | 容器编排 / Nginx / TLS / 备份 / 回滚 |
 | [完整 Changelog](./CHANGELOG.md) | 全员 | 每个 release 详细 notes(命名 `vMAJOR.MINOR.PATCH`) |
-| [Prisma Schema](./prisma/schema.prisma) | 开发 | 59 model + 105 index 完整定义 |
+| [v1.7.0 Release Notes](./docs/releases/v1.7.0.md) | 全员 | AI 自建课程版本亮点与启用说明 |
+| [AI 自建课程研发计划](./docs/AI_SELF_COURSE_DEVELOPMENT_PLAN.md) | 产品 / 研发 / 运维 | 产品范围、架构、API、预算与发布门禁 |
+| [AI 自建课程前端规格](./docs/AI_SELF_COURSE_FRONTEND_SPEC.md) | Web | 路由、组件、状态、响应式与无障碍规范 |
+| [AI 自建课程测试策略](./docs/AI_SELF_COURSE_TEST_STRATEGY.md) | QA / 发布 | 权限矩阵、故障注入、CI 与证据规范 |
+| [Prisma Schema](./prisma/schema.prisma) | 开发 | 70 model + 119 index 完整定义 |
 | Swagger | 开发 | 启动 API 后看 `/api/docs`(在 `/api/docs-json` 拿 JSON) |
 
 ---
 
 ## 13. 贡献
+
+## AI 自建课程后端
+
+该功能采用 API + 独立 BullMQ Worker + DB outbox：创建项目返回 `202`，固定 jobId 入队，Worker 以 lease/CAS、用户并发信号量和预算 reservation 驱动 course plan、讲义、3 题测评、评分和内容变体。生产默认 `AI_PERSONAL_COURSES_ENABLED=false`；开启前必须部署 migration service 与 `ai-worker`，配置平台日预算和 Provider timeout。
+
+Swagger `/api/docs` 包含学习项目和管理员运维接口。管理员可从规范路径 `/api/v1/admin/ai-course-metrics` 读取聚合指标，并从 `/api/v1/admin/ai-operations/dlq` 安全重放最终失败执行；Worker 健康使用独立 `/api/v1/health/ai-worker`，不会污染主站 readiness。完整上线、kill switch 与故障处理见 [管理员手册](./docs/ADMIN_MANUAL.md) 和 [生产部署手册](./deploy/README.md)。
 
 ```bash
 git checkout -b feature/your-change

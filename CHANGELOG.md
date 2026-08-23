@@ -6,6 +6,67 @@
 
 ---
 
+## v1.7.0 (2026-08-23)
+
+> **Release theme: build your own AI course from any question.** This release introduces a private, end-to-end AI learning workspace that turns a question, topic, keyword, or book into an editable curriculum, structured lessons, understanding checks, and a course-aware tutor. The feature is protected by explicit capability flags and remains off until the target environment passes the real-provider activation gate.
+
+### Personal AI courses
+
+- Added the AI Course Hub for creating, continuing, archiving, restoring, and monitoring private courses.
+- Added idempotent course creation from a question, book, keyword, learning goal, target level, time budget, language, math, code, and explanation-depth preferences.
+- Added editable AI-generated course plans with concepts, chapters, lessons, duration estimates, hidden lessons, optimistic version checks, and explicit approval before materialization.
+- Added structured lesson generation, stable deep links, reading-position recovery, next-lesson generation, and version-safe regeneration that preserves the last ready lesson.
+- Added saved lesson variants for “simplify,” “deepen,” and “new example.”
+- Added three-question understanding checks with per-question feedback, misconceptions, mastery evidence, and one recommended next step.
+- Added a project-scoped AI tutor with persistent sessions and lesson-aware context.
+
+### Learning experience
+
+- Added a responsive shared learning workspace: three columns on desktop and accessible curriculum/content/tutor tabs on mobile.
+- Added canonical lesson URLs, hidden/deleted lesson normalization, refresh/login recovery, assessment drafts, keyboard navigation, focus management, and accessible drawers.
+- Added safe structured content rendering, HTTPS-only links, dark-mode contrast fixes, and fail-closed capability routing.
+- Kept platform courses and personal AI courses on explicit, compatible navigation policies without mastery locks on private AI curricula.
+
+### Privacy, safety, and integrity
+
+- Added unified course/project access policies across course, enrollment, order, progress, note, event, practice, review, certificate, degree, search, RAG, sitemap, and statistics paths.
+- Personal courses are owner/admin only, never become public through free enrollment, and return `404` for unauthorized resource guesses.
+- Personal courses do not grant platform points, badges, formal course certificates, or degree certificates.
+- Added deterministic content-safety checks with an optional classifier for course creation and tutor messages, plus stable `CONTENT_RESTRICTED` responses.
+- Added prompt-boundary escaping, answer-key projection, metadata allowlists, sanitized Markdown, and evidence-artifact privacy scanning.
+
+### AI execution and cost controls
+
+- Added a transactional database outbox, BullMQ queue, fixed job IDs, execution leases, per-user Redis semaphores, automatic/manual retry, reconciliation, and an independent AI Worker process.
+- Added durable provider-output checkpoints so a Worker crash after provider success does not cause a duplicate model call.
+- Added atomic per-execution budget reservations, actual-usage settlement, conservative unknown-usage settlement, platform/user/feature limits, BYOK isolation, and structured `429` responses.
+- Added provider verification for user configurations, a shared model gateway, model/schema validation, and usage attribution by project, job, provider, and model.
+- Added runtime personal-course and platform-budget controls with optimistic concurrency and transactional audit logs.
+
+### Operations and deployment
+
+- Added a one-shot migration service and independent `ai-worker` service to the production Compose topology; the API no longer runs migrations at startup.
+- Added Worker heartbeat/readiness, graceful drain, queue metrics, provider error/cost metrics, alerts, DLQ inspection/replay, budget thresholds, and rollback guidance.
+- Added a public capability endpoint so the Web app hides AI routes and navigation while the deploy flag or runtime kill switch is disabled.
+- Added strict production configuration validation for AI budgets, queue leases, Worker heartbeat, alert webhooks, immutable image tags, and secrets.
+
+### Verification
+
+- NestJS API: **72 suites / 541 tests passed**; the real-dependency suite is gated separately.
+- Web unit tests: **45 files / 197 tests passed**.
+- AI browser release gate: **5/5 passed** across desktop, tablet, mobile, capability-disabled, and dark-mode flows; no Axe serious/critical exemptions.
+- Real MySQL/Redis AI recovery: **9/9 passed**.
+- Queue recovery service suite: **48/48 passed**, with complete Q1–Q14 evidence.
+- AI contract preflight: **66/66 passed**.
+- Migration snapshot, HTTP permission/control matrix, 1,000-project Hub load, 20-request budget concurrency, Go compatibility, production builds, and evidence privacy scans passed.
+
+### Activation note
+
+- `AI_PERSONAL_COURSES_ENABLED` remains `false` by default.
+- Before enabling it in production, run the same-SHA hosted CI bundle, deployment preflight, staging real-provider smoke with explicit cost acknowledgement, and the documented alert/rollback rehearsal.
+
+---
+
 ## v1.5.6 (2026-08-12)
 
 > **Release theme: truthful product behavior and end-to-end reliability.** This patch removes fabricated success states, aligns frontend/backend contracts, fixes certificate eligibility, and closes the highest-impact UI, accessibility, and operational gaps found in a full-system audit.

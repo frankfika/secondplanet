@@ -33,6 +33,8 @@ export interface UserAiConfigPublic {
   model: string;
   baseUrl: string | null;
   isActive: boolean;
+  verifiedAt: string | null;
+  lastVerifyError: string | null;
   apiKeyMasked: string;
 }
 
@@ -302,6 +304,8 @@ export class AiConfigService implements OnModuleInit {
       model: row.model,
       baseUrl: row.baseUrl,
       isActive: row.isActive,
+      verifiedAt: row.verifiedAt instanceof Date ? row.verifiedAt.toISOString() : row.verifiedAt ?? null,
+      lastVerifyError: row.lastVerifyError ?? null,
       apiKeyMasked: this.mask(this.crypto.decrypt(row.apiKeyEnc)),
     }));
   }
@@ -324,12 +328,16 @@ export class AiConfigService implements OnModuleInit {
         model: dto.model.trim(),
         baseUrl,
         isActive: dto.isActive ?? true,
+        verifiedAt: null,
+        lastVerifyError: null,
       },
       update: {
         ...(dto.apiKey?.trim() ? { apiKeyEnc: this.crypto.encrypt(dto.apiKey.trim()) } : {}),
         model: dto.model.trim(),
         baseUrl,
         isActive: dto.isActive ?? true,
+        verifiedAt: null,
+        lastVerifyError: null,
       },
     });
     return {
@@ -338,6 +346,8 @@ export class AiConfigService implements OnModuleInit {
       model: row.model,
       baseUrl: row.baseUrl,
       isActive: row.isActive,
+      verifiedAt: row.verifiedAt instanceof Date ? row.verifiedAt.toISOString() : row.verifiedAt ?? null,
+      lastVerifyError: row.lastVerifyError ?? null,
       apiKeyMasked: this.mask(this.crypto.decrypt(row.apiKeyEnc)),
     };
   }
@@ -347,8 +357,43 @@ export class AiConfigService implements OnModuleInit {
   }
 
   async getUserActive(userId: string) {
-    const row = await this.prisma.userAiProviderConfig.findFirst({ where: { userId, isActive: true } });
+    const row = await this.prisma.userAiProviderConfig.findFirst({
+      where: { userId, isActive: true, verifiedAt: { not: null } },
+      orderBy: { updatedAt: 'desc' },
+    });
     if (!row) return null;
     return { provider: row.provider, apiKey: this.crypto.decrypt(row.apiKeyEnc), model: row.model, baseUrl: row.baseUrl };
+  }
+
+  async getUserForVerification(userId: string, provider: string) {
+    const row = await this.prisma.userAiProviderConfig.findUnique({
+      where: { userId_provider: { userId, provider } },
+    });
+    if (!row) return null;
+    return {
+      provider: row.provider,
+      apiKey: this.crypto.decrypt(row.apiKeyEnc),
+      model: row.model,
+      baseUrl: row.baseUrl,
+    };
+  }
+
+  async recordUserVerification(userId: string, provider: string, error?: string) {
+    const row = await this.prisma.userAiProviderConfig.update({
+      where: { userId_provider: { userId, provider } },
+      data: error
+        ? { verifiedAt: null, lastVerifyError: error.slice(0, 1000) }
+        : { verifiedAt: new Date(), lastVerifyError: null },
+    });
+    return {
+      id: row.id,
+      provider: row.provider,
+      model: row.model,
+      baseUrl: row.baseUrl,
+      isActive: row.isActive,
+      verifiedAt: row.verifiedAt?.toISOString() ?? null,
+      lastVerifyError: row.lastVerifyError,
+      apiKeyMasked: this.mask(this.crypto.decrypt(row.apiKeyEnc)),
+    } satisfies UserAiConfigPublic;
   }
 }

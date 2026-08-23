@@ -295,7 +295,7 @@ export function AuthGuard({
   }
 
   if (!user) {
-    const from = encodeURIComponent(location.pathname + location.search);
+    const from = encodeURIComponent(location.pathname + location.search + location.hash);
     return <Navigate to={`/auth/login?from=${from}`} replace />;
   }
 

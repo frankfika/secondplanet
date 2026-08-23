@@ -71,7 +71,7 @@ export class CoursesReviewsController {
     @Req() req: AuthedRequest,
     @Body() dto: CreateReviewDto,
   ) {
-    return this.reviewsService.create(req.user.userId, courseId, dto);
+    return this.reviewsService.create(req.user.userId, courseId, dto, req.user.role as UserRole | undefined);
   }
 }
 
@@ -91,7 +91,7 @@ export class ReviewsController {
     @Param('id') reviewId: string,
     @Req() req: AuthedRequest,
   ) {
-    return this.reviewsService.markHelpful(req.user.userId, reviewId);
+    return this.reviewsService.markHelpful(req.user.userId, reviewId, req.user.role as UserRole | undefined);
   }
 
   /**

@@ -231,10 +231,29 @@ export class BadgesService {
       user,
       streakDays,
     ] = await Promise.all([
-      this.prisma.progressRecord.count({ where: { userId, status: 'completed' } }),
+      this.prisma.progressRecord.count({
+        where: {
+          userId,
+          status: 'completed',
+          course: { origin: 'platform' },
+          lesson: {
+            deletedAt: null,
+            isHidden: false,
+            chapter: { deletedAt: null },
+          },
+        },
+      }),
       this.getCompletedCourseIds(userId),
-      this.prisma.enrollment.count({ where: { userId } }),
-      this.prisma.practiceCompletion.count({ where: { userId, status: 'completed' } }),
+      this.prisma.enrollment.count({
+        where: { userId, deletedAt: null, course: { origin: 'platform' } },
+      }),
+      this.prisma.practiceCompletion.count({
+        where: {
+          userId,
+          status: 'completed',
+          project: { course: { origin: 'platform' } },
+        },
+      }),
       this.prisma.user.findUnique({ where: { id: userId }, select: { points: true } }),
       this.computeStreakDays(userId),
     ]);
@@ -253,7 +272,7 @@ export class BadgesService {
   private async getCompletedCourseIds(userId: string): Promise<string[]> {
     // 查询该用户所有已报名/有进度的课程，统计每门课完成课时数 vs 总课时数
     const enrollments = await this.prisma.enrollment.findMany({
-      where: { userId },
+      where: { userId, deletedAt: null, course: { origin: 'platform' } },
       select: { courseId: true },
     });
 
@@ -261,18 +280,31 @@ export class BadgesService {
     if (courseIds.length === 0) return [];
 
     const courses = await this.prisma.course.findMany({
-      where: { id: { in: courseIds } },
+      where: { id: { in: courseIds }, origin: 'platform' },
       include: {
         chapters: {
+          where: { deletedAt: null },
           include: {
-            lessons: { select: { id: true } },
+            lessons: {
+              where: { deletedAt: null, isHidden: false },
+              select: { id: true },
+            },
           },
         },
       },
     });
 
     const progressRecords = await this.prisma.progressRecord.findMany({
-      where: { userId, status: 'completed' },
+      where: {
+        userId,
+        status: 'completed',
+        course: { origin: 'platform' },
+        lesson: {
+          deletedAt: null,
+          isHidden: false,
+          chapter: { deletedAt: null },
+        },
+      },
       select: { lessonId: true },
     });
     const completedLessonIds = new Set(progressRecords.map((p) => p.lessonId));
@@ -291,7 +323,17 @@ export class BadgesService {
   /** 基于 progressRecord.completedAt 计算连续学习天数 */
   private async computeStreakDays(userId: string): Promise<number> {
     const records = await this.prisma.progressRecord.findMany({
-      where: { userId, status: 'completed', completedAt: { not: null } },
+      where: {
+        userId,
+        status: 'completed',
+        completedAt: { not: null },
+        course: { origin: 'platform' },
+        lesson: {
+          deletedAt: null,
+          isHidden: false,
+          chapter: { deletedAt: null },
+        },
+      },
       select: { completedAt: true },
       orderBy: { completedAt: 'desc' },
     });

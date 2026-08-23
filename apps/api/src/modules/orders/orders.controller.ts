@@ -13,6 +13,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CreateOrderDto, MockPayDto, RefundOrderDto } from './orders.dto';
+import { UserRole } from '@prisma/client';
 
 @ApiTags('orders')
 @ApiBearerAuth()
@@ -33,7 +34,7 @@ export class OrdersController {
   @Get(':id')
   @ApiOperation({ summary: '单订单详情' })
   async findOne(
-    @Request() req: { user: { userId: string } },
+    @Request() req: { user: { userId: string; role?: UserRole } },
     @Param('id') id: string,
   ) {
     return this.ordersService.findOrderById(req.user.userId, id);
@@ -42,10 +43,10 @@ export class OrdersController {
   @Post()
   @ApiOperation({ summary: '创建订单（免费商品会直接注册）' })
   async create(
-    @Request() req: { user: { userId: string } },
+    @Request() req: { user: { userId: string; role?: UserRole } },
     @Body() dto: CreateOrderDto,
   ) {
-    return this.ordersService.createOrder(req.user.userId, dto);
+    return this.ordersService.createOrder(req.user.userId, dto, req.user.role);
   }
 
   @Post(':id/pay')

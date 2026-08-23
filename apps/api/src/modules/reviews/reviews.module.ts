@@ -17,8 +17,10 @@
 import { Module } from '@nestjs/common';
 import { CoursesReviewsController, ReviewsController } from './reviews.controller';
 import { ReviewsService } from './reviews.service';
+import { CourseAccessPolicyModule } from '../../common/course-access/course-access-policy.module';
 
 @Module({
+  imports: [CourseAccessPolicyModule],
   controllers: [CoursesReviewsController, ReviewsController],
   providers: [ReviewsService],
   exports: [ReviewsService],

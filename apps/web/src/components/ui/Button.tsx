@@ -36,7 +36,7 @@ const baseClass =
 const variantClass: Record<ButtonVariant, string> = {
   // 主 CTA:brutalist 黑底,hover 提亮到 #262626(spec §2.5 不再允许彩色阴影)
   primary:
-    'bg-[#171717] text-neutral-0 hover:bg-[#262626] active:bg-[#171717]',
+    'bg-[#171717] text-white hover:bg-[#262626] active:bg-[#171717]',
   // 中性描边:浅底 + 暗字
   secondary:
     'bg-neutral-100 text-neutral-900 hover:bg-neutral-200 ' +
@@ -48,7 +48,7 @@ const variantClass: Record<ButtonVariant, string> = {
     'dark:text-neutral-900 dark:hover:bg-neutral-100',
   // danger
   danger:
-    'bg-danger-500 text-neutral-0 hover:bg-danger-500/90 active:bg-danger-500/80 ' +
+    'bg-danger-500 text-white hover:bg-danger-500/90 active:bg-danger-500/80 ' +
     'shadow-sm',
 };
 

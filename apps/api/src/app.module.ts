@@ -38,14 +38,25 @@ import { NotesModule } from './modules/notes/notes.module';
 import { RedisModule } from './common/redis/redis.module';
 import { RedisService } from './common/redis/redis.service';
 import { AiProviderModule } from './common/ai-provider/ai-provider.module';
+import { validateAiPersonalCourseEnv } from './config/ai-personal-courses.config';
+import { AiJobsModule } from './modules/ai-jobs/ai-jobs.module';
+import { LearningProjectsModule } from './modules/learning-projects/learning-projects.module';
+import { AiBudgetModule } from './modules/ai-budget/ai-budget.module';
+import { ContentSafetyModule } from './common/content-safety/content-safety.module';
+import { PersonalLearningModule } from './modules/personal-learning/personal-learning.module';
+import { ProjectTutorModule } from './modules/project-tutor/project-tutor.module';
+import { LearningHomeModule } from './modules/learning-home/learning-home.module';
+import { AiOperationsModule } from './modules/ai-operations/ai-operations.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ['../../.env', '.env'],
+      validate: validateAiPersonalCourseEnv,
     }),
     RedisModule,
+    ContentSafetyModule,
     // Global read/navigation budget must accommodate an SPA's parallel queries
     // and users sharing one corporate/NAT address. Sensitive write endpoints
     // (login, password reset, reviews, AI, imports, uploads) define tighter
@@ -102,6 +113,13 @@ import { AiProviderModule } from './common/ai-provider/ai-provider.module';
     ChatModule,
     HealthModule,
     NotesModule,
+    AiBudgetModule,
+    AiJobsModule,
+    LearningProjectsModule,
+    PersonalLearningModule,
+    ProjectTutorModule,
+    LearningHomeModule,
+    AiOperationsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

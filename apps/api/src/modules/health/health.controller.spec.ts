@@ -3,6 +3,7 @@ import { ServiceUnavailableException } from '@nestjs/common';
 import { HealthController } from './health.controller';
 import { RedisService } from '../../common/redis/redis.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AiWorkerHeartbeatService } from '../ai-jobs/ai-worker-heartbeat.service';
 
 /**
  * HealthController 单测
@@ -27,6 +28,7 @@ describe('HealthController', () => {
   let prismaQueryRaw: jest.Mock;
   let configGet: jest.Mock;
   let fetchSpy: jest.SpyInstance;
+  let aiWorkerRead: jest.Mock;
 
   beforeEach(() => {
     redisPing = jest.fn().mockResolvedValue(true);
@@ -44,8 +46,19 @@ describe('HealthController', () => {
     const redis = { ping: redisPing } as unknown as RedisService;
     const prisma = { $queryRaw: prismaQueryRaw } as unknown as PrismaService;
     const config = { get: configGet } as unknown as ConfigService;
+    aiWorkerRead = jest.fn().mockResolvedValue({
+      status: 'ok',
+      lastHeartbeatAt: '2026-08-22T00:00:00.000Z',
+      ageMs: 1_000,
+      thresholdMs: 30_000,
+    });
 
-    controller = new HealthController(redis, prisma, config);
+    controller = new HealthController(
+      redis,
+      prisma,
+      config,
+      { read: aiWorkerRead } as unknown as AiWorkerHeartbeatService,
+    );
 
     // 默认 fetch OK
     fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
@@ -155,10 +168,30 @@ describe('HealthController', () => {
         { ping: jest.fn().mockResolvedValue(true) } as any,
         { $queryRaw: jest.fn().mockResolvedValue([{ '1': 1 }]) } as any,
         cfg2,
+        { read: aiWorkerRead } as any,
       );
       const res = await ctrl2.readiness();
       expect(res.checks.minio).toBe('skip');
       expect(res.status).toBe('ok');
+    });
+  });
+
+  describe('GET /health/ai-worker', () => {
+    it('returns degraded AI status without throwing or changing main readiness', async () => {
+      aiWorkerRead.mockResolvedValueOnce({
+        status: 'degraded',
+        lastHeartbeatAt: null,
+        ageMs: null,
+        thresholdMs: 30_000,
+        reason: 'missing',
+      });
+
+      await expect(controller.aiWorkerHealth()).resolves.toEqual(
+        expect.objectContaining({ status: 'degraded', reason: 'missing' }),
+      );
+      await expect(controller.readiness()).resolves.toEqual(
+        expect.objectContaining({ status: 'ok' }),
+      );
     });
   });
 });

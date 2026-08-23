@@ -22,6 +22,17 @@ export enum LearningEventType {
   replay = 'replay',
   skip = 'skip',
   note = 'note',
+  personal_course_created = 'personal_course_created',
+  personal_course_plan_ready = 'personal_course_plan_ready',
+  personal_course_plan_approved = 'personal_course_plan_approved',
+  personal_lesson_generation_started = 'personal_lesson_generation_started',
+  personal_lesson_generation_completed = 'personal_lesson_generation_completed',
+  personal_lesson_opened = 'personal_lesson_opened',
+  personal_lesson_completed = 'personal_lesson_completed',
+  personal_assessment_started = 'personal_assessment_started',
+  personal_assessment_completed = 'personal_assessment_completed',
+  personal_tutor_action_clicked = 'personal_tutor_action_clicked',
+  personal_next_step_clicked = 'personal_next_step_clicked',
 }
 
 export class CreateLearningEventDto {

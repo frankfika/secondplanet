@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { LearningEventsService } from './learning-events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { LearningEventType } from './learning-events.dto';
+import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
+import { UserRole } from '@prisma/client';
 
 describe('LearningEventsService', () => {
   let service: LearningEventsService;
@@ -11,6 +13,7 @@ describe('LearningEventsService', () => {
       createMany: jest.Mock;
       findMany: jest.Mock;
     };
+    lesson: { findFirst: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -20,11 +23,20 @@ describe('LearningEventsService', () => {
         createMany: jest.fn().mockResolvedValue({ count: 3 }),
         findMany: jest.fn().mockResolvedValue([]),
       },
+      lesson: {
+        findFirst: jest.fn().mockResolvedValue({
+          chapter: { deletedAt: null, course: { id: 'course-1' } },
+        }),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LearningEventsService,
         { provide: PrismaService, useValue: prisma },
+        {
+          provide: CourseAccessPolicyService,
+          useValue: { assertCanLearn: jest.fn(), assertCanView: jest.fn() },
+        },
       ],
     }).compile();
     service = module.get<LearningEventsService>(LearningEventsService);
@@ -60,6 +72,16 @@ describe('LearningEventsService', () => {
         data: expect.objectContaining({
           metadata: { text: 'hello' },
         }),
+      });
+    });
+
+    it('allowlists personal-course telemetry metadata and drops content/prompt fields', async () => {
+      await service.createOne('u-1', {
+        eventType: LearningEventType.personal_next_step_clicked,
+        metadata: { projectId: 'project-1', nextStep: 'assessment', prompt: 'sensitive', body: 'lesson text' },
+      });
+      expect(prisma.learningEvent.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ metadata: { projectId: 'project-1', nextStep: 'assessment' } }),
       });
     });
   });
@@ -113,7 +135,7 @@ describe('LearningEventsService', () => {
 
   describe('listByLesson', () => {
     it('should query with lessonId', async () => {
-      await service.listByLesson('l-1', 20);
+      await service.listByLesson('admin-1', UserRole.admin, 'l-1', 20);
       expect(prisma.learningEvent.findMany).toHaveBeenCalledWith({
         where: { lessonId: 'l-1' },
         orderBy: { createdAt: 'desc' },

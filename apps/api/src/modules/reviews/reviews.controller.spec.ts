@@ -27,7 +27,7 @@ describe('reviews controllers', () => {
       dto,
     );
 
-    expect(service.create).toHaveBeenCalledWith('user-1', 'course-1', dto);
+    expect(service.create).toHaveBeenCalledWith('user-1', 'course-1', dto, undefined);
   });
 
   it('passes the JWT strategy userId to helpful voting', async () => {
@@ -39,7 +39,7 @@ describe('reviews controllers', () => {
       user: { userId: 'user-1' },
     });
 
-    expect(service.markHelpful).toHaveBeenCalledWith('user-1', 'review-1');
+    expect(service.markHelpful).toHaveBeenCalledWith('user-1', 'review-1', undefined);
   });
 
   it('forwards a validated admin query without reparsing strings', async () => {

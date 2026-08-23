@@ -15,7 +15,12 @@ export type LearningEventType =
   | 'complete'
   | 'replay'
   | 'skip'
-  | 'note';
+  | 'note'
+  | 'personal_lesson_opened'
+  | 'personal_assessment_started'
+  | 'personal_assessment_completed'
+  | 'personal_tutor_action_clicked'
+  | 'personal_next_step_clicked';
 
 export interface CreateLearningEventInput {
   lessonId?: string;

@@ -14,8 +14,9 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CreateNoteDto, UpdateNoteDto } from './notes.dto';
 import { NotesService } from './notes.service';
+import { UserRole } from '@prisma/client';
 
-type AuthedRequest = { user: { userId: string } };
+type AuthedRequest = { user: { userId: string; role?: UserRole } };
 
 @ApiTags('notes')
 @ApiBearerAuth()
@@ -29,7 +30,7 @@ export class LessonNotesController {
     @Request() req: AuthedRequest,
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
   ) {
-    return this.notes.list(req.user.userId, lessonId);
+    return this.notes.list(req.user.userId, lessonId, req.user.role);
   }
 
   @Post()
@@ -38,7 +39,7 @@ export class LessonNotesController {
     @Param('lessonId', ParseUUIDPipe) lessonId: string,
     @Body() dto: CreateNoteDto,
   ) {
-    return this.notes.create(req.user.userId, lessonId, dto);
+    return this.notes.create(req.user.userId, lessonId, dto, req.user.role);
   }
 }
 

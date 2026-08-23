@@ -26,10 +26,88 @@ export function validateProductionEnv(env) {
     'REDIS_PASSWORD', 'MINIO_ROOT_USER', 'MINIO_ROOT_PASSWORD', 'STORAGE_PUBLIC_HOST',
     'STORAGE_PUBLIC_PORT', 'STORAGE_PUBLIC_SSL', 'JWT_SECRET',
     'AI_KEY_ENCRYPTION_KEY', 'ADMIN_EMAIL', 'ADMIN_INITIAL_PASSWORD',
+    'AI_PLATFORM_DAILY_BUDGET_USD', 'AI_FEATURE_DAILY_BUDGET_RATIOS',
     'SEED_STUDENT_EMAIL', 'SEED_STUDENT_PASSWORD', 'AUTH_PROVIDERS',
   ];
   for (const key of required) {
     if (!env[key]) errors.push(`${key} is required`);
+  }
+  if (env.AI_PLATFORM_DAILY_BUDGET_USD && (!Number.isFinite(Number(env.AI_PLATFORM_DAILY_BUDGET_USD)) || Number(env.AI_PLATFORM_DAILY_BUDGET_USD) <= 0)) {
+    errors.push('AI_PLATFORM_DAILY_BUDGET_USD must be a positive number');
+  }
+  const aiPersonalCoursesEnabled = ['true', '1'].includes((env.AI_PERSONAL_COURSES_ENABLED ?? '').toLowerCase());
+  const aiOpsWebhook = env.AI_OPS_ALERT_WEBHOOK || env.AI_OPERATIONS_ALERT_WEBHOOK_URL;
+  if (aiPersonalCoursesEnabled && !aiOpsWebhook) {
+    errors.push('AI_OPS_ALERT_WEBHOOK is required when AI personal courses are enabled');
+  }
+  if (aiOpsWebhook) {
+    try {
+      if (new URL(aiOpsWebhook).protocol !== 'https:') errors.push('AI_OPS_ALERT_WEBHOOK must use HTTPS');
+    } catch {
+      errors.push('AI_OPS_ALERT_WEBHOOK must be a valid absolute URL');
+    }
+  }
+  if (env.AI_FEATURE_DAILY_BUDGET_RATIOS) {
+    try {
+      const ratios = JSON.parse(env.AI_FEATURE_DAILY_BUDGET_RATIOS);
+      const expected = ['course_plan', 'lesson_content', 'lesson_variant', 'assessment_generate', 'assessment_grade', 'tutor'];
+      if (Object.keys(ratios).sort().join(',') !== expected.sort().join(',')) {
+        errors.push('AI_FEATURE_DAILY_BUDGET_RATIOS must contain exactly the supported feature keys');
+      } else if (Object.values(ratios).some((value) => typeof value !== 'number' || value < 0)) {
+        errors.push('AI_FEATURE_DAILY_BUDGET_RATIOS values must be non-negative numbers');
+      } else if (Math.abs(Object.values(ratios).reduce((sum, value) => sum + value, 0) - 1) > 1e-9) {
+        errors.push('AI_FEATURE_DAILY_BUDGET_RATIOS values must sum to 1');
+      }
+    } catch {
+      errors.push('AI_FEATURE_DAILY_BUDGET_RATIOS must be valid JSON');
+    }
+  }
+  const positiveIntegerKeys = [
+    'AI_JOB_CONCURRENCY',
+    'AI_JOB_USER_CONCURRENCY',
+    'AI_JOB_SEMAPHORE_TTL_MS',
+    'AI_COURSE_PLAN_RESERVED_TOKENS',
+    'AI_BUDGET_RESERVATION_TTL_MS',
+    'AI_JOB_DISPATCH_INTERVAL_MS',
+    'AI_JOB_ENQUEUE_LEASE_MS',
+    'AI_JOB_EXECUTION_LEASE_MS',
+    'AI_JOB_HEARTBEAT_INTERVAL_MS',
+    'AI_JOB_RECONCILE_AGE_MS',
+    'AI_WORKER_HEARTBEAT_INTERVAL_MS',
+    'AI_WORKER_HEARTBEAT_TTL_MS',
+  ];
+  for (const key of positiveIntegerKeys) {
+    if (env[key] && (!/^\d+$/.test(env[key]) || Number(env[key]) < 1)) {
+      errors.push(`${key} must be a positive integer`);
+    }
+  }
+  if (env.AI_COURSE_PLAN_RESERVED_COST_USD &&
+    (!Number.isFinite(Number(env.AI_COURSE_PLAN_RESERVED_COST_USD)) || Number(env.AI_COURSE_PLAN_RESERVED_COST_USD) < 0)) {
+    errors.push('AI_COURSE_PLAN_RESERVED_COST_USD must be a non-negative number');
+  }
+  if (
+    env.AI_JOB_HEARTBEAT_INTERVAL_MS &&
+    env.AI_JOB_EXECUTION_LEASE_MS &&
+    Number(env.AI_JOB_HEARTBEAT_INTERVAL_MS) >= Number(env.AI_JOB_EXECUTION_LEASE_MS)
+  ) {
+    errors.push('AI_JOB_HEARTBEAT_INTERVAL_MS must be lower than AI_JOB_EXECUTION_LEASE_MS');
+  }
+  if (
+    env.AI_WORKER_HEARTBEAT_INTERVAL_MS &&
+    env.AI_WORKER_HEARTBEAT_TTL_MS &&
+    Number(env.AI_WORKER_HEARTBEAT_INTERVAL_MS) >= Number(env.AI_WORKER_HEARTBEAT_TTL_MS)
+  ) {
+    errors.push('AI_WORKER_HEARTBEAT_INTERVAL_MS must be lower than AI_WORKER_HEARTBEAT_TTL_MS');
+  }
+  if (
+    env.AI_JOB_HEARTBEAT_INTERVAL_MS &&
+    env.AI_JOB_SEMAPHORE_TTL_MS &&
+    Number(env.AI_JOB_HEARTBEAT_INTERVAL_MS) >= Number(env.AI_JOB_SEMAPHORE_TTL_MS)
+  ) {
+    errors.push('AI_JOB_HEARTBEAT_INTERVAL_MS must be lower than AI_JOB_SEMAPHORE_TTL_MS');
+  }
+  if (env.AI_JOB_QUEUE_PREFIX && !/^[a-z0-9_-]+$/i.test(env.AI_JOB_QUEUE_PREFIX)) {
+    errors.push('AI_JOB_QUEUE_PREFIX may contain only letters, numbers, underscore, and hyphen');
   }
 
   const placeholderPattern = /replace-with|example\.com|your-domain|changeme|password123/i;

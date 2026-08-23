@@ -1,13 +1,18 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
+import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateNoteDto, UpdateNoteDto } from './notes.dto';
 
 @Injectable()
 export class NotesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly courseAccess: CourseAccessPolicyService,
+  ) {}
 
-  async list(userId: string, lessonId: string) {
-    await this.assertLesson(lessonId);
+  async list(userId: string, lessonId: string, role?: UserRole) {
+    await this.assertLessonAccess(userId, lessonId, role);
     return this.prisma.note.findMany({
       where: { userId, lessonId },
       orderBy: [{ positionSec: 'asc' }, { createdAt: 'asc' }],
@@ -15,8 +20,8 @@ export class NotesService {
     });
   }
 
-  async create(userId: string, lessonId: string, dto: CreateNoteDto) {
-    await this.assertLesson(lessonId);
+  async create(userId: string, lessonId: string, dto: CreateNoteDto, role?: UserRole) {
+    await this.assertLessonAccess(userId, lessonId, role);
     return this.prisma.note.create({
       data: {
         userId,
@@ -44,12 +49,29 @@ export class NotesService {
     return { ok: true };
   }
 
-  private async assertLesson(lessonId: string) {
+  private async assertLessonAccess(userId: string, lessonId: string, role?: UserRole) {
     const lesson = await this.prisma.lesson.findFirst({
       where: { id: lessonId, deletedAt: null },
-      select: { id: true },
+      select: {
+        chapter: {
+          select: {
+            deletedAt: true,
+            course: {
+              select: {
+                id: true,
+                status: true,
+                visibility: true,
+                origin: true,
+                ownerUserId: true,
+                costType: true,
+              },
+            },
+          },
+        },
+      },
     });
-    if (!lesson) throw new NotFoundException('Lesson not found');
+    if (!lesson || lesson.chapter.deletedAt) throw new NotFoundException('Lesson not found');
+    await this.courseAccess.assertCanLearn(lesson.chapter.course, { userId, role });
   }
 
   private async assertOwned(userId: string, id: string) {

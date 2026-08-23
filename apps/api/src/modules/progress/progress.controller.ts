@@ -9,6 +9,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam } from '@nestjs/swagger';
 import { ProgressService } from './progress.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { UserRole } from '@prisma/client';
 
 @ApiTags('progress')
 @Controller({ path: 'progress', version: '1' })
@@ -36,8 +37,15 @@ export class ProgressController {
   @ApiBearerAuth()
   @ApiOperation({ summary: '获取我在某课程的进度' })
   @ApiParam({ name: 'courseId', description: '课程ID' })
-  async getCourseProgress(@Request() req: any, @Param('courseId') courseId: string) {
-    return this.progressService.getCourseProgress(req.user.userId, courseId);
+  async getCourseProgress(
+    @Request() req: { user: { userId: string; role?: UserRole } },
+    @Param('courseId') courseId: string,
+  ) {
+    return this.progressService.getCourseProgress(
+      req.user.userId,
+      courseId,
+      req.user.role,
+    );
   }
 
   @Post('lessons/:lessonId/complete')
@@ -45,7 +53,14 @@ export class ProgressController {
   @ApiBearerAuth()
   @ApiOperation({ summary: '标记课时完成' })
   @ApiParam({ name: 'lessonId', description: '课时ID' })
-  async completeLesson(@Request() req: any, @Param('lessonId') lessonId: string) {
-    return this.progressService.completeLesson(req.user.userId, lessonId);
+  async completeLesson(
+    @Request() req: { user: { userId: string; role?: UserRole } },
+    @Param('lessonId') lessonId: string,
+  ) {
+    return this.progressService.completeLesson(
+      req.user.userId,
+      lessonId,
+      req.user.role,
+    );
   }
 }

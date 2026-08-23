@@ -28,7 +28,7 @@ export class LearningEventsController {
   @Throttle({ short: { limit: 5, ttl: 1000 }, medium: { limit: 60, ttl: 60000 } })
   @ApiOperation({ summary: '上报单条学习事件（complete / note 等）' })
   async createOne(@Request() req: any, @Body() dto: CreateLearningEventDto) {
-    const event = await this.service.createOne(req.user.userId, dto);
+    const event = await this.service.createOne(req.user.userId, dto, req.user.role);
     return { event };
   }
 
@@ -37,7 +37,7 @@ export class LearningEventsController {
   @Throttle({ short: { limit: 10, ttl: 1000 }, medium: { limit: 120, ttl: 60000 } })
   @ApiOperation({ summary: '批量上报学习事件（video player flush）' })
   async createBatch(@Request() req: any, @Body() dto: BatchCreateLearningEventDto) {
-    return this.service.createBatch(req.user.userId, dto);
+    return this.service.createBatch(req.user.userId, dto, req.user.role);
   }
 
   @Get('me')
@@ -54,9 +54,10 @@ export class LearningEventsController {
   @ApiParam({ name: 'lessonId', description: '课时ID' })
   @ApiQuery({ name: 'limit', required: false, description: '返回条数（默认 50，上限 100）' })
   async listByLesson(
+    @Request() req: { user: { userId: string; role: UserRole } },
     @Param('lessonId', new ParseUUIDPipe()) lessonId: string,
     @Query('limit') limit?: string,
   ) {
-    return this.service.listByLesson(lessonId, limit ? Number(limit) : 50);
+    return this.service.listByLesson(req.user.userId, req.user.role, lessonId, limit ? Number(limit) : 50);
   }
 }

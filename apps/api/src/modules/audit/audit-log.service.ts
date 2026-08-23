@@ -1,5 +1,16 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+
+export interface AuditLogParams {
+  userId?: string;
+  action: string;
+  entity: string;
+  entityId?: string;
+  details?: Record<string, unknown>;
+  ipAddress?: string;
+  userAgent?: string;
+}
 
 @Injectable()
 export class AuditLogService {
@@ -45,23 +56,24 @@ export class AuditLogService {
     return `${browser} (${os})`.slice(0, 64);
   }
 
-  async log(params: {
-    userId?: string;
-    action: string;
-    entity: string;
-    entityId?: string;
-    details?: Record<string, unknown>;
-    ipAddress?: string;
-    userAgent?: string;
-  }) {
+  async log(params: AuditLogParams) {
     return this.prisma.auditLog.create({
-      data: {
-        ...params,
-        ipAddress: AuditLogService.maskIpAddress(params.ipAddress),
-        userAgent: AuditLogService.maskUserAgent(params.userAgent),
-        details: params.details ? JSON.stringify(params.details) : null,
-      },
+      data: this.createData(params),
     });
+  }
+
+  /** Writes a security-sensitive audit event in the caller's DB transaction. */
+  async logInTransaction(tx: Prisma.TransactionClient, params: AuditLogParams) {
+    return tx.auditLog.create({ data: this.createData(params) });
+  }
+
+  private createData(params: AuditLogParams) {
+    return {
+      ...params,
+      ipAddress: AuditLogService.maskIpAddress(params.ipAddress),
+      userAgent: AuditLogService.maskUserAgent(params.userAgent),
+      details: params.details ? JSON.stringify(params.details) : null,
+    };
   }
 
   /**

@@ -37,7 +37,11 @@ export class DegreesController {
     const effectiveStatus = req?.user?.role === UserRole.admin
       ? status
       : CourseStatus.published;
-    return this.degreesService.findAll({ status: effectiveStatus, search });
+    return this.degreesService.findAll({
+      status: effectiveStatus,
+      search,
+      includePrivateCourses: req?.user?.role === UserRole.admin,
+    });
   }
 
   // Security: same draft-filter pattern as courses/:id.

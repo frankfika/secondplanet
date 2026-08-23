@@ -1,5 +1,39 @@
 name: ai-academy
 
+x-ai-job-environment: &ai-job-environment
+  AI_PERSONAL_COURSES_ENABLED: ${AI_PERSONAL_COURSES_ENABLED:-false}
+  AI_PLATFORM_DAILY_BUDGET_USD: ${AI_PLATFORM_DAILY_BUDGET_USD:?set AI_PLATFORM_DAILY_BUDGET_USD}
+  AI_USER_DAILY_PLATFORM_TOKENS: ${AI_USER_DAILY_PLATFORM_TOKENS:-200000}
+  AI_USER_DAILY_BYOK_TOKENS: ${AI_USER_DAILY_BYOK_TOKENS:-500000}
+  AI_FEATURE_DAILY_BUDGET_RATIOS: ${AI_FEATURE_DAILY_BUDGET_RATIOS:?set AI_FEATURE_DAILY_BUDGET_RATIOS}
+  AI_BUDGET_WARN_RATIO: ${AI_BUDGET_WARN_RATIO:-0.8}
+  AI_BUDGET_STOP_RATIO: ${AI_BUDGET_STOP_RATIO:-1}
+  AI_PROVIDER_TIMEOUT_MS: ${AI_PROVIDER_TIMEOUT_MS:-60000}
+  AI_PROVIDER_USAGE_GRACE_MS: ${AI_PROVIDER_USAGE_GRACE_MS:-30000}
+  AI_JOB_CONCURRENCY: ${AI_JOB_CONCURRENCY:-2}
+  AI_JOB_USER_CONCURRENCY: ${AI_JOB_USER_CONCURRENCY:-2}
+  AI_JOB_SEMAPHORE_TTL_MS: ${AI_JOB_SEMAPHORE_TTL_MS:-45000}
+  AI_COURSE_PLAN_RESERVED_TOKENS: ${AI_COURSE_PLAN_RESERVED_TOKENS:-12000}
+  AI_COURSE_PLAN_RESERVED_COST_USD: ${AI_COURSE_PLAN_RESERVED_COST_USD:-0.12}
+  AI_BUDGET_RESERVATION_TTL_MS: ${AI_BUDGET_RESERVATION_TTL_MS:-86400000}
+  AI_JOB_DISPATCH_INTERVAL_MS: ${AI_JOB_DISPATCH_INTERVAL_MS:-1000}
+  AI_JOB_ENQUEUE_LEASE_MS: ${AI_JOB_ENQUEUE_LEASE_MS:-30000}
+  AI_JOB_EXECUTION_LEASE_MS: ${AI_JOB_EXECUTION_LEASE_MS:-30000}
+  AI_JOB_HEARTBEAT_INTERVAL_MS: ${AI_JOB_HEARTBEAT_INTERVAL_MS:-10000}
+  AI_JOB_RECONCILE_AGE_MS: ${AI_JOB_RECONCILE_AGE_MS:-60000}
+  AI_JOB_QUEUE_PREFIX: ${AI_JOB_QUEUE_PREFIX:-aicourse}
+  AI_WORKER_HEARTBEAT_INTERVAL_MS: ${AI_WORKER_HEARTBEAT_INTERVAL_MS:-10000}
+  AI_WORKER_HEARTBEAT_TTL_MS: ${AI_WORKER_HEARTBEAT_TTL_MS:-30000}
+  AI_OPERATIONS_ALERT_WEBHOOK_URL: ${AI_OPERATIONS_ALERT_WEBHOOK_URL:-}
+  AI_OPS_ALERT_WEBHOOK: ${AI_OPS_ALERT_WEBHOOK:-}
+  AI_OPERATIONS_ALERT_COOLDOWN_MS: ${AI_OPERATIONS_ALERT_COOLDOWN_MS:-900000}
+  AI_OPERATIONS_ALERT_EVALUATION_INTERVAL_MS: ${AI_OPERATIONS_ALERT_EVALUATION_INTERVAL_MS:-60000}
+  AI_ALERT_QUEUE_DEPTH: ${AI_ALERT_QUEUE_DEPTH:-100}
+  AI_ALERT_OLDEST_QUEUED_SECONDS: ${AI_ALERT_OLDEST_QUEUED_SECONDS:-300}
+  AI_ALERT_FAILED_JOBS: ${AI_ALERT_FAILED_JOBS:-10}
+  AI_ALERT_PROVIDER_ERRORS: ${AI_ALERT_PROVIDER_ERRORS:-10}
+  AI_ALERT_DAILY_COST_USD: ${AI_ALERT_DAILY_COST_USD:-8}
+
 services:
   mysql:
     image: ghcr.io/frankfika/aicourse-runtime:mysql-8.0-7dcddc01
@@ -66,6 +100,26 @@ services:
         mc mb --ignore-existing "local/$$MINIO_BUCKET"
         mc anonymous set download "local/$$MINIO_BUCKET"
 
+  migration:
+    image: ${API_IMAGE:-ai-academy-api:local}
+    build:
+      context: .
+      target: api
+    restart: "no"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    entrypoint: ["migration-entrypoint"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      AI_KEY_ENCRYPTION_KEY: ${AI_KEY_ENCRYPTION_KEY:?set AI_KEY_ENCRYPTION_KEY}
+      BOOTSTRAP_DATA: ${BOOTSTRAP_DATA:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:?set ADMIN_INITIAL_PASSWORD}
+      SEED_STUDENT_EMAIL: ${SEED_STUDENT_EMAIL:?set SEED_STUDENT_EMAIL}
+      SEED_STUDENT_PASSWORD: ${SEED_STUDENT_PASSWORD:?set SEED_STUDENT_PASSWORD}
+
   api:
     image: ${API_IMAGE:-ai-academy-api:local}
     build:
@@ -73,13 +127,14 @@ services:
       target: api
     restart: unless-stopped
     depends_on:
-      mysql:
-        condition: service_healthy
+      migration:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
       minio-init:
         condition: service_completed_successfully
     environment:
+      <<: *ai-job-environment
       NODE_ENV: production
       API_HOST: 0.0.0.0
       API_PORT: 8080
@@ -114,14 +169,10 @@ services:
       AI_KEY_ENCRYPTION_KEY: ${AI_KEY_ENCRYPTION_KEY:?set AI_KEY_ENCRYPTION_KEY}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+      AI_JOB_WORKER_ENABLED: "false"
       ENTERPRISE_NOTIFY_EMAIL: ${ENTERPRISE_NOTIFY_EMAIL:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      BOOTSTRAP_DATA: ${BOOTSTRAP_DATA:-true}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
-      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:?set ADMIN_INITIAL_PASSWORD}
-      SEED_STUDENT_EMAIL: ${SEED_STUDENT_EMAIL:?set SEED_STUDENT_EMAIL}
-      SEED_STUDENT_PASSWORD: ${SEED_STUDENT_PASSWORD:?set SEED_STUDENT_PASSWORD}
     expose:
       - "8080"
     healthcheck:
@@ -130,6 +181,43 @@ services:
       timeout: 5s
       retries: 12
       start_period: 45s
+
+  ai-worker:
+    image: ${API_IMAGE:-ai-academy-api:local}
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    stop_grace_period: 75s
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    entrypoint: ["node", "apps/api/dist/src/worker.js"]
+    environment:
+      <<: *ai-job-environment
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DB: 0
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+      AI_JOB_WORKER_ENABLED: "true"
+      AI_KEY_ENCRYPTION_KEY: ${AI_KEY_ENCRYPTION_KEY:?set AI_KEY_ENCRYPTION_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+    mem_limit: ${AI_WORKER_MEMORY_LIMIT:-1g}
+    cpus: ${AI_WORKER_CPU_LIMIT:-1.0}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          node -e "if(!['true','1'].includes((process.env.AI_PERSONAL_COURSES_ENABLED||'').toLowerCase()))process.exit(0);const M=require('./apps/api/node_modules/ioredis');const R=M.default||M;const r=new R({host:process.env.REDIS_HOST,port:Number(process.env.REDIS_PORT),password:process.env.REDIS_PASSWORD});r.get((process.env.AI_JOB_QUEUE_PREFIX||'aicourse')+':ai-worker:heartbeat').then(v=>process.exitCode=v?0:1).catch(()=>process.exitCode=1).finally(()=>r.quit())"
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
 
   web:
     image: ${WEB_IMAGE:-ai-academy-web:local}

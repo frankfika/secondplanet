@@ -2,6 +2,7 @@ import { Controller, Get, Post, Param, UseGuards, Request } from '@nestjs/common
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam } from '@nestjs/swagger';
 import { EnrollmentsService } from './enrollments.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { UserRole } from '@prisma/client';
 
 @ApiTags('enrollments')
 @ApiBearerAuth()
@@ -20,9 +21,13 @@ export class EnrollmentsController {
   @ApiOperation({ summary: '注册免费课程' })
   @ApiParam({ name: 'id', description: '课程ID' })
   async enrollFreeCourse(
-    @Request() req: { user: { userId: string } },
+    @Request() req: { user: { userId: string; role?: UserRole } },
     @Param('id') courseId: string,
   ) {
-    return this.enrollmentsService.enrollFreeCourse(req.user.userId, courseId);
+    return this.enrollmentsService.enrollFreeCourse(
+      req.user.userId,
+      courseId,
+      req.user.role,
+    );
   }
 }

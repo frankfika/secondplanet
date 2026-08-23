@@ -4,6 +4,7 @@ import { EnrollmentsService } from './enrollments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BadgesService } from '../badges/badges.service';
 import { CostType } from '@prisma/client';
+import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
 
 // Mock PrismaService. enrollments.service only uses:
 //   - course.findUnique
@@ -23,6 +24,10 @@ const mockBadgesService: any = {
   checkAndAward: jest.fn().mockResolvedValue(undefined),
 };
 
+const mockCourseAccess = {
+  assertCanEnroll: jest.fn(),
+};
+
 describe('EnrollmentsService', () => {
   let service: EnrollmentsService;
 
@@ -38,6 +43,7 @@ describe('EnrollmentsService', () => {
         EnrollmentsService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: BadgesService, useValue: mockBadgesService },
+        { provide: CourseAccessPolicyService, useValue: mockCourseAccess },
       ],
     }).compile();
 
@@ -91,6 +97,10 @@ describe('EnrollmentsService', () => {
       const result = await service.enrollFreeCourse('u1', 'c1');
 
       expect(result).toMatchObject({ id: 'e1', userId: 'u1', courseId: 'c1' });
+      expect(mockCourseAccess.assertCanEnroll).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'c1', costType: CostType.free }),
+        { userId: 'u1', role: undefined },
+      );
       expect(mockPrisma.enrollment.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { userId_courseId: { userId: 'u1', courseId: 'c1' } },

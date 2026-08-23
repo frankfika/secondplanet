@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
 import { CreateDegreeDto, UpdateDegreeDto, LinkCoursesDto } from './degrees.dto';
 import { CourseStatus } from '@prisma/client';
+import { PUBLIC_COURSE_WHERE } from '../../common/course-access/course-access-policy.service';
 
 @Injectable()
 export class DegreesService {
@@ -11,8 +12,9 @@ export class DegreesService {
     private readonly auditLog: AuditLogService,
   ) {}
 
-  private degreeInclude = {
+  private degreeInclude = (publicCoursesOnly: boolean) => ({
     courses: {
+      where: publicCoursesOnly ? { course: PUBLIC_COURSE_WHERE } : undefined,
       include: {
         course: {
           include: {
@@ -28,9 +30,13 @@ export class DegreesService {
       },
       orderBy: { orderIndex: 'asc' as const },
     },
-  };
+  });
 
-  async findAll(params: { status?: CourseStatus; search?: string }) {
+  async findAll(params: {
+    status?: CourseStatus;
+    search?: string;
+    includePrivateCourses?: boolean;
+  }) {
     const where: any = {};
     if (params.status) where.status = params.status;
     if (params.search) {
@@ -42,7 +48,7 @@ export class DegreesService {
 
     const degrees = await this.prisma.nanoDegree.findMany({
       where,
-      include: this.degreeInclude,
+      include: this.degreeInclude(!params.includePrivateCourses),
       orderBy: { createdAt: 'desc' },
       // P1-7 防御: 默认 50, max 100, 防 DoS
       take: 100,
@@ -56,7 +62,7 @@ export class DegreesService {
         id,
         ...(includeDraft ? {} : { status: 'published' }),
       },
-      include: this.degreeInclude,
+      include: this.degreeInclude(!includeDraft),
     });
     if (!degree) throw new NotFoundException('Degree not found');
     return this.shapeDegree(degree);
@@ -120,7 +126,7 @@ export class DegreesService {
         ...dto,
         status: dto.status ?? CourseStatus.draft,
       },
-      include: this.degreeInclude,
+      include: this.degreeInclude(false),
     });
 
     await this.auditLog.log({
@@ -137,7 +143,7 @@ export class DegreesService {
     const degree = await this.prisma.nanoDegree.update({
       where: { id },
       data: dto,
-      include: this.degreeInclude,
+      include: this.degreeInclude(false),
     });
 
     await this.auditLog.log({
@@ -163,18 +169,28 @@ export class DegreesService {
   }
 
   async linkCourses(id: string, dto: LinkCoursesDto) {
-    await this.prisma.degreeCourse.deleteMany({ where: { degreeId: id } });
-    await this.prisma.degreeCourse.createMany({
-      data: dto.courses.map((c) => ({
-        degreeId: id,
-        courseId: c.courseId,
-        orderIndex: c.orderIndex,
-      })),
+    const uniqueCourseIds = [...new Set(dto.courses.map((course) => course.courseId))];
+    const publicCourseCount = await this.prisma.course.count({
+      where: { id: { in: uniqueCourseIds }, ...PUBLIC_COURSE_WHERE },
+    });
+    if (publicCourseCount !== uniqueCourseIds.length) {
+      throw new BadRequestException('Degrees may only contain public published courses');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.degreeCourse.deleteMany({ where: { degreeId: id } });
+      await tx.degreeCourse.createMany({
+        data: dto.courses.map((c) => ({
+          degreeId: id,
+          courseId: c.courseId,
+          orderIndex: c.orderIndex,
+        })),
+      });
     });
 
     return this.prisma.nanoDegree.findUnique({
       where: { id },
-      include: this.degreeInclude,
+      include: this.degreeInclude(false),
     });
   }
 }

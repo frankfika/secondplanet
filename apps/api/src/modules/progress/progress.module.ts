@@ -6,6 +6,7 @@ import { PointsModule } from '../points/points.module';
 import { BadgesModule } from '../badges/badges.module';
 import { CertificatesModule } from '../certificates/certificates.module';
 import { NotificationModule } from '../notification/notification.module';
+import { CourseAccessPolicyModule } from '../../common/course-access/course-access-policy.module';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { NotificationModule } from '../notification/notification.module';
     BadgesModule,
     CertificatesModule,
     NotificationModule,
+    CourseAccessPolicyModule,
   ],
   controllers: [ProgressController],
   providers: [ProgressService],

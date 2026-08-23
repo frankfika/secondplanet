@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { ApiTags } from '@nestjs/swagger';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../../common/redis/redis.service';
+import { AiWorkerHeartbeatService, AiWorkerHealth } from '../ai-jobs/ai-worker-heartbeat.service';
 
 type CheckResult = 'ok' | 'fail' | 'skip';
 
@@ -46,6 +47,7 @@ export class HealthController {
     private readonly redis: RedisService,
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly aiWorkerHeartbeat: AiWorkerHeartbeatService,
   ) {}
 
   @Get()
@@ -57,6 +59,14 @@ export class HealthController {
       uptime: Math.floor((Date.now() - this.startedAt) / 1000),
       timestamp: new Date().toISOString(),
     };
+  }
+
+  @Get('ai-worker')
+  @HttpCode(HttpStatus.OK)
+  aiWorkerHealth(): Promise<AiWorkerHealth> {
+    // Deliberately always HTTP 200: this is an alerting/degraded-capability
+    // signal and is not part of the site's primary readiness decision.
+    return this.aiWorkerHeartbeat.read();
   }
 
   @Get('ready')

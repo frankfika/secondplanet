@@ -12,6 +12,7 @@ import { Controller, Get, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
+import { PUBLIC_COURSE_WHERE } from '../../common/course-access/course-access-policy.service';
 
 @ApiExcludeController()
 @Controller()
@@ -30,7 +31,7 @@ export class SitemapController {
 
     const [courses, degrees, hackathons] = await Promise.all([
       this.prisma.course.findMany({
-        where: { status: 'published' },
+        where: PUBLIC_COURSE_WHERE,
         select: { id: true, updatedAt: true },
         orderBy: { updatedAt: 'desc' },
         take: 1000,

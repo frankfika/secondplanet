@@ -2,7 +2,7 @@
 
 > 给 admin / super_admin 角色使用的后台操作指南。覆盖课程 / 学位 / 用户 / 黑客松 / 徽章 / 企业咨询 / 看板 / 审核 全部后台模块。
 >
-> 适用版本:v1.0.x
+> 适用版本：v1.7.x
 > 角色要求:`admin` 或 `super_admin`(只能 `super_admin` 创建新 admin)
 
 ---
@@ -734,6 +734,24 @@ API Key 只由管理员在页面填写并加密入库，列表只展示末 4 位
 
 ## 附录:安全 checklist
 
+## AI 自建课程运维
+
+- 环境开关 `AI_PERSONAL_COURSES_ENABLED=false` 是首要 kill switch；关闭后独立 Worker 不消费已有 Redis 任务，Runner 也会 fail-closed，绝不发起新的 Provider 调用。API 中 deadline janitor 与 lease reconciliation 仍继续运行，只负责对历史 in-flight 请求做保守结算、释放 lease，不会重新入队。数据库运行时控制可进一步停用个人课程或仅停用平台 Provider 预算。关闭后已有公开课程和主站 readiness 不受影响；Worker 未写 heartbeat 是此状态下的预期行为，Compose healthcheck 会按 disabled 处理。
+- 独立 `migration` 一次性任务成功后，API 与 `ai-worker` 才启动；API 容器不得运行迁移，Worker 也不得加载 HTTP controller。
+- `GET /api/v1/health/ai-worker` 单独反映 Redis heartbeat。它故障时告警并排查 Worker，但不得让主 `/health/ready` 摘除整个站点。
+- 管理员指标规范路径为 `GET /api/v1/admin/ai-course-metrics`（兼容路径 `/api/v1/admin/ai-operations/metrics`）；`GET /api/v1/admin/ai-operations/dlq` 查看最终失败元数据；`POST .../dlq/:jobId/replay` 通过原预算与幂等逻辑创建新执行；`POST .../alerts/evaluate` 手动评估告警。指标包含 queue depth/lag、最老任务、最终失败、重试、stranded、Provider 错误和当天结算/预留成本。所有接口均要求 admin JWT，且不返回 prompt/正文/答案。
+- 生产启用功能时必须配置 `AI_OPS_ALERT_WEBHOOK`（仅 HTTPS；旧名 `AI_OPERATIONS_ALERT_WEBHOOK_URL` 仅兼容）才能投递聚合告警；`AI_OPERATIONS_ALERT_COOLDOWN_MS` 默认 900000，Redis `NX/PX` 冷却键避免重复风暴。固定告警包括 5 分钟 Provider 失败率大于 10%（且至少 10 个样本）、Worker heartbeat 超过 60 秒，以及平台预算达到 80%/100%；队列深度、最老任务和 stranded 也会触发告警。
+
+排障顺序：先查 Worker heartbeat，再查 metrics 的 pending/queued/stranded，随后核对 Redis、Provider 和预算开关。最终失败进入数据库持久化 DLQ；只对 `retryable=true` 的任务重放，不直接改数据库状态。紧急回滚先关闭功能开关、保留数据库和队列证据，再回滚兼容的应用镜像；不要回滚已执行的前向迁移或删除 Redis/MySQL volume。
+
+运行时开关使用管理员 API，所有修改都需要先 GET 获取最新 `updatedAt`，再以 `expectedUpdatedAt` 做 CAS，冲突返回 `409 AI_RUNTIME_CONTROL_STALE`：
+
+- `GET /api/v1/admin/ai-operations/runtime-control`：读取当前状态。
+- `PATCH /api/v1/admin/ai-operations/runtime-control/personal-courses`：`{"disabled":true,"reason":"事故说明","expectedUpdatedAt":"..."}` 人工关闭全部个人课程；恢复时传 `disabled:false`。
+- `PATCH /api/v1/admin/ai-operations/runtime-control/platform-budget`：只关闭/恢复平台 Provider 预算，绝不关闭 BYOK。
+
+CAS 变更、脱敏管理员审计日志与更新后返回值在同一数据库事务提交；审计失败时开关变更也会完整回滚。平台预算达到 100% 时仍只自动关闭 platform budget；人工 personal kill switch 才会关闭全部 Provider 来源。公共 `GET /api/v1/ai-personal-courses/capabilities` 只返回有效 `enabled` 布尔值，供 Web 隐藏入口，不暴露预算、Provider 或事故原因。
+
 - [ ] 每周检查 admin 列表,清退离职人员
 - [ ] 每月 review 审计日志(P2 上线后)
 - [ ] 不在前端 bundle 或业务配置文件写 AI Provider Key / STRIPE_SECRET_KEY
@@ -743,5 +761,4 @@ API Key 只由管理员在页面填写并加密入库，列表只展示末 4 位
 
 ---
 
-**文档版本**:v1.0 · 2026-07-19
-**对应 commit**:ad5a9d2
+**文档版本**：v1.7.0 · 2026-08-23

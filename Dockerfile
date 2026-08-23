@@ -39,7 +39,8 @@ RUN apt-get update \
 
 COPY --from=build --chown=node:node /app /app
 COPY --chown=node:node deploy/api-entrypoint.sh /usr/local/bin/api-entrypoint
-RUN chmod 0555 /usr/local/bin/api-entrypoint
+COPY --chown=node:node deploy/migration-entrypoint.sh /usr/local/bin/migration-entrypoint
+RUN chmod 0555 /usr/local/bin/api-entrypoint /usr/local/bin/migration-entrypoint
 
 USER node
 EXPOSE 8080

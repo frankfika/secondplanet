@@ -1,6 +1,6 @@
 {
   "name": "@ai-academy/api",
-  "version": "1.5.6",
+  "version": "1.7.0",
   "private": true,
   "description": "AI Academy API - NestJS backend",
   "author": "AI Academy",
@@ -10,8 +10,10 @@
   },
   "scripts": {
     "dev": "nest start --watch",
+    "dev:worker": "ts-node src/worker.ts",
     "build": "nest build",
     "start": "node dist/src/main",
+    "start:worker": "node dist/src/worker",
     "start:debug": "nest start --debug --watch",
     "lint": "eslint \"src/**/*.ts\"",
     "lint:fix": "eslint \"src/**/*.ts\" --fix",
@@ -30,6 +32,7 @@
     "db:seed:demo": "ts-node prisma/seed-demo.ts"
   },
   "dependencies": {
+    "@ai-academy/shared-types": "workspace:*",
     "@aws-sdk/client-s3": "^3.1093.0",
     "@aws-sdk/s3-request-presigner": "^3.1093.0",
     "@nest-lab/throttler-storage-redis": "^1.2.0",
@@ -44,6 +47,7 @@
     "@node-saml/node-saml": "^5.1.0",
     "@prisma/client": "6.2.0",
     "bcryptjs": "^3.0.2",
+    "bullmq": "5.81.3",
     "class-transformer": "^0.5.0",
     "class-validator": "^0.14.0",
     "cookie-parser": "^1.4.0",

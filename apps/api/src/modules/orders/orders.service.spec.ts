@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
 import { NotificationService } from '../notification/notification.service';
 import { ProgressService } from '../progress/progress.service';
+import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
 import { OrderType, OrderStatus, CostType } from '@prisma/client';
 
 // Mock PrismaService
@@ -30,6 +31,7 @@ const mockPrisma: any = {
   },
   degreeCourse: {
     findMany: jest.fn(),
+    count: jest.fn(),
   },
   progressRecord: {
     count: jest.fn(),
@@ -51,6 +53,9 @@ const mockNotificationService = {
 const mockProgressService = {
   issueDegreeCertificateIfCompleted: jest.fn().mockResolvedValue(null),
 };
+const mockCourseAccess = {
+  assertCanEnroll: jest.fn(),
+};
 
 describe('OrdersService', () => {
   let service: OrdersService;
@@ -70,6 +75,7 @@ describe('OrdersService', () => {
     mockPrisma.enrollment.upsert.mockReset();
     mockPrisma.enrollment.updateMany.mockReset();
     mockPrisma.degreeCourse.findMany.mockReset();
+    mockPrisma.degreeCourse.count.mockReset().mockResolvedValue(0);
     mockPrisma.progressRecord.count.mockReset();
     mockPrisma.lesson.count.mockReset();
     mockAuditLog.log.mockClear();
@@ -83,6 +89,7 @@ describe('OrdersService', () => {
         { provide: AuditLogService, useValue: mockAuditLog },
         { provide: NotificationService, useValue: mockNotificationService },
         { provide: ProgressService, useValue: mockProgressService },
+        { provide: CourseAccessPolicyService, useValue: mockCourseAccess },
       ],
     }).compile();
 
@@ -105,6 +112,10 @@ describe('OrdersService', () => {
       });
 
       expect(result.enrolled).toBe(true);
+      expect(mockCourseAccess.assertCanEnroll).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'c1', costType: CostType.free }),
+        { userId: 'u1', role: undefined },
+      );
       expect(mockPrisma.enrollment.upsert).toHaveBeenCalledWith(expect.objectContaining({
         where: { userId_courseId: { userId: 'u1', courseId: 'c1' } },
         create: expect.objectContaining({ userId: 'u1', courseId: 'c1', source: 'direct' }),

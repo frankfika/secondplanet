@@ -43,6 +43,312 @@ jobs:
       # package is published and can be upgraded as a pair.
       - run: pnpm audit --registry=https://registry.npmjs.org --audit-level=high --ignore GHSA-qwww-vcr4-c8h2
 
+  ai-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [quality]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ai-academy/api db:generate
+      - run: pnpm test:ai-course:unit
+      - id: scan
+        if: always()
+        run: pnpm scan:ai-course:evidence coverage/ai-course/ai-course-unit.json coverage/ai-course/junit-ai-unit.xml
+      - if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ai-course-unit-evidence
+          path: coverage/ai-course/*ai-unit*
+          retention-days: 14
+
+  ai-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [quality]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - uses: actions/setup-go@v6
+        with: { go-version: '1.24.x' }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ai-academy/api db:generate
+      - run: pnpm test:ai-course:contracts
+      - id: scan
+        if: always()
+        run: pnpm scan:ai-course:evidence coverage/ai-course/contract-report.json coverage/ai-course/junit-ai-contracts.xml
+      - if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ai-course-contract-evidence
+          path: |
+            coverage/ai-course/contract-report.json
+            coverage/ai-course/junit-ai-contracts.xml
+          retention-days: 14
+
+  ai-migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [quality]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ai_course_migration_test
+          MYSQL_USER: migration_test
+          MYSQL_PASSWORD: migration_test_pass
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=15
+    env:
+      DATABASE_URL: mysql://migration_test:migration_test_pass@127.0.0.1:3306/ai_course_migration_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ai-academy/api db:generate
+      - run: pnpm test:migration:snapshot
+      - id: scan
+        if: always()
+        run: pnpm scan:ai-course:evidence coverage/ai-course/migration-snapshot.json coverage/ai-course/junit-ai-migration.xml
+      - if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ai-course-migration-evidence
+          path: coverage/ai-course/*migration*
+          retention-days: 14
+
+  ai-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [ai-unit, ai-contracts, ai-migration]
+    env:
+      NODE_ENV: test
+      AI_PERSONAL_COURSES_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ai-academy/api db:generate
+      - name: Run deterministic AI course integration evidence
+        run: pnpm test:ai-course:integration
+      - name: Scan integration evidence for secrets and PII
+        id: integration_privacy_scan
+        if: always()
+        run: pnpm scan:ai-course:evidence coverage/ai-course/ai-course-integration.json coverage/ai-course/junit-ai-integration.xml
+      - name: Upload AI course integration evidence
+        if: always() && steps.integration_privacy_scan.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ai-course-integration-evidence
+          path: |
+            coverage/ai-course/ai-course-integration.json
+            coverage/ai-course/junit-ai-integration.xml
+          if-no-files-found: error
+          retention-days: 14
+
+  ai-queue-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [ai-integration-real]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ai_course_queue
+          MYSQL_USER: ai_course_queue
+          MYSQL_PASSWORD: ai_course_queue_pass
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=15
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=5s --health-retries=15
+    env:
+      NODE_ENV: test
+      DATABASE_URL: mysql://ai_course_queue:ai_course_queue_pass@127.0.0.1:3306/ai_course_queue
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+      AI_PERSONAL_COURSES_ENABLED: 'false'
+      AI_REAL_EVIDENCE_REQUIRED: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ai-academy/api db:generate
+      - run: pnpm --filter @ai-academy/api exec prisma migrate deploy
+      - name: Run deterministic queue recovery evidence
+        run: pnpm test:queue-recovery
+      - name: Scan queue evidence for secrets and PII
+        id: queue_privacy_scan
+        if: always()
+        run: pnpm scan:ai-course:evidence coverage/ai-course/queue-recovery.json
+      - name: Upload queue recovery evidence
+        if: always() && steps.queue_privacy_scan.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ai-queue-recovery-evidence
+          path: coverage/ai-course/queue-recovery.json
+          if-no-files-found: error
+          retention-days: 14
+
+  ai-integration-real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    needs: [ai-integration]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ai_course_real
+          MYSQL_USER: ai_course_real
+          MYSQL_PASSWORD: ai_course_real_pass
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=15
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=5s --health-retries=15
+    env:
+      NODE_ENV: test
+      DATABASE_URL: mysql://ai_course_real:ai_course_real_pass@127.0.0.1:3306/ai_course_real
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+      AI_PERSONAL_COURSES_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ai-academy/api db:generate
+      - run: pnpm --filter @ai-academy/api exec prisma migrate deploy
+      - run: pnpm build:api
+      - name: Run real MySQL and Redis fault-injection evidence
+        run: pnpm test:ai-course:integration:real
+      - name: Run live HTTP owner/B/admin/anonymous matrix
+        run: pnpm test:ai-course:http-permissions
+      - name: Scan real integration evidence for secrets and PII
+        id: real_integration_privacy_scan
+        if: always()
+        run: pnpm scan:ai-course:evidence coverage/ai-course/ai-course-real-integration.json coverage/ai-course/junit-ai-real-integration.xml coverage/ai-course/http-permissions.json
+      - name: Upload real integration evidence
+        if: always() && steps.real_integration_privacy_scan.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ai-course-real-integration-evidence
+          path: |
+            coverage/ai-course/ai-course-real-integration.json
+            coverage/ai-course/junit-ai-real-integration.xml
+            coverage/ai-course/http-permissions.json
+          if-no-files-found: error
+          retention-days: 14
+
+  ai-load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    needs: [ai-integration-real]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: ai_course_load
+          MYSQL_USER: ai_course_load
+          MYSQL_PASSWORD: ai_course_load_pass
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=15
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=5s --health-retries=15
+    env:
+      DATABASE_URL: mysql://ai_course_load:ai_course_load_pass@127.0.0.1:3306/ai_course_load
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ai-academy/api db:generate
+      - run: pnpm --filter @ai-academy/api exec prisma migrate deploy
+      - run: pnpm build:api
+      - run: pnpm test:ai-course:load
+      - id: scan
+        if: always()
+        run: pnpm scan:ai-course:evidence coverage/ai-course/ai-course-load.json coverage/ai-course/ai-course-hub-load.json coverage/ai-course/junit-ai-load.xml
+      - if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ai-course-load-evidence
+          path: |
+            coverage/ai-course/ai-course-load.json
+            coverage/ai-course/ai-course-hub-load.json
+            coverage/ai-course/junit-ai-load.xml
+          retention-days: 14
+
+  ai-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [ai-integration-real]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ai-academy/web exec playwright install --with-deps chromium
+      - run: pnpm e2e:ai-course
+      - id: scan
+        if: always()
+        run: pnpm scan:ai-course:evidence coverage/ai-course/ai-course-e2e.json coverage/ai-course/junit-ai-e2e.xml
+      - if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ai-course-e2e-evidence
+          path: |
+            coverage/ai-course/ai-course-e2e.json
+            coverage/ai-course/junit-ai-e2e.xml
+          if-no-files-found: error
+          retention-days: 14
+
   api-integration:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -255,7 +561,7 @@ jobs:
 
   publish-images:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [production-images, quality, api-integration, e2e-real-flow]
+    needs: [production-images, quality, ai-unit, ai-contracts, ai-migration, ai-integration, ai-integration-real, ai-queue-recovery, ai-load, ai-e2e, api-integration, e2e-real-flow]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:

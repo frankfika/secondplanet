@@ -15,6 +15,7 @@ describe('DegreesController visibility', () => {
     expect(service.findAll).toHaveBeenCalledWith({
       status: CourseStatus.published,
       search: undefined,
+      includePrivateCourses: false,
     });
   });
 
@@ -23,6 +24,7 @@ describe('DegreesController visibility', () => {
     expect(service.findAll).toHaveBeenCalledWith({
       status: CourseStatus.published,
       search: 'AI',
+      includePrivateCourses: false,
     });
   });
 
@@ -33,6 +35,7 @@ describe('DegreesController visibility', () => {
     expect(service.findAll).toHaveBeenCalledWith({
       status: CourseStatus.draft,
       search: undefined,
+      includePrivateCourses: true,
     });
   });
 });

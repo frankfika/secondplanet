@@ -5,11 +5,15 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { OrderType, OrderStatus, CostType, PaymentMethod } from '@prisma/client';
+import { OrderType, OrderStatus, CostType, PaymentMethod, UserRole } from '@prisma/client';
 import { CreateOrderDto } from './orders.dto';
 import { AuditLogService } from '../audit/audit-log.service';
 import { NotificationService } from '../notification/notification.service';
 import { ProgressService } from '../progress/progress.service';
+import {
+  CourseAccessPolicyService,
+  PUBLIC_COURSE_WHERE,
+} from '../../common/course-access/course-access-policy.service';
 
 @Injectable()
 export class OrdersService {
@@ -18,6 +22,7 @@ export class OrdersService {
     private readonly auditLog: AuditLogService,
     private readonly notificationService: NotificationService,
     private readonly progressService: ProgressService,
+    private readonly courseAccess: CourseAccessPolicyService,
   ) {}
 
   /**
@@ -63,7 +68,7 @@ export class OrdersService {
     return order;
   }
 
-  async createOrder(userId: string, dto: CreateOrderDto) {
+  async createOrder(userId: string, dto: CreateOrderDto, role?: UserRole) {
     let amount = 0;
     let costType: CostType;
 
@@ -73,6 +78,7 @@ export class OrdersService {
         where: { id: dto.courseId },
       });
       if (!course) throw new NotFoundException('Course not found');
+      this.courseAccess.assertCanEnroll(course, { userId, role });
       costType = course.costType;
 
       // 已注册就直接返回
@@ -107,9 +113,10 @@ export class OrdersService {
     } else if (dto.type === OrderType.degree) {
       if (!dto.degreeId) throw new BadRequestException('degreeId required');
       const degree = await this.prisma.nanoDegree.findUnique({
-        where: { id: dto.degreeId },
+        where: { id: dto.degreeId, status: 'published' },
       });
       if (!degree) throw new NotFoundException('Degree not found');
+      await this.assertDegreeCoursesPublic(this.prisma, dto.degreeId);
       costType = degree.costType;
 
       const existing = await this.prisma.enrollment.findUnique({
@@ -236,6 +243,7 @@ export class OrdersService {
           create: { userId, courseId: existing.courseId, source: 'order' },
         });
       } else if (existing.type === OrderType.degree && existing.degreeId) {
+        await this.assertDegreeCoursesPublic(tx, existing.degreeId);
         await tx.enrollment.upsert({
           where: {
             userId_degreeId: {
@@ -476,7 +484,7 @@ export class OrdersService {
 
   private async enrollAllDegreeCourses(userId: string, degreeId: string) {
     const links = await this.prisma.degreeCourse.findMany({
-      where: { degreeId },
+      where: { degreeId, course: PUBLIC_COURSE_WHERE },
       select: { courseId: true },
     });
     for (const link of links) {
@@ -502,7 +510,7 @@ export class OrdersService {
     degreeId: string,
   ) {
     const links = await tx.degreeCourse.findMany({
-      where: { degreeId },
+      where: { degreeId, course: PUBLIC_COURSE_WHERE },
       select: { courseId: true },
     });
     for (const link of links) {
@@ -518,6 +526,21 @@ export class OrdersService {
         },
         create: { userId, courseId: link.courseId, source: 'degree' },
       });
+    }
+  }
+
+  private async assertDegreeCoursesPublic(
+    client: Pick<PrismaService, 'degreeCourse'>,
+    degreeId: string,
+  ) {
+    const [total, publicCount] = await Promise.all([
+      client.degreeCourse.count({ where: { degreeId } }),
+      client.degreeCourse.count({
+        where: { degreeId, course: PUBLIC_COURSE_WHERE },
+      }),
+    ]);
+    if (total !== publicCount) {
+      throw new BadRequestException('Degree contains unavailable courses');
     }
   }
 

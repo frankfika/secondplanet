@@ -18,6 +18,7 @@
  */
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PUBLIC_COURSE_WHERE } from '../../common/course-access/course-access-policy.service';
 
 @Injectable()
 export class SiteService {
@@ -39,10 +40,16 @@ export class SiteService {
       }),
       // 2) 已发布课程
       this.prisma.course.count({
-        where: { status: 'published' },
+        where: PUBLIC_COURSE_WHERE,
       }),
       // 3) 已完成实践项目
-      this.prisma.practiceCompletion.count(),
+      this.prisma.practiceCompletion.count({
+        where: {
+          status: 'completed',
+          deletedAt: null,
+          project: { course: PUBLIC_COURSE_WHERE },
+        },
+      }),
       // 4) 学位总数
       this.prisma.nanoDegree.count(),
       // 5) 进行中 + 即将开始的黑客松
@@ -52,7 +59,7 @@ export class SiteService {
       // 6) 推荐课程:已发布 + 报名数最多,fallback 到最新发布
       this.prisma.course
         .findFirst({
-          where: { status: 'published' },
+          where: PUBLIC_COURSE_WHERE,
           orderBy: [{ enrollments: { _count: 'desc' } }, { createdAt: 'desc' }],
           select: {
             id: true,

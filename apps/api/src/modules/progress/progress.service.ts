@@ -1,10 +1,13 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PointsService } from '../points/points.service';
 import { BadgesService } from '../badges/badges.service';
-import { ProgressStatus } from '@prisma/client';
+import { CourseOrigin, LearningProjectStatus, ProgressStatus, UserRole } from '@prisma/client';
 import { CertificatesService } from '../certificates/certificates.service';
 import { NotificationService } from '../notification/notification.service';
+import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
+import { PUBLIC_COURSE_WHERE } from '../../common/course-access/course-access-policy.service';
+import { recordPersonalLearningEvent } from '../../common/personal-learning-telemetry';
 
 @Injectable()
 export class ProgressService {
@@ -14,6 +17,7 @@ export class ProgressService {
     private readonly badgesService: BadgesService,
     private readonly certificatesService: CertificatesService,
     private readonly notificationService: NotificationService,
+    private readonly courseAccess: CourseAccessPolicyService,
   ) {}
 
   // ==================== 查询 ====================
@@ -28,19 +32,31 @@ export class ProgressService {
     });
   }
 
-  async getCourseProgress(userId: string, courseId: string) {
+  async getCourseProgress(
+    userId: string,
+    courseId: string,
+    role?: UserRole,
+    accessAlreadyChecked = false,
+  ) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
       include: {
         chapters: {
+          where: { deletedAt: null },
           include: {
-            lessons: { select: { id: true } },
+            lessons: {
+              where: { deletedAt: null, isHidden: false },
+              select: { id: true },
+            },
           },
         },
       },
     });
 
     if (!course) throw new NotFoundException('Course not found');
+    if (!accessAlreadyChecked) {
+      await this.courseAccess.assertCanLearn(course, { userId, role });
+    }
 
     const allLessonIds = course.chapters.flatMap((c) => c.lessons.map((l) => l.id));
     const totalLessons = allLessonIds.length;
@@ -67,24 +83,43 @@ export class ProgressService {
 
   // ==================== 标记完成 ====================
 
-  async completeLesson(userId: string, lessonId: string) {
+  async completeLesson(userId: string, lessonId: string, role?: UserRole) {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id: lessonId },
       include: {
         chapter: {
           select: {
             courseId: true,
-            course: { select: { costType: true } },
+            deletedAt: true,
+            course: {
+              select: {
+                id: true,
+                costType: true,
+                status: true,
+                visibility: true,
+                origin: true,
+                ownerUserId: true,
+              },
+            },
           },
         },
       },
     });
 
-    if (!lesson) throw new NotFoundException('Lesson not found');
+    if (
+      !lesson ||
+      (lesson.deletedAt !== null && lesson.deletedAt !== undefined) ||
+      lesson.isHidden === true ||
+      (lesson.chapter.deletedAt !== null && lesson.chapter.deletedAt !== undefined)
+    ) {
+      throw new NotFoundException('Lesson not found');
+    }
 
-    // 免费/公益课程可自动报名；付费课程必须已有有效报名，避免绕过付费墙。
     const courseId = lesson.chapter.courseId;
-    await this.ensureCourseAccess(userId, courseId, lesson.chapter.course.costType);
+    await this.courseAccess.assertCanLearn(
+      { ...lesson.chapter.course, id: courseId },
+      { userId, role },
+    );
 
     const wasAlreadyCompleted = await this.prisma.progressRecord.findUnique({
       where: { userId_lessonId: { userId, lessonId } },
@@ -109,7 +144,11 @@ export class ProgressService {
     let newlyUnlockedBadges: { badgeId: string; name: string; pointsAwarded: number }[] = [];
 
     // 首次完成该课时发放积分
-    if (!wasAlreadyCompleted || wasAlreadyCompleted.status !== 'completed') {
+    const isRewardEligible = lesson.chapter.course.origin !== CourseOrigin.ai_personal;
+    if (
+      isRewardEligible &&
+      (!wasAlreadyCompleted || wasAlreadyCompleted.status !== 'completed')
+    ) {
       const transaction = await this.pointsService.award(
         userId,
         10,
@@ -123,12 +162,44 @@ export class ProgressService {
       newlyUnlockedBadges = await this.badgesService.checkAndAward(userId);
     }
 
-    const courseProgress = await this.getCourseProgress(userId, courseId);
+    const courseProgress = await this.getCourseProgress(
+      userId,
+      courseId,
+      role,
+      true,
+    );
     let certificate: Awaited<ReturnType<CertificatesService['issueCertificate']>> | null = null;
     let degreeCertificates: Awaited<ReturnType<CertificatesService['issueCertificate']>>[] = [];
     const isFirstCompletion = !wasAlreadyCompleted || wasAlreadyCompleted.status !== 'completed';
 
-    if (courseProgress.isCompleted) {
+    if (!isRewardEligible && isFirstCompletion) {
+      const project = await this.prisma.learningProject?.findUnique({
+        where: { courseId }, select: { id: true, status: true },
+      });
+      if (project) {
+        const nextStatus = courseProgress.isCompleted
+          ? LearningProjectStatus.completed
+          : LearningProjectStatus.learning;
+        await this.prisma.learningProject.updateMany({
+          where: { id: project.id, status: { notIn: [LearningProjectStatus.archived, LearningProjectStatus.completed] } },
+          data: {
+            status: nextStatus,
+            progressPercent: courseProgress.percent,
+            activeLessonId: lessonId,
+            lastAccessedAt: new Date(),
+            currentStep: courseProgress.isCompleted ? '课程已完成' : '继续学习',
+          },
+        });
+        await recordPersonalLearningEvent(this.prisma, {
+          userId,
+          eventType: 'personal_lesson_completed',
+          lessonId,
+          projectId: project.id,
+        });
+      }
+    }
+
+    if (isRewardEligible && courseProgress.isCompleted) {
       certificate = await this.certificatesService.issueCertificate({
         userId,
         type: 'course',
@@ -205,6 +276,14 @@ export class ProgressService {
     degreeId: string,
     notify = true,
   ) {
+    const [linkedCourseCount, publicLinkedCourseCount] = await Promise.all([
+      this.prisma.degreeCourse.count({ where: { degreeId } }),
+      this.prisma.degreeCourse.count({
+        where: { degreeId, course: PUBLIC_COURSE_WHERE },
+      }),
+    ]);
+    if (linkedCourseCount !== publicLinkedCourseCount) return null;
+
     const enrollment = await this.prisma.enrollment.findFirst({
       where: {
         userId,
@@ -216,10 +295,19 @@ export class ProgressService {
         degree: {
           include: {
             courses: {
+              where: { course: PUBLIC_COURSE_WHERE },
               include: {
                 course: {
                   include: {
-                    chapters: { include: { lessons: { select: { id: true } } } },
+                    chapters: {
+                      where: { deletedAt: null },
+                      include: {
+                        lessons: {
+                          where: { deletedAt: null, isHidden: false },
+                          select: { id: true },
+                        },
+                      },
+                    },
                   },
                 },
               },
@@ -321,33 +409,6 @@ export class ProgressService {
   }
 
   // ==================== 内部工具 ====================
-
-  private async ensureCourseAccess(userId: string, courseId: string, costType: string) {
-    if (costType === 'free' || costType === 'charity') {
-      await this.prisma.enrollment.upsert({
-        where: { userId_courseId: { userId, courseId } },
-        update: {
-          deletedAt: null,
-          expiresAt: null,
-          enrolledAt: new Date(),
-          source: 'direct',
-        },
-        create: { userId, courseId, source: 'direct' },
-      });
-      return;
-    }
-
-    const enrollment = await this.prisma.enrollment.findFirst({
-      where: {
-        userId,
-        courseId,
-        deletedAt: null,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-      },
-      select: { id: true },
-    });
-    if (!enrollment) throw new ForbiddenException('Course enrollment required');
-  }
 
   private async computeStreakDays(userId: string): Promise<number> {
     const records = await this.prisma.progressRecord.findMany({

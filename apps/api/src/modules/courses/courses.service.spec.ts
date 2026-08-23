@@ -2,6 +2,7 @@ import { CourseSort } from './courses.dto';
 import { CoursesService } from './courses.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
+import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
 
 describe('CoursesService list metrics and sorting', () => {
   const prisma = {
@@ -11,6 +12,7 @@ describe('CoursesService list metrics and sorting', () => {
   const service = new CoursesService(
     prisma as unknown as PrismaService,
     { log: jest.fn() } as unknown as AuditLogService,
+    new CourseAccessPolicyService(prisma as unknown as PrismaService),
   );
 
   beforeEach(() => jest.clearAllMocks());
@@ -42,7 +44,9 @@ describe('CoursesService list metrics and sorting', () => {
       }),
     );
     expect(prisma.course.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { status: 'published' } }),
+      expect.objectContaining({
+        where: { status: 'published', visibility: 'public' },
+      }),
     );
   });
 
@@ -80,6 +84,10 @@ describe('CoursesService list metrics and sorting', () => {
     prisma.course.findFirst.mockResolvedValue({
       id: 'paid-course',
       costType: 'paid',
+      status: 'published',
+      visibility: 'public',
+      origin: 'platform',
+      ownerUserId: null,
       chapters: [{
         id: 'chapter-1',
         lessons: [
@@ -101,6 +109,10 @@ describe('CoursesService list metrics and sorting', () => {
     const course = {
       id: 'paid-course',
       costType: 'paid',
+      status: 'published',
+      visibility: 'public',
+      origin: 'platform',
+      ownerUserId: null,
       chapters: [{ id: 'chapter-1', lessons: [{ id: 'lesson-1', isPreview: false, videoUrl: 'https://cdn.example/paid.mp4', resources: [] }] }],
     };
     prisma.course.findFirst.mockResolvedValue(course);
@@ -110,5 +122,31 @@ describe('CoursesService list metrics and sorting', () => {
     expect(prisma.enrollment.findFirst).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ userId: 'user-1', courseId: 'paid-course', deletedAt: null }),
     }));
+  });
+
+  it('allows only owner/admin to view private personal course details', async () => {
+    const course = {
+      id: 'personal-course',
+      costType: 'free',
+      status: 'draft',
+      visibility: 'private',
+      origin: 'ai_personal',
+      ownerUserId: 'owner',
+      chapters: [],
+    };
+    prisma.course.findFirst.mockResolvedValue(course);
+
+    await expect(
+      service.findOne('personal-course', { userId: 'owner' }),
+    ).resolves.toBe(course);
+    await expect(
+      service.findOne('personal-course', { userId: 'user-b' }),
+    ).rejects.toThrow('Course not found');
+    await expect(service.findOne('personal-course')).rejects.toThrow(
+      'Course not found',
+    );
+    await expect(
+      service.findOne('personal-course', { userId: 'admin', isAdmin: true }),
+    ).resolves.toBe(course);
   });
 });

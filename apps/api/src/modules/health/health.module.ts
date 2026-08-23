@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { HealthController } from './health.controller';
+import { AiJobsModule } from '../ai-jobs/ai-jobs.module';
 
 /**
  * Health module
@@ -9,6 +10,7 @@ import { HealthController } from './health.controller';
  * ConfigService 来自全局 ConfigModule (不必显式 import).
  */
 @Module({
+  imports: [AiJobsModule],
   controllers: [HealthController],
 })
 export class HealthModule {}

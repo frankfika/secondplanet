@@ -19,6 +19,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message: string | string[] = 'Internal server error';
+    let code: string | undefined;
+    let budgetDetails: { reason: string; retryAfter: number } | undefined;
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
@@ -27,6 +29,27 @@ export class AllExceptionsFilter implements ExceptionFilter {
         typeof body === 'string'
           ? body
           : (body as { message?: string | string[] }).message ?? exception.message;
+      const candidate = typeof body === 'object' && body !== null
+        ? (body as { code?: unknown }).code
+        : undefined;
+      // Preserve only deliberately stable public codes, never arbitrary
+      // exception fields or provider/database details.
+      if (typeof candidate === 'string' && /^[A-Z][A-Z0-9_]{2,63}$/.test(candidate)) {
+        code = candidate;
+      }
+      if (code === 'BUDGET_EXCEEDED' && status === HttpStatus.TOO_MANY_REQUESTS &&
+        typeof body === 'object' && body !== null) {
+        const details = body as { reason?: unknown; retryAfter?: unknown };
+        const allowedReasons = new Set([
+          'PLATFORM_BUDGET_DISABLED', 'PLATFORM_DAILY_COST',
+          'USER_DAILY_TOKENS', 'FEATURE_DAILY_COST',
+        ]);
+        if (typeof details.reason === 'string' && allowedReasons.has(details.reason) &&
+          typeof details.retryAfter === 'number' && Number.isInteger(details.retryAfter) &&
+          details.retryAfter >= 0 && details.retryAfter <= 86_400) {
+          budgetDetails = { reason: details.reason, retryAfter: details.retryAfter };
+        }
+      }
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       // Translate common persistence errors into stable HTTP semantics without
       // exposing table names, constraints, queries, or database internals.
@@ -58,6 +81,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     res.status(status).json({
       statusCode: status,
+      ...(code ? { code } : {}),
+      ...(budgetDetails ?? {}),
       message,
       timestamp: new Date().toISOString(),
     });

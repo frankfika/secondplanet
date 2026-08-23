@@ -1,13 +1,15 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { BadgesService } from '../badges/badges.service';
-import { CostType } from '@prisma/client';
+import { CostType, UserRole } from '@prisma/client';
+import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
 
 @Injectable()
 export class EnrollmentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly badgesService: BadgesService,
+    private readonly courseAccess: CourseAccessPolicyService,
   ) {}
 
   async findByUser(userId: string) {
@@ -23,7 +25,7 @@ export class EnrollmentsService {
     });
   }
 
-  async enrollFreeCourse(userId: string, courseId: string) {
+  async enrollFreeCourse(userId: string, courseId: string, role?: UserRole) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
     });
@@ -31,6 +33,8 @@ export class EnrollmentsService {
     if (!course) {
       throw new BadRequestException('Course not found');
     }
+
+    this.courseAccess.assertCanEnroll(course, { userId, role });
 
     if (course.costType !== CostType.free && course.costType !== CostType.charity) {
       throw new BadRequestException('This course is not free');
@@ -57,7 +61,9 @@ export class EnrollmentsService {
     });
 
     // 异步检查首次报名等徽章（不阻塞报名流程）
-    this.badgesService.checkAndAward(userId).catch(() => undefined);
+    if (course.origin !== 'ai_personal') {
+      this.badgesService.checkAndAward(userId).catch(() => undefined);
+    }
 
     return enrollment;
   }

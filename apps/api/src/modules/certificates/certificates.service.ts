@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
   Logger,
+  BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
@@ -47,9 +48,13 @@ export class CertificatesService {
       where,
       orderBy: { issuedAt: 'desc' },
     });
+    const hiddenCertificateRefs = await this.findPrivateCourseCertificateRefs(items);
+    const visibleItems = items.filter(
+      (certificate) => !hiddenCertificateRefs.has(`${certificate.type}:${certificate.refId}`),
+    );
 
     // 加 holderName 给前端展示(避免前端再 join user)
-    const userIds = Array.from(new Set(items.map((c) => c.userId)));
+    const userIds = Array.from(new Set(visibleItems.map((c) => c.userId)));
     const users = userIds.length
       ? await this.prisma.user.findMany({
           where: { id: { in: userIds } },
@@ -57,7 +62,7 @@ export class CertificatesService {
         })
       : [];
     const userMap = new Map(users.map((u) => [u.id, u]));
-    return items.map((c) => ({
+    return visibleItems.map((c) => ({
       ...c,
       holderName: userMap.get(c.userId)?.name ?? null,
     }));
@@ -70,6 +75,9 @@ export class CertificatesService {
   async findCertificateById(id: string) {
     const cert = await this.prisma.certificate.findUnique({ where: { id } });
     if (!cert) throw new NotFoundException('Certificate not found');
+    if (await this.isPrivateCourseCertificate(cert)) {
+      throw new NotFoundException('Certificate not found');
+    }
     const user = await this.prisma.user.findUnique({
       where: { id: cert.userId },
       select: { id: true, name: true },
@@ -91,6 +99,9 @@ export class CertificatesService {
       where: { serialNumber: serial },
     });
     if (!cert) {
+      return { valid: false as const, reason: 'not_found' as const };
+    }
+    if (await this.isPrivateCourseCertificate(cert)) {
       return { valid: false as const, reason: 'not_found' as const };
     }
     if (cert.revokedAt) {
@@ -129,6 +140,18 @@ export class CertificatesService {
    * 已撤销证书只保留审计含义，不得阻止用户在重新满足条件后获得新证书。
    */
   async issueCertificate(input: IssueCertificateDto) {
+    if (input.type === 'course') {
+      const course = await this.prisma.course.findUnique({
+        where: { id: input.refId },
+        select: { origin: true, visibility: true },
+      });
+      if (course?.origin === 'ai_personal' || course?.visibility !== 'public') {
+        throw new BadRequestException('Private personal courses do not issue formal certificates');
+      }
+    }
+    if (input.type === 'degree' && await this.degreeContainsPrivateCourse(input.refId)) {
+      throw new BadRequestException('Degrees containing private courses do not issue certificates');
+    }
     // 幂等: 同一 user + type + refId 不重复发
     const existing = await this.prisma.certificate.findFirst({
       where: {
@@ -215,5 +238,78 @@ export class CertificatesService {
       if (!isNaN(lastSeq)) next = lastSeq + 1;
     }
     return `${prefix}${String(next).padStart(4, '0')}`;
+  }
+
+  private async isPrivateCourseCertificate(certificate: { type: string; refId: string }) {
+    if (certificate.type === 'degree') {
+      return this.degreeContainsPrivateCourse(certificate.refId);
+    }
+    if (certificate.type !== 'course') return false;
+    const course = await this.prisma.course.findUnique({
+      where: { id: certificate.refId },
+      select: { origin: true, visibility: true },
+    });
+    return course?.origin === 'ai_personal' || course?.visibility !== 'public';
+  }
+
+  private async findPrivateCourseCertificateRefs(
+    certificates: Array<{ type: string; refId: string }>,
+  ) {
+    const courseIds = [
+      ...new Set(
+        certificates.flatMap((certificate) =>
+          certificate.type === 'course' ? [certificate.refId] : [],
+        ),
+      ),
+    ];
+    const degreeIds = [
+      ...new Set(
+        certificates.flatMap((certificate) =>
+          certificate.type === 'degree' ? [certificate.refId] : [],
+        ),
+      ),
+    ];
+    const courses = await this.prisma.course.findMany({
+      where: {
+        id: { in: courseIds },
+        OR: [{ origin: 'ai_personal' }, { visibility: { not: 'public' } }],
+      },
+      select: { id: true },
+    });
+    const unsafeDegreeLinks = degreeIds.length
+      ? await this.prisma.degreeCourse.findMany({
+          where: {
+            degreeId: { in: degreeIds },
+            course: {
+              OR: [
+                { origin: 'ai_personal' },
+                { visibility: { not: 'public' } },
+                { status: { not: 'published' } },
+              ],
+            },
+          },
+          select: { degreeId: true },
+        })
+      : [];
+    return new Set([
+      ...courses.map((course) => `course:${course.id}`),
+      ...unsafeDegreeLinks.map((link) => `degree:${link.degreeId}`),
+    ]);
+  }
+
+  private async degreeContainsPrivateCourse(degreeId: string) {
+    return !!(await this.prisma.degreeCourse.findFirst({
+      where: {
+        degreeId,
+        course: {
+          OR: [
+            { origin: 'ai_personal' },
+            { visibility: { not: 'public' } },
+            { status: { not: 'published' } },
+          ],
+        },
+      },
+      select: { degreeId: true },
+    }));
   }
 }

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { tokenize } from './rag.util';
+import { PUBLIC_COURSE_WHERE } from '../../common/course-access/course-access-policy.service';
 
 export type SourceType = 'course' | 'degree' | 'hackathon' | 'site';
 
@@ -105,7 +106,7 @@ export class RagService {
     const where = this.buildOrWhere(['title', 'description', 'tags'], tokens);
     if (!where) return [];
     const rows = await this.prisma.course.findMany({
-      where: { ...where, status: 'published' },
+      where: { ...where, ...PUBLIC_COURSE_WHERE },
       select: { id: true, title: true, description: true, tags: true },
       take: 20,
     });

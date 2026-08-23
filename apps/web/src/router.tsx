@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Outlet, Navigate } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { AuthGuard } from './lib/auth/AuthProvider';
+import { AiCourseCapabilityGuard } from './features/ai-courses/aiCourseCapability';
 
 // ──────────────────────────────────────────────────────────────────────
 // Code-split: 懒加载非首屏路由,首屏 LCP 路由保留同步 import
@@ -37,7 +38,9 @@ const OrderDetailPage = lazy(() => import('./features/dashboard/orders/OrderDeta
 const CertificatesPage = lazy(() => import('./features/dashboard/certificates/CertificatesPage').then(m => ({ default: m.CertificatesPage })));
 const CertificateDetailPage = lazy(() => import('./features/dashboard/certificates/CertificateDetailPage').then(m => ({ default: m.CertificateDetailPage })));
 const VerifyCertificatePage = lazy(() => import('./features/dashboard/certificates/VerifyCertificatePage').then(m => ({ default: m.VerifyCertificatePage })));
-const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const PlatformLearningPage = lazy(() => import('./features/dashboard/PlatformLearningPage').then(m => ({ default: m.PlatformLearningPage })));
+const LegacyLearningRedirect = lazy(() => import('./features/dashboard/LegacyLearningRedirect').then(m => ({ default: m.LegacyLearningRedirect })));
+const MyLearningHomePage = lazy(() => import('./features/dashboard/MyLearningHomePage').then(m => ({ default: m.MyLearningHomePage })));
 const DashboardLayout = lazy(() => import('./features/dashboard/DashboardLayout').then(m => ({ default: m.DashboardLayout })));
 const AdminLayout = lazy(() => import('./features/admin/AdminLayout').then(m => ({ default: m.AdminLayout })));
 const AdminCoursesPage = lazy(() => import('./features/admin/AdminCoursesPage').then(m => ({ default: m.AdminCoursesPage })));
@@ -56,6 +59,10 @@ const EnterprisePage = lazy(() => import('./features/enterprise/EnterprisePage')
 const NotFoundPage = lazy(() => import('./features/misc/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 const DesignSystemPage = lazy(() => import('./routes/design-system').then(m => ({ default: m.default })));
 const SearchPage = lazy(() => import('./routes/SearchPage').then(m => ({ default: m.SearchPage })));
+const AiCourseHubPage = lazy(() => import('./features/ai-courses/AiCourseHubPage').then(m => ({ default: m.AiCourseHubPage })));
+const CreateAiCoursePage = lazy(() => import('./features/ai-courses/CreateAiCoursePage').then(m => ({ default: m.CreateAiCoursePage })));
+const AiCoursePlanPage = lazy(() => import('./features/ai-courses/AiCoursePlanPage').then(m => ({ default: m.AiCoursePlanPage })));
+const PersonalLearningPage = lazy(() => import('./features/ai-courses/PersonalLearningPage').then(m => ({ default: m.PersonalLearningPage })));
 // P1-9 dev-only: 错误页 demo 路由组件, 生产 build 被 tree-shake
 const ErrorDemoPage = lazy(() =>
   import('./features/misc/ErrorDemoPage').then(m => ({ default: m.ErrorDemoPage })),
@@ -72,7 +79,7 @@ function PublicSuspense({ children }: { children: React.ReactNode }) {
   return (
     <Suspense
       fallback={
-        <div role="status" aria-label="加载中" className="min-h-screen flex items-center justify-center text-neutral-400">
+        <div role="status" aria-label="加载中" className="min-h-screen flex items-center justify-center text-neutral-700 dark:text-neutral-200">
           <div className="flex flex-col items-center gap-3">
             <div className="w-8 h-8 border-2 border-[#171717] border-t-transparent rounded-full animate-spin" />
             <span className="text-sm">加载中…</span>
@@ -103,6 +110,9 @@ export const router = createBrowserRouter([
       { path: 'instructors/:slug', element: <PublicSuspense><InstructorDetailPage /></PublicSuspense> },
       // P1-2: 全站搜索结果页(公开,带 ?q=)
       { path: 'search', element: <PublicSuspense><SearchPage /></PublicSuspense> },
+      { path: 'ai-courses', element: <AuthGuard><AiCourseCapabilityGuard><PublicSuspense><AiCourseHubPage /></PublicSuspense></AiCourseCapabilityGuard></AuthGuard> },
+      { path: 'ai-courses/new', element: <AuthGuard><AiCourseCapabilityGuard><PublicSuspense><CreateAiCoursePage /></PublicSuspense></AiCourseCapabilityGuard></AuthGuard> },
+      { path: 'ai-courses/:projectId/plan', element: <AuthGuard><AiCourseCapabilityGuard><PublicSuspense><AiCoursePlanPage /></PublicSuspense></AiCourseCapabilityGuard></AuthGuard> },
       { path: 'profile', element: <AuthGuard><PublicSuspense><ProfilePage /></PublicSuspense></AuthGuard> },
       {
         path: 'admin',
@@ -143,6 +153,8 @@ export const router = createBrowserRouter([
   { path: '/refund', element: <PublicSuspense><RefundPage /></PublicSuspense> },
   { path: '/dashboard/settings/bindings', element: <AuthGuard><PublicSuspense><BindingsPage /></PublicSuspense></AuthGuard> },
   { path: '/dashboard/settings/ai', element: <AuthGuard><PublicSuspense><AiSettingsPage /></PublicSuspense></AuthGuard> },
+  { path: '/ai-courses/:projectId/learn', element: <AuthGuard><AiCourseCapabilityGuard><PublicSuspense><PersonalLearningPage /></PublicSuspense></AiCourseCapabilityGuard></AuthGuard> },
+  { path: '/ai-courses/:projectId/learn/:lessonId', element: <AuthGuard><AiCourseCapabilityGuard><PublicSuspense><PersonalLearningPage /></PublicSuspense></AiCourseCapabilityGuard></AuthGuard> },
   { path: '/dashboard/notifications', element: <AuthGuard><PublicSuspense><NotificationsPage /></PublicSuspense></AuthGuard> },
   // P1-8: 订单 / 证书(用 dashboard 自身 layout, 不嵌到 /dashboard/children 树里,
   // 这样 OrdersPage / CertificatesPage 自己的 padding/max-w 跟 Layout 独立,
@@ -162,8 +174,11 @@ export const router = createBrowserRouter([
       </AuthGuard>
     ),
     children: [
-      { index: true, element: <PublicSuspense><DashboardPage /></PublicSuspense> },
-      { path: 'learning', element: <PublicSuspense><DashboardPage /></PublicSuspense> },
+      { index: true, element: <PublicSuspense><MyLearningHomePage /></PublicSuspense> },
+      { path: 'learning', element: <PublicSuspense><LegacyLearningRedirect /></PublicSuspense> },
+      { path: 'learning/:courseId/lessons/:lessonId', element: <PublicSuspense><PlatformLearningPage /></PublicSuspense> },
+      { path: 'learning/:courseId/:lessonId', element: <PublicSuspense><LegacyLearningRedirect /></PublicSuspense> },
+      { path: 'learning/:courseId', element: <PublicSuspense><LegacyLearningRedirect /></PublicSuspense> },
     ],
   },
   // P0-4 设计系统演示页 — 仅 dev 模式可访问

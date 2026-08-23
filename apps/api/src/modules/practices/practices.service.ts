@@ -2,16 +2,21 @@ import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/commo
 import { PrismaService } from '../prisma/prisma.service';
 import { BadgesService } from '../badges/badges.service';
 import { CreatePracticeProjectDto, UpdatePracticeProjectDto, CompletePracticeDto } from './practices.dto';
+import { CourseOrigin, UserRole } from '@prisma/client';
+import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
 
 @Injectable()
 export class PracticesService {
   constructor(
     private prisma: PrismaService,
     private readonly badgesService: BadgesService,
+    private readonly courseAccess: CourseAccessPolicyService,
   ) {}
 
   // 获取课程的所有实践项目
   async getProjectsByCourseId(courseId: string) {
+    const course = await this.findCourse(courseId);
+    this.courseAccess.assertCanView(course);
     const projects = await this.prisma.practiceProject.findMany({
       where: { courseId, isActive: true },
       orderBy: { orderIndex: 'asc' },
@@ -21,8 +26,8 @@ export class PracticesService {
     return projects.map((project) => ({ ...project, projectUrl: '' }));
   }
 
-  async getAccessibleProjectsByCourseId(userId: string, courseId: string) {
-    await this.assertCourseAccess(userId, courseId);
+  async getAccessibleProjectsByCourseId(userId: string, courseId: string, role?: UserRole) {
+    await this.assertCourseAccess(userId, courseId, role);
     return this.prisma.practiceProject.findMany({
       where: { courseId, isActive: true },
       orderBy: { orderIndex: 'asc' },
@@ -48,6 +53,11 @@ export class PracticesService {
             id: true,
             title: true,
             thumbnail: true,
+            status: true,
+            visibility: true,
+            origin: true,
+            ownerUserId: true,
+            costType: true,
           },
         },
       },
@@ -56,6 +66,7 @@ export class PracticesService {
     if (!project) {
       throw new NotFoundException('Practice project not found');
     }
+    this.courseAccess.assertCanView(project.course);
 
     return { ...project, projectUrl: '' };
   }
@@ -118,6 +129,7 @@ export class PracticesService {
     const where: any = { userId };
 
     if (courseId) {
+      await this.assertCourseAccess(userId, courseId);
       where.project = { courseId };
     }
 
@@ -140,7 +152,7 @@ export class PracticesService {
   }
 
   // 开始实践项目
-  async startProject(userId: string, projectId: string) {
+  async startProject(userId: string, projectId: string, role?: UserRole) {
     // 验证项目是否存在
     const project = await this.prisma.practiceProject.findUnique({
       where: { id: projectId },
@@ -153,7 +165,7 @@ export class PracticesService {
     if (!project.isActive) {
       throw new ForbiddenException('This practice project is not active');
     }
-    await this.assertCourseAccess(userId, project.courseId);
+    await this.assertCourseAccess(userId, project.courseId, role);
 
     // 检查是否已经开始
     const existing = await this.prisma.practiceCompletion.findUnique({
@@ -183,8 +195,8 @@ export class PracticesService {
   }
 
   // 完成实践项目
-  async completeProject(userId: string, projectId: string, dto: CompletePracticeDto) {
-    await this.assertProjectAccess(userId, projectId);
+  async completeProject(userId: string, projectId: string, dto: CompletePracticeDto, role?: UserRole) {
+    const course = await this.assertProjectAccess(userId, projectId, role);
     const completion = await this.prisma.practiceCompletion.findUnique({
       where: {
         userId_projectId: {
@@ -218,7 +230,7 @@ export class PracticesService {
       },
     });
 
-    if (!wasAlreadyCompleted) {
+    if (!wasAlreadyCompleted && course.origin !== CourseOrigin.ai_personal) {
       this.badgesService.checkAndAward(userId).catch(() => undefined);
     }
 
@@ -226,8 +238,8 @@ export class PracticesService {
   }
 
   // 跳过实践项目
-  async skipProject(userId: string, projectId: string) {
-    await this.assertProjectAccess(userId, projectId);
+  async skipProject(userId: string, projectId: string, role?: UserRole) {
+    await this.assertProjectAccess(userId, projectId, role);
     const completion = await this.prisma.practiceCompletion.findUnique({
       where: {
         userId_projectId: {
@@ -254,32 +266,35 @@ export class PracticesService {
     });
   }
 
-  private async assertProjectAccess(userId: string, projectId: string) {
+  private async assertProjectAccess(userId: string, projectId: string, role?: UserRole) {
     const project = await this.prisma.practiceProject.findUnique({
       where: { id: projectId },
       select: { courseId: true, isActive: true },
     });
     if (!project) throw new NotFoundException('Practice project not found');
     if (!project.isActive) throw new ForbiddenException('This practice project is not active');
-    await this.assertCourseAccess(userId, project.courseId);
+    return this.assertCourseAccess(userId, project.courseId, role);
   }
 
-  private async assertCourseAccess(userId: string, courseId: string) {
+  private async assertCourseAccess(userId: string, courseId: string, role?: UserRole) {
+    const course = await this.findCourse(courseId);
+    await this.courseAccess.assertCanLearn(course, { userId, role });
+    return course;
+  }
+
+  private async findCourse(courseId: string) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
-      select: { costType: true },
+      select: {
+        id: true,
+        status: true,
+        visibility: true,
+        origin: true,
+        ownerUserId: true,
+        costType: true,
+      },
     });
     if (!course) throw new NotFoundException('Course not found');
-    if (course.costType === 'free' || course.costType === 'charity') return;
-    const enrollment = await this.prisma.enrollment.findFirst({
-      where: {
-        userId,
-        courseId,
-        deletedAt: null,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-      },
-      select: { id: true },
-    });
-    if (!enrollment) throw new ForbiddenException('Course enrollment required');
+    return course;
   }
 }

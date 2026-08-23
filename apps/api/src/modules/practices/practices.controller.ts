@@ -16,6 +16,7 @@ import { CreatePracticeProjectDto, UpdatePracticeProjectDto, CompletePracticeDto
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { UserRole } from '@prisma/client';
 
 @ApiTags('practices')
 @Controller({ path: 'practices', version: '1' })
@@ -35,10 +36,10 @@ export class PracticesController {
   @ApiOperation({ summary: '获取当前用户可访问的课程实践项目' })
   @ApiParam({ name: 'courseId', description: '课程ID' })
   async getAccessibleProjectsByCourse(
-    @Request() req: { user: { userId: string } },
+    @Request() req: { user: { userId: string; role?: UserRole } },
     @Param('courseId') courseId: string,
   ) {
-    return this.practicesService.getAccessibleProjectsByCourseId(req.user.userId, courseId);
+    return this.practicesService.getAccessibleProjectsByCourseId(req.user.userId, courseId, req.user.role);
   }
 
   @Get('admin/courses/:courseId')
@@ -102,7 +103,7 @@ export class PracticesController {
   @ApiOperation({ summary: '开始实践项目' })
   @ApiParam({ name: 'id', description: '项目ID' })
   async startProject(@Request() req: any, @Param('id') id: string) {
-    return this.practicesService.startProject(req.user.userId, id);
+    return this.practicesService.startProject(req.user.userId, id, req.user.role);
   }
 
   @Post(':id/complete')
@@ -111,7 +112,7 @@ export class PracticesController {
   @ApiOperation({ summary: '完成实践项目' })
   @ApiParam({ name: 'id', description: '项目ID' })
   async completeProject(@Request() req: any, @Param('id') id: string, @Body() dto: CompletePracticeDto) {
-    return this.practicesService.completeProject(req.user.userId, id, dto);
+    return this.practicesService.completeProject(req.user.userId, id, dto, req.user.role);
   }
 
   @Post(':id/skip')
@@ -120,6 +121,6 @@ export class PracticesController {
   @ApiOperation({ summary: '跳过实践项目' })
   @ApiParam({ name: 'id', description: '项目ID' })
   async skipProject(@Request() req: any, @Param('id') id: string) {
-    return this.practicesService.skipProject(req.user.userId, id);
+    return this.practicesService.skipProject(req.user.userId, id, req.user.role);
   }
 }

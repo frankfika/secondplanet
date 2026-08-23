@@ -36,6 +36,7 @@ import { useWebAssistantStore } from '../stores/webAssistantStore';
 import { cn } from '../lib/cn';
 import { Skeleton } from './ui/Skeleton';
 import { useList, useSiteSettings, pickSite, safeNavPath } from '../lib/cms';
+import { filterAiCourseNavigation, useAiCourseCapability } from '../features/ai-courses/aiCourseCapability';
 
 const CommandPalette = lazy(() =>
   import('./CommandPalette').then((module) => ({ default: module.CommandPalette })),
@@ -50,29 +51,39 @@ export { initThemeFromStorage } from '../stores/themeStore';
 /**
  * useNavItems — 顶部导航项（CMS / 数据库驱动）
  */
-function useNavItems(): Array<{ label: string; path: string }> {
+function useNavItems(aiCoursesEnabled: boolean): Array<{ label: string; path: string }> {
   const { data } = useList<{ label: string; path: string; isActive?: boolean }>('top-nav');
   if (data && data.length > 0) {
-    return data
+    const hasAiCourseEntry = data.some((item) => safeNavPath(item.path) === '/ai-courses');
+    const configured = data
       .filter((it) => it.isActive !== false)
       .map((it) => ({ label: it.label, path: safeNavPath(it.path) }))
       .filter((it) => it.path !== '#');
+    // Existing deployments may have CMS navigation rows created before the
+    // AI hub existed. Keep the new first-class entry visible until seed-cms
+    // upserts it; an explicitly inactive CMS row is still respected.
+    const withAiCourse = hasAiCourseEntry
+      ? configured
+      : [{ label: 'AI 学习', path: '/ai-courses' }, ...configured];
+    return filterAiCourseNavigation(withAiCourse, aiCoursesEnabled);
   }
-  return [
+  const defaults = [
+    { label: 'AI 学习', path: '/ai-courses' },
     { label: '课程', path: '/courses' },
     { label: '学位', path: '/degrees' },
     { label: '黑客松', path: '/hackathons' },
     { label: '企业培训', path: '/enterprise' },
   ];
+  return filterAiCourseNavigation(defaults, aiCoursesEnabled);
 }
 
 /**
  * useFooterColumns — footer 分栏（CMS / 数据库驱动）
  */
-function useFooterColumns(): Array<{ title: string; links: Array<{ label: string; path: string }> }> {
+function useFooterColumns(aiCoursesEnabled: boolean): Array<{ title: string; links: Array<{ label: string; path: string }> }> {
   const { data } = useList<{ title: string; links: Array<{ label: string; path: string }>; isActive?: boolean }>('footer-columns');
   if (data && data.length > 0) {
-    return data
+    const configured = data
       .filter((c) => c.isActive !== false)
       .map((c) => ({
         title: c.title,
@@ -80,6 +91,10 @@ function useFooterColumns(): Array<{ title: string; links: Array<{ label: string
           .map((l) => ({ label: l.label, path: safeNavPath(l.path) }))
           .filter((l) => l.path !== '#'),
       }));
+    return configured.map((column) => ({
+      ...column,
+      links: filterAiCourseNavigation(column.links, aiCoursesEnabled),
+    }));
   }
   return [
     {
@@ -125,6 +140,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const openWebAssistant = useWebAssistantStore((s) => s.openDrawer);
   // 移动 tab "AI" 入口的 active 高亮(走 drawer.open 判定)
   const isAssistantOpen = useWebAssistantStore((s) => s.open);
+  const aiCourseCapability = useAiCourseCapability();
+  // Loading and errors fail closed so rollout links never flash before the
+  // public capability (including runtime kill switch) is known.
+  const aiCoursesEnabled = aiCourseCapability.data?.enabled === true;
 
   // P1-9+: 点 FAB / 移动 tab AI 入口:已登录 → 打开 drawer;未登录 → 跳登录
   const handleOpenWebAssistant = () => {
@@ -152,7 +171,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     setIsMobileMenuOpen(false);
   }, [location.pathname]);
 
-  const navItems = useNavItems();
+  const navItems = useNavItems(aiCoursesEnabled);
 
   const handleLogout = async () => {
     // signOut 内部: await adapter.signOut() (POST /auth/logout 清 cookie) → setAccessToken(null) → clearAuth
@@ -349,7 +368,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* ============================================================
        * 公共 footer (P1 统一: 从 HomePage SiteFooter 提升, 所有页共享)
        * ============================================================ */}
-      <SiteFooter />
+      <SiteFooter aiCoursesEnabled={aiCoursesEnabled} />
 
 
       {/* ============================================================
@@ -398,9 +417,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             icon={GraduationCap}
             active={isActive('/degrees')}
           />
-          {/* P1-9+: 5 宫格的"AI"入口跟 FAB 同源,触发 drawer
-             不再跳 /dashboard/learning(那是课程内小助手,跟 web assistant 互不干扰)
-             active 走 drawer.open(drawer 开时高亮) */}
+          {/* The general web assistant is a separate capability from private
+              course generation, so the personal-course kill switch must not
+              remove it. The mobile menu above owns the /ai-courses link. */}
           <MobileAssistantTab
             onClick={handleOpenWebAssistant}
             active={isAssistantOpen}
@@ -460,8 +479,6 @@ function BottomTabLink({
   );
 }
 
-// P1-9+: 移动 bottom tab 的"AI"入口(button 变种,不跳路由,触发 web assistant drawer)
-// 视觉跟 BottomTabLink 一致,只 active 高亮走 drawer.open 判定
 function MobileAssistantTab({ onClick, active }: { onClick: () => void; active: boolean }) {
   return (
     <button
@@ -469,13 +486,11 @@ function MobileAssistantTab({ onClick, active }: { onClick: () => void; active: 
       onClick={onClick}
       aria-label="打开 AI 网页助手"
       data-testid="web-assistant-mobile-tab"
-      className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] min-w-[48px] py-1.5 px-2 transition-colors ${
-        active
-          ? 'text-[#171717]'
-          : 'text-neutral-600 dark:text-neutral-600 hover:text-[#171717]'
+      className={`flex min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 px-2 py-1.5 transition-colors ${
+        active ? 'text-[#171717]' : 'text-neutral-600 hover:text-[#171717] dark:text-neutral-600'
       }`}
     >
-      <Sparkles className="w-5 h-5" />
+      <Sparkles className="h-5 w-5" />
       <span className="text-[10px] font-medium leading-tight">AI</span>
     </button>
   );
@@ -506,8 +521,8 @@ function RouteFallback() {
  *  - brand statement / version: site_settings.brand.footer.*
  *  - 3 列: useList('footer-columns')
  */
-function SiteFooter() {
-  const columns = useFooterColumns();
+function SiteFooter({ aiCoursesEnabled }: { aiCoursesEnabled: boolean }) {
+  const columns = useFooterColumns(aiCoursesEnabled);
   const { data: siteData } = useSiteSettings([
     'brand.footer.tagline',
   ]);

@@ -1,7 +1,7 @@
 {
   "name": "@ai-academy/web",
   "private": true,
-  "version": "1.5.6",
+  "version": "1.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -23,11 +23,15 @@
     "react-dom": "^19.2.0",
     "react-helmet-async": "^3.0.0",
     "react-hook-form": "^7.54.0",
+    "react-markdown": "^10.1.0",
     "react-router-dom": "^7.0.0",
+    "rehype-sanitize": "^6.0.0",
+    "remark-gfm": "^4.0.1",
     "zod": "^3.24.0",
     "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
     "@playwright/test": "^1.61.1",
     "@testing-library/jest-dom": "^6.4.0",
     "@testing-library/react": "^16.0.0",

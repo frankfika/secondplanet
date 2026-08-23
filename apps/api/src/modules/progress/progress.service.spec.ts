@@ -23,6 +23,7 @@ import { PointsService } from '../points/points.service';
 import { BadgesService } from '../badges/badges.service';
 import { CertificatesService } from '../certificates/certificates.service';
 import { NotificationService } from '../notification/notification.service';
+import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
 
 // =================== 桩 ===================
 
@@ -49,6 +50,16 @@ const mockPrisma: any = {
   certificate: {
     findFirst: jest.fn(),
   },
+  degreeCourse: {
+    count: jest.fn().mockResolvedValue(0),
+  },
+  learningProject: {
+    findUnique: jest.fn(),
+    updateMany: jest.fn(),
+  },
+  learningEvent: {
+    create: jest.fn(),
+  },
 };
 
 const mockPointsService: any = {
@@ -65,12 +76,20 @@ const mockCertificatesService = {
 const mockNotificationService = {
   create: jest.fn(),
 };
+const mockCourseAccess = {
+  assertCanLearn: jest.fn().mockResolvedValue(undefined),
+};
 
 // 工具: 返回 course + chapters + lessons 完整结构
 function makeCourse(courseId: string, lessonIds: string[]) {
   return {
     id: courseId,
     title: 'Test Course',
+    costType: 'free',
+    status: 'published',
+    visibility: 'public',
+    origin: 'platform',
+    ownerUserId: null,
     chapters: lessonIds.map((lid, idx) => ({
       id: `ch${idx}`,
       courseId,
@@ -100,6 +119,41 @@ describe('ProgressService', () => {
     mockCertificatesService.issueCertificate.mockResolvedValue({ id: 'cert-1' });
     mockNotificationService.create.mockReset();
     mockNotificationService.create.mockResolvedValue({ id: 'notification-1' });
+    mockCourseAccess.assertCanLearn.mockReset();
+    mockCourseAccess.assertCanLearn.mockImplementation(
+      async (course: { id: string; costType: string }, principal: { userId: string }) => {
+        if (course.costType === 'free' || course.costType === 'charity') {
+          await mockPrisma.enrollment.upsert({
+            where: {
+              userId_courseId: {
+                userId: principal.userId,
+                courseId: course.id,
+              },
+            },
+            update: {
+              deletedAt: null,
+              expiresAt: null,
+              enrolledAt: new Date(),
+              source: 'direct',
+            },
+            create: {
+              userId: principal.userId,
+              courseId: course.id,
+              source: 'direct',
+            },
+          });
+          return;
+        }
+        const enrollment = await mockPrisma.enrollment.findFirst({
+          where: {
+            userId: principal.userId,
+            courseId: course.id,
+            deletedAt: null,
+          },
+        });
+        if (!enrollment) throw new ForbiddenException('Course enrollment required');
+      },
+    );
     mockPrisma.enrollment.findMany.mockResolvedValue([]);
     mockPrisma.certificate.findFirst.mockResolvedValue(null);
 
@@ -111,6 +165,7 @@ describe('ProgressService', () => {
         { provide: BadgesService, useValue: mockBadgesService },
         { provide: CertificatesService, useValue: mockCertificatesService },
         { provide: NotificationService, useValue: mockNotificationService },
+        { provide: CourseAccessPolicyService, useValue: mockCourseAccess },
       ],
     }).compile();
 
@@ -225,6 +280,54 @@ describe('ProgressService', () => {
       expect(mockNotificationService.create).not.toHaveBeenCalled();
       // 但 upsert 还是调了 (更新 completedAt)
       expect(mockPrisma.progressRecord.upsert).toHaveBeenCalled();
+    });
+
+    it('AI personal 完课只记录进度，不发积分、徽章或证书', async () => {
+      mockPrisma.lesson.findUnique.mockResolvedValueOnce({
+        id: 'personal-lesson',
+        title: 'Personal lesson',
+        chapter: {
+          courseId: 'personal-course',
+          course: {
+            id: 'personal-course',
+            costType: 'free',
+            status: 'draft',
+            visibility: 'private',
+            origin: 'ai_personal',
+            ownerUserId: 'u1',
+          },
+        },
+      });
+      mockPrisma.progressRecord.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.progressRecord.upsert.mockResolvedValueOnce({
+        id: 'personal-progress',
+        status: 'completed',
+      });
+      mockPrisma.course.findUnique.mockResolvedValueOnce(
+        makeCourse('personal-course', ['personal-lesson']),
+      );
+      mockPrisma.progressRecord.count.mockResolvedValueOnce(1);
+      mockPrisma.learningProject.findUnique.mockResolvedValueOnce({ id: 'project-1', status: 'ready' });
+      mockPrisma.learningProject.updateMany.mockResolvedValueOnce({ count: 1 });
+      mockPrisma.learningEvent.create.mockResolvedValueOnce({ id: 'event-1' });
+
+      const result = await service.completeLesson('u1', 'personal-lesson');
+
+      expect(result.pointsAwarded).toBe(0);
+      expect(result.newlyUnlockedBadges).toEqual([]);
+      expect(result.certificate).toBeNull();
+      expect(result.degreeCertificates).toEqual([]);
+      expect(mockPointsService.award).not.toHaveBeenCalled();
+      expect(mockBadgesService.checkAndAward).not.toHaveBeenCalled();
+      expect(mockCertificatesService.issueCertificate).not.toHaveBeenCalled();
+      expect(mockNotificationService.create).not.toHaveBeenCalled();
+      expect(mockPrisma.learningProject.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+        where: expect.objectContaining({ id: 'project-1' }),
+        data: expect.objectContaining({ status: 'completed', progressPercent: 100 }),
+      }));
+      expect(mockPrisma.learningEvent.create).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({ eventType: 'personal_lesson_completed', lessonId: 'personal-lesson' }),
+      }));
     });
 
     it('完成学位内全部课程后才签发学位证书', async () => {
@@ -386,6 +489,7 @@ describe('ProgressService', () => {
     it('0 课时课程 → totalLessons=0, percent=0, isCompleted=false (不崩)', async () => {
       mockPrisma.course.findUnique.mockResolvedValueOnce({
         id: 'c1',
+        costType: 'free',
         chapters: [],
       });
       // 注: 即便 totalLessons=0, 仍会调 count (lessonId: { in: [] } → 0)

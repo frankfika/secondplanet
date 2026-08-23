@@ -92,6 +92,19 @@ curl --fail http://127.0.0.1:8088/api/v1/health/ready
 
 ## 上线验收
 
+## AI Worker 回滚与排障
+
+生产拓扑必须显示一次性 `migration` 成功退出，`api` 与 `ai-worker` 再启动；两者共享镜像但使用不同 entrypoint。验证：
+
+```bash
+docker compose --env-file .env.production -f docker-compose.production.yml ps
+curl --fail http://127.0.0.1:8088/api/v1/health/ai-worker
+```
+
+Heartbeat 失败时先看 `ai-worker` 日志和 Redis 连通性，再由管理员读取 `/api/v1/admin/ai-operations/metrics`。`pendingDispatch` 持续增加通常是 dispatcher/Redis 问题，`stranded` 表示执行 lease 过期，`providerErrors` 增加应检查 Provider deadline、凭据和额度。最终失败任务保存在数据库 DLQ，只使用管理员 replay API 重放，禁止手改 `status` 或复用旧 reservation。
+
+紧急停机将 `AI_PERSONAL_COURSES_ENABLED=false` 并重新部署 API；如仅平台成本异常，使用运行时 platform-provider budget kill switch，BYOK 可按策略保留。AI Worker 故障不得修改主 readiness。回滚应用时使用上一提交 SHA 镜像，保留 MySQL/Redis volume；迁移只前向执行，确认旧镜像兼容后才回切。
+
 - `docker compose ps` 中 MySQL、Redis、MinIO、API、Web 均为运行或健康状态。
 - `/healthz` 与 `/api/v1/health/ready` 返回 200。
 - 注册、登录、课程浏览、报名、学习进度、证书和管理后台完成真实浏览器冒烟。

@@ -62,6 +62,25 @@ describe('AuditLogService', () => {
         }),
       });
     });
+
+    it('can write through the caller transaction with the same masking contract', async () => {
+      const tx = { auditLog: { create: jest.fn().mockResolvedValue({ id: 'a2' }) } } as any;
+
+      await service.logInTransaction(tx, {
+        userId: 'admin-1',
+        action: 'ai_personal_courses.disable',
+        entity: 'ai_runtime_control',
+        ipAddress: '203.0.113.42',
+        details: { disabled: true },
+      });
+
+      expect(tx.auditLog.create).toHaveBeenCalledWith({ data: expect.objectContaining({
+        userId: 'admin-1',
+        ipAddress: '203.0.113.0',
+        details: JSON.stringify({ disabled: true }),
+      }) });
+      expect(mockPrisma.auditLog.create).not.toHaveBeenCalled();
+    });
   });
 
   // ── list ─────────────────────────────────────────────────────────────

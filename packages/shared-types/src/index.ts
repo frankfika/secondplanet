@@ -1,5 +1,14 @@
 // ==================== Common Types ====================
 
+export * from './ai-personal-courses';
+// Keep runtime schemas as explicit exports. Vite's CommonJS interop cannot
+// reliably discover names that TypeScript emits through __exportStar.
+export {
+  EditableCoursePlanSchema,
+  LearningPreferencesSchema,
+  type EditableCoursePlan,
+} from './ai-personal-course-schema';
+
 export type CostType = 'free' | 'paid' | 'charity';
 
 export type CourseLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
@@ -139,6 +148,9 @@ export interface Lesson {
   videoDuration?: number | null;
   orderIndex: number;
   isPreview: boolean;
+  estimatedMinutes?: number;
+  isHidden?: boolean;
+  deletedAt?: Date | string | null;
   createdAt: Date | string;
 }
 

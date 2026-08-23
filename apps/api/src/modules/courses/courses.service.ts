@@ -7,7 +7,11 @@ import {
   UpdateCourseDto,
   LinkDegreesDto,
 } from './courses.dto';
-import { CourseStatus, CourseType } from '@prisma/client';
+import { CourseStatus, CourseType, UserRole } from '@prisma/client';
+import {
+  CourseAccessPolicyService,
+  PUBLIC_COURSE_WHERE,
+} from '../../common/course-access/course-access-policy.service';
 
 export interface RatingDistribution {
   avg: number;
@@ -27,6 +31,7 @@ export class CoursesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLog: AuditLogService,
+    private readonly courseAccess: CourseAccessPolicyService,
   ) {}
 
   // 公共 sub-include: 讲师/导师关联 (前/后台详情/列表都用)
@@ -86,6 +91,23 @@ export class CoursesService {
   private getCourseInclude(publishedOnly: boolean) {
     return {
       ...this.courseIncludeBase,
+      chapters: {
+        ...this.courseIncludeBase.chapters,
+        where: publishedOnly ? { deletedAt: null } : undefined,
+        include: {
+          lessons: {
+            ...this.courseIncludeBase.chapters.include.lessons,
+            where: publishedOnly
+              ? { deletedAt: null, isHidden: false }
+              : undefined,
+            include: {
+              resources: {
+                where: publishedOnly ? { deletedAt: null } : undefined,
+              },
+            },
+          },
+        },
+      },
       courseLinks: this.courseInstructorLinksInclude(publishedOnly).courseLinks,
     };
   }
@@ -106,10 +128,11 @@ export class CoursesService {
   }) {
     const where: any = {};
     // Public list must never expose draft/archived courses by omission.
-    where.status = params.allowNonPublished
-      ? params.status
-      : CourseStatus.published;
-    if (where.status === undefined) delete where.status;
+    if (params.allowNonPublished) {
+      if (params.status) where.status = params.status;
+    } else {
+      Object.assign(where, PUBLIC_COURSE_WHERE);
+    }
     if (params.courseType) where.courseType = params.courseType;
     if (params.search) {
       where.OR = [
@@ -196,27 +219,16 @@ export class CoursesService {
     id: string,
     access: { includeDraft?: boolean; userId?: string; isAdmin?: boolean } = {},
   ) {
-    const publishedOnly = !access.isAdmin && !access.includeDraft;
+    const publishedOnly = !access.isAdmin;
     const course = await this.prisma.course.findFirst({
-      where: {
-        id,
-        ...(access.includeDraft ? {} : { status: 'published' }),
-      },
+      where: { id },
       include: this.getCourseInclude(publishedOnly),
     });
     if (!course) throw new NotFoundException('Course not found');
-    let hasAccess = access.isAdmin || course.costType === 'free' || course.costType === 'charity';
-    if (!hasAccess && access.userId) {
-      hasAccess = !!(await this.prisma.enrollment.findFirst({
-        where: {
-          userId: access.userId,
-          courseId: id,
-          deletedAt: null,
-          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-        },
-        select: { id: true },
-      }));
-    }
+    const hasAccess = await this.courseAccess.hasFullContentAccess(course, {
+      userId: access.userId,
+      role: access.isAdmin ? UserRole.admin : undefined,
+    });
     if (hasAccess) return course;
     return {
       ...course,
@@ -401,12 +413,12 @@ export class CoursesService {
    */
   async linkDegrees(courseId: string, dto: LinkDegreesDto) {
     // 校验 course 存在
-    const course = await this.prisma.course.findUnique({
-      where: { id: courseId },
+    const course = await this.prisma.course.findFirst({
+      where: { id: courseId, ...PUBLIC_COURSE_WHERE },
       select: { id: true },
     });
     if (!course) {
-      throw new NotFoundException('Course not found');
+      throw new BadRequestException('Degrees may only contain public published courses');
     }
 
     let appended = 0;

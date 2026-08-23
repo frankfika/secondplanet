@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ReviewsService } from './reviews.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
+import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
 
 const mockPrisma: any = {
   review: {
@@ -34,6 +35,10 @@ mockPrisma.$transaction = jest.fn(async (ops: any) => {
 const mockAuditLog: any = {
   log: jest.fn().mockResolvedValue({ id: 'audit-1' }),
 };
+const mockCourseAccess: any = {
+  assertCanLearn: jest.fn(),
+  assertCanView: jest.fn(),
+};
 
 describe('ReviewsService', () => {
   let service: ReviewsService;
@@ -54,6 +59,7 @@ describe('ReviewsService', () => {
     service = new ReviewsService(
       mockPrisma as unknown as PrismaService,
       mockAuditLog as unknown as AuditLogService,
+      mockCourseAccess as unknown as CourseAccessPolicyService,
     );
   });
 

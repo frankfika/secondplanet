@@ -26,6 +26,11 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
 import { CreateReviewDto } from './reviews.dto';
+import { UserRole } from '@prisma/client';
+import {
+  CourseAccessPolicyService,
+  PUBLIC_COURSE_WHERE,
+} from '../../common/course-access/course-access-policy.service';
 
 export interface ReviewWithUser {
   id: string;
@@ -55,6 +60,7 @@ export class ReviewsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLog: AuditLogService,
+    private readonly courseAccess: CourseAccessPolicyService,
   ) {}
 
   /**
@@ -92,9 +98,11 @@ export class ReviewsService {
     // 先确认课程存在(避免对不存在的 id 返空列表误报成功)
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
-      select: { id: true },
+      select: { id: true, status: true, visibility: true },
     });
-    if (!course) throw new NotFoundException('Course not found');
+    if (!course || course.status !== PUBLIC_COURSE_WHERE.status || course.visibility !== PUBLIC_COURSE_WHERE.visibility) {
+      throw new NotFoundException('Course not found');
+    }
 
     const skip = (page - 1) * limit;
     const [items, total] = await this.prisma.$transaction([
@@ -126,12 +134,20 @@ export class ReviewsService {
    * - 1-5(DTO 已验)
    * - 一用户一课程一条(数据库 unique 约束)
    */
-  async create(userId: string, courseId: string, dto: CreateReviewDto) {
+  async create(userId: string, courseId: string, dto: CreateReviewDto, role?: UserRole) {
     const course = await this.prisma.course.findUnique({
       where: { id: courseId },
-      select: { id: true },
+      select: {
+        id: true,
+        status: true,
+        visibility: true,
+        origin: true,
+        ownerUserId: true,
+        costType: true,
+      },
     });
     if (!course) throw new NotFoundException('Course not found');
+    await this.courseAccess.assertCanLearn(course, { userId, role });
 
     // 报名校验:已注册 / 学位中 / 已购买订单 = 任一即可
     // 公开课 / 免费课 / 慈善课:enrollment 直接放过
@@ -179,12 +195,28 @@ export class ReviewsService {
    * - 不能给自己点
    * - append-only counter(不维护谁点过)
    */
-  async markHelpful(userId: string, reviewId: string) {
+  async markHelpful(userId: string, reviewId: string, role?: UserRole) {
     const review = await this.prisma.review.findUnique({
       where: { id: reviewId },
-      select: { id: true, userId: true, courseId: true, deletedAt: true },
+      select: {
+        id: true,
+        userId: true,
+        courseId: true,
+        deletedAt: true,
+        course: {
+          select: {
+            id: true,
+            status: true,
+            visibility: true,
+            origin: true,
+            ownerUserId: true,
+            costType: true,
+          },
+        },
+      },
     });
     if (!review || review.deletedAt) throw new NotFoundException('Review not found');
+    this.courseAccess.assertCanView(review.course, { userId, role });
     if (review.userId === userId) {
       throw new BadRequestException('不能给自己的评价点赞');
     }

@@ -522,10 +522,11 @@ const authProviders: Array<{
 ];
 
 // ============================================================================
-// 14. top_nav_items (4 行)
+// 14. top_nav_items
 // ============================================================================
 
 const topNavItems: Array<{ label: string; path: string; icon: string }> = [
+  { label: 'AI 学习', path: '/ai-courses', icon: 'Sparkles' },
   { label: '课程', path: '/courses', icon: 'BookOpen' },
   { label: '学位', path: '/degrees', icon: 'GraduationCap' },
   { label: '黑客松', path: '/hackathons', icon: 'Trophy' },

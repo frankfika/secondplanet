@@ -23,11 +23,26 @@ function validEnv() {
     STORAGE_PUBLIC_SSL: 'true',
     JWT_SECRET: 'jwt-2E9f6A3b0C7d4E1f8A5b2C9d6E3f0A7b',
     AI_KEY_ENCRYPTION_KEY: '0123456789abcdef'.repeat(4),
+    AI_PLATFORM_DAILY_BUDGET_USD: '10',
+    AI_FEATURE_DAILY_BUDGET_RATIOS: JSON.stringify({
+      course_plan: 0.15,
+      lesson_content: 0.45,
+      lesson_variant: 0.1,
+      assessment_generate: 0.1,
+      assessment_grade: 0.1,
+      tutor: 0.1,
+    }),
     ADMIN_EMAIL: 'admin@example.test',
     ADMIN_INITIAL_PASSWORD: 'AdminInitial-4X7y2Z9w!',
     SEED_STUDENT_EMAIL: 'student@example.test',
     SEED_STUDENT_PASSWORD: 'StudentInitial-6Q3r8T1u!',
     AUTH_PROVIDERS: 'email_password',
+    AI_JOB_CONCURRENCY: '2',
+    AI_JOB_EXECUTION_LEASE_MS: '30000',
+    AI_JOB_HEARTBEAT_INTERVAL_MS: '10000',
+    AI_JOB_QUEUE_PREFIX: 'aicourse',
+    AI_WORKER_HEARTBEAT_INTERVAL_MS: '10000',
+    AI_WORKER_HEARTBEAT_TTL_MS: '30000',
   };
 }
 
@@ -49,6 +64,46 @@ test('rejects an encryption key that would disable AI key management at runtime'
   assert.ok(validateProductionEnv(env).includes(
     'AI_KEY_ENCRYPTION_KEY must be exactly 64 hexadecimal characters',
   ));
+});
+
+test('rejects an invalid AI budget and feature allocation', () => {
+  const env = validEnv();
+  env.AI_PLATFORM_DAILY_BUDGET_USD = '0';
+  env.AI_FEATURE_DAILY_BUDGET_RATIOS = '{"course_plan":1}';
+  const errors = validateProductionEnv(env);
+  assert.ok(errors.includes('AI_PLATFORM_DAILY_BUDGET_USD must be a positive number'));
+  assert.ok(errors.includes('AI_FEATURE_DAILY_BUDGET_RATIOS must contain exactly the supported feature keys'));
+});
+
+test('rejects invalid AI worker lease and heartbeat topology', () => {
+  const env = validEnv();
+  env.AI_JOB_CONCURRENCY = '0';
+  env.AI_JOB_HEARTBEAT_INTERVAL_MS = '30000';
+  env.AI_WORKER_HEARTBEAT_INTERVAL_MS = '30000';
+  const errors = validateProductionEnv(env);
+  assert.ok(errors.includes('AI_JOB_CONCURRENCY must be a positive integer'));
+  assert.ok(errors.includes(
+    'AI_JOB_HEARTBEAT_INTERVAL_MS must be lower than AI_JOB_EXECUTION_LEASE_MS',
+  ));
+  assert.ok(errors.includes(
+    'AI_WORKER_HEARTBEAT_INTERVAL_MS must be lower than AI_WORKER_HEARTBEAT_TTL_MS',
+  ));
+});
+
+test('requires an HTTPS AI ops webhook only when personal courses are enabled', () => {
+  const disabled = validEnv();
+  disabled.AI_PERSONAL_COURSES_ENABLED = 'false';
+  assert.ok(!validateProductionEnv(disabled).some((error) => error.includes('AI_OPS_ALERT_WEBHOOK')));
+
+  const enabled = validEnv();
+  enabled.AI_PERSONAL_COURSES_ENABLED = 'true';
+  assert.ok(validateProductionEnv(enabled).includes(
+    'AI_OPS_ALERT_WEBHOOK is required when AI personal courses are enabled',
+  ));
+  enabled.AI_OPS_ALERT_WEBHOOK = 'http://alerts.invalid.test/hook';
+  assert.ok(validateProductionEnv(enabled).includes('AI_OPS_ALERT_WEBHOOK must use HTTPS'));
+  enabled.AI_OPS_ALERT_WEBHOOK = 'https://alerts.invalid.test/hook';
+  assert.ok(!validateProductionEnv(enabled).some((error) => error.includes('AI_OPS_ALERT_WEBHOOK')));
 });
 
 test('rejects database identity mismatches', () => {

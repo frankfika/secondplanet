@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotesService } from './notes.service';
+import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
 
 describe('NotesService', () => {
   const prisma = {
@@ -13,14 +14,23 @@ describe('NotesService', () => {
       delete: jest.fn(),
     },
   };
-  const service = new NotesService(prisma as unknown as PrismaService);
+  const courseAccess = { assertCanLearn: jest.fn() };
+  const service = new NotesService(
+    prisma as unknown as PrismaService,
+    courseAccess as unknown as CourseAccessPolicyService,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   it('creates a trimmed note for an existing lesson', async () => {
-    prisma.lesson.findFirst.mockResolvedValue({ id: 'lesson-1' });
+    prisma.lesson.findFirst.mockResolvedValue({
+      chapter: {
+        deletedAt: null,
+        course: { id: 'course-1' },
+      },
+    });
     prisma.note.create.mockResolvedValue({ id: 'note-1' });
 
     await service.create('user-1', 'lesson-1', {

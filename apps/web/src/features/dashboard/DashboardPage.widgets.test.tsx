@@ -2,9 +2,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
 import { AiAssistant, NotesPanel } from './DashboardPage';
 import { notesApi } from '../../lib/notesApi';
 import { chatApi } from '../../lib/chatApi';
+import { PlatformAssistantDrawer } from './PlatformLearningContainer';
 
 vi.mock('../../lib/notesApi', () => ({
   notesApi: {
@@ -84,5 +86,22 @@ describe('Dashboard 学习组件', () => {
         positionSec: 42,
       }),
     );
+  });
+
+  it('平板 AI 助教复用共享 Drawer，并支持 Escape 与焦点恢复', async () => {
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return <><button type="button" onClick={() => setOpen(true)}>打开平板助教</button><PlatformAssistantDrawer open={open} onClose={() => setOpen(false)} courseTitle="Agent 工程" lesson={{ id: 'lesson-1', title: 'ReAct', isPreview: true, orderIndex: 0, resources: [] }} /></>;
+    }
+    renderWithQuery(<MemoryRouter><Harness /></MemoryRouter>);
+    const trigger = screen.getByRole('button', { name: '打开平板助教' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'AI 助教' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(screen.getAllByRole('button', { name: '关闭' })[1]).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(trigger).toHaveFocus();
   });
 });

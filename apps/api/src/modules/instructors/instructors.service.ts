@@ -18,6 +18,7 @@ import {
 } from './instructors.dto';
 import { CourseInstructorRole, Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
+import { PUBLIC_COURSE_WHERE } from '../../common/course-access/course-access-policy.service';
 
 @Injectable()
 export class InstructorsService {
@@ -137,11 +138,21 @@ export class InstructorsService {
 
     const take = Math.min(limit ?? 24, 100);
     const skip = ((page ?? 1) - 1) * take;
+    const listInclude = options.publishedOnly
+      ? {
+          ...this.instructorListInclude,
+          _count: {
+            select: {
+              courseLinks: { where: { course: { is: PUBLIC_COURSE_WHERE } } },
+            },
+          },
+        }
+      : this.instructorListInclude;
 
     const [items, total] = await Promise.all([
       this.prisma.instructor.findMany({
         where,
-        include: this.instructorListInclude,
+        include: listInclude,
         orderBy,
         take,
         skip,
@@ -165,9 +176,18 @@ export class InstructorsService {
   async findBySlug(slug: string, options: { publishedOnly?: boolean } = {}) {
     const where: Prisma.InstructorWhereInput = { slug };
     if (options.publishedOnly) where.publishedAt = { not: null };
+    const detailInclude = options.publishedOnly
+      ? {
+          ...this.instructorDetailInclude,
+          courseLinks: {
+            ...this.instructorDetailInclude.courseLinks,
+            where: { course: { is: PUBLIC_COURSE_WHERE } },
+          },
+        }
+      : this.instructorDetailInclude;
     const instructor = await this.prisma.instructor.findFirst({
       where,
-      include: this.instructorDetailInclude,
+      include: detailInclude,
     });
     if (!instructor) throw new NotFoundException('Instructor not found');
     return instructor;
