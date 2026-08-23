@@ -104,6 +104,42 @@ jobs:
               "$DEPLOY_USER@$DEPLOY_HOST" \
               "docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin"
           fi
+      - name: Build Tencent images on the production host
+        if: env.DEPLOYMENT_REGION == 'cn-tencent'
+        run: |
+          ssh -i "$HOME/.ssh/deploy_key" \
+            -o BatchMode=yes -o ConnectTimeout=10 \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "bash -s -- '$GITHUB_SHA' '$API_IMAGE' '$WEB_IMAGE' '$DEPLOY_PATH'" <<'REMOTE'
+          set -euo pipefail
+          release_sha=$1
+          api_image=$2
+          web_image=$3
+          deploy_path=$4
+          archive="$deploy_path/incoming/$release_sha.tar.gz"
+          release="$deploy_path/releases/$release_sha"
+
+          test -f "$archive"
+          if [ ! -d "$release" ]; then
+            mkdir "$release"
+            tar -xzf "$archive" -C "$release"
+          fi
+          test -f "$release/Dockerfile"
+
+          common_args=(
+            --build-arg BUILDKIT_SYNTAX=docker.m.daocloud.io/docker/dockerfile:1.7
+            --build-arg NODE_IMAGE=docker.m.daocloud.io/library/node:22.18.0-bookworm-slim
+            --build-arg NGINX_IMAGE=docker.m.daocloud.io/library/nginx:1.28.0-alpine
+            --build-arg DEBIAN_MIRROR=mirrors.tencentyun.com
+            --build-arg NPM_CONFIG_REGISTRY=https://registry.npmmirror.com
+          )
+          DOCKER_BUILDKIT=1 docker build --progress=plain "${common_args[@]}" \
+            --target api -t "$api_image" "$release"
+          DOCKER_BUILDKIT=1 docker build --progress=plain "${common_args[@]}" \
+            --target web -t "$web_image" "$release"
+          docker push "$api_image"
+          docker push "$web_image"
+          REMOTE
       - name: Pull and deploy the verified commit
         run: |
           ssh -i "$HOME/.ssh/deploy_key" \

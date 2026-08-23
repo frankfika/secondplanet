@@ -577,12 +577,6 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Log in to Tencent Container Registry
-        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
-        with:
-          registry: ${{ vars.TCR_REGISTRY }}
-          username: ${{ secrets.TCR_USERNAME }}
-          password: ${{ secrets.TCR_PASSWORD }}
       - name: Mirror pinned runtime images to GHCR
         shell: bash
         run: |
@@ -613,8 +607,6 @@ jobs:
           tags: |
             ghcr.io/secondplanet/enterprise-api:${{ github.sha }}
             ghcr.io/secondplanet/enterprise-api:main
-            ${{ vars.TCR_REGISTRY }}/${{ vars.TCR_NAMESPACE }}/enterprise-api:${{ github.sha }}
-            ${{ vars.TCR_REGISTRY }}/${{ vars.TCR_NAMESPACE }}/enterprise-api:main
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -629,8 +621,6 @@ jobs:
           tags: |
             ghcr.io/secondplanet/enterprise-web:${{ github.sha }}
             ghcr.io/secondplanet/enterprise-web:main
-            ${{ vars.TCR_REGISTRY }}/${{ vars.TCR_NAMESPACE }}/enterprise-web:${{ github.sha }}
-            ${{ vars.TCR_REGISTRY }}/${{ vars.TCR_NAMESPACE }}/enterprise-web:main
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}

@@ -1,6 +1,6 @@
 # 生产部署运行手册
 
-本目录与仓库根目录的 `Dockerfile`、`docker-compose.production.yml` 组成单机生产部署方案。Compose 只把 Web 绑定到宿主机 `127.0.0.1:8088`；公网 TLS 由宿主机 Nginx 或云负载均衡终止。生产 Compose 的所有运行镜像都从 GHCR 拉取，避免中国区服务器依赖 Docker Hub。
+本目录与仓库根目录的 `Dockerfile`、`docker-compose.production.yml` 组成单机生产部署方案。Compose 只把 Web 绑定到宿主机 `127.0.0.1:8088`；公网 TLS 由宿主机 Nginx 或云负载均衡终止。全球环境从 GHCR 拉取应用与冻结运行时镜像；腾讯云中国区由生产主机使用国内 Node、Nginx、Debian 与 npm 镜像源构建应用并推入 TCR，运行时镜像使用国内镜像代理和 SHA256 digest，避免大镜像跨境传输。
 
 当前腾讯云单机方案按 4GB 内存主机设置了逐服务内存上限，并要求宿主机准备 4GB Swap；这是企业版 Demo 拓扑，不等同于高可用生产集群。正式商业部署应优先迁移到托管 MySQL、对象存储和独立 Worker 节点。
 
@@ -15,7 +15,7 @@ CONFIRM_BOOTSTRAP=install-aicourse-host \
   ./deploy/bootstrap-host-ubuntu.sh www.secondplanet.cc ubuntu /opt/secondplanet-enterprise secondplanet.cc
 ```
 
-该脚本遇到已有冲突容器包会停止，不会自动卸载；Ubuntu 22.04 上直接使用发行版的 `docker.io` 与 Compose v2，避免中国区主机依赖 `download.docker.com`。安装完成后重新登录 SSH，使 Docker 用户组生效。然后用生成器一次性创建权限为 `0600` 的生产环境文件；它会拒绝覆盖已有文件，并为数据库、Redis、JWT、MinIO、AI 密钥和初始账号分别生成独立随机值：
+该脚本遇到已有冲突容器包会停止，不会自动卸载；Ubuntu 22.04 上直接使用发行版的 `docker.io`、Buildx 与 Compose v2，避免中国区主机依赖 `download.docker.com`。安装完成后重新登录 SSH，使 Docker 用户组生效。然后用生成器一次性创建权限为 `0600` 的生产环境文件；它会拒绝覆盖已有文件，并为数据库、Redis、JWT、MinIO、AI 密钥和初始账号分别生成独立随机值：
 
 ```bash
 pnpm deploy:generate-env -- \

@@ -1,12 +1,20 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:22.18.0-bookworm-slim AS build
+ARG NODE_IMAGE=node:22.18.0-bookworm-slim
+ARG NGINX_IMAGE=nginx:1.28.0-alpine
+
+FROM ${NODE_IMAGE} AS build
+
+ARG DEBIAN_MIRROR=deb.debian.org
+ARG NPM_CONFIG_REGISTRY=https://registry.npmjs.org
 
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
+ENV NPM_CONFIG_REGISTRY=$NPM_CONFIG_REGISTRY
 WORKDIR /app
 
-RUN apt-get update \
+RUN sed -i "s#deb.debian.org#$DEBIAN_MIRROR#g; s#security.debian.org#$DEBIAN_MIRROR#g" /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
     && apt-get install -y --no-install-recommends openssl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -26,14 +34,17 @@ COPY prisma ./prisma
 
 RUN pnpm db:generate && pnpm build
 
-FROM node:22.18.0-bookworm-slim AS api
+FROM ${NODE_IMAGE} AS api
+
+ARG DEBIAN_MIRROR=deb.debian.org
 
 ENV NODE_ENV=production
 ENV API_HOST=0.0.0.0
 ENV API_PORT=8080
 WORKDIR /app
 
-RUN apt-get update \
+RUN sed -i "s#deb.debian.org#$DEBIAN_MIRROR#g; s#security.debian.org#$DEBIAN_MIRROR#g" /etc/apt/sources.list.d/debian.sources \
+    && apt-get update \
     && apt-get install -y --no-install-recommends openssl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -46,7 +57,7 @@ USER node
 EXPOSE 8080
 ENTRYPOINT ["api-entrypoint"]
 
-FROM nginx:1.28.0-alpine AS web
+FROM ${NGINX_IMAGE} AS web
 
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html

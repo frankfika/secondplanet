@@ -49,7 +49,7 @@ fi
 sudo systemctl enable --now docker
 sudo usermod -aG docker "$deploy_user"
 sudo apt-get update
-sudo apt-get install -y certbot
+sudo apt-get install -y certbot docker-buildx
 
 sudo install -d -m 0755 -o "$deploy_user" -g "$deploy_user" \
   "$deploy_root" "$deploy_root/incoming" "$deploy_root/releases" "$deploy_root/shared"

@@ -6,6 +6,7 @@ import { AiJobsWorkerModule } from './ai-jobs-worker.module';
 import { RedisModule } from '../../common/redis/redis.module';
 import { AiBudgetModule } from '../ai-budget/ai-budget.module';
 import { AiModelGatewayModule } from '../ai-model-gateway/ai-model-gateway.module';
+import { AuditModule } from '../audit/audit.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { AiModelGatewayModule } from '../ai-model-gateway/ai-model-gateway.modul
       validate: validateAiPersonalCourseEnv,
     }),
     PrismaModule,
+    AuditModule,
     RedisModule,
     AiBudgetModule,
     AiModelGatewayModule,
