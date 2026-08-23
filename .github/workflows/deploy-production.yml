@@ -27,17 +27,44 @@ jobs:
       DEPLOY_HOST: 49.234.25.35
       DEPLOY_USER: ubuntu
       DEPLOY_PATH: /opt/secondplanet-enterprise
-      API_IMAGE: ghcr.io/secondplanet/enterprise-api:${{ github.sha }}
-      WEB_IMAGE: ghcr.io/secondplanet/enterprise-web:${{ github.sha }}
+      DEPLOYMENT_REGION: ${{ vars.DEPLOYMENT_REGION || 'global' }}
     steps:
       - uses: actions/checkout@v7
+      - name: Resolve deployment registry
+        shell: bash
+        env:
+          TCR_REGISTRY: ${{ vars.TCR_REGISTRY }}
+          TCR_NAMESPACE: ${{ vars.TCR_NAMESPACE }}
+        run: |
+          set -euo pipefail
+          if [ "$DEPLOYMENT_REGION" = "cn-tencent" ]; then
+            test -n "$TCR_REGISTRY"
+            test -n "$TCR_NAMESPACE"
+            {
+              echo "DEPLOY_REGISTRY=$TCR_REGISTRY"
+              echo "API_IMAGE=$TCR_REGISTRY/$TCR_NAMESPACE/enterprise-api:$GITHUB_SHA"
+              echo "WEB_IMAGE=$TCR_REGISTRY/$TCR_NAMESPACE/enterprise-web:$GITHUB_SHA"
+            } >> "$GITHUB_ENV"
+          else
+            {
+              echo "DEPLOY_REGISTRY=ghcr.io"
+              echo "API_IMAGE=ghcr.io/secondplanet/enterprise-api:$GITHUB_SHA"
+              echo "WEB_IMAGE=ghcr.io/secondplanet/enterprise-web:$GITHUB_SHA"
+            } >> "$GITHUB_ENV"
+          fi
       - name: Require deployment secrets
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TCR_USERNAME: ${{ secrets.TCR_USERNAME }}
+          TCR_PASSWORD: ${{ secrets.TCR_PASSWORD }}
         run: |
           test -n "$DEPLOY_SSH_KEY"
           test -n "$DEPLOY_KNOWN_HOSTS"
+          if [ "$DEPLOYMENT_REGION" = "cn-tencent" ]; then
+            test -n "$TCR_USERNAME"
+            test -n "$TCR_PASSWORD"
+          fi
       - name: Configure SSH
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -59,14 +86,24 @@ jobs:
             -o BatchMode=yes -o ConnectTimeout=10 \
             "$RUNNER_TEMP/secondplanet-enterprise-release.tar.gz" \
             "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/incoming/$GITHUB_SHA.tar.gz"
-      - name: Authenticate the production host to private GHCR packages
+      - name: Authenticate the production host to the regional registry
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TCR_USERNAME: ${{ secrets.TCR_USERNAME }}
+          TCR_PASSWORD: ${{ secrets.TCR_PASSWORD }}
         run: |
-          printf '%s' "$GHCR_TOKEN" | ssh -i "$HOME/.ssh/deploy_key" \
-            -o BatchMode=yes -o ConnectTimeout=10 \
-            "$DEPLOY_USER@$DEPLOY_HOST" \
-            "docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin"
+          set -euo pipefail
+          if [ "$DEPLOYMENT_REGION" = "cn-tencent" ]; then
+            printf '%s' "$TCR_PASSWORD" | ssh -i "$HOME/.ssh/deploy_key" \
+              -o BatchMode=yes -o ConnectTimeout=10 \
+              "$DEPLOY_USER@$DEPLOY_HOST" \
+              "docker login '$DEPLOY_REGISTRY' --username '$TCR_USERNAME' --password-stdin"
+          else
+            printf '%s' "$GHCR_TOKEN" | ssh -i "$HOME/.ssh/deploy_key" \
+              -o BatchMode=yes -o ConnectTimeout=10 \
+              "$DEPLOY_USER@$DEPLOY_HOST" \
+              "docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin"
+          fi
       - name: Pull and deploy the verified commit
         run: |
           ssh -i "$HOME/.ssh/deploy_key" \
@@ -124,10 +161,11 @@ jobs:
           printf 'API_IMAGE=%s\nWEB_IMAGE=%s\n' "$api_image" "$web_image" > "$release/.release-images"
           ln -sfn "$release" "$deploy_path/current"
           REMOTE
-      - name: Remove the short-lived GHCR credential from the host
+      - name: Remove the short-lived registry credential from the host
         if: always()
         run: |
+          registry=${DEPLOY_REGISTRY:-ghcr.io}
           ssh -i "$HOME/.ssh/deploy_key" \
             -o BatchMode=yes -o ConnectTimeout=10 \
             "$DEPLOY_USER@$DEPLOY_HOST" \
-            "docker logout ghcr.io >/dev/null 2>&1 || true"
+            "docker logout '$registry' >/dev/null 2>&1 || true"
