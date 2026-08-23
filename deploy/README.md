@@ -13,7 +13,7 @@ CONFIRM_BOOTSTRAP=install-aicourse-host \
   ./deploy/bootstrap-host-ubuntu.sh www.secondplanet.cc ubuntu /opt/secondplanet-enterprise secondplanet.cc
 ```
 
-该脚本遇到已有冲突容器包会停止，不会自动卸载；安装完成后重新登录 SSH，使 Docker 用户组生效。然后用生成器一次性创建权限为 `0600` 的生产环境文件；它会拒绝覆盖已有文件，并为数据库、Redis、JWT、MinIO、AI 密钥和初始账号分别生成独立随机值：
+该脚本遇到已有冲突容器包会停止，不会自动卸载；Ubuntu 22.04 上直接使用发行版的 `docker.io` 与 Compose v2，避免中国区主机依赖 `download.docker.com`。安装完成后重新登录 SSH，使 Docker 用户组生效。然后用生成器一次性创建权限为 `0600` 的生产环境文件；它会拒绝覆盖已有文件，并为数据库、Redis、JWT、MinIO、AI 密钥和初始账号分别生成独立随机值：
 
 ```bash
 pnpm deploy:generate-env -- \

@@ -16,7 +16,9 @@ jobs:
   deploy:
     if: inputs.confirmation == 'deploy-production'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Tencent Cloud can reach GHCR through a constrained international link.
+    # Pulls are resumable, but the first immutable release needs a wider window.
+    timeout-minutes: 90
     environment: production
     permissions:
       contents: read
