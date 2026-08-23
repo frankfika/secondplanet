@@ -164,8 +164,8 @@ test.describe('Smoke', () => {
       : page.locator('button[aria-label="打开搜索(⌘K)"]');
     await expect(searchBtn).toBeVisible();
     await searchBtn.click();
-    // 弹层 role="dialog"
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 3_000 });
+    // CommandPalette 是懒加载 chunk；冷启动 CI 需要给首次下载和渲染留出时间。
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 10_000 });
     // ESC 关闭
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).not.toBeVisible();
