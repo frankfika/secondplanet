@@ -22,7 +22,9 @@ export function parseEnv(source) {
 export function validateProductionEnv(env) {
   const errors = [];
   const required = [
-    'PUBLIC_URL', 'API_IMAGE', 'WEB_IMAGE', 'MYSQL_ROOT_PASSWORD', 'MYSQL_PASSWORD', 'DATABASE_URL',
+    'PUBLIC_URL', 'DEPLOYMENT_REGION', 'API_IMAGE', 'WEB_IMAGE',
+    'MYSQL_IMAGE', 'REDIS_IMAGE', 'MINIO_IMAGE', 'MINIO_MC_IMAGE',
+    'MYSQL_ROOT_PASSWORD', 'MYSQL_PASSWORD', 'DATABASE_URL',
     'REDIS_PASSWORD', 'MINIO_ROOT_USER', 'MINIO_ROOT_PASSWORD', 'STORAGE_PUBLIC_HOST',
     'STORAGE_PUBLIC_PORT', 'STORAGE_PUBLIC_SSL', 'JWT_SECRET',
     'AI_KEY_ENCRYPTION_KEY', 'ADMIN_EMAIL', 'ADMIN_INITIAL_PASSWORD',
@@ -190,10 +192,20 @@ export function validateProductionEnv(env) {
   if (env.WEB_PORT && (!/^\d+$/.test(env.WEB_PORT) || Number(env.WEB_PORT) < 1 || Number(env.WEB_PORT) > 65535)) {
     errors.push('WEB_PORT must be an integer between 1 and 65535');
   }
-  const imagePatterns = {
+  if (!['global', 'cn-tencent'].includes(env.DEPLOYMENT_REGION)) {
+    errors.push('DEPLOYMENT_REGION must be global or cn-tencent');
+  }
+  const globalPatterns = {
     API_IMAGE: /^ghcr\.io\/secondplanet\/enterprise-api:([a-f0-9]{40})$/i,
     WEB_IMAGE: /^ghcr\.io\/secondplanet\/enterprise-web:([a-f0-9]{40})$/i,
   };
+  const tencentRegistry = '(?:ccr\\.ccs\\.tencentyun\\.com|[a-z0-9.-]+\\.tencentcloudcr\\.com)';
+  const imagePatterns = env.DEPLOYMENT_REGION === 'cn-tencent'
+    ? {
+        API_IMAGE: new RegExp(`^${tencentRegistry}/[a-z0-9._/-]+/enterprise-api:([a-f0-9]{40})$`, 'i'),
+        WEB_IMAGE: new RegExp(`^${tencentRegistry}/[a-z0-9._/-]+/enterprise-web:([a-f0-9]{40})$`, 'i'),
+      }
+    : globalPatterns;
   for (const [key, pattern] of Object.entries(imagePatterns)) {
     if (env[key] && !pattern.test(env[key])) {
       errors.push(`${key} must reference the project image in GHCR with a full 40-character Git SHA tag`);
@@ -203,6 +215,22 @@ export function validateProductionEnv(env) {
   const webRevision = env.WEB_IMAGE?.match(imagePatterns.WEB_IMAGE)?.[1];
   if (apiRevision && webRevision && apiRevision.toLowerCase() !== webRevision.toLowerCase()) {
     errors.push('API_IMAGE and WEB_IMAGE must use the same Git revision');
+  }
+  const expectedRuntimeImages = env.DEPLOYMENT_REGION === 'cn-tencent'
+    ? {
+        MYSQL_IMAGE: 'docker.m.daocloud.io/library/mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b',
+        REDIS_IMAGE: 'docker.m.daocloud.io/library/redis:7-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99',
+        MINIO_IMAGE: 'docker.m.daocloud.io/minio/minio:RELEASE.2025-09-07T16-13-09Z@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e',
+        MINIO_MC_IMAGE: 'docker.m.daocloud.io/minio/mc:RELEASE.2025-08-13T08-35-41Z@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727',
+      }
+    : {
+        MYSQL_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:mysql-8.0-7dcddc01',
+        REDIS_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:redis-7-alpine-6ab0b6e7',
+        MINIO_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:minio-2025-09-07-14cea493',
+        MINIO_MC_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:mc-2025-08-13-a7fe349e',
+      };
+  for (const [key, expected] of Object.entries(expectedRuntimeImages)) {
+    if (env[key] && env[key] !== expected) errors.push(`${key} must match the pinned ${env.DEPLOYMENT_REGION} runtime image`);
   }
 
   const secrets = [

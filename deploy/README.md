@@ -4,6 +4,8 @@
 
 当前腾讯云单机方案按 4GB 内存主机设置了逐服务内存上限，并要求宿主机准备 4GB Swap；这是企业版 Demo 拓扑，不等同于高可用生产集群。正式商业部署应优先迁移到托管 MySQL、对象存储和独立 Worker 节点。
 
+镜像源必须匹配实际部署地域。`DEPLOYMENT_REGION=global` 使用 GHCR；`DEPLOYMENT_REGION=cn-tencent` 时，API/Web 必须使用腾讯云 TCR，公开运行时镜像从国内加速端按固定 SHA256 digest 拉取。生产环境校验会拒绝“腾讯云服务器 + GHCR 应用镜像”的错误组合，不能通过临时改 tag 绕过。
+
 ## 首次部署
 
 若宿主机是 Ubuntu 22.04，先安装 Docker、Certbot、release 目录和 HTTP 验证站点：
@@ -23,6 +25,13 @@ pnpm deploy:generate-env -- \
   --student-email student@company.cn \
   --image-sha <已通过 CI 的完整 40 位提交 SHA>
 node deploy/validate-production-env.mjs /opt/secondplanet-enterprise/shared/.env.production
+```
+
+上海腾讯云实例使用 TCR 时增加：
+
+```bash
+  --deployment-region cn-tencent \
+  --registry-prefix ccr.ccs.tencentyun.com/<私有命名空间>
 ```
 
 应用健康后再签发证书并切换到完整 TLS 配置：

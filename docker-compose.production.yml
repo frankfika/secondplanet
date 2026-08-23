@@ -36,7 +36,7 @@ x-ai-job-environment: &ai-job-environment
 
 services:
   mysql:
-    image: ghcr.io/secondplanet/enterprise-runtime:mysql-8.0-7dcddc01
+    image: ${MYSQL_IMAGE:?set MYSQL_IMAGE for the deployment region}
     restart: unless-stopped
     mem_limit: ${MYSQL_MEMORY_LIMIT:-768m}
     environment:
@@ -55,7 +55,7 @@ services:
       start_period: 30s
 
   redis:
-    image: ghcr.io/secondplanet/enterprise-runtime:redis-7-alpine-6ab0b6e7
+    image: ${REDIS_IMAGE:?set REDIS_IMAGE for the deployment region}
     restart: unless-stopped
     mem_limit: ${REDIS_MEMORY_LIMIT:-256m}
     environment:
@@ -70,7 +70,7 @@ services:
       retries: 12
 
   minio:
-    image: ghcr.io/secondplanet/enterprise-runtime:minio-2025-09-07-14cea493
+    image: ${MINIO_IMAGE:?set MINIO_IMAGE for the deployment region}
     restart: unless-stopped
     mem_limit: ${MINIO_MEMORY_LIMIT:-384m}
     command: server /data
@@ -86,7 +86,7 @@ services:
       retries: 12
 
   minio-init:
-    image: ghcr.io/secondplanet/enterprise-runtime:mc-2025-08-13-a7fe349e
+    image: ${MINIO_MC_IMAGE:?set MINIO_MC_IMAGE for the deployment region}
     restart: "no"
     mem_limit: ${MINIO_INIT_MEMORY_LIMIT:-128m}
     depends_on:

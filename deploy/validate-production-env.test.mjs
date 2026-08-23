@@ -6,10 +6,15 @@ import { generateProductionEnv } from './generate-production-env.mjs';
 function validEnv() {
   return {
     PUBLIC_URL: 'https://academy.example.test',
+    DEPLOYMENT_REGION: 'global',
     WEB_BIND_ADDRESS: '127.0.0.1',
     WEB_PORT: '8088',
     API_IMAGE: 'ghcr.io/secondplanet/enterprise-api:e81b58ea75038b4ca42fcaf2a4c62424bea5644a',
     WEB_IMAGE: 'ghcr.io/secondplanet/enterprise-web:e81b58ea75038b4ca42fcaf2a4c62424bea5644a',
+    MYSQL_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:mysql-8.0-7dcddc01',
+    REDIS_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:redis-7-alpine-6ab0b6e7',
+    MINIO_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:minio-2025-09-07-14cea493',
+    MINIO_MC_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:mc-2025-08-13-a7fe349e',
     MYSQL_ROOT_PASSWORD: 'root-7A4b9C2d5E8f1G6h3J0k4L7m2N9p6Q',
     MYSQL_DATABASE: 'ai_academy',
     MYSQL_USER: 'ai_academy',
@@ -157,4 +162,22 @@ test('generates a complete, unique, deployable production environment', () => {
     env.JWT_SECRET,
     env.AI_KEY_ENCRYPTION_KEY,
   ]).size, 6);
+});
+
+test('generates a Tencent deployment that rejects overseas application images', () => {
+  const source = generateProductionEnv({
+    domain: 'www.secondplanet.cc',
+    adminEmail: 'admin@example.test',
+    studentEmail: 'student@example.test',
+    imageSha: 'e81b58ea75038b4ca42fcaf2a4c62424bea5644a',
+    deploymentRegion: 'cn-tencent',
+    registryPrefix: 'ccr.ccs.tencentyun.com/secondplanet-enterprise',
+  });
+  const env = parseEnv(source);
+  assert.deepEqual(validateProductionEnv(env), []);
+  assert.match(env.API_IMAGE, /^ccr\.ccs\.tencentyun\.com\//);
+  assert.match(env.MYSQL_IMAGE, /^docker\.m\.daocloud\.io\//);
+
+  env.API_IMAGE = 'ghcr.io/secondplanet/enterprise-api:e81b58ea75038b4ca42fcaf2a4c62424bea5644a';
+  assert.ok(validateProductionEnv(env).some((error) => error.startsWith('API_IMAGE must reference')));
 });

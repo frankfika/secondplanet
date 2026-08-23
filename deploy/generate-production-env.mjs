@@ -10,7 +10,28 @@ function initialPassword() {
   return `Aa1!${randomBytes(18).toString('base64url')}`;
 }
 
-export function generateProductionEnv({ domain, adminEmail, studentEmail, imageSha }) {
+const GLOBAL_RUNTIME_IMAGES = {
+  MYSQL_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:mysql-8.0-7dcddc01',
+  REDIS_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:redis-7-alpine-6ab0b6e7',
+  MINIO_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:minio-2025-09-07-14cea493',
+  MINIO_MC_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:mc-2025-08-13-a7fe349e',
+};
+
+const TENCENT_RUNTIME_IMAGES = {
+  MYSQL_IMAGE: 'docker.m.daocloud.io/library/mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b',
+  REDIS_IMAGE: 'docker.m.daocloud.io/library/redis:7-alpine@sha256:6ab0b6e7381779332f97b8ca76193e45b0756f38d4c0dcda72dbb3c32061ab99',
+  MINIO_IMAGE: 'docker.m.daocloud.io/minio/minio:RELEASE.2025-09-07T16-13-09Z@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e',
+  MINIO_MC_IMAGE: 'docker.m.daocloud.io/minio/mc:RELEASE.2025-08-13T08-35-41Z@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727',
+};
+
+export function generateProductionEnv({
+  domain,
+  adminEmail,
+  studentEmail,
+  imageSha,
+  deploymentRegion = 'global',
+  registryPrefix,
+}) {
   if (!/^[a-z0-9.-]+$/i.test(domain) || domain.startsWith('.') || domain.endsWith('.')) {
     throw new Error('domain must be a valid DNS hostname');
   }
@@ -21,10 +42,26 @@ export function generateProductionEnv({ domain, adminEmail, studentEmail, imageS
     throw new Error('adminEmail and studentEmail must be different');
   }
   if (!/^[0-9a-f]{40}$/i.test(imageSha)) throw new Error('imageSha must be a full 40-character Git commit SHA');
+  if (!['global', 'cn-tencent'].includes(deploymentRegion)) {
+    throw new Error('deploymentRegion must be global or cn-tencent');
+  }
+  if (deploymentRegion === 'cn-tencent' && !registryPrefix) {
+    throw new Error('registryPrefix is required for cn-tencent');
+  }
+  if (registryPrefix && !/^(?:ccr\.ccs\.tencentyun\.com|[a-z0-9.-]+\.tencentcloudcr\.com)\/[a-z0-9._/-]+$/i.test(registryPrefix)) {
+    throw new Error('registryPrefix must be a Tencent TCR registry and namespace path');
+  }
 
   const mysqlPassword = randomHex();
+  const applicationPrefix = deploymentRegion === 'cn-tencent'
+    ? registryPrefix
+    : 'ghcr.io/secondplanet';
+  const runtimeImages = deploymentRegion === 'cn-tencent'
+    ? TENCENT_RUNTIME_IMAGES
+    : GLOBAL_RUNTIME_IMAGES;
   const values = {
     PUBLIC_URL: `https://${domain}`,
+    DEPLOYMENT_REGION: deploymentRegion,
     WEB_BIND_ADDRESS: '127.0.0.1',
     WEB_PORT: '8088',
     MYSQL_MEMORY_LIMIT: '768m',
@@ -34,8 +71,9 @@ export function generateProductionEnv({ domain, adminEmail, studentEmail, imageS
     MIGRATION_MEMORY_LIMIT: '512m',
     API_MEMORY_LIMIT: '768m',
     WEB_MEMORY_LIMIT: '128m',
-    API_IMAGE: `ghcr.io/secondplanet/enterprise-api:${imageSha}`,
-    WEB_IMAGE: `ghcr.io/secondplanet/enterprise-web:${imageSha}`,
+    API_IMAGE: `${applicationPrefix}/enterprise-api:${imageSha}`,
+    WEB_IMAGE: `${applicationPrefix}/enterprise-web:${imageSha}`,
+    ...runtimeImages,
     MYSQL_ROOT_PASSWORD: randomHex(),
     MYSQL_DATABASE: 'ai_academy',
     MYSQL_USER: 'ai_academy',
@@ -114,11 +152,20 @@ function main() {
   const adminEmail = argument('admin-email');
   const studentEmail = argument('student-email');
   const imageSha = argument('image-sha');
+  const deploymentRegion = argument('deployment-region') ?? 'global';
+  const registryPrefix = argument('registry-prefix');
   if (!output || !domain || !adminEmail || !studentEmail || !imageSha) {
     throw new Error('required: --output --domain --admin-email --student-email --image-sha');
   }
 
-  const content = generateProductionEnv({ domain, adminEmail, studentEmail, imageSha });
+  const content = generateProductionEnv({
+    domain,
+    adminEmail,
+    studentEmail,
+    imageSha,
+    deploymentRegion,
+    registryPrefix,
+  });
   const descriptor = openSync(output, 'wx', 0o600);
   try {
     writeFileSync(descriptor, content, 'utf8');
