@@ -20,6 +20,7 @@ jobs:
     environment: production
     permissions:
       contents: read
+      packages: read
     env:
       DEPLOY_HOST: 49.234.25.35
       DEPLOY_USER: ubuntu
@@ -56,6 +57,14 @@ jobs:
             -o BatchMode=yes -o ConnectTimeout=10 \
             "$RUNNER_TEMP/secondplanet-enterprise-release.tar.gz" \
             "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/incoming/$GITHUB_SHA.tar.gz"
+      - name: Authenticate the production host to private GHCR packages
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh -i "$HOME/.ssh/deploy_key" \
+            -o BatchMode=yes -o ConnectTimeout=10 \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin"
       - name: Pull and deploy the verified commit
         run: |
           ssh -i "$HOME/.ssh/deploy_key" \
@@ -113,3 +122,10 @@ jobs:
           printf 'API_IMAGE=%s\nWEB_IMAGE=%s\n' "$api_image" "$web_image" > "$release/.release-images"
           ln -sfn "$release" "$deploy_path/current"
           REMOTE
+      - name: Remove the short-lived GHCR credential from the host
+        if: always()
+        run: |
+          ssh -i "$HOME/.ssh/deploy_key" \
+            -o BatchMode=yes -o ConnectTimeout=10 \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "docker logout ghcr.io >/dev/null 2>&1 || true"
