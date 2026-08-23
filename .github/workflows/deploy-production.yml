@@ -169,7 +169,7 @@ jobs:
             docker compose --env-file "$env_file" -f "$current/docker-compose.production.yml" \
               ps --services --status running | grep -qx mysql; then
             RELEASE_SHA=$(basename "$current") \
-              "$current/deploy/backup-production.sh" "$env_file" "$backup_root"
+              "$current/deploy/backup-production.sh" "$env_file" "$backup_root" </dev/null
           fi
 
           node "$release/deploy/validate-production-env.mjs" "$env_file"
