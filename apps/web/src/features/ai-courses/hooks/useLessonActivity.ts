@@ -106,6 +106,9 @@ export function useLessonActivity({
     };
     window.addEventListener('pagehide', flush);
     return () => {
+      // Client-side route changes do not emit pagehide. Flush before clearing
+      // the timer so a short visit still records its latest visible block.
+      flush();
       observer.disconnect();
       window.removeEventListener('pagehide', flush);
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);

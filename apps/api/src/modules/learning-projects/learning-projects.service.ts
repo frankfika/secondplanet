@@ -688,11 +688,11 @@ export class LearningProjectsService {
           providerRequestStartedAt: { not: null },
         },
         data: {
-          status: AiJobStatus.cancelled,
           enqueueStatus: AiEnqueueStatus.cancelled,
           cancelRequestedAt: now,
-          finishedAt: now,
-          // Provider-in-flight leases remain intact for its final accounting.
+          // Keep the execution running until the provider boundary checkpoints
+          // and settles the real usage. The runner sees cancelRequestedAt,
+          // discards the generated content, and then makes the job terminal.
         },
       });
       return removableJobs.map((job) => job.id);

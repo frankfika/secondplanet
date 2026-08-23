@@ -21,6 +21,11 @@ interface AssessmentDraft {
   clientSubmissionKey: string;
 }
 
+interface PersistedAssessmentAttempt {
+  assessmentId: string;
+  attemptId: string;
+}
+
 function optionValue(option: NonNullable<AssessmentQuestionView['options']>[number], index: number) {
   if (typeof option === 'string') return { id: option, label: option };
   return {
@@ -35,6 +40,10 @@ function activeAssessmentKey(projectId: string, lessonId: string) {
 
 function assessmentDraftKey(projectId: string, assessmentId: string, schemaVersion: number) {
   return `ai-course-assessment:${projectId}:${assessmentId}:${schemaVersion}`;
+}
+
+function assessmentAttemptKey(projectId: string, lessonId: string) {
+  return `ai-course-assessment-attempt:${projectId}:${lessonId}`;
 }
 
 function storageGet(key: string) {
@@ -82,6 +91,19 @@ function readDraft(key: string): AssessmentDraft | null {
   }
 }
 
+function readPersistedAttempt(key: string): PersistedAssessmentAttempt | null {
+  const raw = storageGet(key);
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<PersistedAssessmentAttempt>;
+    if (typeof value.assessmentId !== 'string' || typeof value.attemptId !== 'string') return null;
+    return { assessmentId: value.assessmentId, attemptId: value.attemptId };
+  } catch {
+    storageRemove(key);
+    return null;
+  }
+}
+
 function clearOtherDraftVersions(projectId: string, assessmentId: string, keepKey: string) {
   const prefix = `ai-course-assessment:${projectId}:${assessmentId}:`;
   try {
@@ -96,13 +118,16 @@ function clearOtherDraftVersions(projectId: string, assessmentId: string, keepKe
 
 export function AssessmentPanel({ projectId, lessonId }: { projectId: string; lessonId: string }) {
   const queryClient = useQueryClient();
+  const [persistedAttempt] = useState(() =>
+    readPersistedAttempt(assessmentAttemptKey(projectId, lessonId)),
+  );
   const [assessmentId, setAssessmentId] = useState<string | null>(() =>
-    storageGet(activeAssessmentKey(projectId, lessonId)),
+    persistedAttempt?.assessmentId ?? storageGet(activeAssessmentKey(projectId, lessonId)),
   );
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [confidence, setConfidence] = useState<Record<string, Confidence>>({});
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [attemptId, setAttemptId] = useState<string | null>(null);
+  const [attemptId, setAttemptId] = useState<string | null>(persistedAttempt?.attemptId ?? null);
   const [hydratedDraftKey, setHydratedDraftKey] = useState<string | null>(null);
   const submissionKeyRef = useRef<string | null>(null);
   const questionHeadingRef = useRef<HTMLLegendElement>(null);
@@ -120,6 +145,7 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
       setAttemptId(null);
       setHydratedDraftKey(null);
       submissionKeyRef.current = null;
+      storageRemove(assessmentAttemptKey(projectId, lessonId));
       storageSet(activeAssessmentKey(projectId, lessonId), result.assessmentId);
       setAssessmentId(result.assessmentId);
     },
@@ -181,8 +207,12 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
       });
     },
     onSuccess: (result) => {
-      if (hydratedDraftKey) storageRemove(hydratedDraftKey);
-      storageRemove(activeAssessmentKey(projectId, lessonId));
+      storageSet(activeAssessmentKey(projectId, lessonId), assessmentId!);
+      storageSet(assessmentAttemptKey(projectId, lessonId), JSON.stringify({
+        assessmentId: assessmentId!,
+        attemptId: result.attemptId,
+      } satisfies PersistedAssessmentAttempt));
+      if (result.status === 'completed' && hydratedDraftKey) storageRemove(hydratedDraftKey);
       queryClient.setQueryData<AssessmentAttemptView>(
         aiCourseKeys.attempt(projectId, assessmentId!, result.attemptId),
         result,
@@ -202,14 +232,16 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
   useEffect(() => {
     if (attempt.data?.status !== 'completed' || completedEventRef.current === attempt.data.attemptId) return;
     completedEventRef.current = attempt.data.attemptId;
+    if (hydratedDraftKey) storageRemove(hydratedDraftKey);
     trackAiCourseEvent({ lessonId, eventType: 'personal_assessment_completed', metadata: { projectId, assessmentId, attemptId: attempt.data.attemptId, score: attempt.data.score } });
-  }, [assessmentId, attempt.data, lessonId, projectId]);
+  }, [assessmentId, attempt.data, hydratedDraftKey, lessonId, projectId]);
 
   const resetAssessment = () => {
     if (assessmentId && schemaVersion !== undefined) {
       storageRemove(assessmentDraftKey(projectId, assessmentId, schemaVersion));
     }
     storageRemove(activeAssessmentKey(projectId, lessonId));
+    storageRemove(assessmentAttemptKey(projectId, lessonId));
     // A failed generation is terminal for its idempotency key. Starting a
     // visibly new assessment must not replay that failed job forever.
     createKeyRef.current = crypto.randomUUID();
@@ -261,7 +293,7 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
     );
   }
   if (attempt.data?.status === 'failed') {
-    return <section role="alert" className="mx-auto mt-10 max-w-[760px] rounded-3xl border border-red-200 bg-white p-8"><p className="font-medium">评分暂时失败，你的答案已经保留在当前页面。</p><Button variant="secondary" className="mt-4" onClick={() => setAttemptId(null)}>返回答案</Button></section>;
+    return <section role="alert" className="mx-auto mt-10 max-w-[760px] rounded-3xl border border-red-200 bg-white p-8"><p className="font-medium">评分暂时失败，你的答案已经保留在当前页面。</p><Button variant="secondary" className="mt-4" onClick={() => { storageRemove(assessmentAttemptKey(projectId, lessonId)); setAttemptId(null); }}>返回答案</Button></section>;
   }
   if (attemptId) {
     return <section role="status" className="mx-auto mt-10 max-w-[760px] rounded-3xl border border-neutral-200 bg-white p-8"><LoaderCircle className="h-6 w-6 animate-spin" aria-hidden="true" /><p className="mt-3 font-medium">AI 正在逐题判断你的理解…</p></section>;

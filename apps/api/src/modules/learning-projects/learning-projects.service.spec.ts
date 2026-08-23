@@ -320,8 +320,14 @@ describe('LearningProjectsService', () => {
     }));
     expect(tx.aiGenerationJob.updateMany).toHaveBeenNthCalledWith(2, expect.objectContaining({
       where: expect.objectContaining({ providerRequestStartedAt: { not: null } }),
-      data: expect.not.objectContaining({ executionLeaseOwner: null }),
+      data: expect.objectContaining({
+        enqueueStatus: AiEnqueueStatus.cancelled,
+        cancelRequestedAt: expect.any(Date),
+      }),
     }));
+    expect(tx.aiGenerationJob.updateMany.mock.calls[1][0].data).not.toHaveProperty('status');
+    expect(tx.aiGenerationJob.updateMany.mock.calls[1][0].data).not.toHaveProperty('finishedAt');
+    expect(tx.aiGenerationJob.updateMany.mock.calls[1][0].data).not.toHaveProperty('executionLeaseOwner');
   });
 
   it('only advances activity when occurredAt is newer and normalizes a missing block', async () => {

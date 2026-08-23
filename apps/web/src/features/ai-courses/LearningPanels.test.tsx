@@ -77,6 +77,7 @@ describe('AssessmentPanel draft lifecycle', () => {
     ],
   };
   const activeKey = 'ai-course-assessment-active:project-1:lesson-1';
+  const attemptKey = 'ai-course-assessment-attempt:project-1:lesson-1';
   const draftKey = 'ai-course-assessment:project-1:assessment-1:2';
   const oldDraftKey = 'ai-course-assessment:project-1:assessment-1:1';
   const submissionKey = '550e8400-e29b-41d4-a716-446655440000';
@@ -84,6 +85,7 @@ describe('AssessmentPanel draft lifecycle', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     createLearningEvent.mockResolvedValue({});
+    sessionStorage.clear();
     sessionStorage.setItem(activeKey, 'assessment-1');
     sessionStorage.setItem(oldDraftKey, JSON.stringify({ old: true }));
     sessionStorage.setItem(draftKey, JSON.stringify({
@@ -144,7 +146,29 @@ describe('AssessmentPanel draft lifecycle', () => {
     expect(submit.mock.calls[0][2].clientSubmissionKey).toBe(submissionKey);
     expect(submit.mock.calls[1][2].clientSubmissionKey).toBe(submissionKey);
     expect(sessionStorage.getItem(draftKey)).toBeNull();
-    expect(sessionStorage.getItem(activeKey)).toBeNull();
+    expect(sessionStorage.getItem(activeKey)).toBe('assessment-1');
+    expect(JSON.parse(sessionStorage.getItem(attemptKey)!)).toEqual({
+      assessmentId: 'assessment-1', attemptId: 'attempt-1',
+    });
+  });
+
+  it('restores an asynchronous grading attempt after remounting', async () => {
+    const grading = { attemptId: 'attempt-grading', jobId: 'job-grade', status: 'grading' as const };
+    vi.spyOn(aiCoursesApi, 'getAssessmentAttempt').mockResolvedValue(grading);
+    sessionStorage.setItem(attemptKey, JSON.stringify({
+      assessmentId: 'assessment-1', attemptId: 'attempt-grading',
+    }));
+
+    const first = renderWithQuery(<AssessmentPanel projectId="project-1" lessonId="lesson-1" />);
+    expect(await screen.findByText('AI 正在逐题判断你的理解…')).toBeInTheDocument();
+    first.unmount();
+
+    renderWithQuery(<AssessmentPanel projectId="project-1" lessonId="lesson-1" />);
+    expect(await screen.findByText('AI 正在逐题判断你的理解…')).toBeInTheDocument();
+    expect(aiCoursesApi.getAssessmentAttempt).toHaveBeenLastCalledWith(
+      'project-1', 'assessment-1', 'attempt-grading',
+    );
+    expect(sessionStorage.getItem(draftKey)).not.toBeNull();
   });
 
   it('uses a new generation key after a terminal failed assessment', async () => {
