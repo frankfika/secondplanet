@@ -62,7 +62,8 @@ responsive-audit-report.md
 # build artifacts
 apps/api/dist/
 apps/web/dist/
-packages/shared-types/dist/
+# packages/shared-types/dist is committed because CommonJS consumers load it
+# directly through the package exports in clean checkouts and CI.
 
 # worktree + dev sandbox (不进版本控制)
 .worktrees/
