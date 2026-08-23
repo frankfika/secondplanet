@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "nest start --watch",
     "dev:worker": "ts-node src/worker.ts",
-    "build": "nest build",
+    "build": "pnpm --filter @ai-academy/shared-types build && nest build",
     "start": "node dist/src/main",
     "start:worker": "node dist/src/worker",
     "start:debug": "nest start --debug --watch",
