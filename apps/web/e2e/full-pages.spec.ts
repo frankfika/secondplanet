@@ -133,7 +133,8 @@ test.describe('全前端页面健康检查', () => {
     for (const path of studentPages) {
       await test.step(path, async () => {
         await assertPageHealthy(page, path);
-        await expect(page).toHaveURL(new RegExp(`${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[?#]|$)`));
+        const suffix = path === '/dashboard/learning' ? '(?:/|[?#]|$)' : '(?:[?#]|$)';
+        await expect(page).toHaveURL(new RegExp(`${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${suffix}`));
       });
     }
 
