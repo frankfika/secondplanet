@@ -9,6 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { zodToJsonSchema } from 'zod-to-json-schema';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiConfigService } from '../ai/ai-config.service';
 import {
@@ -16,6 +17,11 @@ import {
   AiModelTransport,
   AiProviderCredentials,
 } from './ai-model-transport';
+
+const convertZodSchema = zodToJsonSchema as unknown as (
+  schema: z.ZodTypeAny,
+  options: { $refStrategy: 'none' },
+) => unknown;
 
 export type AiProviderSource = 'platform' | 'byok';
 
@@ -62,7 +68,20 @@ export class AiModelGatewayService {
       throw new HttpException('AI_PLATFORM_BUDGET_DISABLED', HttpStatus.TOO_MANY_REQUESTS);
     }
 
-    const first = await this.invoke(selected.credentials, selected.source, input, input.prompt, false);
+    const outputContract = this.outputContract(input.schema);
+    const structuredPrompt = [
+      input.prompt,
+      'Output contract: return exactly one JSON object matching this JSON Schema.',
+      'Do not add markdown fences, commentary, or fields not permitted by the schema.',
+      outputContract,
+    ].join('\n\n');
+    const first = await this.invoke(
+      selected.credentials,
+      selected.source,
+      input,
+      structuredPrompt,
+      false,
+    );
     const parsed = this.parseStructured(input.schema, first.text);
     if (parsed.success) {
       return {
@@ -79,6 +98,7 @@ export class AiModelGatewayService {
     const repairPrompt = [
       'Return only one JSON object that satisfies the requested schema.',
       'Do not add markdown fences or commentary.',
+      `JSON Schema: ${outputContract}`,
       `Validation errors: ${parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ').slice(0, 1500)}`,
       `Invalid output: ${first.text.slice(0, 12_000)}`,
     ].join('\n\n');
@@ -201,6 +221,10 @@ export class AiModelGatewayService {
     } catch {
       return schema.safeParse(undefined);
     }
+  }
+
+  private outputContract(schema: z.ZodTypeAny) {
+    return JSON.stringify(convertZodSchema(schema, { $refStrategy: 'none' }));
   }
 
   private get providerTimeoutMs() {

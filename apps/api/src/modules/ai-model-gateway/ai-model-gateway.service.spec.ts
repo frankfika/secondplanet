@@ -60,6 +60,11 @@ describe('AiModelGatewayService', () => {
     expect(result.data.title).toBe('Course');
     expect(result.providerSource).toBe('platform');
     expect(result.repaired).toBe(false);
+    const firstPrompt = transport.generate.mock.calls[0][0].prompt as string;
+    expect(firstPrompt).toContain('make a plan');
+    expect(firstPrompt).toContain('Output contract:');
+    expect(firstPrompt).toContain('"required":["title","lessons"]');
+    expect(firstPrompt).toContain('"additionalProperties":false');
     expect(prisma.aiUsage.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         userId: 'user-1',
@@ -92,6 +97,8 @@ describe('AiModelGatewayService', () => {
     expect(result.data.title).toBe('Fixed');
     expect(result.repaired).toBe(true);
     expect(transport.generate).toHaveBeenCalledTimes(2);
+    expect(transport.generate.mock.calls[1][0].prompt).toContain('JSON Schema:');
+    expect(transport.generate.mock.calls[1][0].prompt).toContain('"required":["title","lessons"]');
     expect(prisma.aiUsage.create).toHaveBeenNthCalledWith(
       2,
       { data: expect.objectContaining({ feature: 'course_plan_repair' }) },
