@@ -47,6 +47,11 @@ const PRESETS = {
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     model: 'gemini-2.0-flash',
   },
+  minimax: {
+    label: 'MiniMax（Anthropic API）',
+    baseUrl: 'https://api.minimaxi.com/anthropic',
+    model: 'MiniMax-M3',
+  },
 } as const;
 
 type PresetKey = keyof typeof PRESETS | 'custom';
@@ -151,7 +156,7 @@ export function AdminAiPage() {
         </div>
         <h2 className="text-3xl md:text-4xl font-black tracking-tighter uppercase">AI 配置</h2>
         <p className="mt-2 max-w-3xl text-sm text-neutral-600">
-          平台统一使用 OpenAI-compatible API。Key 由管理员在这里填写并加密入库，不从业务配置文件读取。
+          平台统一支持 OpenAI-compatible、Anthropic、Gemini 和 Ollama API。Key 由管理员在这里填写并加密入库，不从业务配置文件读取。
           保存后必须 Verify；验证通过的 active 配置才会用于课程、学位和全局 AI 助手。
         </p>
       </header>
@@ -165,7 +170,7 @@ export function AdminAiPage() {
           <p className="text-sm text-neutral-500">加载中…</p>
         ) : configs.length === 0 ? (
           <div className="border border-dashed border-neutral-400 p-4 text-sm text-neutral-600">
-            尚未配置 AI 服务。请在下方选择预设或填写任意 OpenAI-compatible 接口。
+            尚未配置 AI 服务。请在下方选择预设或填写自定义 OpenAI-compatible 接口。
           </div>
         ) : (
           <div className="space-y-3">
@@ -251,10 +256,12 @@ export function AdminAiPage() {
               className="w-full border border-neutral-900 px-4 py-3 text-sm font-mono" />
           </label>
           <label className="block md:col-span-2">
-            <span className="mb-2 block text-[10px] font-black uppercase tracking-widest text-neutral-600">OpenAI-compatible Base URL</span>
+            <span className="mb-2 block text-[10px] font-black uppercase tracking-widest text-neutral-600">Base URL</span>
             <input value={form.baseUrl} onChange={(event) => setForm({ ...form, baseUrl: event.target.value })}
               placeholder="https://api.example.com/v1" className="w-full border border-neutral-900 px-4 py-3 text-sm font-mono" />
-            <span className="mt-1 block text-xs text-neutral-500">系统会自动请求 Base URL + /chat/completions</span>
+            <span className="mt-1 block text-xs text-neutral-500">
+              {form.provider === 'minimax' ? 'MiniMax 会请求 Base URL + /v1/messages' : '兼容接口会请求 Base URL + /chat/completions'}
+            </span>
           </label>
           <label className="block md:col-span-2">
             <span className="mb-2 block text-[10px] font-black uppercase tracking-widest text-neutral-600">

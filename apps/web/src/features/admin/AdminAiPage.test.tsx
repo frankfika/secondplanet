@@ -44,7 +44,7 @@ describe('AdminAiPage', () => {
     fireEvent.change(screen.getByLabelText('服务预设'), { target: { value: 'custom' } });
     fireEvent.change(screen.getByLabelText('Provider ID'), { target: { value: 'company-gateway' } });
     fireEvent.change(screen.getByLabelText('Model'), { target: { value: 'company-model' } });
-    fireEvent.change(screen.getByLabelText(/OpenAI-compatible Base URL/), { target: { value: 'https://ai.example.com/v1' } });
+    fireEvent.change(screen.getByLabelText(/^Base URL/), { target: { value: 'https://ai.example.com/v1' } });
     fireEvent.change(screen.getByLabelText(/API Key/), { target: { value: 'company-secret-key' } });
     fireEvent.click(screen.getByRole('button', { name: '加密保存' }));
 
@@ -57,6 +57,19 @@ describe('AdminAiPage', () => {
         apiKey: 'company-secret-key',
       }),
     ));
+  });
+
+  it('offers a native MiniMax Anthropic preset', async () => {
+    mockedApi.get.mockResolvedValue({ data: [] });
+    mockedApi.put.mockResolvedValue({ data: {} });
+    renderPage();
+
+    await screen.findByText(/尚未配置 AI 服务/);
+    fireEvent.change(screen.getByLabelText('服务预设'), { target: { value: 'minimax' } });
+    expect(screen.getByLabelText('Provider ID')).toHaveValue('minimax');
+    expect(screen.getByLabelText('Model')).toHaveValue('MiniMax-M3');
+    expect(screen.getByLabelText(/^Base URL/)).toHaveValue('https://api.minimaxi.com/anthropic');
+    expect(screen.getByText(/\/v1\/messages/)).toBeInTheDocument();
   });
 
   it('verifies a saved provider from the admin board', async () => {

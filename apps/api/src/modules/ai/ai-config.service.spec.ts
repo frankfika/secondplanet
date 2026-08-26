@@ -91,3 +91,71 @@ describe('AiConfigService platform configuration', () => {
     });
   });
 });
+
+describe('AiConfigService user provider configuration', () => {
+  const row = {
+    id: 'user-cfg-1',
+    userId: 'user-1',
+    provider: 'minimax',
+    apiKeyEnc: 'encrypted-existing-key',
+    model: 'MiniMax-M3',
+    baseUrl: 'https://api.minimaxi.com/anthropic',
+    isActive: true,
+    verifiedAt: null,
+    lastVerifyError: null,
+  };
+  const prisma: any = {
+    userAiProviderConfig: {
+      findUnique: jest.fn(),
+      upsert: jest.fn(),
+      updateMany: jest.fn(),
+    },
+    $transaction: jest.fn(),
+  };
+  const crypto: any = {
+    checkReady: jest.fn(() => null),
+    encrypt: jest.fn((value: string) => `encrypted:${value}`),
+    decrypt: jest.fn(() => 'plain-existing-key'),
+  };
+  const auditLog: any = { log: jest.fn() };
+  let service: AiConfigService;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    service = new AiConfigService(prisma, crypto, auditLog);
+  });
+
+  it('preserves an existing key when editing a provider with a blank key', async () => {
+    prisma.userAiProviderConfig.findUnique.mockResolvedValue({ apiKeyEnc: 'encrypted-existing-key' });
+    prisma.userAiProviderConfig.upsert.mockResolvedValue(row);
+    prisma.userAiProviderConfig.updateMany.mockResolvedValue({ count: 1 });
+    prisma.$transaction.mockResolvedValue([{ count: 1 }, row]);
+
+    await service.upsertForUser('user-1', {
+      provider: 'minimax',
+      model: 'MiniMax-M3',
+      baseUrl: 'https://api.minimaxi.com/anthropic',
+      isActive: true,
+    });
+
+    expect(prisma.userAiProviderConfig.upsert).toHaveBeenCalledWith(expect.objectContaining({
+      update: expect.not.objectContaining({ apiKeyEnc: expect.anything() }),
+    }));
+    expect(prisma.userAiProviderConfig.updateMany).toHaveBeenCalledWith({
+      where: { userId: 'user-1', provider: { not: 'minimax' }, isActive: true },
+      data: { isActive: false },
+    });
+  });
+
+  it('requires a key for a new non-local provider', async () => {
+    prisma.userAiProviderConfig.findUnique.mockResolvedValue(null);
+
+    await expect(service.upsertForUser('user-1', {
+      provider: 'minimax',
+      model: 'MiniMax-M3',
+      baseUrl: 'https://api.minimaxi.com/anthropic',
+      isActive: true,
+    })).rejects.toThrow('API Key 至少需要 8 个字符');
+    expect(prisma.userAiProviderConfig.upsert).not.toHaveBeenCalled();
+  });
+});

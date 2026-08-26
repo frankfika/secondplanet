@@ -5,12 +5,14 @@ import { AiProviderService } from '../../common/ai-provider/ai-provider.service'
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { tokenize } from './rag.util';
+import { AiConfigService } from '../ai/ai-config.service';
 
 describe('ChatService', () => {
   let service: ChatService;
   let prisma: any;
   let rag: { retrieve: jest.Mock };
-  let gemini: { generateText: jest.Mock };
+  let gemini: { generateText: jest.Mock; generateTextWithCredentials: jest.Mock };
+  let aiConfig: { getUserActive: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -28,7 +30,8 @@ describe('ChatService', () => {
       },
     };
     rag = { retrieve: jest.fn().mockResolvedValue([]) };
-    gemini = { generateText: jest.fn() };
+    gemini = { generateText: jest.fn(), generateTextWithCredentials: jest.fn() };
+    aiConfig = { getUserActive: jest.fn().mockResolvedValue(null) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -36,6 +39,7 @@ describe('ChatService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: RagService, useValue: rag },
         { provide: AiProviderService, useValue: gemini },
+        { provide: AiConfigService, useValue: aiConfig },
         { provide: ConfigService, useValue: { get: jest.fn() } },
       ],
     }).compile();
@@ -72,6 +76,30 @@ describe('ChatService', () => {
   });
 
   describe('RAG + answer flow', () => {
+    it('routes MiniMax BYOK chat through the shared provider transport', async () => {
+      const session = { id: 's-1', userId: 'u-1', lessonId: null, title: 'test' };
+      prisma.chatSession.findFirst.mockResolvedValue(session);
+      prisma.chatMessage.create
+        .mockResolvedValueOnce({ id: 'm-1', role: 'user', content: 'q', createdAt: new Date(), tokens: 0 })
+        .mockResolvedValueOnce({ id: 'm-2', role: 'assistant', content: 'a', createdAt: new Date(), tokens: 0 });
+      aiConfig.getUserActive.mockResolvedValue({
+        provider: 'minimax',
+        apiKey: 'minimax-key',
+        model: 'MiniMax-M3',
+        baseUrl: 'https://api.minimaxi.com/anthropic',
+      });
+      gemini.generateTextWithCredentials.mockResolvedValue('answer');
+
+      await service.answer('u-1', 's-1', 'q');
+
+      expect(gemini.generateText).not.toHaveBeenCalled();
+      expect(gemini.generateTextWithCredentials).toHaveBeenCalledWith(
+        expect.objectContaining({ provider: 'minimax', model: 'MiniMax-M3' }),
+        expect.stringContaining('q'),
+        { maxOutputTokens: 800, temperature: 0.4 },
+      );
+    });
+
     it('answer: 0 命中时仍调 Gemini, prompt 含 "无相关 context"', async () => {
       const session = { id: 's-1', userId: 'u-1', lessonId: null, title: 'test' };
       prisma.chatSession.findFirst.mockResolvedValue(session);

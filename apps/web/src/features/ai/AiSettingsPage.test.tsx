@@ -9,6 +9,7 @@ vi.mock('../../lib/aiProviderApi', () => ({
   aiProviderApi: {
     list: vi.fn(),
     save: vi.fn(),
+    verify: vi.fn(),
     remove: vi.fn(),
   },
 }));
@@ -30,6 +31,7 @@ describe('AiSettingsPage', () => {
   beforeEach(() => {
     vi.mocked(aiProviderApi.list).mockReset();
     vi.mocked(aiProviderApi.save).mockReset();
+    vi.mocked(aiProviderApi.verify).mockReset();
     vi.mocked(aiProviderApi.remove).mockReset();
   });
 
@@ -49,6 +51,8 @@ describe('AiSettingsPage', () => {
         model: 'gpt-4o-mini',
         baseUrl: null,
         isActive: true,
+        verifiedAt: new Date().toISOString(),
+        lastVerifyError: null,
         apiKeyMasked: 'sk-****',
       },
     ]);
@@ -63,5 +67,61 @@ describe('AiSettingsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '确认移除' }));
     await waitFor(() => expect(aiProviderApi.remove).toHaveBeenCalledWith('openai'));
+  });
+
+  it('saves the MiniMax Anthropic preset for BYOK users', async () => {
+    vi.mocked(aiProviderApi.list).mockResolvedValue([]);
+    vi.mocked(aiProviderApi.save).mockResolvedValue({
+      id: 'config-minimax',
+      provider: 'minimax',
+      model: 'MiniMax-M3',
+      baseUrl: 'https://api.minimaxi.com/anthropic',
+      isActive: true,
+      verifiedAt: null,
+      lastVerifyError: null,
+      apiKeyMasked: '****test',
+    });
+    vi.mocked(aiProviderApi.verify).mockResolvedValue({ ok: true, sample: 'ok' });
+    renderPage();
+
+    const minimax = await screen.findByRole('button', { name: /MiniMax/ });
+    fireEvent.click(minimax);
+    fireEvent.change(screen.getByPlaceholderText('粘贴你的 API Key'), { target: { value: 'minimax-secret-key' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存并启用' }));
+
+    await waitFor(() => expect(aiProviderApi.save).toHaveBeenCalledWith({
+      provider: 'minimax',
+      apiKey: 'minimax-secret-key',
+      model: 'MiniMax-M3',
+      baseUrl: 'https://api.minimaxi.com/anthropic',
+      isActive: true,
+    }));
+    expect(aiProviderApi.verify).toHaveBeenCalledWith('minimax');
+  });
+
+  it('keeps a saved provider pending when verification fails', async () => {
+    vi.mocked(aiProviderApi.list).mockResolvedValue([]);
+    vi.mocked(aiProviderApi.save).mockResolvedValue({
+      id: 'config-minimax',
+      provider: 'minimax',
+      model: 'MiniMax-M3',
+      baseUrl: 'https://api.minimaxi.com/anthropic',
+      isActive: true,
+      verifiedAt: null,
+      lastVerifyError: null,
+      apiKeyMasked: '****test',
+    });
+    vi.mocked(aiProviderApi.verify).mockResolvedValue({ ok: false, error: 'AI_PROVIDER_HTTP_401' });
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: /MiniMax/ }));
+    const keyInput = screen.getByPlaceholderText('粘贴你的 API Key');
+    fireEvent.change(keyInput, { target: { value: 'minimax-secret-key' } });
+    fireEvent.click(screen.getByRole('button', { name: '保存并启用' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '配置已保存，但连接验证失败：AI_PROVIDER_HTTP_401',
+    );
+    expect(keyInput).toHaveValue('');
   });
 });

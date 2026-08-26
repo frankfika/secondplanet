@@ -173,6 +173,7 @@ export class AiModelGatewayService {
         maxOutputTokens: input.maxOutputTokens ?? 2500,
         temperature: input.temperature ?? 0.3,
         timeoutMs: this.providerTimeoutMs,
+        structuredOutput: true,
       });
       await this.prisma.aiUsage.create({
         data: {

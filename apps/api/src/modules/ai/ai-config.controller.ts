@@ -51,7 +51,7 @@ export class AiConfigController {
 
   @Post(':provider/verify')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: '验证指定 OpenAI-compatible 配置的 key、模型与网络' })
+  @ApiOperation({ summary: '验证指定 AI Provider 配置的 key、模型与网络' })
   async verify(@Param('provider') providerId: string) {
     try {
       const text = await this.provider.verify(providerId);

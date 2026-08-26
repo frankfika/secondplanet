@@ -41,6 +41,13 @@ const PROVIDERS: Array<{
     defaultModel: 'claude-3-5-sonnet-latest',
   },
   {
+    id: 'minimax',
+    name: 'MiniMax（Anthropic API）',
+    hint: '国内 Anthropic 兼容接口，支持 MiniMax-M3',
+    defaultModel: 'MiniMax-M3',
+    baseUrl: 'https://api.minimaxi.com/anthropic',
+  },
+  {
     id: 'openai-compatible',
     name: 'OpenAI 兼容接口',
     hint: 'DeepSeek、通义、硅基流动及自建网关',
@@ -87,15 +94,21 @@ export function AiSettingsPage() {
   }, [isLoading, saved?.model, saved?.baseUrl, selectedMeta]);
 
   const save = useMutation({
-    mutationFn: () =>
-      aiProviderApi.save({
+    mutationFn: async () => {
+      const savedConfig = await aiProviderApi.save({
         provider: selected,
         apiKey: apiKey || undefined,
         model,
         baseUrl,
         isActive: true,
-      }),
-    onSuccess: async () => {
+      });
+      const verification = await aiProviderApi.verify(selected);
+      if (!verification.ok) {
+        throw new Error(`配置已保存，但连接验证失败：${verification.error || '请检查 Key、模型与 Base URL'}`);
+      }
+      return savedConfig;
+    },
+    onSettled: async () => {
       setApiKey('');
       await client.invalidateQueries({ queryKey: ['ai-provider-configs'] });
     },
@@ -212,8 +225,8 @@ export function AiSettingsPage() {
                   <p className="mt-1 text-sm text-neutral-600">{selectedMeta.hint}</p>
                 </div>
                 {saved && (
-                  <span className="shrink-0 rounded-full bg-success-100 px-3 py-1 text-xs text-success-500">
-                    已连接 · {saved.apiKeyMasked || '本地服务'}
+                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs ${saved.verifiedAt ? 'bg-success-100 text-success-500' : 'bg-warning-100 text-warning-500'}`}>
+                    {saved.verifiedAt ? '已连接' : '待验证'} · {saved.apiKeyMasked || '本地服务'}
                   </span>
                 )}
               </div>
@@ -310,12 +323,12 @@ export function AiSettingsPage() {
 
               {save.isError && (
                 <p role="alert" className="mt-3 text-sm text-danger-500">
-                  保存失败，请检查配置后重试。
+                  {save.error instanceof Error ? save.error.message : '保存或验证失败，请检查配置后重试。'}
                 </p>
               )}
               {save.isSuccess && (
                 <p role="status" className="mt-3 text-sm text-success-500">
-                  已保存，AI 助教下次对话将使用此配置。
+                  已保存并验证，AI 助教下次对话将使用此配置。
                 </p>
               )}
               {remove.isError && !confirmRemove && (

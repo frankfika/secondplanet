@@ -18,6 +18,7 @@ export interface AiModelTransportRequest {
   maxOutputTokens: number;
   temperature: number;
   timeoutMs: number;
+  structuredOutput?: boolean;
 }
 
 export interface AiModelTransportResponse {
@@ -36,6 +37,7 @@ export const AI_MODEL_TRANSPORT = Symbol('AI_MODEL_TRANSPORT');
 const DEFAULT_BASE_URLS: Record<string, string> = {
   openai: 'https://api.openai.com/v1',
   claude: 'https://api.anthropic.com',
+  minimax: 'https://api.minimaxi.com/anthropic',
   gemini: 'https://generativelanguage.googleapis.com/v1beta',
   ollama: 'http://localhost:11434',
 };
@@ -92,7 +94,7 @@ export class HttpAiModelTransport implements AiModelTransport {
     request: AiModelTransportRequest,
   ): { url: string; headers: Record<string, string>; body: unknown } {
     const { credentials, prompt, temperature, maxOutputTokens } = request;
-    if (credentials.provider === 'claude') {
+    if (this.isAnthropicProvider(credentials.provider)) {
       return {
         url: `${baseUrl}/v1/messages`,
         headers: {
@@ -141,7 +143,9 @@ export class HttpAiModelTransport implements AiModelTransport {
         messages: [{ role: 'user', content: prompt }],
         temperature,
         max_tokens: maxOutputTokens,
-        response_format: { type: 'json_object' },
+        ...(request.structuredOutput
+          ? { response_format: { type: 'json_object' } }
+          : {}),
       },
     };
   }
@@ -150,7 +154,7 @@ export class HttpAiModelTransport implements AiModelTransport {
     let text = '';
     let tokensIn = 0;
     let tokensOut = 0;
-    if (provider === 'claude') {
+    if (this.isAnthropicProvider(provider)) {
       text = payload?.content?.map((part: any) => part?.text ?? '').join('') ?? '';
       tokensIn = Number(payload?.usage?.input_tokens ?? 0);
       tokensOut = Number(payload?.usage?.output_tokens ?? 0);
@@ -178,5 +182,9 @@ export class HttpAiModelTransport implements AiModelTransport {
       tokensOut,
       usageEstimated: tokensIn === 0 && tokensOut === 0,
     };
+  }
+
+  private isAnthropicProvider(provider: string) {
+    return provider === 'claude' || provider === 'minimax';
   }
 }

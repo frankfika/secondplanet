@@ -38,7 +38,7 @@ export interface UserAiConfigPublic {
   apiKeyMasked: string;
 }
 
-export const USER_AI_PROVIDERS = ['gemini', 'openai', 'claude', 'openai-compatible', 'ollama'] as const;
+export const USER_AI_PROVIDERS = ['gemini', 'openai', 'claude', 'minimax', 'openai-compatible', 'ollama'] as const;
 
 function isPrivateIp(hostname: string): boolean {
   const value = hostname.replace(/^\[|\]$/g, '').toLowerCase();
@@ -218,7 +218,7 @@ export class AiConfigService implements OnModuleInit {
       throw new BadRequestException('apiKey 长度至少 8 字符');
     }
     if (!dto.baseUrl?.trim()) {
-      throw new BadRequestException('OpenAI-compatible 配置必须填写 Base URL');
+      throw new BadRequestException('AI Provider 配置必须填写 Base URL');
     }
     const baseUrl = await assertSafeAiBaseUrl(provider, dto.baseUrl.trim());
     const apiKeyEnc = nextApiKey ? this.crypto.encrypt(nextApiKey) : existing!.apiKeyEnc;
@@ -314,32 +314,50 @@ export class AiConfigService implements OnModuleInit {
     if (!USER_AI_PROVIDERS.includes(dto.provider as (typeof USER_AI_PROVIDERS)[number])) {
       throw new BadRequestException(`不支持的 AI 接入方式: ${dto.provider}`);
     }
-    if (dto.provider !== 'ollama' && (!dto.apiKey || dto.apiKey.trim().length < 8)) {
+    const existing = await this.prisma.userAiProviderConfig.findUnique({
+      where: { userId_provider: { userId, provider: dto.provider } },
+      select: { apiKeyEnc: true },
+    });
+    const nextApiKey = dto.apiKey?.trim();
+    if (dto.provider !== 'ollama' && !existing && (!nextApiKey || nextApiKey.length < 8)) {
+      throw new BadRequestException('API Key 至少需要 8 个字符');
+    }
+    if (nextApiKey && nextApiKey.length < 8) {
       throw new BadRequestException('API Key 至少需要 8 个字符');
     }
     if (!dto.model?.trim()) throw new BadRequestException('模型名称不能为空');
     const baseUrl = dto.baseUrl?.trim() ? await assertSafeAiBaseUrl(dto.provider, dto.baseUrl.trim()) : null;
-    const row = await this.prisma.userAiProviderConfig.upsert({
+    const isActive = dto.isActive ?? true;
+    const upsert = this.prisma.userAiProviderConfig.upsert({
       where: { userId_provider: { userId, provider: dto.provider } },
       create: {
         userId,
         provider: dto.provider,
-        apiKeyEnc: this.crypto.encrypt(dto.apiKey?.trim() ?? ''),
+        apiKeyEnc: this.crypto.encrypt(nextApiKey ?? ''),
         model: dto.model.trim(),
         baseUrl,
-        isActive: dto.isActive ?? true,
+        isActive,
         verifiedAt: null,
         lastVerifyError: null,
       },
       update: {
-        ...(dto.apiKey?.trim() ? { apiKeyEnc: this.crypto.encrypt(dto.apiKey.trim()) } : {}),
+        ...(nextApiKey ? { apiKeyEnc: this.crypto.encrypt(nextApiKey) } : {}),
         model: dto.model.trim(),
         baseUrl,
-        isActive: dto.isActive ?? true,
+        isActive,
         verifiedAt: null,
         lastVerifyError: null,
       },
     });
+    const row = isActive
+      ? (await this.prisma.$transaction([
+          this.prisma.userAiProviderConfig.updateMany({
+            where: { userId, provider: { not: dto.provider }, isActive: true },
+            data: { isActive: false },
+          }),
+          upsert,
+        ]))[1]
+      : await upsert;
     return {
       id: row.id,
       provider: row.provider,

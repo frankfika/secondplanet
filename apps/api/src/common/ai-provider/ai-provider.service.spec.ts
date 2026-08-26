@@ -6,11 +6,14 @@ describe('AiProviderService', () => {
     getActiveGlobal: jest.fn(),
     getForVerification: jest.fn(),
   };
+  const config = { get: jest.fn().mockReturnValue(45_000) };
+  const transport = { generate: jest.fn() };
   let service: AiProviderService;
 
   beforeEach(() => {
     jest.resetAllMocks();
-    service = new AiProviderService(aiConfig as any);
+    config.get.mockReturnValue(45_000);
+    service = new AiProviderService(aiConfig as any, config as any, transport);
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -20,27 +23,28 @@ describe('AiProviderService', () => {
     await expect(service.generateText('hello')).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
-  it('calls any OpenAI-compatible endpoint with the admin key and model', async () => {
+  it('uses the shared transport with the admin key and model', async () => {
     aiConfig.getActiveGlobal.mockResolvedValue({
       provider: 'deepseek',
       apiKey: 'admin-db-key',
       model: 'deepseek-chat',
       baseUrl: 'https://api.deepseek.com/v1',
     });
-    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => ({ choices: [{ message: { content: 'answer' } }] }),
-    } as Response);
+    transport.generate.mockResolvedValue({
+      text: 'answer', tokensIn: 2, tokensOut: 1, usageEstimated: false,
+    });
 
     await expect(service.generateText('hello', { maxOutputTokens: 42, temperature: 0.2 })).resolves.toBe('answer');
-    expect(fetchSpy).toHaveBeenCalledWith(
-      'https://api.deepseek.com/v1/chat/completions',
-      expect.objectContaining({
-        method: 'POST',
-        headers: expect.objectContaining({ Authorization: 'Bearer admin-db-key' }),
-        body: expect.stringContaining('"model":"deepseek-chat"'),
+    expect(transport.generate).toHaveBeenCalledWith({
+      credentials: expect.objectContaining({
+        provider: 'deepseek', apiKey: 'admin-db-key', model: 'deepseek-chat',
       }),
-    );
+      prompt: 'hello',
+      maxOutputTokens: 42,
+      temperature: 0.2,
+      timeoutMs: 45_000,
+      structuredOutput: false,
+    });
   });
 
   it('verifies a newly saved provider before it becomes usable', async () => {
@@ -50,15 +54,37 @@ describe('AiProviderService', () => {
       model: 'company-model',
       baseUrl: 'https://example.com/v1',
     });
-    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      json: async () => ({ choices: [{ message: { content: 'ok' } }] }),
-    } as Response);
+    transport.generate.mockResolvedValue({
+      text: 'ok', tokensIn: 2, tokensOut: 1, usageEstimated: false,
+    });
 
     await expect(service.verify('custom-gateway')).resolves.toBe('ok');
-    expect(fetchSpy).toHaveBeenCalledWith(
-      'https://example.com/v1/chat/completions',
-      expect.any(Object),
-    );
+    expect(transport.generate).toHaveBeenCalledWith(expect.objectContaining({
+      credentials: expect.objectContaining({ provider: 'custom-gateway' }),
+      maxOutputTokens: 16,
+      temperature: 0,
+      structuredOutput: false,
+    }));
+  });
+
+  it('verifies MiniMax through the native Anthropic transport path', async () => {
+    aiConfig.getForVerification.mockResolvedValue({
+      provider: 'minimax',
+      apiKey: 'minimax-key',
+      model: 'MiniMax-M3',
+      baseUrl: 'https://api.minimaxi.com/anthropic',
+    });
+    transport.generate.mockResolvedValue({
+      text: 'ok', tokensIn: 8, tokensOut: 1, usageEstimated: false,
+    });
+
+    await expect(service.verify('minimax')).resolves.toBe('ok');
+    expect(transport.generate).toHaveBeenCalledWith(expect.objectContaining({
+      credentials: expect.objectContaining({
+        provider: 'minimax',
+        model: 'MiniMax-M3',
+        baseUrl: 'https://api.minimaxi.com/anthropic',
+      }),
+    }));
   });
 });
