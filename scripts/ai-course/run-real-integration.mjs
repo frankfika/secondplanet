@@ -1,12 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { runEvidenceSuite } from './evidence-runner.mjs';
-
-for (const required of ['DATABASE_URL', 'REDIS_HOST', 'REDIS_PORT']) {
-  if (!process.env[required]) throw new Error(`${required} is required for real AI course integration`);
-}
+import { loadAiCourseLocalEnv } from './load-local-env.mjs';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+loadAiCourseLocalEnv(rootDir);
+for (const required of ['DATABASE_URL', 'REDIS_PORT']) {
+  if (!process.env[required]) throw new Error(`${required} is required for real AI course integration`);
+}
 const spec = '/src/modules/ai-jobs/ai-course-real.integration.spec.ts';
 
 await runEvidenceSuite({

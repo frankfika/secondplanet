@@ -5,11 +5,13 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { PrismaClient } from '@prisma/client';
+import { loadAiCourseLocalEnv } from './load-local-env.mjs';
 
-if (!process.env.DATABASE_URL || !process.env.REDIS_HOST || !process.env.REDIS_PORT) {
-  throw new Error('DATABASE_URL, REDIS_HOST and REDIS_PORT are required');
-}
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+loadAiCourseLocalEnv(rootDir);
+if (!process.env.DATABASE_URL || !process.env.REDIS_PORT) {
+  throw new Error('DATABASE_URL and REDIS_PORT are required');
+}
 const apiRequire = createRequire(resolve(rootDir, 'apps/api/package.json'));
 const { JwtService } = apiRequire('@nestjs/jwt');
 const mainPath = resolve(rootDir, 'apps/api/dist/src/main.js');

@@ -5,9 +5,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { PrismaClient } from '@prisma/client';
+import { loadAiCourseLocalEnv } from './load-local-env.mjs';
 
-for (const key of ['DATABASE_URL', 'REDIS_HOST', 'REDIS_PORT']) if (!process.env[key]) throw new Error(`${key} is required`);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+loadAiCourseLocalEnv(root);
+for (const key of ['DATABASE_URL', 'REDIS_PORT']) if (!process.env[key]) throw new Error(`${key} is required`);
 const mainPath = resolve(root, 'apps/api/dist/src/main.js');
 await access(mainPath).catch(() => { throw new Error('API build missing; run pnpm build:api first'); });
 const apiRequire = createRequire(resolve(root, 'apps/api/package.json'));
