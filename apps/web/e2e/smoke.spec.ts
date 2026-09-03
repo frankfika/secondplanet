@@ -163,9 +163,12 @@ test.describe('Smoke', () => {
       ? page.locator('button[aria-label="打开搜索"][title*="搜索"]')
       : page.locator('button[aria-label="打开搜索(⌘K)"]');
     await expect(searchBtn).toBeVisible();
-    await searchBtn.click();
-    // CommandPalette 是懒加载 chunk；冷启动 CI 需要给首次下载和渲染留出时间。
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 10_000 });
+    // CommandPalette 是懒加载 chunk；冷启动 CI 上 vite 依赖优化器可能触发整页
+    // reload，把点击写入的 isSearchOpen 状态清掉。弹层没出现就重新点击。
+    await expect(async () => {
+      await searchBtn.click();
+      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 20_000 });
     // ESC 关闭
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).not.toBeVisible();
