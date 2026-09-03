@@ -13,10 +13,11 @@
  *   - 所有请求走同一个 axios instance (withCredentials: true,401 自动 refresh)
  *   - 401 由 api.ts 的 response interceptor 处理,这里不重复实现
  */
-import { api } from '../api';
+import { api, refreshSession } from '../api';
 import type {
   AuthAdapter,
   AuthSession,
+  AuthUser,
   Identity,
   ProviderInfo,
   SignInInput,
@@ -82,23 +83,14 @@ export class LocalAuthAdapter implements AuthAdapter {
   }
 
   async refresh(): Promise<AuthSession | null> {
-    try {
-      const { data } = await api.post<{
-        accessToken: string | null;
-        user: LoginResponse['user'] | null;
-      }>(
-        '/api/v1/auth/refresh',
-        {},
-      );
-      if (!data.accessToken || !data.user) return null;
-      return {
-        user: data.user,
-        accessToken: data.accessToken,
-      };
-    } catch {
-      // 401 = 未登录;其他错误也按未登录处理,让 AuthProvider 引导到 /auth/login
-      return null;
-    }
+    // 走全站共享的 in-flight 刷新（见 refreshSession 注释）：boot 期间页面上的
+    // 查询可能同时收到 401，必须与 401 拦截器共用同一次 POST /auth/refresh。
+    const data = await refreshSession();
+    if (!data?.accessToken || !data.user) return null;
+    return {
+      user: data.user as AuthUser,
+      accessToken: data.accessToken,
+    };
   }
 
   async listProviders(): Promise<ProviderInfo[]> {

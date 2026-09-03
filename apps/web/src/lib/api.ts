@@ -82,9 +82,11 @@ api.interceptors.request.use((config) => {
  * - withCredentials 必须 true,否则 httpOnly cookie 不发
  * - refresh 失败不递归 — 直接跳 /auth/login(避免 infinite loop)
  */
-let refreshingPromise: Promise<string | null> | null = null;
+type RefreshPayload = { accessToken?: string | null; user?: unknown } | null;
 
-async function doRefresh(): Promise<string | null> {
+let refreshingPromise: Promise<RefreshPayload> | null = null;
+
+async function doRefresh(): Promise<RefreshPayload> {
   try {
     const baseURL = apiBaseUrl || window.location.origin;
     const { data } = await axios.post(
@@ -93,11 +95,25 @@ async function doRefresh(): Promise<string | null> {
       { withCredentials: true },
     );
     setAccessToken(data.accessToken);
-    return data.accessToken;
+    return data;
   } catch {
     setAccessToken(null);
     return null;
   }
+}
+
+/**
+ * 全站共享的静默刷新。AuthProvider boot 与 401 拦截器必须都走这里：
+ * refresh token 是一次性轮换的，两处各自发 POST /auth/refresh 会并发
+ * 复用同一个旧 cookie，互相挤掉登录态（表现为偶发被踢回 /auth/login）。
+ */
+export function refreshSession(): Promise<RefreshPayload> {
+  if (!refreshingPromise) {
+    refreshingPromise = doRefresh().finally(() => {
+      refreshingPromise = null;
+    });
+  }
+  return refreshingPromise;
 }
 
 api.interceptors.response.use(
@@ -116,16 +132,11 @@ api.interceptors.response.use(
 
     original._retry = true;
 
-    // 并发请求去重 — 多个 401 同时只调一次 refresh
-    if (!refreshingPromise) {
-      refreshingPromise = doRefresh().finally(() => {
-        refreshingPromise = null;
-      });
-    }
-    const newToken = await refreshingPromise;
+    // 并发请求去重 — boot 与多个 401 共享同一个 in-flight refresh
+    const data = await refreshSession();
 
-    if (newToken) {
-      original.headers.Authorization = `Bearer ${newToken}`;
+    if (data?.accessToken) {
+      original.headers.Authorization = `Bearer ${data.accessToken}`;
       return api(original);
     }
 

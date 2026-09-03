@@ -33,6 +33,7 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get('me')
+  @Roles(UserRole.admin, UserRole.student, UserRole.instructor)
   @ApiOperation({ summary: '获取当前登录用户信息' })
   async getMe(@Request() req: { user: { userId: string } }) {
     return this.usersService.findOne(req.user.userId);
@@ -78,6 +79,7 @@ export class UsersController {
   }
 
   @Post('me/change-password')
+  @Roles(UserRole.admin, UserRole.student, UserRole.instructor)
   @ApiOperation({ summary: '修改当前用户密码并吊销其他会话' })
   async changePassword(
     @Request() req: { user: { userId: string } },
@@ -87,6 +89,9 @@ export class UsersController {
   }
 
   @Patch(':id')
+  // 自己可改自己；管理员可改任意 — self-or-admin 的授权在 service 内判定，
+  // 这里只声明「任意已认证角色可进入」以满足 fail-closed RolesGuard。
+  @Roles(UserRole.admin, UserRole.student, UserRole.instructor)
   @ApiOperation({ summary: '更新用户（自己可改自己；管理员可改任意）' })
   @ApiParam({ name: 'id', description: '用户ID' })
   async update(

@@ -81,7 +81,7 @@ test('768 slow task survives refresh and retry', async ({ page }) => {
 
 test('375 mobile tabs', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 }); await mocks(page); await page.goto(`/ai-courses/${projectId}/learn/${lessonId}`);
-  const outline = page.getByRole('tab', { name: '课程目录' }); const learning = page.getByRole('tab', { name: '本节学习' }); await expect(learning).toHaveAttribute('aria-selected', 'true'); await outline.click(); await expect(outline).toHaveAttribute('aria-selected', 'true'); await learning.click(); await expect(page.getByRole('heading', { name: lesson.title })).toBeVisible(); await quality(page);
+  const outline = page.getByRole('tab', { name: '目录' }); const learning = page.getByRole('tab', { name: '学习', exact: true }); await expect(learning).toHaveAttribute('aria-selected', 'true'); await outline.click(); await expect(outline).toHaveAttribute('aria-selected', 'true'); await learning.click(); await expect(page.getByRole('heading', { name: lesson.title })).toBeVisible(); await quality(page);
 });
 
 test('capability kill-switch fails closed before AI route content mounts', async ({ page }) => {
