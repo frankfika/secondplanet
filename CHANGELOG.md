@@ -6,6 +6,31 @@
 
 ---
 
+## v1.8.0 (2026-09-03)
+
+> **Release theme: MultiModel — one AI layer, any provider.** This release unifies all AI features behind a single provider abstraction, adds MiniMax as a first-class provider, completes the rebrand to SecondPlanet across packages and deployment, and hardens the production deploy path for Tencent Cloud hosts.
+
+### AI providers
+
+- Unified all AI features behind a common provider abstraction with per-provider output-schema support.
+- Added MiniMax as a first-class AI provider alongside existing providers.
+- Added a database migration expanding AI provider config ciphertext storage.
+
+### Production deployment
+
+- Hardened deployment for constrained Tencent Cloud hosts: resumable image pulls, region-based registry selection, and domestically built Tencent registry images.
+- Proxied the public sitemap to the versioned API and preserved the remote deploy script across backups.
+
+### Branding and packaging
+
+- Rebranded AI Academy to SecondPlanet across npm package names, the Go module path, environment templates, docs, and deploy configuration.
+- Established the SecondPlanet Enterprise open-core model and published the product feature book (`docs/FEATURES.md`, `docs/FEATURES.zh-CN.md`).
+
+### Quality
+
+- Added page-level tests for home, auth, courses, hackathons, profile, and about pages, plus points service/controller tests.
+- Fixed in-flight AI course learning state preservation.
+
 ## v1.7.0 (2026-08-23)
 
 > **Release theme: build your own AI course from any question.** This release introduces a private, end-to-end AI learning workspace that turns a question, topic, keyword, or book into an editable curriculum, structured lessons, understanding checks, and a course-aware tutor. The feature is protected by explicit capability flags and remains off until the target environment passes the real-provider activation gate.
