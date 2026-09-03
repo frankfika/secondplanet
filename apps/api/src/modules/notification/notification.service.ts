@@ -286,7 +286,7 @@ export class NotificationService {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'AI-Academy/1.0',
+        'User-Agent': 'SecondPlanet/1.0',
       },
       body: JSON.stringify({
         from,

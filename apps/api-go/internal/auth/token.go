@@ -23,7 +23,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/repo/db"
+	"github.com/SecondPlanet/enterprise/api-go/internal/repo/db"
 	"github.com/golang-jwt/jwt/v5"
 )
 
@@ -40,7 +40,7 @@ const RefreshTokenTTL = 7 * 24 * time.Hour
 const ClockSkewLeeway = 5 * time.Second
 
 // DefaultIssuer is the iss claim. Mirrors JWT_ISSUER in the NestJS service.
-const DefaultIssuer = "ai-academy-api-go"
+const DefaultIssuer = "secondplanet-api-go"
 
 // Claims is the JWT payload. Mirrors the structure that the NestJS JWT strategy
 // extracts (apps/api/src/modules/auth/jwt.strategy.ts).

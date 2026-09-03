@@ -11,7 +11,7 @@ import type {
   BadgeCriteriaType,
   BadgeCriteriaRule,
   BadgeCriteriaOp,
-} from '@ai-academy/shared-types';
+} from '@secondplanet/shared-types';
 
 const criteriaTypeOptions: { value: BadgeCriteriaType; label: string }[] = [
   { value: 'course_completed', label: '完成课程' },

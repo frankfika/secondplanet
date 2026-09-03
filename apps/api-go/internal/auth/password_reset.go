@@ -18,8 +18,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/repo/db"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/repo/db"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
@@ -67,7 +67,7 @@ func (n *ResendPasswordResetNotifier) Enabled() bool { return true }
 func (n *ResendPasswordResetNotifier) SendPasswordReset(ctx context.Context, to, token, idempotencyKey string) error {
 	resetURL := n.publicURL + "/auth/reset?token=" + url.QueryEscape(token)
 	payload := map[string]any{
-		"from": n.from, "to": []string{to}, "subject": "重置你的 AI Academy 密码",
+		"from": n.from, "to": []string{to}, "subject": "重置你的 SecondPlanet 密码",
 		"text": "请在 30 分钟内打开以下链接重置密码：\n\n" + resetURL + "\n\n如果不是你发起的请求，请忽略本邮件。",
 		"html": `<p>请在 30 分钟内点击下方链接重置密码：</p><p><a href="` + html.EscapeString(resetURL) + `">重置密码</a></p><p>如果不是你发起的请求，请忽略本邮件。</p>`,
 	}
@@ -82,7 +82,7 @@ func (n *ResendPasswordResetNotifier) SendPasswordReset(ctx context.Context, to,
 	req.Header.Set("Authorization", "Bearer "+n.apiKey)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Idempotency-Key", "password-reset-"+idempotencyKey)
-	req.Header.Set("User-Agent", "AI-Academy/1.0")
+	req.Header.Set("User-Agent", "SecondPlanet/1.0")
 	resp, err := n.client.Do(req)
 	if err != nil {
 		return fmt.Errorf("send reset email: %w", err)

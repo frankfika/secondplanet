@@ -17,6 +17,14 @@ import {
   type ListResource,
 } from './cmsApi';
 
+/**
+ * 站点级 CMS 配置。
+ *
+ * 历史包袱:早期实现有 keys 过滤参数,但实际后端 API 一次返回全部站点配置,
+ * keys 仅作为 cache key 提示被忽略。当前实现要么传 keys(为了跟旧调用点
+ * 兼容),要么传空数组,二者 queryFn 完全相同 — 因此 cache key 永远是
+ * ['cms', 'site-settings'],不会因为 keys 不同而重复缓存。
+ */
 export function useSiteSettings(_keys: string[] = []) {
   return useQuery({
     queryKey: ['cms', 'site-settings'],
@@ -26,6 +34,9 @@ export function useSiteSettings(_keys: string[] = []) {
   });
 }
 
+/**
+ * 页面级 CMS 配置 — 同 useSiteSettings 注释。
+ */
 export function usePageSettings(page: string, _keys: string[] = []) {
   return useQuery({
     queryKey: ['cms', 'page-settings', page],

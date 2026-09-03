@@ -1,4 +1,4 @@
-export { EditableCoursePlanSchema, LearningPreferencesSchema } from '@ai-academy/shared-types';
+export { EditableCoursePlanSchema, LearningPreferencesSchema } from '@secondplanet/shared-types';
 
 export function issueTargetId(path: PropertyKey[]) {
   if (path[0] === 'title') return 'plan-title';

@@ -107,7 +107,7 @@ export function InstructorListPage() {
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-0">
       <Seo
-        title="讲师 · AI Academy"
+        title="讲师 · SecondPlanet"
         description="来自一线的 AI / 云 / 安全 / 产品 讲师 — 正在写代码、做产品的人，不是 PPT 复读机"
         path="/instructors"
       />

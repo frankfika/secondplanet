@@ -60,10 +60,10 @@ export async function seed() {
   const admin = await prisma.user.create({
     data: {
       email: isProduction
-        ? process.env.ADMIN_EMAIL?.trim() || 'admin@ai-academy.local'
-        : 'admin@ai-academy.local',
+        ? process.env.ADMIN_EMAIL?.trim() || 'admin@secondplanet.local'
+        : 'admin@secondplanet.local',
       passwordHash: adminPassword,
-      name: 'AI Academy Admin',
+      name: 'SecondPlanet Admin',
       role: UserRole.admin,
       passwordResetRequired: true,
     },
@@ -95,7 +95,7 @@ export async function seed() {
   const student = await prisma.user.create({
     data: {
       email: isProduction
-        ? process.env.SEED_STUDENT_EMAIL?.trim() || 'student@ai-academy.local'
+        ? process.env.SEED_STUDENT_EMAIL?.trim() || 'student@secondplanet.local'
         : 'student@test.com',
       passwordHash: studentPassword,
       name: '测试学员',
@@ -494,7 +494,7 @@ export async function seed() {
     {
       title: '数字安全卫士',
       description: '成为每个人都信赖的技术守护者。',
-      learningPoints: JSON.stringify(['构建个人与企业的数字防御体系', '掌握基础渗透测试工具', '分析并响应网络安全事件', '获得 AI Academy 认证初级安全分析师资格']),
+      learningPoints: JSON.stringify(['构建个人与企业的数字防御体系', '掌握基础渗透测试工具', '分析并响应网络安全事件', '获得 SecondPlanet 认证初级安全分析师资格']),
       price: 399,
       icon: 'shield',
       costType: CostType.paid,
@@ -648,7 +648,7 @@ export async function seed() {
         organizerId: admin.id,
         judges: {
           create: [
-            { name: '李明', title: 'AI Academy 技术总监', bio: '专注大模型工程化落地 10 年。' },
+            { name: '李明', title: 'SecondPlanet 技术总监', bio: '专注大模型工程化落地 10 年。' },
             { name: 'Sarah Chen', title: 'AI 产品经理', bio: '曾主导多款百万用户级 AI 产品。' },
           ],
         },

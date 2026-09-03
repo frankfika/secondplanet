@@ -39,7 +39,7 @@ export function CreateAiCoursePage() {
     <div className="min-h-[calc(100vh-72px)] bg-[#F1F0EB] px-4 py-8 dark:bg-neutral-950 dark:text-neutral-900 md:px-8 md:py-14 [&_.bg-neutral-0]:dark:bg-neutral-100 [&_.bg-white]:dark:bg-neutral-100 [&_.border-neutral-200]:dark:border-neutral-400 [&_.text-neutral-950]:dark:text-neutral-900 [&_.text-neutral-600]:dark:text-neutral-800 [&_.text-neutral-500]:dark:text-neutral-800 [&_.text-neutral-700]:dark:text-neutral-800 [&_.text-neutral-800]:dark:text-neutral-900">
       <div className="mx-auto max-w-4xl">
         <Link to="/ai-courses" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-neutral-600 hover:text-neutral-950">
-          <ArrowLeft className="h-4 w-4" /> 返回 AI 学习
+          <ArrowLeft className="h-4 w-4" /> 返回课程工坊
         </Link>
         <div className="mb-8 mt-5">
           <p className="text-sm font-semibold text-neutral-500">创建自己的课程</p>

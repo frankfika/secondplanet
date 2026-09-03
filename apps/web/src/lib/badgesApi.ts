@@ -5,7 +5,7 @@ import type {
   CreateBadgeRequest,
   UpdateBadgeRequest,
   AdminGamificationStats,
-} from '@ai-academy/shared-types';
+} from '@secondplanet/shared-types';
 
 export const badgesApi = {
   getAll: async (): Promise<Badge[]> => {

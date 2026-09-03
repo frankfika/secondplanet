@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import api from '../../lib/api';
 import { useAuthStore } from '../../stores/authStore';
-import type { NanoDegreeWithPath } from '@ai-academy/shared-types';
+import type { NanoDegreeWithPath } from '@secondplanet/shared-types';
 import { Button, buttonClassName } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { PurchaseModal } from './PurchaseModal';
@@ -148,7 +148,7 @@ export function DegreeDetailPage() {
           '@type': 'Course',
           name: degree.title,
           description: degree.description,
-          provider: { '@type': 'Organization', name: 'AI Academy' },
+          provider: { '@type': 'Organization', name: 'SecondPlanet' },
           offers: {
             '@type': 'Offer',
             category: degree.costType === 'free' ? 'Free' : 'Paid',

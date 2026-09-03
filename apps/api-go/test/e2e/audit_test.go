@@ -21,12 +21,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/audit"
-	"github.com/frankfika/ai-academy/api-go/internal/auth"
-	"github.com/frankfika/ai-academy/api-go/internal/config"
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/handler"
-	"github.com/frankfika/ai-academy/api-go/internal/logger"
+	"github.com/SecondPlanet/enterprise/api-go/internal/audit"
+	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
+	"github.com/SecondPlanet/enterprise/api-go/internal/config"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/handler"
+	"github.com/SecondPlanet/enterprise/api-go/internal/logger"
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/recover"
@@ -105,7 +105,7 @@ func setupAuditEnv(t *testing.T) *auditTestEnv {
 	auditH := handler.NewAuditHandler(auditSvc, tokens, log)
 
 	app := fiber.New(fiber.Config{
-		AppName:      "ai-academy-api-go-e2e-audit",
+		AppName:      "secondplanet-api-go-e2e-audit",
 		ErrorHandler: errs.Handler(log),
 	})
 	app.Use(recover.New())

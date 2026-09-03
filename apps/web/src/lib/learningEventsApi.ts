@@ -130,6 +130,10 @@ export function createEventBuffer(flushIntervalMs = 30_000) {
     });
   };
 
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'hidden') flush();
+  };
+
   const start = () => {
     if (timer != null) return;
     if (typeof window === 'undefined') return;
@@ -137,9 +141,7 @@ export function createEventBuffer(flushIntervalMs = 30_000) {
     // 页面隐藏 / 关闭时立即 flush
     window.addEventListener('pagehide', flush);
     window.addEventListener('beforeunload', flush);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') flush();
-    });
+    document.addEventListener('visibilitychange', onVisibilityChange);
   };
 
   const stop = () => {
@@ -151,6 +153,7 @@ export function createEventBuffer(flushIntervalMs = 30_000) {
       window.removeEventListener('pagehide', flush);
       window.removeEventListener('beforeunload', flush);
     }
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     flush();
   };
 

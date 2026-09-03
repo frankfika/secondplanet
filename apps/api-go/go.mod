@@ -1,4 +1,4 @@
-module github.com/frankfika/ai-academy/api-go
+module github.com/SecondPlanet/enterprise/api-go
 
 go 1.26.5
 

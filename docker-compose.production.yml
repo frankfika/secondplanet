@@ -105,7 +105,7 @@ services:
         mc anonymous set download "local/$$MINIO_BUCKET"
 
   migration:
-    image: ${API_IMAGE:-ai-academy-api:local}
+    image: ${API_IMAGE:-secondplanet-api:local}
     build:
       context: .
       target: api
@@ -126,7 +126,7 @@ services:
       SEED_STUDENT_PASSWORD: ${SEED_STUDENT_PASSWORD:?set SEED_STUDENT_PASSWORD}
 
   api:
-    image: ${API_IMAGE:-ai-academy-api:local}
+    image: ${API_IMAGE:-secondplanet-api:local}
     build:
       context: .
       target: api
@@ -189,7 +189,7 @@ services:
       start_period: 45s
 
   ai-worker:
-    image: ${API_IMAGE:-ai-academy-api:local}
+    image: ${API_IMAGE:-secondplanet-api:local}
     build:
       context: .
       target: api
@@ -226,7 +226,7 @@ services:
       start_period: 30s
 
   web:
-    image: ${WEB_IMAGE:-ai-academy-web:local}
+    image: ${WEB_IMAGE:-secondplanet-web:local}
     build:
       context: .
       target: web

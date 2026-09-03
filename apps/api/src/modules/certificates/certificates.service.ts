@@ -163,36 +163,48 @@ export class CertificatesService {
     });
     if (existing) return existing;
 
-    const serialNumber = await this.generateSerialNumber(input.type);
-    const completedAt = input.completedAt ? new Date(input.completedAt) : new Date();
+    // 签发本身自带重试: 并发完成时 generateSerialNumber 可能算出同号撞
+    // serialNumber @unique (P2002), 这里自动重取流水号重试, 上层 (completeLesson)
+    // 不需要也不应该感知。
+    const MAX_ISSUE_ATTEMPTS = 3;
+    for (let attempt = 1; attempt <= MAX_ISSUE_ATTEMPTS; attempt++) {
+      try {
+        const serialNumber = await this.generateSerialNumber(input.type);
+        const completedAt = input.completedAt ? new Date(input.completedAt) : new Date();
 
-    const cert = await this.prisma.certificate.create({
-      data: {
-        userId: input.userId,
-        type: input.type,
-        refId: input.refId,
-        title: input.title,
-        description: input.description,
-        serialNumber,
-        completedAt,
-        verifyUrl: `/verify/${serialNumber}`,
-        metadata: input.metadata as object | undefined,
-      },
-    });
+        const cert = await this.prisma.certificate.create({
+          data: {
+            userId: input.userId,
+            type: input.type,
+            refId: input.refId,
+            title: input.title,
+            description: input.description,
+            serialNumber,
+            completedAt,
+            verifyUrl: `/verify/${serialNumber}`,
+            metadata: input.metadata as object | undefined,
+          },
+        });
 
-    await this.auditLog.log({
-      userId: input.userId,
-      action: 'certificate.issue',
-      entity: 'Certificate',
-      entityId: cert.id,
-      details: {
-        type: input.type,
-        refId: input.refId,
-        serialNumber,
-      },
-    });
+        await this.auditLog.log({
+          userId: input.userId,
+          action: 'certificate.issue',
+          entity: 'Certificate',
+          entityId: cert.id,
+          details: {
+            type: input.type,
+            refId: input.refId,
+            serialNumber,
+          },
+        });
 
-    return cert;
+        return cert;
+      } catch (e: any) {
+        if (e?.code === 'P2002' && attempt < MAX_ISSUE_ATTEMPTS) continue;
+        throw e;
+      }
+    }
+    throw new ConflictException('证书流水号生成冲突, 请重试');
   }
 
   /**

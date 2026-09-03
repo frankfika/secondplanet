@@ -68,7 +68,7 @@ the hook.
 
 ```
 $ go test -timeout 5m -count=1 -run "TestNotif_" ./test/e2e/
-ok  	github.com/frankfika/ai-academy/api-go/test/e2e	61.069s
+ok  	github.com/SecondPlanet/enterprise/api-go/test/e2e	61.069s
 # 7 tests:
 #   TestNotif_Unauthenticated_401
 #   TestNotif_EmptyInbox
@@ -79,7 +79,7 @@ ok  	github.com/frankfika/ai-academy/api-go/test/e2e	61.069s
 #   TestNotif_LinkUrlNullable
 
 $ go test -timeout 5m -count=1 -run "TestNotifOrders_" ./test/e2e/
-ok  	github.com/frankfika/ai-academy/api-go/test/e2e	16.905s
+ok  	github.com/SecondPlanet/enterprise/api-go/test/e2e	16.905s
 # 2 tests:
 #   TestNotifOrders_PaidOrder_FiresNotification  ← verifies cross-module hook
 #   TestNotifOrders_FreeOrder_NoNotification     ← verifies free-path is silent

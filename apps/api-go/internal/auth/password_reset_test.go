@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/repo/db"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/repo/db"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/bcrypt"
 )

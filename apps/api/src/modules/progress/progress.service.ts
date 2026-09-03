@@ -121,44 +121,57 @@ export class ProgressService {
       { userId, role },
     );
 
-    const wasAlreadyCompleted = await this.prisma.progressRecord.findUnique({
-      where: { userId_lessonId: { userId, lessonId } },
-    });
+    // 事务内完成「查重 + upsert + 发分」: 防止并发重复完成同一课时产生
+    // 状态竞争。points.award 自带 ledger 幂等, 传入 tx 复用同一事务
+    // (Prisma 不支持嵌套交互式事务)。
+    const isRewardEligible = lesson.chapter.course.origin !== CourseOrigin.ai_personal;
+    const { wasAlreadyCompleted, record, pointsTx } = await this.prisma.$transaction(
+      async (tx) => {
+        const wasAlreadyCompleted = await tx.progressRecord.findUnique({
+          where: { userId_lessonId: { userId, lessonId } },
+        });
 
-    const record = await this.prisma.progressRecord.upsert({
-      where: { userId_lessonId: { userId, lessonId } },
-      update: {
-        status: 'completed' as ProgressStatus,
-        completedAt: new Date(),
+        const record = await tx.progressRecord.upsert({
+          where: { userId_lessonId: { userId, lessonId } },
+          update: {
+            status: 'completed' as ProgressStatus,
+            completedAt: new Date(),
+          },
+          create: {
+            userId,
+            courseId,
+            lessonId,
+            status: 'completed' as ProgressStatus,
+            completedAt: new Date(),
+          },
+        });
+
+        // 首次完成该课时发放积分
+        let pointsTx: Awaited<ReturnType<PointsService['award']>> = null;
+        if (
+          isRewardEligible &&
+          (!wasAlreadyCompleted || wasAlreadyCompleted.status !== 'completed')
+        ) {
+          pointsTx = await this.pointsService.award(
+            userId,
+            10,
+            `完成课时「${lesson.title}」`,
+            'lesson',
+            lessonId,
+            tx,
+          );
+        }
+
+        return { wasAlreadyCompleted, record, pointsTx };
       },
-      create: {
-        userId,
-        courseId,
-        lessonId,
-        status: 'completed' as ProgressStatus,
-        completedAt: new Date(),
-      },
-    });
+    );
 
     let pointsAwarded = 0;
+    if (pointsTx) pointsAwarded = 10;
     let newlyUnlockedBadges: { badgeId: string; name: string; pointsAwarded: number }[] = [];
 
-    // 首次完成该课时发放积分
-    const isRewardEligible = lesson.chapter.course.origin !== CourseOrigin.ai_personal;
-    if (
-      isRewardEligible &&
-      (!wasAlreadyCompleted || wasAlreadyCompleted.status !== 'completed')
-    ) {
-      const transaction = await this.pointsService.award(
-        userId,
-        10,
-        `完成课时「${lesson.title}」`,
-        'lesson',
-        lessonId,
-      );
-      if (transaction) pointsAwarded = 10;
-
-      // 检查徽章
+    // 检查徽章 (发分成功后)
+    if (pointsAwarded > 0) {
       newlyUnlockedBadges = await this.badgesService.checkAndAward(userId);
     }
 

@@ -108,7 +108,7 @@ meaning "no registrations yet", which is the cleaner contract than
 
 ```
 $ go test -timeout 5m -count=1 -run "TestHackathon_" ./test/e2e/
-ok  	github.com/frankfika/ai-academy/api-go/test/e2e	153.925s
+ok  	github.com/SecondPlanet/enterprise/api-go/test/e2e	153.925s
 
 # Tests (10):
 #   TestHackathon_Unauthenticated_401             ← 7 endpoints × unauth

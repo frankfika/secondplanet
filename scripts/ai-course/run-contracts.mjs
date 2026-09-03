@@ -41,7 +41,7 @@ function run(command, args, cwd = rootDir) {
   };
 }
 
-const sharedTypes = run('pnpm', ['--filter', '@ai-academy/shared-types', 'build']);
+const sharedTypes = run('pnpm', ['--filter', '@secondplanet/shared-types', 'build']);
 const goCompatibility = run('go', ['build', './...'], resolve(rootDir, 'apps/api-go'));
 const previous = JSON.parse(await readFile(artifactPath, 'utf8'));
 const status = sharedTypes.status === 'passed' && goCompatibility.status === 'passed'

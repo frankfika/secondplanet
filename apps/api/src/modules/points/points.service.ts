@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** 根据累计积分计算等级（曲线递增） */
@@ -64,12 +65,13 @@ export class PointsService {
     reason: string,
     refType?: 'lesson' | 'practice' | 'badge' | 'enrollment' | null,
     refId?: string | null,
+    client?: Prisma.TransactionClient,
   ) {
     if (amount === 0) return null;
 
     // 幂等：同一来源不重复发放
     if (refType && refId) {
-      const existing = await this.prisma.pointTransaction.findUnique({
+      const existing = await (client ?? this.prisma).pointTransaction.findUnique({
         where: {
           userId_refType_refId: {
             userId,
@@ -81,32 +83,41 @@ export class PointsService {
       if (existing) return null;
     }
 
-    const transaction = await this.prisma.pointTransaction.create({
-      data: {
-        userId,
-        amount,
-        reason,
-        refType: (refType as 'lesson' | 'practice' | 'badge' | 'enrollment' | undefined) ?? null,
-        refId: refId ?? null,
-      },
-    });
-
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { points: true },
-    });
-
-    if (user) {
-      const newPoints = user.points + amount;
-      await this.prisma.user.update({
-        where: { id: userId },
+    // 原子发放: ledger 流水 + 余额更新放进同一事务, 用 increment 累加,
+    // 避免两个并发 award 读到同一快照互相覆盖 (丢失积分)。
+    // 调用方已处于事务内时 (传入 client) 直接复用, Prisma 不支持嵌套交互式事务。
+    const run = async (tx: Prisma.TransactionClient) => {
+      const transaction = await tx.pointTransaction.create({
         data: {
-          points: newPoints,
-          level: calculateLevel(newPoints),
+          userId,
+          amount,
+          reason,
+          refType: (refType as 'lesson' | 'practice' | 'badge' | 'enrollment' | undefined) ?? null,
+          refId: refId ?? null,
         },
       });
-    }
 
-    return transaction;
+      await tx.user.update({
+        where: { id: userId },
+        data: { points: { increment: amount } },
+      });
+
+      // 在同事务内基于真实余额重算等级 (increment 结果需要再读一次才可知)
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { points: true },
+      });
+      if (user) {
+        await tx.user.update({
+          where: { id: userId },
+          data: { level: calculateLevel(user.points) },
+        });
+      }
+
+      return transaction;
+    };
+
+    if (client) return run(client);
+    return this.prisma.$transaction(run);
   }
 }

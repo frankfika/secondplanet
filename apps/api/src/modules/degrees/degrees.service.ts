@@ -121,28 +121,60 @@ export class DegreesService {
   }
 
   async create(dto: CreateDegreeDto) {
-    const degree = await this.prisma.nanoDegree.create({
-      data: {
-        ...dto,
-        status: dto.status ?? CourseStatus.draft,
-      },
-      include: this.degreeInclude(false),
+    // 创建时可直接带课程绑定, 与学位在同事务内原子写入, 避免前端
+    // 「创建成功但绑定失败」留下无课程的孤儿学位。
+    const { courses, ...degreeData } = dto;
+    const courseLinks = courses?.length
+      ? [...new Map(courses.map((c) => [c.courseId, c])).values()]
+      : [];
+    if (courseLinks.length) {
+      const uniqueCourseIds = courseLinks.map((c) => c.courseId);
+      const publicCourseCount = await this.prisma.course.count({
+        where: { id: { in: uniqueCourseIds }, ...PUBLIC_COURSE_WHERE },
+      });
+      if (publicCourseCount !== uniqueCourseIds.length) {
+        throw new BadRequestException('Degrees may only contain public published courses');
+      }
+    }
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const degree = await tx.nanoDegree.create({
+        data: {
+          ...degreeData,
+          status: degreeData.status ?? CourseStatus.draft,
+        },
+      });
+      if (courseLinks.length) {
+        await tx.degreeCourse.createMany({
+          data: courseLinks.map((c) => ({
+            degreeId: degree.id,
+            courseId: c.courseId,
+            orderIndex: c.orderIndex,
+          })),
+        });
+      }
+      return degree;
     });
 
     await this.auditLog.log({
       action: 'DEGREE_CREATE',
       entity: 'degree',
-      entityId: degree.id,
-      details: { title: degree.title },
+      entityId: created.id,
+      details: { title: created.title },
     });
 
-    return degree;
+    return this.prisma.nanoDegree.findUnique({
+      where: { id: created.id },
+      include: this.degreeInclude(false),
+    });
   }
 
   async update(id: string, dto: UpdateDegreeDto) {
+    // courses 字段不直接透传给 prisma (那是关联表), 课程绑定走 linkCourses
+    const { courses: _courses, ...degreeData } = dto;
     const degree = await this.prisma.nanoDegree.update({
       where: { id },
-      data: dto,
+      data: degreeData,
       include: this.degreeInclude(false),
     });
 

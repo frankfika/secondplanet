@@ -16,8 +16,9 @@ import {
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { HackathonStatusBadge } from './HackathonStatusBadge';
 import { AnnouncementList } from './AnnouncementList';
-import type { HackathonWithDetails } from '@ai-academy/shared-types';
+import type { HackathonWithDetails } from '@secondplanet/shared-types';
 import { usePageSettings, useI18n, pickPage } from '../../lib/cms';
+import { useLocaleDate } from '../../hooks/useLocaleDate';
 import { Seo } from '../../components/Seo';
 import { Tabs, TabPanel } from '../../components/ui/Tabs';
 import { LazyImage } from '../../components/ui/LazyImage';
@@ -61,17 +62,9 @@ export function HackathonDetailPage() {
     );
   }
 
-  const formatDate = (d: Date | string) => new Date(d).toLocaleDateString('zh-CN');
-  const formatDateTime = (d: Date | string) =>
-    new Date(d).toLocaleString('zh-CN', {
-      month: 'numeric',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
   // CMS-driven copy
   const { t } = useI18n();
+  const { formatDate, formatDateTime } = useLocaleDate();
   const { data: pageData } = usePageSettings('hackathons', [
     'detail.back', 'detail.cta_registration', 'detail.panel_label_desc', 'detail.panel_label_rules', 'detail.empty_judges',
   ]);
@@ -125,7 +118,7 @@ export function HackathonDetailPage() {
           location: hackathon.location
             ? { '@type': 'Place', name: hackathon.location }
             : { '@type': 'VirtualLocation', url: hackathon.registrationUrl || undefined },
-          organizer: { '@type': 'Organization', name: 'AI Academy' },
+          organizer: { '@type': 'Organization', name: 'SecondPlanet' },
         }}
       />
       {/* Top action bar */}
@@ -157,7 +150,7 @@ export function HackathonDetailPage() {
               <div className="relative w-full h-full min-h-[280px] overflow-hidden bg-[#DAD8D0] p-8 flex flex-col justify-end">
                 <div className="absolute -right-8 -top-8 w-64 h-64 rounded-full border-[32px] border-[#171717]/10" />
                 <div className="absolute right-24 top-16 w-24 h-24 rounded-full bg-[#171717]" />
-                <div className="relative text-[10px] font-black uppercase tracking-[0.35em] text-[#666666]">AI Academy · Hackathon</div>
+                <div className="relative text-[10px] font-black uppercase tracking-[0.35em] text-[#666666]">SecondPlanet · Hackathon</div>
                 <div className="relative mt-2 max-w-md text-3xl md:text-5xl font-black tracking-tighter leading-none uppercase">Build what matters.</div>
               </div>
             )}
@@ -267,12 +260,12 @@ export function HackathonDetailPage() {
                   <Clock3 className="w-5 h-5" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <TimelineItem label="报名截止" value={hackathon.registerDeadline ? formatDateTime(hackathon.registerDeadline) : '以外部页面为准'} />
-                  <TimelineItem label="比赛开始" value={formatDateTime(hackathon.startDate)} />
-                  <TimelineItem label="作品提交截止" value={hackathon.submissionDeadline ? formatDateTime(hackathon.submissionDeadline) : formatDateTime(hackathon.endDate)} />
+                  <TimelineItem label="报名截止" value={hackathon.registerDeadline ? formatDateTime(hackathon.registerDeadline, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '以外部页面为准'} />
+                  <TimelineItem label="比赛开始" value={formatDateTime(hackathon.startDate, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} />
+                  <TimelineItem label="作品提交截止" value={hackathon.submissionDeadline ? formatDateTime(hackathon.submissionDeadline, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : formatDateTime(hackathon.endDate, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} />
                 </div>
                 <div className="mt-3 pt-3 border-t border-[#EEEDE9] text-xs text-[#666666]">
-                  活动结束：{formatDateTime(hackathon.endDate)} · 具体评审与结果发布时间请以公告为准
+                  活动结束：{formatDateTime(hackathon.endDate, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · 具体评审与结果发布时间请以公告为准
                 </div>
               </div>
               <div className="border-2 border-[#171717] bg-[#F0EEE8] p-6">

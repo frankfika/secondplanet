@@ -162,7 +162,7 @@ export function PersonalLearningPage() {
   }, [tutorOpen]);
 
   if (project.isPending) return <div role="status" className="min-h-screen bg-[#F1F0EB] p-6"><Skeleton className="h-16" /><div className="mt-4 grid gap-4 md:grid-cols-[280px_1fr]"><Skeleton className="h-[70vh]" /><Skeleton className="h-[70vh]" /></div></div>;
-  if (project.data?.status === 'archived') return <div className="flex min-h-[100dvh] items-center justify-center bg-[#F1F0EB] px-4 text-center dark:bg-neutral-950"><div className="max-w-md"><h1 className="text-3xl font-semibold dark:text-white">这门课程已归档</h1><p className="mt-3 text-neutral-600 dark:text-neutral-300">恢复后才能继续学习、记录进度和使用 Tutor。</p><Button className="mt-6" isLoading={restore.isPending} onClick={() => restore.mutate()}>恢复课程</Button>{restore.isError && <p role="alert" className="mt-3 text-sm text-red-700">恢复失败，请稍后重试。</p>}</div></div>;
+  if (project.data?.status === 'archived') return <div className="flex min-h-[100dvh] items-center justify-center bg-[#F1F0EB] px-4 text-center dark:bg-neutral-950"><div className="max-w-md"><h1 className="text-3xl font-semibold dark:text-white">这门课程已归档</h1><p className="mt-3 text-neutral-600 dark:text-neutral-300">恢复后才能继续学习、记录进度和使用课程导师。</p><Button className="mt-6" isLoading={restore.isPending} onClick={() => restore.mutate()}>恢复课程</Button>{restore.isError && <p role="alert" className="mt-3 text-sm text-red-700">恢复失败，请稍后重试。</p>}</div></div>;
   if (project.isError || !project.data || (lessonId && !selected && canonicalVisibleLessonId(project.data.chapters, lessonId) === null)) return <div className="flex min-h-screen items-center justify-center bg-[#F1F0EB] px-4 text-center"><div><h1 className="text-3xl font-semibold">找不到这个课时</h1><p className="mt-3 text-neutral-600">它不属于当前课程，或已经不可用。</p><Button className="mt-6" onClick={() => navigate('/ai-courses')}>返回我的课程</Button></div></div>;
   if (lessonId && !selected) return <div role="status" className="flex min-h-screen items-center justify-center"><LoaderCircle className="h-6 w-6 animate-spin" /><span className="ml-3">正在进入最近的有效课时…</span></div>;
   if (!lessonId || !selected) return <div role="status" className="flex min-h-screen items-center justify-center"><LoaderCircle className="h-6 w-6 animate-spin" /><span className="ml-3">正在进入课程…</span></div>;
@@ -170,14 +170,13 @@ export function PersonalLearningPage() {
   return (
     <div className="flex h-screen h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#F7F6F2] dark:bg-neutral-950 dark:text-neutral-900 [&_.bg-white]:dark:bg-neutral-100 [&_.border-neutral-200]:dark:border-neutral-400 [&_.text-neutral-950]:dark:text-neutral-900 [&_.text-neutral-600]:dark:text-neutral-800 [&_.text-neutral-500]:dark:text-neutral-800 [&_.text-neutral-700]:dark:text-neutral-800 [&_.text-neutral-800]:dark:text-neutral-900">
       <header className="sticky top-0 z-30 flex min-h-16 items-center gap-4 border-b border-neutral-200 bg-white/95 px-4 backdrop-blur dark:bg-neutral-100/95 md:px-6">
-        <Link to="/ai-courses" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-neutral-100" aria-label="返回 AI 学习"><ArrowLeft className="h-5 w-5" /></Link>
+        <Link to="/ai-courses" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-neutral-100" aria-label="返回课程工坊"><ArrowLeft className="h-5 w-5" /></Link>
         <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-neutral-950">{project.data.course.title}</p><p className="truncate text-xs text-neutral-600 dark:text-neutral-800">{selected.title}</p></div>
         <span className="hidden items-center gap-2 rounded-full bg-[#DCEBFF] px-3 py-1.5 text-xs font-medium dark:bg-[#17304F] dark:text-blue-100 md:inline-flex"><Sparkles className="h-4 w-4" />AI 个人课程</span>
-        <button type="button" onClick={() => setMobileTab('tutor')} className="flex h-11 items-center gap-2 rounded-full border border-neutral-200 px-4 text-sm font-medium md:hidden"><MessageCircle className="h-4 w-4" />Tutor</button>
-        <button type="button" aria-label="在抽屉中打开 Tutor" onClick={() => setTutorOpen(true)} className="hidden h-11 items-center gap-2 rounded-full border border-neutral-200 px-4 text-sm font-medium md:flex lg:hidden"><MessageCircle className="h-4 w-4" />Tutor</button>
+        <button type="button" aria-label="在抽屉中打开课程导师" onClick={() => setTutorOpen(true)} className="hidden h-11 items-center gap-2 rounded-full border border-neutral-200 px-4 text-sm font-medium md:flex xl:hidden"><MessageCircle className="h-4 w-4" />课程导师</button>
       </header>
       <LearningWorkspace
-        tabs={[{ id: 'outline', label: '课程目录', panelId: 'personal-outline-panel' }, { id: 'lesson', label: '本节学习', panelId: 'personal-lesson-panel' }, { id: 'tutor', label: 'AI Tutor', panelId: 'personal-tutor-panel' }]}
+        tabs={[{ id: 'outline', label: '目录', panelId: 'personal-outline-panel' }, { id: 'lesson', label: '学习', panelId: 'personal-lesson-panel' }, { id: 'tutor', label: '导师', panelId: 'personal-tutor-panel' }]}
         activeTab={mobileTab}
         onTabChange={(id) => setMobileTab(id as 'outline' | 'lesson' | 'tutor')}
         contentRef={contentRef}
@@ -211,7 +210,7 @@ export function PersonalLearningPage() {
           {complete.isError && <p role="alert" className="mx-auto mt-2 max-w-[760px] text-sm text-red-700">完成状态保存失败，请重试。</p>}
         </>}
       />
-      <Drawer open={tutorOpen} onClose={() => setTutorOpen(false)} title="AI 私人导师" width={448}>
+      <Drawer open={tutorOpen} onClose={() => setTutorOpen(false)} title="课程导师" width={448}>
         <div style={tutorViewportHeight ? { height: `${tutorViewportHeight}px` } : { height: '100%' }}>
           <ProjectTutorPanel projectId={projectId} lessonId={lessonId} />
         </div>

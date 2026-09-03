@@ -18,9 +18,9 @@ jobs:
       - name: Validate production Compose configuration
         run: docker compose --env-file .env.production.example -f docker-compose.production.yml config >/dev/null
       - name: Build API production image
-        run: docker build --target api -t ai-academy-api:ci .
+        run: docker build --target api -t secondplanet-api:ci .
       - name: Build Web production image
-        run: docker build --target web -t ai-academy-web:ci .
+        run: docker build --target web -t secondplanet-web:ci .
 
   quality:
     runs-on: ubuntu-latest
@@ -33,7 +33,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ai-academy/api db:generate
+      - run: pnpm --filter @secondplanet/api db:generate
       - run: pnpm check
       # The configured mirror does not implement npm audit. Query npmjs directly
       # and fail only on critical advisories until the current high-severity
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ai-academy/api db:generate
+      - run: pnpm --filter @secondplanet/api db:generate
       - run: pnpm test:ai-course:unit
       - id: scan
         if: always()
@@ -77,7 +77,7 @@ jobs:
       - uses: actions/setup-go@v6
         with: { go-version-file: apps/api-go/go.mod }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ai-academy/api db:generate
+      - run: pnpm --filter @secondplanet/api db:generate
       - run: pnpm test:ai-course:contracts
       - id: scan
         if: always()
@@ -115,7 +115,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ai-academy/api db:generate
+      - run: pnpm --filter @secondplanet/api db:generate
       - run: pnpm test:migration:snapshot
       - id: scan
         if: always()
@@ -142,7 +142,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ai-academy/api db:generate
+      - run: pnpm --filter @secondplanet/api db:generate
       - name: Run deterministic AI course integration evidence
         run: pnpm test:ai-course:integration
       - name: Scan integration evidence for secrets and PII
@@ -197,8 +197,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ai-academy/api db:generate
-      - run: pnpm --filter @ai-academy/api exec prisma migrate deploy
+      - run: pnpm --filter @secondplanet/api db:generate
+      - run: pnpm --filter @secondplanet/api exec prisma migrate deploy
       - name: Run deterministic queue recovery evidence
         run: pnpm test:queue-recovery
       - name: Scan queue evidence for secrets and PII
@@ -252,8 +252,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ai-academy/api db:generate
-      - run: pnpm --filter @ai-academy/api exec prisma migrate deploy
+      - run: pnpm --filter @secondplanet/api db:generate
+      - run: pnpm --filter @secondplanet/api exec prisma migrate deploy
       - run: pnpm build:api
       - name: Run real MySQL and Redis fault-injection evidence
         run: pnpm test:ai-course:integration:real
@@ -307,8 +307,8 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ai-academy/api db:generate
-      - run: pnpm --filter @ai-academy/api exec prisma migrate deploy
+      - run: pnpm --filter @secondplanet/api db:generate
+      - run: pnpm --filter @secondplanet/api exec prisma migrate deploy
       - run: pnpm build:api
       - run: pnpm test:ai-course:load
       - id: scan
@@ -334,7 +334,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ai-academy/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @secondplanet/web exec playwright install --with-deps chromium
       - run: pnpm e2e:ai-course
       - id: scan
         if: always()
@@ -415,7 +415,7 @@ jobs:
           exit 1
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:generate
-      - run: pnpm --filter @ai-academy/api exec prisma migrate deploy
+      - run: pnpm --filter @secondplanet/api exec prisma migrate deploy
       - name: Create MinIO bucket + set anonymous download on public prefixes
         run: |
           docker run --rm --network host --entrypoint /bin/sh \
@@ -431,10 +431,10 @@ jobs:
           ADMIN_INITIAL_PASSWORD: ci-admin-5d7f9h1j3l5n7p9r
           SEED_STUDENT_EMAIL: ci-student@example.com
           SEED_STUDENT_PASSWORD: ci-student-6e8g1i3k5m7o9q2s
-        run: pnpm --filter @ai-academy/api exec ts-node prisma/bootstrap-production.ts
-      - run: pnpm --filter @ai-academy/api build
+        run: pnpm --filter @secondplanet/api exec ts-node prisma/bootstrap-production.ts
+      - run: pnpm --filter @secondplanet/api build
       - name: Start API
-        run: pnpm --filter @ai-academy/api start > "$RUNNER_TEMP/api.log" 2>&1 &
+        run: pnpm --filter @secondplanet/api start > "$RUNNER_TEMP/api.log" 2>&1 &
       - name: Verify live API and dependencies
         run: |
           for _ in {1..30}; do
@@ -515,7 +515,7 @@ jobs:
           exit 1
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:generate
-      - run: pnpm --filter @ai-academy/api exec prisma migrate deploy
+      - run: pnpm --filter @secondplanet/api exec prisma migrate deploy
       - name: Create MinIO bucket
         run: |
           docker run --rm --network host --entrypoint /bin/sh \
@@ -525,10 +525,10 @@ jobs:
       # Browser coverage needs the complete deterministic demo graph, including
       # published instructors and users that are not in first-login reset mode.
       - name: Seed complete isolated E2E data
-        run: pnpm --filter @ai-academy/api db:seed:demo
-      - run: pnpm --filter @ai-academy/api build
+        run: pnpm --filter @secondplanet/api db:seed:demo
+      - run: pnpm --filter @secondplanet/api build
       - name: Start API
-        run: pnpm --filter @ai-academy/api start > "$RUNNER_TEMP/api.log" 2>&1 &
+        run: pnpm --filter @secondplanet/api start > "$RUNNER_TEMP/api.log" 2>&1 &
       - name: Wait for API ready
         run: |
           for _ in {1..30}; do
@@ -541,14 +541,14 @@ jobs:
           cat "$RUNNER_TEMP/api.log"
           exit 1
       - name: Install Playwright Chromium
-        run: pnpm --filter @ai-academy/web exec playwright install --with-deps chromium
+        run: pnpm --filter @secondplanet/web exec playwright install --with-deps chromium
       - name: Run browser E2E against the live API
         env:
           E2E_ADMIN_EMAIL: admin@opencsg.com
           E2E_ADMIN_PASSWORD: admin123
           E2E_STUDENT_EMAIL: student@test.com
           E2E_STUDENT_PASSWORD: '123456'
-        run: pnpm --filter @ai-academy/web e2e
+        run: pnpm --filter @secondplanet/web e2e
       - name: Run real-dependency E2E business flow
         env:
           API_BASE_URL: http://127.0.0.1:8080/api

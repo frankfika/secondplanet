@@ -189,12 +189,17 @@ export function AdminDegreesPage() {
       let degreeId = editingId;
       if (editingId) {
         await updateMutation.mutateAsync({ id: editingId, payload });
+        // 更新走两步: 先改基本信息, 再整体替换课程绑定
+        if (degreeId) {
+          await linkCoursesMutation.mutateAsync({ id: degreeId, courseIds: form.courseIds });
+        }
       } else {
-        const res: any = await createMutation.mutateAsync(payload);
+        // 创建走单次请求: 后端在同一事务内完成 创建+绑定, 不会留下孤儿学位
+        const res: any = await createMutation.mutateAsync({
+          ...payload,
+          courses: form.courseIds.map((courseId, orderIndex) => ({ courseId, orderIndex })),
+        });
         degreeId = res?.data?.id ?? res?.id;
-      }
-      if (degreeId) {
-        await linkCoursesMutation.mutateAsync({ id: degreeId, courseIds: form.courseIds });
       }
       resetForm();
     } catch {

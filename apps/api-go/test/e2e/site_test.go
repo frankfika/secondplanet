@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/handler"
-	"github.com/frankfika/ai-academy/api-go/internal/site"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/handler"
+	"github.com/SecondPlanet/enterprise/api-go/internal/site"
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/recover"
@@ -72,7 +72,7 @@ func setupSiteEnv(t *testing.T) *siteTestEnv {
 	siteH := handler.NewSiteHandler(siteSvc)
 
 	app := fiber.New(fiber.Config{
-		AppName:      "ai-academy-api-go-e2e-site",
+		AppName:      "secondplanet-api-go-e2e-site",
 		ErrorHandler: errs.Handler(log),
 	})
 	app.Use(recover.New())

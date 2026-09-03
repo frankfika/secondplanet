@@ -2,7 +2,7 @@
 server {
     listen 80;
     listen [::]:80;
-    server_name academy.example.com;
+    server_name secondplanet.example.com;
 
     location /.well-known/acme-challenge/ {
         root /var/www/html;
@@ -33,6 +33,6 @@ server {
     }
 
     location / {
-        return 301 http://academy.example.com$request_uri;
+        return 301 http://secondplanet.example.com$request_uri;
     }
 }

@@ -28,12 +28,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/auth"
-	"github.com/frankfika/ai-academy/api-go/internal/config"
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/handler"
-	"github.com/frankfika/ai-academy/api-go/internal/logger"
-	"github.com/frankfika/ai-academy/api-go/internal/practices"
+	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
+	"github.com/SecondPlanet/enterprise/api-go/internal/config"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/handler"
+	"github.com/SecondPlanet/enterprise/api-go/internal/logger"
+	"github.com/SecondPlanet/enterprise/api-go/internal/practices"
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/recover"
@@ -109,7 +109,7 @@ func setupPracticesEnv(t *testing.T) *practicesTestEnv {
 	practicesH := handler.NewPracticesHandler(practicesSvc, tokens, log)
 
 	app := fiber.New(fiber.Config{
-		AppName:      "ai-academy-api-go-e2e-practices",
+		AppName:      "secondplanet-api-go-e2e-practices",
 		ErrorHandler: errs.Handler(log),
 	})
 	app.Use(recover.New())

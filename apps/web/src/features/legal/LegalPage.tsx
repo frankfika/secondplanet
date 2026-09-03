@@ -35,7 +35,7 @@ export interface LegalPageProps {
   eyebrow: string;
   /** 主标题 (e.g. "服务条款") */
   title: string;
-  /** 副标题/简介 (e.g. "AI Academy 平台服务协议") */
+  /** 副标题/简介 (e.g. "SecondPlanet 平台服务协议") */
   subtitle?: string;
   /** 最后更新日期 ISO 字符串 (e.g. "2026-07-24") */
   lastUpdated: string;

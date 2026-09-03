@@ -1,13 +1,13 @@
 /**
  * certificates/seed.ts — P1-8 证书 seed
  *
- * 给 admin user(从 DB 查,id 1 / email admin@ai-academy.local)发 3 条 mock 证书:
+ * 给 admin user(从 DB 查,id 1 / email admin@secondplanet.local)发 3 条 mock 证书:
  *   1 课程 (LangChain)
  *   1 学位 (AI 工程师基础)
  *   1 黑客松 (Spring 2026 Agent Builders)
  *
  * 用法:
- *   pnpm --filter @ai-academy/api exec ts-node src/modules/certificates/seed.ts
+ *   pnpm --filter @secondplanet/api exec ts-node src/modules/certificates/seed.ts
  *
  * 幂等: 已存在则跳过。
  */

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/repo/db"
+	"github.com/SecondPlanet/enterprise/api-go/internal/repo/db"
 	"github.com/google/uuid"
 )
 

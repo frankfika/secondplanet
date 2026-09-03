@@ -92,16 +92,6 @@ interface Course {
 
 type SortKey = 'popular' | 'recent' | 'rating';
 
-// 卡片封面渐变(按 tags 选色 — 跟 SearchPage / HomePage 一致)
-function getCourseCoverGradient(tags: string | undefined): string {
-  const t = (tags ?? '').toLowerCase();
-  if (t.includes('rag')) return 'from-[#171717] to-[#262626]';
-  if (t.includes('mlops') || t.includes('deploy') || t.includes('vllm')) return 'from-[#171717] to-[#262626]';
-  if (t.includes('fine') || t.includes('tune') || t.includes('lora')) return 'from-[#171717] to-[#262626]';
-  if (t.includes('llm') || t.includes('langchain')) return 'from-[#171717] to-[#262626]';
-  return 'from-[#171717] to-[#262626]';
-}
-
 // 时长档位(从 duration 字符串解析小时数 → 归类)
 function durationBucket(d: string): 'lt4' | '4to8' | '8to12' | 'gt12' {
   const m = /([\d.]+)\s*h/i.exec(d ?? '');
@@ -747,7 +737,7 @@ function CourseCardLink({ course }: { course: Course }) {
         />
       )}
       <div
-        className={`aspect-video bg-gradient-to-br ${getCourseCoverGradient(course.tags)} relative`}
+        className="aspect-video bg-gradient-to-br from-[#171717] to-[#262626] relative"
       >
         {firstCourseTag(course.tags) && (
           <span className="absolute top-3 left-3 text-xs px-2 py-0.5 bg-white/90 font-medium text-[#171717]">

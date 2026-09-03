@@ -86,7 +86,7 @@ export function CourseQuestionComposer({
     >
       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-neutral-600">
         <Sparkles className="h-4 w-4" aria-hidden="true" />
-        AI Course Studio
+        课程工坊
       </div>
       <label htmlFor="course-question" className="mt-4 block text-xl font-semibold text-neutral-950 md:text-2xl">
         你真正想学会什么？

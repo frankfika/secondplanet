@@ -1,4 +1,4 @@
-# AI Academy 用户手册
+# SecondPlanet 用户手册
 
 > 给学习者的完整使用指南。涵盖账号、课程、学位、黑客松、证书、订单、积分体系、移动端、暗色主题与故障排查。
 >
@@ -36,7 +36,7 @@
 
 ## 1. 产品概览
 
-AI Academy 是一个面向 **AI / 大模型工程师** 的在线教育与实践社区,核心由四个产品支柱构成:
+SecondPlanet 是一个面向 **AI / 大模型工程师** 的在线教育与实践社区,核心由四个产品支柱构成:
 
 | 支柱 | 是什么 | 主要受众 |
 |------|--------|----------|
@@ -57,7 +57,7 @@ AI Academy 是一个面向 **AI / 大模型工程师** 的在线教育与实践�
 
 ### 步骤 1 — 注册
 
-1. 打开首页 https://ai-academy.local(开发环境: `http://localhost:5500`)
+1. 打开首页 https://secondplanet.local(开发环境: `http://localhost:5500`)
 2. 右上角点 **「登录 / 注册」**
 3. 选 **「立即注册」** 标签
 4. 填邮箱 + 密码(至少 8 位,含字母数字)+ 昵称
@@ -92,7 +92,7 @@ AI Academy 是一个面向 **AI / 大模型工程师** 的在线教育与实践�
 
 ### 3.1 登录方式
 
-AI Academy 支持 **邮箱 + 密码** 和 **第三方登录** 两种方式。
+SecondPlanet 支持 **邮箱 + 密码** 和 **第三方登录** 两种方式。
 
 #### 邮箱 + 密码(当前主推)
 
@@ -452,7 +452,7 @@ Nano Degree 是一组「按学习顺序串联」的课程包,完成全部课程�
 
 任何人(包括未登录用户)可以访问:
 ```
-https://ai-academy.local/verify/<serial>
+https://secondplanet.local/verify/<serial>
 ```
 
 页面会显示:
@@ -557,7 +557,7 @@ https://ai-academy.local/verify/<serial>
 
 提交后:
 1. 后端写入 `enterprise_inquiries` 表
-2. 邮件通知 AI Academy BD 团队
+2. 邮件通知 SecondPlanet BD 团队
 3. 1-2 工作日内回邮,安排需求沟通
 4. 出定制方案 + 报价
 
@@ -709,7 +709,7 @@ https://ai-academy.local/verify/<serial>
 
 ### Q2. 证书是否被企业认可?
 
-**A**:AI Academy 是国内头部开源大模型公司,旗下 Academy 证书在 **AI Academy 生态企业**(模型厂商、Agent 平台、MLOps 公司)认可度较高。第三方企业认可度因公司而异,建议面试时主动出示 `/verify/<serial>` 验证页 + GitHub 项目作品集。
+**A**:SecondPlanet 是国内头部开源大模型公司,旗下 Academy 证书在 **SecondPlanet 生态企业**(模型厂商、Agent 平台、MLOps 公司)认可度较高。第三方企业认可度因公司而异,建议面试时主动出示 `/verify/<serial>` 验证页 + GitHub 项目作品集。
 
 ### Q3. 学完课能退款吗?
 
@@ -741,7 +741,7 @@ https://ai-academy.local/verify/<serial>
 
 ### Q10. 我是教育机构,能批量采购吗?
 
-**A**:可以,走 §14 企业培训通道,或邮件 enterprise\@ai-academy.local 直谈。
+**A**:可以,走 §14 企业培训通道,或邮件 enterprise\@secondplanet.local 直谈。
 
 ---
 
@@ -763,13 +763,13 @@ https://ai-academy.local/verify/<serial>
 | 视频卡顿 / 加载慢 | 1) 切到 720p(默认 1080p) 2) 检查网络 3) 刷新页面 |
 | 进度不更新 | DevTools Console 看 `[LearningEvent]` 上报,Network 看 `POST /api/v1/learning-events` 是否 200 |
 | 视频不播放 | 1) 浏览器禁用 Flash 旧插件 2) 试 Safari / Chrome 切换 |
-| 字幕不显示 | 课程可能未提供字幕,联系 admin\@ai-academy.local 反馈 |
+| 字幕不显示 | 课程可能未提供字幕,联系 admin\@secondplanet.local 反馈 |
 
 ### 21.3 订单 / 支付
 
 | 症状 | 排查 |
 |------|------|
-| 支付成功但课程未开通 | 等 1-2 分钟刷新;5 分钟未开通联系 support\@ai-academy.local 附订单号 |
+| 支付成功但课程未开通 | 等 1-2 分钟刷新;5 分钟未开通联系 support\@secondplanet.local 附订单号 |
 | 看不到订单 | 登录账号是否正确;订单中心 `/dashboard/orders` 看 |
 | 申请退款被拒 | 检查退款规则(§12.4),可邮件申诉 |
 
@@ -797,7 +797,7 @@ https://ai-academy.local/verify/<serial>
 | `403 Forbidden` | 权限不足(比如非 admin 访问 admin) | 联系管理员 |
 | `404 Not Found` | 资源不存在 | 检查 URL |
 | `429 Too Many Requests` | 触发限流(全局 60 req/min) | 等 1 分钟 |
-| `500 Internal Server Error` | 后端 bug | 报错截图发 support\@ai-academy.local |
+| `500 Internal Server Error` | 后端 bug | 报错截图发 support\@secondplanet.local |
 
 ---
 
@@ -805,11 +805,11 @@ https://ai-academy.local/verify/<serial>
 
 ### 22.1 反馈渠道
 
-- **产品 bug / 功能建议**:admin\@ai-academy.local
-- **学习 / 课程内容问题**:learner\@ai-academy.local
-- **订单 / 支付问题**:support\@ai-academy.local
-- **企业合作**:enterprise\@ai-academy.local
-- **GitHub Issue**:https://github.com/AI Academy/AICourse/issues(开发向)
+- **产品 bug / 功能建议**:admin\@secondplanet.local
+- **学习 / 课程内容问题**:learner\@secondplanet.local
+- **订单 / 支付问题**:support\@secondplanet.local
+- **企业合作**:enterprise\@secondplanet.local
+- **GitHub Issue**:https://github.com/SecondPlanet/AICourse/issues(开发向)
 
 ### 22.2 提交 bug 模板
 
@@ -829,8 +829,8 @@ https://ai-academy.local/verify/<serial>
 
 - **不收集**:密码明文、支付卡号
 - **收集**:邮箱(登录)、学习行为(进度/笔记,本地优先,可关闭云同步)、使用统计(脱敏)
-- **隐私政策**:https://ai-academy.local/privacy
-- **数据导出 / 删除**:邮件 privacy\@ai-academy.local
+- **隐私政策**:https://secondplanet.local/privacy
+- **数据导出 / 删除**:邮件 privacy\@secondplanet.local
 
 ---
 

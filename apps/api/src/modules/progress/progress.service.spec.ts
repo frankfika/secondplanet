@@ -60,6 +60,8 @@ const mockPrisma: any = {
   learningEvent: {
     create: jest.fn(),
   },
+  // 交互式事务: 测试里 tx 就是 mockPrisma 本身
+  $transaction: jest.fn(async (cb: (tx: any) => any) => cb(mockPrisma)),
 };
 
 const mockPointsService: any = {
@@ -208,13 +210,14 @@ describe('ProgressService', () => {
       expect(result.pointsAwarded).toBe(10);
       expect(result.courseProgress.percent).toBe(100);
       expect(result.courseProgress.isCompleted).toBe(true);
-      // 验证 award 调用 (lesson refType, lessonId refId)
+      // 验证 award 调用 (lesson refType, lessonId refId, 第 6 参 = 事务 client)
       expect(mockPointsService.award).toHaveBeenCalledWith(
         'u1',
         10,
         expect.stringContaining('L1'),
         'lesson',
         'l1',
+        expect.anything(),
       );
       // 验证 enrollment 自动创建
       expect(mockPrisma.enrollment.upsert).toHaveBeenCalledWith(

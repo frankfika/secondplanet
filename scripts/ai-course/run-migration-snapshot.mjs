@@ -27,7 +27,7 @@ function runPrisma(schemaPath) {
   const before = Date.now();
   const result = spawnSync(
     'pnpm',
-    ['--filter', '@ai-academy/api', 'exec', 'prisma', 'migrate', 'deploy', '--schema', schemaPath],
+    ['--filter', '@secondplanet/api', 'exec', 'prisma', 'migrate', 'deploy', '--schema', schemaPath],
     { cwd: rootDir, env: process.env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
   );
   if (result.status !== 0) throw new Error('prisma migrate deploy failed');

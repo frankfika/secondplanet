@@ -26,8 +26,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/repo/db"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/repo/db"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -358,7 +358,7 @@ func (s *Service) UpdateStatus(ctx context.Context, id, status string) (InquiryD
 	if shouldNotifyOnStatus(string(existing.Status), string(upd.Status)) {
 		fireNotifier(ctx, id, upd.Email,
 			"Your inquiry has been updated",
-			fmt.Sprintf("Hello %s,\n\nYour enterprise inquiry (topic: %s) has been moved to status '%s'. We'll be in touch shortly.\n\n— AI Academy team",
+			fmt.Sprintf("Hello %s,\n\nYour enterprise inquiry (topic: %s) has been moved to status '%s'. We'll be in touch shortly.\n\n— SecondPlanet team",
 				upd.Name, upd.Topic, upd.Status))
 	}
 	return toInquiryDTO(upd), nil

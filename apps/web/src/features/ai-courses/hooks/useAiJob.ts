@@ -22,7 +22,7 @@ export function useAiJob(projectId: string | undefined, jobId: string | null | u
     void queryClient.invalidateQueries({ queryKey: aiCourseKeys.detail(projectId) });
     void queryClient.invalidateQueries({ queryKey: aiCourseKeys.listRoot() });
     if (query.data?.status !== 'succeeded') return;
-    const { lessonId } = query.data.resultRef;
+    const { lessonId } = query.data.resultRef ?? {};
     if (lessonId && query.data.type === 'lesson_content') {
       void queryClient.invalidateQueries({ queryKey: aiCourseKeys.lessonContent(projectId, lessonId), exact: true });
     }

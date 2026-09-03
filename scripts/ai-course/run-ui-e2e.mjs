@@ -8,7 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const out = resolve(root, 'coverage/ai-course');
 await mkdir(out, { recursive: true });
 const startedAt = new Date();
-const result = spawnSync('pnpm', ['--filter', '@ai-academy/web', 'exec', 'playwright', 'test', '--config', resolve(root, 'scripts/ai-course/playwright.config.mjs')], { cwd: root, stdio: 'inherit' });
+const result = spawnSync('pnpm', ['--filter', '@secondplanet/web', 'exec', 'playwright', 'test', '--config', resolve(root, 'scripts/ai-course/playwright.config.mjs')], { cwd: root, stdio: 'inherit' });
 let report = {};
 try { report = JSON.parse(await readFile(resolve(out, 'playwright-ai-e2e.json'), 'utf8')); } catch { /* runner failure is reflected below */ }
 const passed = result.status === 0;

@@ -23,6 +23,7 @@ import { ProviderButtons } from '../../components/auth/ProviderButtons';
 import { AuthShell, AuthTabSwitcher } from '../../components/auth/AuthShell';
 import { useToast } from '../../components/auth/Toast';
 import { useAuth } from '../../lib/auth/AuthContext';
+import { extractErrorMessage } from '../../lib/apiError';
 import { usePageSettings, useI18n, pickPage } from '../../lib/cms';
 
 const loginSchema = z.object({
@@ -30,15 +31,6 @@ const loginSchema = z.object({
   password: z.string().min(6, '密码至少 6 位'),
 });
 type LoginFormValues = z.infer<typeof loginSchema>;
-
-function extractErrorMessage(err: unknown): string | undefined {
-  if (err && typeof err === 'object' && 'response' in err) {
-    const resp = (err as { response?: { data?: { message?: string } } }).response;
-    if (resp?.data?.message) return resp.data.message;
-  }
-  if (err instanceof Error && err.message) return err.message;
-  return undefined;
-}
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -91,7 +83,7 @@ export function LoginPage() {
         : session.user.role === 'admin' ? '/admin' : from;
       navigate(target, { replace: true });
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err) ?? '登录失败,请检查邮箱或密码';
+      const msg = extractErrorMessage(err, '登录失败,请检查邮箱或密码');
       showToast(msg, 'error', 4000);
     }
   });

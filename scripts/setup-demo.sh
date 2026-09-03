@@ -39,7 +39,7 @@ step "0/8 检查工作目录"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$ROOT_DIR"
-[ -f "package.json" ] || die "未找到 package.json, 请在 ai-academy 根目录跑这个脚本"
+[ -f "package.json" ] || die "未找到 package.json, 请在 enterprise 根目录跑这个脚本"
 ok "在 $ROOT_DIR"
 
 # -------- 1. 前置依赖检查 --------
@@ -94,9 +94,9 @@ ok "docker compose up -d 完成"
 step "4/8 等 mysql / redis / minio health check 通过"
 echo "  (第一次会拉镜像, 稍等...)"
 for i in {1..60}; do
-  MYSQL_OK=$(docker inspect --format='{{.State.Health.Status}}' ai-academy-mysql 2>/dev/null || echo "starting")
-  REDIS_OK=$(docker inspect --format='{{.State.Health.Status}}' ai-academy-redis 2>/dev/null || echo "starting")
-  MINIO_OK=$(docker inspect --format='{{.State.Health.Status}}' ai-academy-minio 2>/dev/null || echo "starting")
+  MYSQL_OK=$(docker inspect --format='{{.State.Health.Status}}' secondplanet-mysql 2>/dev/null || echo "starting")
+  REDIS_OK=$(docker inspect --format='{{.State.Health.Status}}' secondplanet-redis 2>/dev/null || echo "starting")
+  MINIO_OK=$(docker inspect --format='{{.State.Health.Status}}' secondplanet-minio 2>/dev/null || echo "starting")
   if [ "$MYSQL_OK" = "healthy" ] && [ "$REDIS_OK" = "healthy" ] && [ "$MINIO_OK" = "healthy" ]; then
     ok "mysql / redis / minio 都 healthy"
     break
@@ -130,7 +130,7 @@ ok "migrate 完成"
 # -------- 7. Demo 数据灌入 --------
 step "7/8 灌入 demo 数据 (6 步)"
 warn "这一步会跑 6 个 seed 脚本, 全部 idempotent, 大约 10s"
-pnpm --filter @ai-academy/api db:seed:demo
+pnpm --filter @secondplanet/api db:seed:demo
 ok "demo 数据灌入完成"
 
 # -------- 8. 收尾输出 --------
@@ -138,7 +138,7 @@ step "8/8 全部完成 🎉"
 echo ""
 echo -e "${BOLD}登录账号:${RESET}"
 echo "  admin (全功能后台)    : admin@opencsg.com        / admin123"
-echo "  admin (原始 seed)    : admin@ai-academy.local   / admin123"
+echo "  admin (原始 seed)    : admin@secondplanet.local   / admin123"
 echo "  student (主用演示)   : student@test.com         / 123456"
 echo ""
 echo -e "${BOLD}启动 dev server:${RESET}"

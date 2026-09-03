@@ -9,8 +9,8 @@ package middleware
 import (
 	"strings"
 
-	"github.com/frankfika/ai-academy/api-go/internal/auth"
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
 	"github.com/gofiber/fiber/v2"
 )
 

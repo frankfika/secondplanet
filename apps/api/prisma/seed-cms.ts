@@ -232,25 +232,25 @@ const siteSettings: Array<{
   description?: string;
 }> = [
   { key: 'brand.hero.headline', value: { 'zh-CN': '与 AI 一起, 构建未来' }, description: '首页 hero 主标题' },
-  { key: 'brand.hero.subheadline', value: { 'zh-CN': 'AI Academy — 与世界级 AI 工程师一起实战' }, description: '首页 hero 副标题' },
-  { key: 'brand.footer.tagline', value: { 'zh-CN': 'AI Academy · 实战驱动的 AI 工程师培养平台' }, description: 'footer 一句话定位' },
-  { key: 'brand.footer.signature', value: { 'zh-CN': '© 2026 AI Academy · 保留所有权利' }, description: 'footer 版权信息' },
-  { key: 'brand.auth.shell_headline', value: { 'zh-CN': '加入 AI Academy 学员社区' }, description: 'AuthShell (登录/注册页) 品牌侧标题' },
+  { key: 'brand.hero.subheadline', value: { 'zh-CN': 'SecondPlanet — 与世界级 AI 工程师一起实战' }, description: '首页 hero 副标题' },
+  { key: 'brand.footer.tagline', value: { 'zh-CN': 'SecondPlanet · 实战驱动的 AI 工程师培养平台' }, description: 'footer 一句话定位' },
+  { key: 'brand.footer.signature', value: { 'zh-CN': '© 2026 SecondPlanet · 保留所有权利' }, description: 'footer 版权信息' },
+  { key: 'brand.auth.shell_headline', value: { 'zh-CN': '加入 SecondPlanet 学员社区' }, description: 'AuthShell (登录/注册页) 品牌侧标题' },
   { key: 'brand.auth.shell_sub_template', value: { 'zh-CN': '{count} 名工程师、创业者、CTO 在这里把 AI 能力变成可被验证的作品。' }, description: 'AuthShell 品牌侧副标题模板' },
-  { key: 'brand.global.product_name', value: { 'zh-CN': 'AI Academy' }, description: '全站通用产品名' },
+  { key: 'brand.global.product_name', value: { 'zh-CN': 'SecondPlanet' }, description: '全站通用产品名' },
   { key: 'nav.top_items', value: { items: ['课程', '学位', '黑客松', '企业培训'] }, description: '顶部导航 4 项 label' },
   {
     key: 'footer.columns',
     value: {
       columns: [
         { title: '学习', links: [{ label: '全部课程', path: '/courses' }, { label: '纳米学位', path: '/degrees' }, { label: '黑客松', path: '/hackathons' }] },
-        { title: '公司', links: [{ label: '关于我们', path: '/about' }, { label: '企业培训', path: '/enterprise' }, { label: '价格', path: '/courses' }] },
+        { title: '公司', links: [{ label: 'GitHub 开源仓库', path: 'https://github.com/SecondPlanet/community' }, { label: '关于我们', path: '/about' }, { label: '企业培训', path: '/enterprise' }, { label: '价格', path: '/courses' }] },
         { title: '法律', links: [{ label: '服务条款', path: '/terms' }, { label: '隐私政策', path: '/privacy' }, { label: 'Cookie 政策', path: '/cookies' }, { label: '退款政策', path: '/refund' }] },
       ],
     },
     description: 'footer 3 列结构',
   },
-  { key: 'meta.default_title', value: { 'zh-CN': 'AI Academy' }, description: '默认 page title' },
+  { key: 'meta.default_title', value: { 'zh-CN': 'SecondPlanet' }, description: '默认 page title' },
   { key: 'meta.default_description', value: { 'zh-CN': '实战驱动的 AI 工程师培养平台' }, description: '默认 meta description' },
   { key: 'meta.default_og_image', value: { url: '/og-default.png' }, description: '默认 OG 图片' },
 ];
@@ -290,7 +290,7 @@ const pageSettings: Array<{
   { page: 'hackathons', key: 'empty.title', value: { 'zh-CN': '暂无黑客松' } },
 
   // enterprise
-  { page: 'enterprise', key: 'hero.headline', value: { 'zh-CN': 'AI Academy 企业培训' } },
+  { page: 'enterprise', key: 'hero.headline', value: { 'zh-CN': 'SecondPlanet 企业培训' } },
   { page: 'enterprise', key: 'hero.subline', value: { 'zh-CN': '为团队定制 AI 实战培训方案' } },
   { page: 'enterprise', key: 'form.submit_label', value: { 'zh-CN': '提交咨询' } },
   { page: 'enterprise', key: 'form.success', value: { 'zh-CN': '已收到您的咨询, 我们会尽快联系' } },
@@ -313,7 +313,7 @@ const pageSettings: Array<{
   { page: 'dashboard', key: 'empty.cta_browse', value: { 'zh-CN': '浏览课程' } },
   { page: 'dashboard', key: 'lesson.duration_label', value: { 'zh-CN': '课时' } },
   { page: 'dashboard', key: 'lesson.progress_label', value: { 'zh-CN': '进度' } },
-  { page: 'dashboard', key: 'ai.greeting', value: { 'zh-CN': '我是你的 AI 助教' } },
+  { page: 'dashboard', key: 'ai.greeting', value: { 'zh-CN': '我是你的 AI 助手' } },
 ];
 
 // ============================================================================
@@ -526,7 +526,7 @@ const authProviders: Array<{
 // ============================================================================
 
 const topNavItems: Array<{ label: string; path: string; icon: string }> = [
-  { label: 'AI 学习', path: '/ai-courses', icon: 'Sparkles' },
+  { label: '课程工坊', path: '/ai-courses', icon: 'Sparkles' },
   { label: '课程', path: '/courses', icon: 'BookOpen' },
   { label: '学位', path: '/degrees', icon: 'GraduationCap' },
   { label: '黑客松', path: '/hackathons', icon: 'Trophy' },
@@ -547,6 +547,7 @@ const footerColumns: Array<{
     { label: '黑客松', path: '/hackathons' },
   ] },
   { title: '公司', links: [
+    { label: 'GitHub 开源仓库', path: 'https://github.com/SecondPlanet/community' },
     { label: '关于我们', path: '/about' },
     { label: '企业培训', path: '/enterprise' },
     { label: '价格', path: '/courses' },

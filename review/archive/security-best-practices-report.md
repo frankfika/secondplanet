@@ -1,4 +1,4 @@
-# AI Academy — Security Best Practices Report
+# SecondPlanet — Security Best Practices Report
 
 > 审计时间：2026-06-28
 > 修复时间：2026-06-29
@@ -11,7 +11,7 @@
 
 ## 0. 执行摘要（Executive Summary）
 
-本次审计在 AI Academy 代码库中发现 **18 项安全问题**，全部已修复：
+本次审计在 SecondPlanet 代码库中发现 **18 项安全问题**，全部已修复：
 
 | 严重度 | 数量 | 修复状态 |
 | --- | --- | --- |

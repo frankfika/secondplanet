@@ -4625,7 +4625,7 @@ paths:
       tags:
       - notes
 info:
-  title: AI Academy API
+  title: SecondPlanet API
   description: AI and LLM education platform API
   version: '1.0'
   contact: {}

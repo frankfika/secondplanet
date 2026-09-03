@@ -81,7 +81,8 @@ async function bootstrap() {
       if (!origin || allowedOrigins.includes(origin) || isDevelopmentLoopbackAlias(origin)) {
         callback(null, true);
       } else {
-        callback(new Error(`CORS: origin ${origin} not allowed`), false);
+        // 拒绝且返回正常非-CORS 响应, 而不是 callback(new Error()) 让它变 500
+        callback(null, false);
       }
     },
     credentials: true,
@@ -90,7 +91,7 @@ async function bootstrap() {
   // Swagger documentation — disabled in production to avoid leaking API surface.
   if (configService.get<string>('NODE_ENV') !== 'production') {
     const swaggerConfig = new DocumentBuilder()
-      .setTitle('AI Academy API')
+      .setTitle('SecondPlanet API')
       .setDescription('AI and LLM education platform API')
       .setVersion('1.0')
       .addBearerAuth()

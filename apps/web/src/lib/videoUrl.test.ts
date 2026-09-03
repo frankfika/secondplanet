@@ -17,4 +17,10 @@ describe('videoUrl', () => {
       'https://player.bilibili.com/player.html?bvid=BV1xx411c7mD',
     );
   });
+
+  it('normalizes Bilibili av-number video pages to aid embed', () => {
+    expect(normalizeEmbeddedVideoUrl('https://www.bilibili.com/video/av170001')).toBe(
+      'https://player.bilibili.com/player.html?aid=170001',
+    );
+  });
 });

@@ -1662,7 +1662,7 @@ model AiConfig {
   // 'gemini' | 'openai' | 'claude' | ...
   provider        String    @unique
   // 加密的 API key, 格式: <iv-b64>.<tag-b64>.<ct-b64> (AES-256-GCM)
-  apiKeyEnc       String    @map("api_key_enc")
+  apiKeyEnc       String    @map("api_key_enc") @db.Text
   // 模型名, 如 'gemini-2.0-flash', 'gpt-4o', 'claude-3-5-sonnet-latest'
   model           String
   // 可选: 自定义 base URL (azure / proxy)
@@ -1682,7 +1682,7 @@ model UserAiProviderConfig {
   id              String    @id @default(uuid())
   userId          String    @map("user_id")
   provider        String
-  apiKeyEnc       String    @map("api_key_enc")
+  apiKeyEnc       String    @map("api_key_enc") @db.Text
   model           String
   baseUrl         String?   @map("base_url")
   isActive        Boolean   @default(true) @map("is_active")

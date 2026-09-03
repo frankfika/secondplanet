@@ -50,7 +50,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { useEnum, useI18n } from '../../lib/cms';
 import { I18nText } from '../../components/I18nText';
-import type { PracticeProject, ProjectDifficulty, ProjectType } from '@ai-academy/shared-types';
+import type { PracticeProject, ProjectDifficulty, ProjectType } from '@secondplanet/shared-types';
 
 // ──────────────────────────────────────────────────────────────────────────
 // 1) 列表模式(原 AdminCoursesPage,几乎原样保留)
@@ -1004,6 +1004,7 @@ function ChaptersTab({ courseId }: { courseId: string }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [activeLesson, setActiveLesson] = useState<{ chapterId: string; lesson: ChapterLesson } | null>(null);
   const [newChapterTitle, setNewChapterTitle] = useState('');
+  const [mobileChaptersOpen, setMobileChaptersOpen] = useState(false);
 
   const chapters = chaptersQuery.data ?? [];
 
@@ -1050,8 +1051,6 @@ function ChaptersTab({ courseId }: { courseId: string }) {
       </div>
     );
   }
-
-  const [mobileChaptersOpen, setMobileChaptersOpen] = useState(false);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4 border-2 border-[#171717] dark:border-neutral-50 dark:border-neutral-50 bg-white dark:bg-neutral-100 dark:bg-neutral-100 overflow-hidden min-h-[500px]">
@@ -1322,7 +1321,15 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
               accept="video/mp4,video/webm,video/quicktime"
               onUploaded={(publicUrl) => setVideoUrl(publicUrl)}
               existingUrl={videoUrl}
-              onClear={() => setVideoUrl('')}
+              onClear={() => {
+                setVideoUrl('');
+                // 清除时立即落库, 否则只清了本地 state, 保存前刷新会复活旧 URL
+                coursesAdminApi
+                  .updateLesson(lesson.id, { videoUrl: '' })
+                  .catch(() => {
+                    // 落库失败不阻塞 UI, 用户仍可手动保存
+                  });
+              }}
             />
           </div>
         </div>

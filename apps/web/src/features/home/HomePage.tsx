@@ -33,6 +33,7 @@ import {
   MapPin,
   BookOpen,
   GraduationCap,
+  Github,
   PlayCircle,
 } from 'lucide-react';
 import { useMemo } from 'react';
@@ -49,6 +50,8 @@ import { useSiteSettings, usePageSettings, useI18n, pickSite, pickPage } from '.
 import { useCollapsibleHero } from '../../hooks/useCollapsibleHero';
 import { cn } from '../../lib/cn';
 import { firstCourseTag } from '../../lib/courseTags';
+
+const OPEN_SOURCE_REPOSITORY_URL = 'https://github.com/SecondPlanet/community';
 
 // =============================================================
 // 公共类型(贴近后端 schema,但不引 shared-types 避免循环依赖)
@@ -663,14 +666,14 @@ function AiTutorSection() {
                 {pickPage(homePages, 'aitutor_chip', 'zh-CN', t('section.ai.chip', '贯穿全程'))}
               </span>
               <h2 className="mt-4 text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight">
-                {t('section.ai.title', 'AI 助教,不在抽屉里')}
+                {t('section.ai.title', 'AI 助手，不在抽屉里')}
               </h2>
               <p className="mt-4 opacity-90 leading-relaxed">
                 {pickPage(homePages, 'aitutor_subhead', 'zh-CN', t('section.ai.sub', '每节课、每个项目、每个问题旁边都有它 —— 知道你在学什么,能引用你学过的内容,会用苏格拉底式反问而不只是给答案。'))}
               </p>
               <Link to="/dashboard/learning" className="inline-block mt-6">
                 <span className="px-6 py-3 bg-white text-[#171717] font-medium hover:bg-neutral-100 transition inline-flex items-center gap-2">
-                  体验 AI 助教 <ArrowUpRight className="w-4 h-4" />
+                  体验 AI 助手 <ArrowUpRight className="w-4 h-4" />
                 </span>
               </Link>
             </div>
@@ -890,7 +893,7 @@ function HeroPreviewCard() {
           <div className="w-2 h-2 rounded-full bg-warning-500" />
           <div className="w-2 h-2 rounded-full bg-success-500" />
           <span className="ml-2 text-xs text-[#666666] font-mono">
-            academy.ai / learn
+            secondplanet.cc / learn
           </span>
         </div>
         <div className="text-[10px] font-mono text-[#666666] mb-2 uppercase tracking-widest">
@@ -964,7 +967,7 @@ function HeroPreviewCard() {
       <div className="flex items-center gap-2 mb-4">
         <div className="w-2 h-2 rounded-full bg-success-500" />
         <span className="ml-2 text-xs text-[#666666] font-mono">
-          academy.ai / my-learning
+          secondplanet.cc / my-learning
         </span>
       </div>
       <div className="text-[10px] font-mono text-[#666666] mb-2 uppercase tracking-widest">
@@ -992,7 +995,7 @@ function HeroPreviewCard() {
             AI
           </div>
           <div className="text-sm text-[#171717]">
-            <div className="text-xs text-[#666666] mb-1">AI 助教 · 准备就绪</div>
+            <div className="text-xs text-[#666666] mb-1">AI 助手 · 准备就绪</div>
             想从上次的位置继续? 或者直接提问。
           </div>
         </div>
@@ -1029,7 +1032,7 @@ export function HomePage() {
     'brand.hero.badge_template',
   ]);
   const headline = pickSite(heroSite, 'brand.hero.headline', 'zh-CN', '学完仍然不会做?\n让 AI 时代的能力\n可被看见。');
-  const subheadline = pickSite(heroSite, 'brand.hero.subheadline', 'zh-CN', '课程 + 学位 + 实践项目 + 黑客松 + AI 助教 —— 一条连续的学习回路,不是又一个视频站。');
+  const subheadline = pickSite(heroSite, 'brand.hero.subheadline', 'zh-CN', '课程 + 学位 + 实践项目 + 黑客松 + AI 助手 —— 一条连续的学习回路,不是又一个视频站。');
   const termDefault = pickSite(heroSite, 'brand.hero.term_default', 'zh-CN', '2026 夏季 · 开放报名');
   const ctaPrimary = pickSite(heroSite, 'brand.hero.cta_primary', 'zh-CN', '免费开始');
   const ctaSecondary = pickSite(heroSite, 'brand.hero.cta_secondary', 'zh-CN', '了解学位路径');
@@ -1048,7 +1051,7 @@ export function HomePage() {
   return (
     <div className="bg-[#F5F4F0] text-[#171717] transition-colors">
       <Seo
-        title={pickSite(heroSite, 'brand.hero.headline', 'zh-CN', 'AI Academy — AI 时代的能力可被看见').replace(/\n/g, ' ')}
+        title={pickSite(heroSite, 'brand.hero.headline', 'zh-CN', 'SecondPlanet — AI 时代的能力可被看见').replace(/\n/g, ' ')}
         description={subheadline.replace(/\n/g, ' ')}
         path="/"
       />
@@ -1092,6 +1095,17 @@ export function HomePage() {
                   <span>{ctaSecondary}</span>
                   <ArrowUpRight className="w-5 h-5" aria-hidden="true" />
                 </Link>
+                <a
+                  href={OPEN_SOURCE_REPOSITORY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonClassName({ variant: 'secondary', size: 'lg' })}
+                  aria-label="在 GitHub 查看 SecondPlanet 开源仓库（新窗口打开）"
+                >
+                  <Github className="h-5 w-5" aria-hidden="true" />
+                  <span>GitHub 开源仓库</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </a>
               </div>
               <div className="mt-10 md:mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4 md:gap-6 max-w-xl">
                 {heroStats.map((s) => (

@@ -70,7 +70,7 @@ makes it actually work.
 
 ```
 $ go test -timeout 5m -count=1 -run "TestRefund_" ./test/e2e/
-ok  	github.com/frankfika/ai-academy/api-go/test/e2e	94.187s
+ok  	github.com/SecondPlanet/enterprise/api-go/test/e2e	94.187s
 
 # Tests (11):
 #   TestRefund_Unauthenticated_401

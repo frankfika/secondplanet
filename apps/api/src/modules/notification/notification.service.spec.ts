@@ -19,7 +19,7 @@ const mockPrisma: any = {
 const mockConfig: any = {
   get: jest.fn((key: string) => {
     if (key === 'EMAIL_PROVIDER') return 'console';
-    if (key === 'ENTERPRISE_NOTIFY_EMAIL') return 'contact@ai-academy.local';
+    if (key === 'ENTERPRISE_NOTIFY_EMAIL') return 'contact@secondplanet.local';
     return undefined;
   }),
 };
@@ -38,7 +38,7 @@ describe('NotificationService', () => {
     mockConfig.get.mockReset();
     mockConfig.get.mockImplementation((key: string) => {
       if (key === 'EMAIL_PROVIDER') return 'console';
-      if (key === 'ENTERPRISE_NOTIFY_EMAIL') return 'contact@ai-academy.local';
+      if (key === 'ENTERPRISE_NOTIFY_EMAIL') return 'contact@secondplanet.local';
       return undefined;
     });
 
@@ -378,7 +378,7 @@ describe('NotificationService', () => {
     it('Resend 配置完整时发送真实邮件', async () => {
       mockConfig.get.mockImplementation((key: string) => ({
         RESEND_API_KEY: 're_test_key',
-        MAIL_FROM: 'AI Academy <noreply@example.com>',
+        MAIL_FROM: 'SecondPlanet <noreply@example.com>',
         ENTERPRISE_NOTIFY_EMAIL: 'sales@example.com',
       })[key]);
       const fetchMock = jest
@@ -397,7 +397,7 @@ describe('NotificationService', () => {
       const request = fetchMock.mock.calls[0][1] as RequestInit;
       expect(JSON.parse(String(request.body))).toEqual(
         expect.objectContaining({
-          from: 'AI Academy <noreply@example.com>',
+          from: 'SecondPlanet <noreply@example.com>',
           to: ['sales@example.com'],
           subject: '【企业咨询】Example Inc - RAG 培训',
         }),

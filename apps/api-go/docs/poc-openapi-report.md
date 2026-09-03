@@ -17,8 +17,8 @@ see `docs/go-migration-execution-plan.md`).
 ### Server boot environment
 
 - Port `8080` from `apps/api/src/main.ts:102` (default; `API_PORT` env fallback)
-- `docker-compose` already running: `ai-academy-mysql`, `ai-academy-redis`,
-  `ai-academy-minio` (no SAML — `AUTH_SSO_SAML_*` env unset, so
+- `docker-compose` already running: `secondplanet-mysql`, `secondplanet-redis`,
+  `secondplanet-minio` (no SAML — `AUTH_SSO_SAML_*` env unset, so
   `auth/config/auth.config.ts:75-82` skips SAML init).
 - The dev `.env`'s `JWT_SECRET` is a placeholder; `auth.module.ts:assertStrongJwtSecret`
   rejects it. We override `JWT_SECRET` with `openssl rand -hex 32` per boot.

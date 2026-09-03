@@ -1,4 +1,4 @@
-# AI Academy Web
+# SecondPlanet Web
 
 React 19 + TypeScript + Vite 前端，属于根目录 pnpm workspace。业务 API 由
 `apps/api` 的 NestJS 服务提供；数据由 Prisma 访问 MySQL，前端不直接连接数据库。
@@ -31,15 +31,15 @@ pnpm dev:web
 从仓库根目录执行：
 
 ```bash
-pnpm --filter @ai-academy/web lint
-pnpm --filter @ai-academy/web test
-pnpm --filter @ai-academy/web build
+pnpm --filter @secondplanet/web lint
+pnpm --filter @secondplanet/web test
+pnpm --filter @secondplanet/web build
 ```
 
 端到端测试要求 Web 服务已经运行：
 
 ```bash
-pnpm --filter @ai-academy/web e2e
+pnpm --filter @secondplanet/web e2e
 ```
 
 ## 目录

@@ -79,10 +79,16 @@ function parseBilibili(url: URL): ParsedVideoUrl {
     throw new BadRequestException('Could not extract Bilibili video ID from URL');
   }
   const id = match[1];
+  // av 号是纯数字 (aid)。B 站播放器只认 bvid=BVxxx 或 aid=<数字>;
+  // 拼成 bvid=av... 会加载失败, 所以 av 号必须转成 aid= 参数。
+  const isAv = /^av\d+$/i.test(id);
+  const embedUrl = isAv
+    ? `https://player.bilibili.com/player.html?aid=${id.slice(2)}&autoplay=0`
+    : `https://player.bilibili.com/player.html?bvid=${id}&autoplay=0`;
   return {
     platform: 'bilibili',
     videoId: id,
     canonicalUrl: `https://www.bilibili.com/video/${id}`,
-    embedUrl: `https://player.bilibili.com/player.html?bvid=${id}&autoplay=0`,
+    embedUrl,
   };
 }

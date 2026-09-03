@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/config"
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/logger"
+	"github.com/SecondPlanet/enterprise/api-go/internal/config"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/logger"
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
@@ -132,7 +132,7 @@ func applyPlaceholderSchema(db *sql.DB) error {
 // harness can be used as Phase 1+ adds handlers.
 func buildTestApp(cfg *config.Config, log *zap.Logger, db *sql.DB) *fiber.App {
 	app := fiber.New(fiber.Config{
-		AppName:               "ai-academy-api-go-integration",
+		AppName:               "secondplanet-api-go-integration",
 		BodyLimit:             100 * 1024,
 		DisableStartupMessage: true,
 		ErrorHandler:          errs.Handler(log),

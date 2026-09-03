@@ -7,17 +7,20 @@
  *
  * 暗色: 左侧实心黑(全断点不变),右侧 token 化
  * 移动端:左栏隐藏,只显示表单
+ *
+ * 主题切换:复用 stores/themeStore.ts 全局 store,避免跟 Layout / DashboardLayout
+ *         出现两份独立 useState 互相不同步的旧问题。
  */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { GraduationCap, Moon, Sun, ArrowLeft } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { cn } from '../../lib/cn';
 import api from '../../lib/api';
 import { useList, useSiteSettings, pickSite } from '../../lib/cms';
 import type { Testimonial } from '../../lib/cmsApi';
+import { useThemeStore } from '../../stores/themeStore';
 
 interface SiteStats {
   activeLearners: number;
@@ -39,29 +42,9 @@ function formatStatNumber(n: number): string {
   return n.toString();
 }
 
-type Theme = 'light' | 'dark';
-
-function useThemeToggle(): [Theme, () => void] {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof document === 'undefined') return 'light';
-    return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-  });
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') root.classList.add('dark');
-    else root.classList.remove('dark');
-    try {
-      localStorage.setItem('theme', theme);
-    } catch {
-      /* ignore */
-    }
-  }, [theme]);
-  const toggle = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
-  return [theme, toggle];
-}
-
 export function AuthShell({ children }: { children: ReactNode }) {
-  const [theme, toggle] = useThemeToggle();
+  const theme = useThemeStore((s) => s.theme);
+  const toggle = useThemeStore((s) => s.toggle);
   // 公开站点统计 — 来自 /api/v1/site/stats
   const { data: stats } = useQuery({
     queryKey: ['site', 'stats'],
@@ -115,9 +98,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             <div className="w-8 h-8 rounded-md bg-[#171717] flex items-center justify-center text-neutral-0 font-bold text-sm">
               <GraduationCap className="w-4 h-4" />
             </div>
-            <span className="font-semibold text-lg">
-              AI <span className="text-[#171717]">Academy</span>
-            </span>
+            <span className="font-semibold text-lg">SecondPlanet</span>
           </Link>
           <div className="flex items-center gap-2">
             <button
@@ -155,7 +136,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
               <div className="w-10 h-10 rounded-md bg-neutral-0 flex items-center justify-center text-[#171717] font-bold">
                 <GraduationCap className="w-5 h-5" />
               </div>
-              <span className="font-semibold text-lg">AI Academy</span>
+              <span className="font-semibold text-lg">SecondPlanet</span>
             </Link>
             <h1 className="text-4xl xl:text-display-lg font-bold leading-[1.1]">
               {headlineLines[0] ?? shellHeadline}

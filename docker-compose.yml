@@ -2,7 +2,7 @@
 services:
   mysql:
     image: mysql:8.0
-    container_name: ai-academy-mysql
+    container_name: secondplanet-mysql
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-ai_academy_root}
@@ -22,7 +22,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: ai-academy-redis
+    container_name: secondplanet-redis
     restart: unless-stopped
     ports:
       - "${REDIS_PORT:-6380}:6379"
@@ -36,7 +36,7 @@ services:
 
   minio:
     image: minio/minio:latest
-    container_name: ai-academy-minio
+    container_name: secondplanet-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:

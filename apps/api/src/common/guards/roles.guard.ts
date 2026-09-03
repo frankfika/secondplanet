@@ -1,4 +1,4 @@
-import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
+import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
 import { UserRole } from '@prisma/client';
@@ -17,7 +17,9 @@ export class RolesGuard implements CanActivate {
     ]);
 
     if (!requiredRoles) {
-      return true;
+      // 默认拒止 (fail-closed): 缺 @Roles 元数据的 handler 不应放行任意已认证用户,
+      // 避免未来某 handler 漏写 @Roles 后静默对所有用户开放。
+      throw new ForbiddenException('Endpoint has no @Roles annotation');
     }
 
     const { user } = context.switchToHttp().getRequest();

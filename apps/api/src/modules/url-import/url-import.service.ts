@@ -112,7 +112,12 @@ export class UrlImportService {
   }
 
   private async fetchBilibili(parsed: ParsedVideoUrl): Promise<VideoMetadata> {
-    const url = `https://api.bilibili.com/x/web-interface/view?bvid=${parsed.videoId}`;
+    // av 号链接的 API 用 aid=<数字> 而不是 bvid=av... (后者返回空 data)
+    const isAv = /^av\d+$/i.test(parsed.videoId);
+    const apiId = isAv ? parsed.videoId.slice(2) : parsed.videoId;
+    const url = isAv
+      ? `https://api.bilibili.com/x/web-interface/view?aid=${apiId}`
+      : `https://api.bilibili.com/x/web-interface/view?bvid=${parsed.videoId}`;
     const data = await this.safeFetchJson(url, 'Bilibili API');
 
     const info = (data?.data ?? {}) as {
@@ -160,7 +165,7 @@ export class UrlImportService {
         const res = await fetch(url, {
           signal: controller.signal,
           headers: {
-            'User-Agent': 'AI-Academy-Importer/1.0',
+            'User-Agent': 'SecondPlanet-Importer/1.0',
             'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
           },
         });

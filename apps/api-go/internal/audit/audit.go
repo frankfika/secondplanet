@@ -27,8 +27,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/repo/db"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/repo/db"
 )
 
 // ListParams mirrors the audit-log controller query-string inputs.

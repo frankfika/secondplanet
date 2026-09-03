@@ -36,7 +36,7 @@ importers:
 
   apps/api:
     dependencies:
-      '@ai-academy/shared-types':
+      '@secondplanet/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
       '@aws-sdk/client-s3':
@@ -175,7 +175,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@ai-academy/shared-types':
+      '@secondplanet/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
       '@tanstack/react-query':

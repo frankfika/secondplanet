@@ -19,7 +19,7 @@ export default defineConfig({
   ],
   outputDir: resolve(root, 'coverage/ai-course/playwright-results'),
   webServer: {
-    command: 'pnpm --filter @ai-academy/web dev --host 127.0.0.1', cwd: root,
+    command: 'pnpm --filter @secondplanet/web dev --host 127.0.0.1', cwd: root,
     url: 'http://127.0.0.1:5500', reuseExistingServer: !process.env.CI, timeout: 120_000,
     stdout: 'pipe', stderr: 'pipe',
   },

@@ -108,7 +108,7 @@ Prisma 35 个 enum 中:
 
 - 启动: `docker-compose up -d mysql redis minio` (docker-compose 已在跑, 来自上游)
 - 数据库: `ai_academy_go_poc` (在 `mysql` container 内用 `mysql -uroot -pai_academy_root` 创建; `ai_academy` user 没有 CREATE DATABASE 权限)
-- 应用: `docker exec -i ai-academy-mysql mysql -uai_academy -pai_academy_pass ai_academy_go_poc < apps/api-go/db/migrations/0001_init.sql`
+- 应用: `docker exec -i secondplanet-mysql mysql -uai_academy -pai_academy_pass ai_academy_go_poc < apps/api-go/db/migrations/0001_init.sql`
 - 退出码: **0, 无错误**
 
 ### 表计数: 59 ✓

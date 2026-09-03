@@ -38,6 +38,8 @@ describe('parseVideoUrl', () => {
       const r = parseVideoUrl('https://www.bilibili.com/video/av170001');
       expect(r.platform).toBe('bilibili');
       expect(r.videoId).toBe('av170001');
+      // av 号必须转成 aid=, 拼 bvid=av... 播放器会加载失败
+      expect(r.embedUrl).toBe('https://player.bilibili.com/player.html?aid=170001&autoplay=0');
     });
   });
 

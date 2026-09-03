@@ -210,6 +210,15 @@ export function AiCoursePlanPage() {
       navigate(job.data.resultRef.continueHref, { replace: true });
     }
   }, [job.data, navigate]);
+  // The project query and job query update independently. If the job finishes
+  // between polling ticks, the project can already be ready while the page is
+  // still waiting on stale job data. Use the canonical project continuation as
+  // a second completion signal so users never remain stuck on the progress UI.
+  useEffect(() => {
+    if (activeJobId && project.data?.status === 'ready' && project.data.continueHref) {
+      navigate(project.data.continueHref, { replace: true });
+    }
+  }, [activeJobId, navigate, project.data?.continueHref, project.data?.status]);
 
   const save = useMutation({
     mutationFn: (plan: EditableCoursePlan) => aiCoursesApi.patchPlan(projectId!, plan),
@@ -234,7 +243,7 @@ export function AiCoursePlanPage() {
   const isGenerating = project.data?.status === 'planning' || project.data?.status === 'generating_first_lesson' || job.data?.status === 'queued' || job.data?.status === 'running';
 
   if (project.isPending) return <div role="status" className="mx-auto max-w-5xl px-4 py-12"><Skeleton className="h-12 w-2/3" /><Skeleton className="mt-8 h-96 rounded-3xl" /></div>;
-  if (project.isError || !project.data) return <div role="alert" className="mx-auto max-w-3xl px-4 py-20 text-center"><h1 className="text-2xl font-semibold">找不到这门课程</h1><p className="mt-3 text-neutral-600">它可能已被删除，或你没有访问权限。</p><Button className="mt-6" onClick={() => navigate('/ai-courses')}>返回 AI 学习</Button></div>;
+  if (project.isError || !project.data) return <div role="alert" className="mx-auto max-w-3xl px-4 py-20 text-center"><h1 className="text-2xl font-semibold">找不到这门课程</h1><p className="mt-3 text-neutral-600">它可能已被删除，或你没有访问权限。</p><Button className="mt-6" onClick={() => navigate('/ai-courses')}>返回课程工坊</Button></div>;
 
   const detail: LearningProjectDetail = project.data;
   const validate = (plan: EditableCoursePlan) => {

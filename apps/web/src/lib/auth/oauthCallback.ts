@@ -31,7 +31,7 @@ export function isOAuthLinkState(state: string, providerId: string): boolean {
   return decoded?.providerId === providerId && decoded.purpose === 'oauth-link-state';
 }
 
-const OAUTH_LINK_PROVIDER_KEY = 'ai-academy.oauth-link-provider';
+const OAUTH_LINK_PROVIDER_KEY = 'secondplanet.oauth-link-provider';
 
 export function markOAuthLink(providerId: string) {
   try {

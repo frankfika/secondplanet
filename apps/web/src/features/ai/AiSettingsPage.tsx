@@ -151,7 +151,7 @@ export function AiSettingsPage() {
               <KeyRound className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-2xl font-semibold">AI 助教设置</h1>
+              <h1 className="text-2xl font-semibold">AI 助手设置</h1>
               <p className="mt-1 text-sm text-neutral-600">
                 连接你自己的模型服务，Key 仅加密保存在你的账号下。
               </p>
@@ -328,7 +328,7 @@ export function AiSettingsPage() {
               )}
               {save.isSuccess && (
                 <p role="status" className="mt-3 text-sm text-success-500">
-                  已保存并验证，AI 助教下次对话将使用此配置。
+                  已保存并验证，AI 助手下次对话将使用此配置。
                 </p>
               )}
               {remove.isError && !confirmRemove && (
@@ -351,7 +351,7 @@ export function AiSettingsPage() {
         description={
           remove.isError
             ? '移除失败，请检查网络后重试。现有配置仍然保留。'
-            : '移除后，AI 助教将不再使用这项配置。此操作不会泄露或显示原 API Key。'
+            : '移除后，AI 助手将不再使用这项配置。此操作不会泄露或显示原 API Key。'
         }
         confirmText="确认移除"
         variant="danger"

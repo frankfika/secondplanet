@@ -57,6 +57,15 @@ export class CreateDegreeDto {
   @IsOptional()
   @IsEnum(CourseStatus)
   status?: CourseStatus;
+
+  @ApiPropertyOptional({
+    type: [DegreeCourseLinkDto],
+    description: '创建时直接绑定课程(可选)。后端在事务内原子完成 创建+绑定, 避免孤儿学位',
+  })
+  @IsOptional()
+  @ValidateNested({ each: true })
+  @Type(() => DegreeCourseLinkDto)
+  courses?: DegreeCourseLinkDto[];
 }
 
 export class UpdateDegreeDto extends PartialType(CreateDegreeDto) {}

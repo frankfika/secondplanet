@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Rocket, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { HackathonStatus } from '@ai-academy/shared-types';
+import type { HackathonStatus } from '@secondplanet/shared-types';
 import { Seo } from '../../components/Seo';
 import { useAuthStore } from '../../stores/authStore';
 import { hackathonsApi } from '../../lib/hackathonsApi';
@@ -41,6 +41,12 @@ export function HackathonListPage() {
 
   // P1-4: 客户端分页(每页 24)
   const pagination = usePagination(hackathons ?? [], { pageSize: 24 });
+
+  // 切 tab / 搜索条件变化后回到第 1 页 (hook 内部有越界 clamp, 这里主要是 UX 归位)
+  useEffect(() => {
+    pagination.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, search]);
 
   // CMS-driven copy
   const { data: pageData } = usePageSettings('hackathons', [

@@ -10,7 +10,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/frankfika/ai-academy/api-go/internal/repo/db"
+	"github.com/SecondPlanet/enterprise/api-go/internal/repo/db"
 )
 
 // ErrNotFound is returned when a sqlc query yields sql.ErrNoRows.

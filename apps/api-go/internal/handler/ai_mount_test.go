@@ -6,8 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/frankfika/ai-academy/api-go/internal/auth"
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
 	"github.com/gofiber/fiber/v2"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"

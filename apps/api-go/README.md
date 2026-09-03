@@ -1,4 +1,4 @@
-# apps/api-go — AI Academy API (Go rewrite)
+# apps/api-go — SecondPlanet API (Go rewrite)
 
 **Status**: Experimental migration implementation — **not production-ready and must not receive production traffic** (2026-08-12).
 

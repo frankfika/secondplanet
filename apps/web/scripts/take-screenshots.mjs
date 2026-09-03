@@ -22,7 +22,7 @@ const MOCK_AUTH_USER = {
   state: {
     user: {
       id: 'demo-user-1',
-      email: 'k.chen@ai-academy.local',
+      email: 'k.chen@secondplanet.local',
       name: 'K. Chen',
       role: 'student',
     },

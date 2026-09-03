@@ -14,7 +14,7 @@ import type {
   UpdateSubmissionRequest,
   CreateAnnouncementRequest,
   JudgeSubmissionRequest,
-} from '@ai-academy/shared-types';
+} from '@secondplanet/shared-types';
 
 const PREFIX = '/api/v1/hackathons';
 

@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { AuthShell } from '../../components/auth/AuthShell';
 import { api } from '../../lib/api';
+import { extractErrorMessage } from '../../lib/apiError';
 import { useAuth } from '../../lib/auth/AuthContext';
 
 export function ForgotPasswordPage() {
@@ -45,9 +46,7 @@ export function ForgotPasswordPage() {
       await api.post('/api/v1/auth/password-reset/request', { email });
       setSubmitted(true);
     } catch (requestError) {
-      const message = (requestError as { response?: { data?: { message?: string } } })
-        .response?.data?.message;
-      setError(message ?? '重置邮件暂时无法发送，请稍后重试');
+      setError(extractErrorMessage(requestError, '重置邮件暂时无法发送，请稍后重试'));
     } finally {
       setBusy(false);
     }

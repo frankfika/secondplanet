@@ -88,7 +88,7 @@ describe('Dashboard 学习组件', () => {
     );
   });
 
-  it('平板 AI 助教复用共享 Drawer，并支持 Escape 与焦点恢复', async () => {
+  it('平板课程导师复用共享 Drawer，并支持 Escape 与焦点恢复', async () => {
     function Harness() {
       const [open, setOpen] = useState(false);
       return <><button type="button" onClick={() => setOpen(true)}>打开平板助教</button><PlatformAssistantDrawer open={open} onClose={() => setOpen(false)} courseTitle="Agent 工程" lesson={{ id: 'lesson-1', title: 'ReAct', isPreview: true, orderIndex: 0, resources: [] }} /></>;
@@ -97,7 +97,7 @@ describe('Dashboard 学习组件', () => {
     const trigger = screen.getByRole('button', { name: '打开平板助教' });
     trigger.focus();
     fireEvent.click(trigger);
-    const dialog = screen.getByRole('dialog', { name: 'AI 助教' });
+    const dialog = screen.getByRole('dialog', { name: '课程导师' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(screen.getAllByRole('button', { name: '关闭' })[1]).toHaveFocus();
     fireEvent.keyDown(document, { key: 'Escape' });

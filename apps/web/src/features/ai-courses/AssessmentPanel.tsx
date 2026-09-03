@@ -263,7 +263,7 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
   }
 
   if (assessment.isPending || assessment.data?.status === 'generating') {
-    return <section role="status" className="mx-auto mt-10 max-w-[760px] rounded-3xl border border-neutral-200 bg-white p-8"><LoaderCircle className="h-6 w-6 animate-spin" aria-hidden="true" /><p className="mt-3 font-medium">AI 正在根据本节内容设计理解测试…</p></section>;
+    return <section role="status" className="mx-auto mt-10 max-w-[760px] rounded-3xl border border-neutral-200 bg-white p-8"><LoaderCircle className="h-6 w-6 animate-spin" aria-hidden="true" /><p className="mt-3 font-medium">AI 正在根据本节内容设计理解测试…</p><p className="mt-2 text-sm leading-6 text-neutral-600">通常需要 10–40 秒。你可以继续阅读讲义，完成后这里会自动更新。</p></section>;
   }
   if (assessment.isError || assessment.data?.status === 'failed') {
     return <section role="alert" className="mx-auto mt-10 max-w-[760px] rounded-3xl border border-red-200 bg-white p-8"><p className="font-medium">测试生成失败，没有影响你的课程内容。</p><Button variant="secondary" className="mt-4" onClick={resetAssessment} leftIcon={<RotateCcw className="h-4 w-4" />}>重新生成</Button></section>;
@@ -296,7 +296,7 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
     return <section role="alert" className="mx-auto mt-10 max-w-[760px] rounded-3xl border border-red-200 bg-white p-8"><p className="font-medium">评分暂时失败，你的答案已经保留在当前页面。</p><Button variant="secondary" className="mt-4" onClick={() => { storageRemove(assessmentAttemptKey(projectId, lessonId)); setAttemptId(null); }}>返回答案</Button></section>;
   }
   if (attemptId) {
-    return <section role="status" className="mx-auto mt-10 max-w-[760px] rounded-3xl border border-neutral-200 bg-white p-8"><LoaderCircle className="h-6 w-6 animate-spin" aria-hidden="true" /><p className="mt-3 font-medium">AI 正在逐题判断你的理解…</p></section>;
+    return <section role="status" className="mx-auto mt-10 max-w-[760px] rounded-3xl border border-neutral-200 bg-white p-8"><LoaderCircle className="h-6 w-6 animate-spin" aria-hidden="true" /><p className="mt-3 font-medium">AI 正在逐题判断你的理解…</p><p className="mt-2 text-sm leading-6 text-neutral-600">通常需要 10–40 秒，请不要重复提交；完成后结果会自动出现。</p></section>;
   }
   if (questions.length === 0) {
     return <section role="alert" className="mx-auto mt-10 max-w-[760px] rounded-3xl border border-red-200 bg-white p-8"><p className="font-medium">测试内容暂时不可用，请重新生成。</p><Button variant="secondary" className="mt-4" onClick={resetAssessment}>重新生成</Button></section>;

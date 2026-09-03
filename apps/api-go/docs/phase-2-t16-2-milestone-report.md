@@ -68,7 +68,7 @@ Verified across 6 test cases (0, 50, 100, 399, 400, 1600).
 
 ```
 $ go test -timeout 5m -count=1 -run "TestPoints_" ./test/e2e/
-ok  	github.com/frankfika/ai-academy/api-go/test/e2e	62.794s
+ok  	github.com/SecondPlanet/enterprise/api-go/test/e2e	62.794s
 
 # Tests:
 #   TestPoints_Unauthenticated_401

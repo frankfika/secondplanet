@@ -18,6 +18,7 @@ import { ProviderButtons } from '../../components/auth/ProviderButtons';
 import { AuthShell, AuthTabSwitcher } from '../../components/auth/AuthShell';
 import { useToast } from '../../components/auth/Toast';
 import { useAuth } from '../../lib/auth/AuthContext';
+import { extractErrorMessage } from '../../lib/apiError';
 import { api } from '../../lib/api';
 
 const registerSchema = z
@@ -39,15 +40,6 @@ const registerSchema = z
     message: '两次输入的密码不一致',
   });
 type RegisterFormValues = z.infer<typeof registerSchema>;
-
-function extractErrorMessage(err: unknown): string | undefined {
-  if (err && typeof err === 'object' && 'response' in err) {
-    const resp = (err as { response?: { data?: { message?: string } } }).response;
-    if (resp?.data?.message) return resp.data.message;
-  }
-  if (err instanceof Error && err.message) return err.message;
-  return undefined;
-}
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -99,7 +91,7 @@ export function RegisterPage() {
       showToast('注册成功, 欢迎加入!', 'success');
       navigate('/', { replace: true });
     } catch (err: unknown) {
-      const msg = extractErrorMessage(err) ?? '注册失败,请稍后再试';
+      const msg = extractErrorMessage(err, '注册失败,请稍后再试');
       showToast(msg, 'error', 4000);
     }
   });

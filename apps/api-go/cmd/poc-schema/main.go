@@ -18,7 +18,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/repo/db"
+	"github.com/SecondPlanet/enterprise/api-go/internal/repo/db"
 	"github.com/google/uuid"
 
 	_ "github.com/go-sql-driver/mysql"

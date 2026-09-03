@@ -4,7 +4,7 @@
  * 严格按 review/mocks/mock-learn.html 落地:
  *   - 左 280-320px 课程大纲(折叠模块 → 课时,每课时显示 title + 时长 + 状态)
  *   - 中 1fr 视频 + tabs(笔记/字幕/资源) + sticky 完成按钮
- *   - 右 360-400px 课程 RAG 助教，直接在当前学习上下文中对话
+ *   - 右 360-400px 课程导师，直接在当前学习上下文中对话
  *
  * 响应式:
  *   - lg+ (≥1024px): 三栏并排
@@ -550,7 +550,7 @@ function VideoCenter({
     { id: 'notes', label: '笔记', icon: <FileText className="w-3.5 h-3.5" /> },
     { id: 'cc', label: '字幕', icon: <MessageSquare className="w-3.5 h-3.5" /> },
     { id: 'resources', label: '资源', count: currentLesson.resources?.length, icon: <AttachIcon className="w-3.5 h-3.5" /> },
-    { id: 'qa', label: 'Q&A', icon: <HelpCircle className="w-3.5 h-3.5" /> },
+    { id: 'qa', label: '问答', icon: <HelpCircle className="w-3.5 h-3.5" /> },
   ];
 
   return (
@@ -618,7 +618,7 @@ function VideoCenter({
         </div>
       </div>
 
-      {/* Tabs: 笔记 / 字幕 / 资源 / Q&A */}
+      {/* Tabs: 笔记 / 字幕 / 资源 / 问答 */}
       <div className="sticky top-0 z-10 flex shrink-0 overflow-x-auto overflow-y-hidden border-b border-neutral-200 bg-neutral-0 px-4 dark:border-neutral-200 dark:bg-neutral-100 sm:px-6">
         {tabs.map((t) => (
           <button
@@ -696,8 +696,8 @@ function VideoCenter({
           <div className="max-w-3xl space-y-3">
             <EmptyState
               icon={<HelpCircle className="w-5 h-5" />}
-              title="还没有 Q&A"
-              description="本课学员提的问题会在这里,你可以点上面「Q&A」旁边的铃铛订阅"
+              title="还没有问答"
+              description="本课学员提出的问题会显示在这里。"
             />
           </div>
         )}
@@ -740,7 +740,7 @@ function VideoCenter({
 }
 
 // =============================================================
-// 3) AI 助教(右栏 + mobile AI tab + tablet 抽屉)
+// 3) 课程导师（右栏 + mobile 导师 tab + tablet 抽屉）
 // =============================================================
 function CourseRagMessage({
   message,
@@ -873,14 +873,14 @@ export function AiAssistant({
   const quickQuestions = ['梳理本节 3 个关键点', '出一道题检验我的理解', '结合实际案例解释本节内容'];
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-neutral-0 dark:bg-neutral-100" aria-label="课程 RAG 助教">
+    <div className="flex h-full min-h-0 flex-col bg-neutral-0 dark:bg-neutral-100" aria-label="课程导师">
       <div className="flex shrink-0 items-center gap-3 border-b border-neutral-200 px-4 py-4">
         <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[#171717] text-white">
           <Sparkles className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h2 className="font-semibold">课程 RAG 助教</h2>
+            <h2 className="font-semibold">课程导师</h2>
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">当前上下文</span>
           </div>
           <p className="truncate text-xs text-neutral-600">当前：{currentLessonTitle}</p>
@@ -963,7 +963,7 @@ export function PlatformAssistantDrawer({
   lesson: Lesson;
 }) {
   return (
-    <Drawer open={open} onClose={onClose} title="AI 助教" width={420}>
+    <Drawer open={open} onClose={onClose} title="课程导师" width={420}>
       <AiAssistant
         courseTitle={courseTitle}
         currentLessonId={lesson.id}
@@ -1174,7 +1174,7 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
        * 移动端 3 tab(< md)
        * ============================================================ */}
       <LearningWorkspace
-        tabs={[{ id: 'outline', label: '大纲', panelId: 'platform-outline-panel' }, { id: 'video', label: '视频', panelId: 'platform-video-panel' }, { id: 'ai', label: 'AI 助教', panelId: 'platform-ai-panel' }]}
+        tabs={[{ id: 'outline', label: '目录', panelId: 'platform-outline-panel' }, { id: 'video', label: '学习', panelId: 'platform-video-panel' }, { id: 'ai', label: '导师', panelId: 'platform-ai-panel' }]}
         activeTab={mobileTab}
         onTabChange={(id) => setMobileTab(id as typeof mobileTab)}
         outline={<ChapterOutline chapters={course.chapters} completedSet={completedSet} currentLessonId={currentLessonId} inProgressLessonId={currentLessonId} onSelect={handleSelectLesson} />}
@@ -1183,13 +1183,13 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
       />
 
       {/* ============================================================
-       * tablet 专属:AI 助教 FAB(md only,<lg)
+       * tablet 专属：课程导师 FAB（md 至 xl）
        * 浮动在右下角,点击展开抽屉(占 md 区域右侧 ~360px)
        * ============================================================ */}
       <button
         onClick={() => setAiDrawerOpen(true)}
-        className="hidden md:flex lg:hidden fixed right-4 bottom-4 w-12 h-12 rounded-full bg-gradient-to-br from-[#171717] to-[#262626] text-white hover:scale-105 transition-all items-center justify-center z-30"
-        aria-label="打开 AI 助教"
+        className="fixed bottom-24 right-4 z-30 hidden h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#171717] to-[#262626] text-white transition-all hover:scale-105 md:flex xl:hidden"
+        aria-label="打开课程导师"
       >
         <Sparkles className="w-5 h-5" />
       </button>

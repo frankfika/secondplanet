@@ -72,7 +72,7 @@ function runStep(step: { name: string; script: string; description: string }) {
   }
 }
 
-console.log('🚀 AI Academy — Demo 数据一键灌入');
+console.log('🚀 SecondPlanet — Demo 数据一键灌入');
 console.log(`   工作目录: ${process.cwd()}`);
 console.log(`   步骤数:   ${STEPS.length}`);
 
@@ -87,7 +87,7 @@ console.log(`🎉 全部 ${STEPS.length} 步完成 (${overallSeconds}s)`);
 console.log(`${'━'.repeat(64)}`);
 console.log('\n登录账号:');
 console.log('  admin:  admin@opencsg.com        / admin123');
-console.log('  admin:  admin@ai-academy.local   / admin123');
+console.log('  admin:  admin@secondplanet.local   / admin123');
 console.log('  student: student@test.com        / 123456');
 console.log('\n关键 URL:');
 console.log('  公共讲师墙:  http://localhost:5500/instructors');

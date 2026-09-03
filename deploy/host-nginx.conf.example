@@ -1,17 +1,17 @@
-# Replace academy.example.com before installing this file. The inner Web
+# Replace secondplanet.example.com before installing this file. The inner Web
 # container owns SPA, API, and MinIO routing; this host proxy only terminates
 # TLS and forwards the original host/protocol.
 server {
     listen 80;
     listen [::]:80;
-    server_name academy.example.com academy-alias.example.com;
+    server_name secondplanet.example.com academy-alias.example.com;
 
     location /.well-known/acme-challenge/ {
         root /var/www/html;
     }
 
     location / {
-        return 301 https://academy.example.com$request_uri;
+        return 301 https://secondplanet.example.com$request_uri;
     }
 }
 
@@ -20,19 +20,19 @@ server {
     listen [::]:443 ssl http2;
     server_name academy-alias.example.com;
 
-    ssl_certificate /etc/letsencrypt/live/academy.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/academy.example.com/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/secondplanet.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/secondplanet.example.com/privkey.pem;
 
-    return 301 https://academy.example.com$request_uri;
+    return 301 https://secondplanet.example.com$request_uri;
 }
 
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name academy.example.com;
+    server_name secondplanet.example.com;
 
-    ssl_certificate /etc/letsencrypt/live/academy.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/academy.example.com/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/secondplanet.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/secondplanet.example.com/privkey.pem;
 
     client_max_body_size 5g;
     add_header Strict-Transport-Security "max-age=31536000" always;

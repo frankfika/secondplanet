@@ -20,7 +20,7 @@ const statusLabel: Record<LearningProjectListItem['status'], string> = {
   ready: '可以开始',
   learning: '学习中',
   completed: '已完成',
-  failed: '需要处理',
+  failed: '生成失败',
   archived: '已归档',
 };
 
@@ -31,22 +31,34 @@ function ProjectCard({ project, onArchive }: { project: LearningProjectListItem;
   const destination = project.status === 'planning' || project.status === 'plan_ready' || project.status === 'generating_first_lesson' || project.status === 'failed'
     ? `/ai-courses/${project.id}/plan`
     : project.continueHref;
+  const displayTitle = project.status === 'failed' && project.course.title.startsWith('正在创建：')
+    ? project.seedText
+    : project.course.title;
+  const actionLabel = project.status === 'failed'
+    ? '查看失败原因并重试'
+    : project.status === 'plan_ready'
+      ? '查看课程蓝图'
+      : project.status === 'planning' || project.status === 'generating_first_lesson'
+        ? '查看生成进度'
+        : '继续学习';
 
   return (
     <article className="group flex h-full flex-col rounded-2xl border border-neutral-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-neutral-400 hover:shadow-lg">
       <div className="flex items-start justify-between gap-4">
-        <span className="rounded-full bg-[#E9F4DD] px-3 py-1 text-xs font-semibold text-[#31551F]">{statusLabel[project.status]}</span>
+        <span className={project.status === 'failed'
+          ? 'rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700'
+          : 'rounded-full bg-[#E9F4DD] px-3 py-1 text-xs font-semibold text-[#31551F]'}>{statusLabel[project.status]}</span>
         <button
           type="button"
           onClick={() => onArchive(project.id)}
           className="flex h-11 w-11 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
-          aria-label={`归档 ${project.course.title}`}
+          aria-label={`归档 ${displayTitle}`}
           title="归档课程"
         >
           <MoreHorizontal className="h-5 w-5" />
         </button>
       </div>
-      <h2 className="mt-5 line-clamp-2 text-xl font-semibold tracking-tight text-neutral-950">{project.course.title}</h2>
+      <h2 className="mt-5 line-clamp-2 text-xl font-semibold tracking-tight text-neutral-950">{displayTitle}</h2>
       <p className="mt-2 line-clamp-2 text-sm leading-6 text-neutral-600">{project.seedText}</p>
       <div className="mt-auto pt-6">
         <div className="flex items-center justify-between text-xs text-neutral-500">
@@ -60,7 +72,7 @@ function ProjectCard({ project, onArchive }: { project: LearningProjectListItem;
           to={destination}
           className="mt-5 flex min-h-11 items-center justify-between border-t border-neutral-200 pt-4 text-sm font-semibold text-neutral-950"
         >
-          {project.status === 'plan_ready' ? '查看课程蓝图' : project.status === 'planning' ? '查看生成进度' : '继续学习'}
+          {actionLabel}
           <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
         </Link>
       </div>
@@ -134,9 +146,9 @@ export function AiCourseHubPage() {
           <div className="grid items-end gap-8 lg:grid-cols-[1fr_420px]">
             <div>
               <div className="inline-flex items-center gap-2 rounded-full border border-neutral-950/10 bg-white/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] dark:border-white/20 dark:bg-neutral-900/70 dark:text-neutral-100">
-                <Sparkles className="h-4 w-4" /> AI 学习中心
+                <Sparkles className="h-4 w-4" /> 课程工坊
               </div>
-              <h1 className="mt-6 max-w-4xl text-5xl font-semibold tracking-[-0.055em] text-neutral-950 md:text-7xl">
+              <h1 className="mt-6 max-w-4xl text-4xl font-semibold tracking-[-0.045em] text-neutral-950 sm:text-5xl md:text-7xl md:tracking-[-0.055em]">
                 把每一个好问题，<br />变成自己的课程。
               </h1>
               <p className="mt-6 max-w-2xl text-base leading-7 text-neutral-700 dark:text-white/80 md:text-lg">

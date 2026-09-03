@@ -8,8 +8,8 @@ import { PasswordResetService } from './password-reset.service';
 describe('PasswordResetService', () => {
   const values: Record<string, string> = {
     RESEND_API_KEY: 're_test_key',
-    MAIL_FROM: 'AI Academy <account@example.com>',
-    PUBLIC_URL: 'https://academy.example.com',
+    MAIL_FROM: 'SecondPlanet <account@example.com>',
+    PUBLIC_URL: 'https://secondplanet.example.com',
   };
   const config = {
     get: jest.fn((key: string) => values[key]),
@@ -87,7 +87,7 @@ describe('PasswordResetService', () => {
     );
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.to).toEqual(['user@example.com']);
-    expect(body.text).toContain('https://academy.example.com/auth/reset?token=');
+    expect(body.text).toContain('https://secondplanet.example.com/auth/reset?token=');
     expect(body.text).not.toContain(createData.tokenHash);
   });
 

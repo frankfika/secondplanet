@@ -17,7 +17,6 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Award,
-  ArrowLeft,
   Eye,
   Download,
   ShieldCheck,
@@ -25,14 +24,16 @@ import {
   Code2,
   Trophy,
 } from 'lucide-react';
-import type { Certificate, CertificateType } from '@ai-academy/shared-types';
+import type { Certificate, CertificateType } from '@secondplanet/shared-types';
 import { certificatesApi } from '../../../lib/certificatesApi';
 import { useToast } from '../../../components/auth/Toast';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Card } from '../../../components/ui/Card';
+import { PageHeader } from '../../../components/ui/PageHeader';
 import { QueryErrorState } from '../../../components/QueryErrorState';
 import { cn } from '../../../lib/cn';
+import { getCertificateTypeMeta, getCertificateTypeShortLabel } from '../../../lib/certificateMeta.tsx';
 
 type TabKey = 'all' | 'course' | 'degree' | 'hackathon';
 
@@ -49,18 +50,7 @@ const TABS: TabDef[] = [
   { key: 'hackathon', label: '黑客松', icon: <Trophy className="w-3.5 h-3.5" /> },
 ];
 
-const TYPE_LABEL: Record<CertificateType, string> = {
-  course: '课程证书',
-  degree: '学位证书',
-  hackathon: '参赛证书',
-};
-
-const TYPE_BG: Record<CertificateType, string> = {
-  course: 'bg-gradient-to-br from-[#171717] to-[#262626]',
-  degree: 'bg-gradient-to-br from-[#171717] to-[#262626]',
-  hackathon: 'bg-gradient-to-br from-[#171717] to-[#262626]',
-};
-
+// TYPE_LABEL / TYPE_BG 来自 lib/certificateMeta(集中管理,与 CertificateDetailPage 共享)
 export function CertificatesPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('all');
   const { showToast } = useToast();
@@ -85,15 +75,15 @@ export function CertificatesPage() {
   }, [certs]);
 
   const handleDownload = (cert: Certificate) => {
-    const holderName = cert.holderName || 'AI Academy 学员';
+    const holderName = cert.holderName || 'SecondPlanet 学员';
     const issuedDate = new Date(cert.issuedAt).toLocaleDateString('zh-CN');
     const escapeXml = (value: string) => value.replace(/[&<>"']/g, (char) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
     })[char] ?? char);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1130" viewBox="0 0 1600 1130">
       <rect width="1600" height="1130" fill="#f5f4f0"/><rect x="45" y="45" width="1510" height="1040" fill="none" stroke="#171717" stroke-width="10"/>
-      <text x="800" y="205" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#171717">AI ACADEMY</text>
-      <text x="800" y="315" text-anchor="middle" font-family="Arial,sans-serif" font-size="70" font-weight="800" fill="#171717">${escapeXml(TYPE_LABEL[cert.type] ?? '结业证书')}</text>
+      <text x="800" y="205" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#171717">SECONDPLANET</text>
+      <text x="800" y="315" text-anchor="middle" font-family="Arial,sans-serif" font-size="70" font-weight="800" fill="#171717">${escapeXml(getCertificateTypeShortLabel(cert.type))}</text>
       <text x="800" y="455" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="#525252">兹证明</text>
       <text x="800" y="545" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="700" fill="#171717">${escapeXml(holderName)}</text>
       <text x="800" y="640" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="#525252">已完成</text>
@@ -117,19 +107,10 @@ export function CertificatesPage() {
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 顶部 */}
-        <div className="flex items-center gap-3 mb-6">
-          <Link
-            to="/profile"
-            className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors"
-            aria-label="返回个人中心"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div className="flex items-center gap-2">
-            <Award className="w-5 h-5 text-cert-500" />
-            <h1 className="text-2xl font-bold">我的证书</h1>
-          </div>
-        </div>
+        <PageHeader
+          icon={<Award className="w-5 h-5 text-cert-500" />}
+          title="我的证书"
+        />
 
         {/* 统计卡片 */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
@@ -253,17 +234,17 @@ function CertificateCard({
       <div
         className={cn(
           'relative aspect-[4/3] rounded-t-xl bg-gradient-to-br flex items-center justify-center overflow-hidden',
-          TYPE_BG[typeKey] ?? TYPE_BG.course,
+          getCertificateTypeMeta(typeKey).gradientClass,
         )}
       >
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_30%_20%,white,transparent_60%)]" />
         <div className="relative text-center px-4">
           <Award className="w-10 h-10 text-white mx-auto mb-2" />
           <div className="text-white/80 text-xs font-mono tracking-wider mb-1">
-            AI Academy
+            SecondPlanet
           </div>
           <div className="text-white text-base font-bold leading-tight">
-            {TYPE_LABEL[typeKey] ?? '证书'}
+            {getCertificateTypeShortLabel(typeKey) ?? '证书'}
           </div>
           <div className="mt-3 text-white/90 text-[10px] font-mono tracking-wider">
             {cert.serialNumber}

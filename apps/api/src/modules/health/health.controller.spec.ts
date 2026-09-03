@@ -77,7 +77,7 @@ describe('HealthController', () => {
     it('case 200: 永远返 200, 不查任何依赖', async () => {
       const res = controller.liveness();
       expect(res.status).toBe('ok');
-      expect(res.service).toBe('ai-academy-api');
+      expect(res.service).toBe('secondplanet-api');
       expect(typeof res.uptime).toBe('number');
       expect(typeof res.timestamp).toBe('string');
       // liveness 不查 redis / mysql / minio

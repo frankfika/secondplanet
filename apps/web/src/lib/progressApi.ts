@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { CourseProgress, LearningStats } from '@ai-academy/shared-types';
+import type { CourseProgress, LearningStats } from '@secondplanet/shared-types';
 
 export interface CompleteLessonResponse {
   record: any;

@@ -168,7 +168,7 @@ unregistered provider ID is hidden from the dispatcher list.
 
 `go test -race -count=1 ./internal/auth/...`:
 ```
-ok  github.com/frankfika/ai-academy/api-go/internal/auth  1.756s
+ok  github.com/SecondPlanet/enterprise/api-go/internal/auth  1.756s
 ```
 
 11 new tests added (6 OAuth + 5 SAML), all pass:
@@ -196,7 +196,7 @@ pass.
 
 `go test -coverprofile=coverage.out -covermode=atomic ./internal/auth/...`:
 ```
-ok  github.com/frankfika/ai-academy/api-go/internal/auth  coverage: 31.7% of statements
+ok  github.com/SecondPlanet/enterprise/api-go/internal/auth  coverage: 31.7% of statements
 ```
 
 Per-file highlights of *new* code:

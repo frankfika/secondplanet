@@ -32,7 +32,7 @@ import { Tabs, TabPanel } from '../../components/ui/Tabs';
 import { LazyImage } from '../../components/ui/LazyImage';
 import { parseCourseTags, parseStringList } from '../../lib/courseTags';
 import { isDirectVideoUrl, normalizeEmbeddedVideoUrl } from '../../lib/videoUrl';
-import type { PracticeCompletion, PracticeProject } from '@ai-academy/shared-types';
+import type { PracticeCompletion, PracticeProject } from '@secondplanet/shared-types';
 
 interface CourseInstructorLink {
   id: string;
@@ -286,7 +286,7 @@ export function CourseDetailPage() {
     <div className="bg-[#F5F4F0] text-[#171717] animate-in fade-in duration-500">
       <Seo
         title={course.title}
-        description={course.description.slice(0, 200)}
+        description={course.description?.slice(0, 200) ?? ''}
         path={`/courses/${course.id}`}
         image={course.thumbnail}
         type="article"
@@ -294,10 +294,10 @@ export function CourseDetailPage() {
           '@context': 'https://schema.org',
           '@type': 'Course',
           name: course.title,
-          description: course.description,
+          description: course.description ?? '',
           provider: {
             '@type': 'Organization',
-            name: 'AI Academy',
+            name: 'SecondPlanet',
             sameAs: window.location.origin,
           },
           educationalLevel: course.level,

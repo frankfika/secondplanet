@@ -12,10 +12,10 @@
 package handler
 
 import (
-	"github.com/frankfika/ai-academy/api-go/internal/auth"
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/middleware"
-	"github.com/frankfika/ai-academy/api-go/internal/progress"
+	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/middleware"
+	"github.com/SecondPlanet/enterprise/api-go/internal/progress"
 	"github.com/gofiber/fiber/v2"
 	"go.uber.org/zap"
 )

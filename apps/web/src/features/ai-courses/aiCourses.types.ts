@@ -10,7 +10,7 @@ import type {
   Lesson,
   LessonContentBlock,
   NormalizedLearningPreferences,
-} from '@ai-academy/shared-types';
+} from '@secondplanet/shared-types';
 
 // Shared API contracts are re-exported through this feature boundary. Types
 // below this block are Web-only response composition/view models.

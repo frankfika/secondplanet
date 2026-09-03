@@ -24,7 +24,7 @@ import { useAuth } from '../../lib/auth/AuthContext';
 import { badgesApi } from '../../lib/badgesApi';
 import { pointsApi } from '../../lib/pointsApi';
 import { progressApi } from '../../lib/progressApi';
-import type { BadgeWithStatus, UserPoints } from '@ai-academy/shared-types';
+import type { BadgeWithStatus, UserPoints } from '@secondplanet/shared-types';
 
 type Enrollment = {
   courseId?: string | null;
@@ -45,7 +45,7 @@ const personalLinks = [
   { to: '/dashboard/orders', label: '我的订单', description: '查看购买与支付记录', icon: ShoppingBag },
   { to: '/dashboard/certificates', label: '我的证书', description: '管理已获得的学习证书', icon: Award },
   { to: '/dashboard/settings/bindings', label: '账号与安全', description: '密码与第三方账号绑定', icon: ShieldCheck },
-  { to: '/dashboard/settings/ai', label: 'AI 助教设置', description: '配置个人 AI 服务', icon: Bot },
+  { to: '/dashboard/settings/ai', label: 'AI 助手设置', description: '配置个人 AI 服务', icon: Bot },
 ];
 
 export function ProfilePage() {

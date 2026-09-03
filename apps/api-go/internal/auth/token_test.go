@@ -47,7 +47,7 @@ func TestJWTClaims_ShapeRoundTrip(t *testing.T) {
 		Email:  "user@example.com",
 		Role:   "student",
 		RegisteredClaims: jwt.RegisteredClaims{
-			Issuer:    "ai-academy-api-go",
+			Issuer:    "secondplanet-api-go",
 			Subject:   "user-123",
 			IssuedAt:  jwt.NewNumericDate(now),
 			ExpiresAt: jwt.NewNumericDate(exp),
@@ -70,7 +70,7 @@ func TestJWTClaims_ShapeRoundTrip(t *testing.T) {
 		return secret, nil
 	},
 		jwt.WithLeeway(5*time.Second),
-		jwt.WithIssuer("ai-academy-api-go"),
+		jwt.WithIssuer("secondplanet-api-go"),
 	)
 	if err != nil || !parsedTok.Valid {
 		t.Fatalf("parse: %v (valid=%v)", err, parsedTok.Valid)
@@ -89,7 +89,7 @@ func TestJWTClaims_TamperedSignatureRejected(t *testing.T) {
 		Email:  "u@x.com",
 		Role:   "student",
 		RegisteredClaims: jwt.RegisteredClaims{
-			Issuer:    "ai-academy-api-go",
+			Issuer:    "secondplanet-api-go",
 			Subject:   "u-1",
 			IssuedAt:  jwt.NewNumericDate(now),
 			ExpiresAt: jwt.NewNumericDate(exp),
@@ -106,7 +106,7 @@ func TestJWTClaims_TamperedSignatureRejected(t *testing.T) {
 	parsed := &Claims{}
 	_, err := jwt.ParseWithClaims(tampered, parsed, func(t *jwt.Token) (interface{}, error) {
 		return secret, nil
-	}, jwt.WithLeeway(5*time.Second), jwt.WithIssuer("ai-academy-api-go"))
+	}, jwt.WithLeeway(5*time.Second), jwt.WithIssuer("secondplanet-api-go"))
 	if err == nil {
 		t.Error("expected tampered token to be rejected, got nil error")
 	}
@@ -120,7 +120,7 @@ func TestJWTClaims_ExpiredRejected(t *testing.T) {
 		Email:  "u@x.com",
 		Role:   "student",
 		RegisteredClaims: jwt.RegisteredClaims{
-			Issuer:    "ai-academy-api-go",
+			Issuer:    "secondplanet-api-go",
 			Subject:   "u-1",
 			IssuedAt:  jwt.NewNumericDate(past),
 			ExpiresAt: jwt.NewNumericDate(past.Add(time.Minute)),
@@ -132,7 +132,7 @@ func TestJWTClaims_ExpiredRejected(t *testing.T) {
 	parsed := &Claims{}
 	_, err := jwt.ParseWithClaims(signed, parsed, func(t *jwt.Token) (interface{}, error) {
 		return secret, nil
-	}, jwt.WithLeeway(5*time.Second), jwt.WithIssuer("ai-academy-api-go"))
+	}, jwt.WithLeeway(5*time.Second), jwt.WithIssuer("secondplanet-api-go"))
 	if err == nil {
 		t.Error("expected expired token to be rejected")
 	}

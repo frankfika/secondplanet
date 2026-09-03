@@ -132,8 +132,11 @@ api.interceptors.response.use(
     // refresh 失败 — 已经在 auth 页就不跳了(避免 redirect loop)
     const onAuthPage = window.location.pathname.startsWith('/auth/');
     if (!onAuthPage) {
+      // 带 BASE_URL 前缀 + 完整当前地址(含 query), 登录后能回到原页面
+      const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
       window.location.href =
-        '/auth/login?from=' + encodeURIComponent(window.location.pathname);
+        `${base}/auth/login?from=` +
+        encodeURIComponent(window.location.pathname + window.location.search);
     }
     return Promise.reject(err);
   },

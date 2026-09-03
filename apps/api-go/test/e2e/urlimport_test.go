@@ -27,12 +27,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/auth"
-	"github.com/frankfika/ai-academy/api-go/internal/config"
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/handler"
-	"github.com/frankfika/ai-academy/api-go/internal/logger"
-	"github.com/frankfika/ai-academy/api-go/internal/urlimport"
+	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
+	"github.com/SecondPlanet/enterprise/api-go/internal/config"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/handler"
+	"github.com/SecondPlanet/enterprise/api-go/internal/logger"
+	"github.com/SecondPlanet/enterprise/api-go/internal/urlimport"
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/recover"
@@ -119,7 +119,7 @@ func setupUrlImportEnv(t *testing.T) *urlImportTestEnv {
 	youtubeSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{
-  "title": "AI Academy Test Video",
+  "title": "SecondPlanet Test Video",
   "author_name": "Test Channel",
   "author_url": "https://www.youtube.com/@test",
   "type": "video",
@@ -160,7 +160,7 @@ func setupUrlImportEnv(t *testing.T) *urlImportTestEnv {
 	urlH := handler.NewUrlImportHandler(urlSvc, tokens, log)
 
 	app := fiber.New(fiber.Config{
-		AppName:      "ai-academy-api-go-e2e-urlimport",
+		AppName:      "secondplanet-api-go-e2e-urlimport",
 		ErrorHandler: errs.Handler(log),
 	})
 	app.Use(recover.New())
@@ -291,7 +291,7 @@ func TestUrlImport_Admin_Single_YouTube_Real(t *testing.T) {
 	require.Equal(t, "youtube", task.Platform)
 	require.Equal(t, "fetched", task.Status, "metadata extraction alone must not claim that a course was imported")
 	require.Contains(t, task.Note, "T22.1", "note should mention the real impl")
-	require.Equal(t, "AI Academy Test Video", task.Title)
+	require.Equal(t, "SecondPlanet Test Video", task.Title)
 	require.Equal(t, "Test Channel", task.Author)
 	require.Equal(t, "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", task.ThumbnailURL)
 
@@ -305,7 +305,7 @@ func TestUrlImport_Admin_Single_YouTube_Real(t *testing.T) {
 		task.ID,
 	).Scan(&dbURL, &dbPlatform, &dbStatus, &dbTitle, &dbAuthor, &dbThumb))
 	require.Equal(t, "fetched", dbStatus)
-	require.Equal(t, "AI Academy Test Video", dbTitle)
+	require.Equal(t, "SecondPlanet Test Video", dbTitle)
 	require.Equal(t, "Test Channel", dbAuthor)
 	require.Equal(t, "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", dbThumb)
 }

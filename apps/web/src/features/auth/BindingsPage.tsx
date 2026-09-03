@@ -36,7 +36,8 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ProviderButtons } from '../../components/auth/ProviderButtons';
 import { useToast } from '../../components/auth/Toast';
 import { useAuth } from '../../lib/auth/AuthContext';
-import { ApiError } from '../../lib/apiError';
+import { ApiError, extractErrorMessage } from '../../lib/apiError';
+import { useLocaleDate } from '../../hooks/useLocaleDate';
 import { api } from '../../lib/api';
 import type { Identity, ProviderInfo } from '../../lib/auth/types';
 import { usePageSettings, useI18n, pickPage } from '../../lib/cms';
@@ -53,17 +54,6 @@ function providerMetaFromCapabilities(
         : <span className="font-bold text-sm">{provider.label.charAt(0)}</span>,
     },
   ]));
-}
-
-/** ISO 时间 → "2025.08.14" 形式(跟 mock 一致) */
-function formatDate(iso: string | undefined): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}.${m}.${day}`;
 }
 
 export function BindingsPage() {
@@ -85,6 +75,10 @@ export function BindingsPage() {
 
   const providerMeta = providerMetaFromCapabilities(providers);
   const { t } = useI18n();
+  const { formatDate: formatLocaleDate } = useLocaleDate();
+  // 沿用之前 "yyyy.MM.dd" 形式(跟 mock 一致) — zh-CN 默认 toLocaleDateString 给的是 "/"
+  const formatDate = (iso?: string | null) =>
+    formatLocaleDate(iso, { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '.');
   const { data: pageData } = usePageSettings('auth', ['h1_bindings']);
   const bindingsH1 = pickPage(pageData, 'h1_bindings', 'zh-CN', t('auth.h1_bindings', '绑定第三方账号,登录更便捷'));
 
@@ -171,11 +165,7 @@ export function BindingsPage() {
       await signOut();
       navigate('/auth/login', { replace: true });
     } catch (err) {
-      const message =
-        err && typeof err === 'object' && 'response' in err
-          ? (err as { response?: { data?: { message?: string | string[] } } }).response?.data?.message
-          : undefined;
-      showToast(Array.isArray(message) ? message[0] : message ?? '密码修改失败', 'error');
+      showToast(extractErrorMessage(err, '密码修改失败'), 'error');
     } finally {
       setPasswordBusy(false);
     }

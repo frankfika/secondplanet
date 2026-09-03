@@ -75,7 +75,7 @@ paths. The 9 scopes are: `lesson-video`, `resource`,
 
 ```
 $ go test -timeout 5m -count=1 -run "TestUploads_" ./test/e2e/
-ok  	github.com/frankfika/ai-academy/api-go/test/e2e	99.630s
+ok  	github.com/SecondPlanet/enterprise/api-go/test/e2e	99.630s
 
 # Tests (12):
 #   TestUploads_Unauthenticated_401

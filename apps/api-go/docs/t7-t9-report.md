@@ -65,7 +65,7 @@ The handler's `mapAuthError` now passes `*errs.AppError` through unchanged (`err
 
 - **Algorithm**: HS256 (default), reject anything else via `jwt.WithValidMethods([]string{"HS256"})` — closes the "alg=none" attack class.
 - **Key handling**: `secret []byte` injected at construction; `NewJWTTokenIssuer(secret, store, 15*time.Minute, 7*24*time.Hour)`. Production secret comes from `cfg.JWTSecret`; config validation (32-char min, no placeholder substrings) lives in `internal/config/config.go:97-109`.
-- **Claims**: `sub=userID, email, role, iss, iat, exp`. `RegisteredClaims.Issuer = "ai-academy-api-go"` (mirrors NestJS `JWT_ISSUER`).
+- **Claims**: `sub=userID, email, role, iss, iat, exp`. `RegisteredClaims.Issuer = "secondplanet-api-go"` (mirrors NestJS `JWT_ISSUER`).
 - **Clock skew leeway**: 5s (`jwt.WithLeeway(5*time.Second)`).
 - **Refresh tokens**:
   - 32 random bytes from `crypto/rand`, base64url-encoded (43 chars)
@@ -155,7 +155,7 @@ The harness is `test/e2e/auth_test.go:setupAuthEnv` (Agent 3 wrote this) — doc
 
 ```
 $ go test -count=1 -cover ./internal/auth/...
-ok  	github.com/frankfika/ai-academy/api-go/internal/auth	0.417s	coverage: 31.7% of statements
+ok  	github.com/SecondPlanet/enterprise/api-go/internal/auth	0.417s	coverage: 31.7% of statements
 ```
 
 The 31.7% is low because Agent 3's T8 OAuth/SSO code in the same package accounts for ~half the LOC and has no tests yet. The email-password + JWT surface (T7+T9 deliverable) is fully covered by:

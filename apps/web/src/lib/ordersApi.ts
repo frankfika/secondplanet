@@ -4,7 +4,7 @@ import type {
   CreateOrderResponse,
   OrderWithItems,
   PaymentMethod,
-} from '@ai-academy/shared-types';
+} from '@secondplanet/shared-types';
 
 export const DEFAULT_PAYMENT_METHOD: PaymentMethod = 'wechat';
 

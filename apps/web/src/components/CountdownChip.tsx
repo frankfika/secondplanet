@@ -15,7 +15,7 @@
  *   - 走 token,dark mode 适配
  *   - 用 <time> 元素 + dateTime 属性,语义化
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Clock } from 'lucide-react';
 
 interface CountdownChipProps {
@@ -71,31 +71,51 @@ export function CountdownChip({
   className,
   compact = false,
 }: CountdownChipProps) {
+  // Hooks 必须在 early-return 之前调用 (React 规则), 这里全部前置。
   const rawDate = deadline ?? target ?? null;
-  if (!rawDate) return null;
-  const targetDate = typeof rawDate === 'string' ? new Date(rawDate) : rawDate;
-  if (Number.isNaN(targetDate.getTime())) return null;
-
+  // targetDate 用 useMemo 稳定引用, 避免父组件重渲染时 new Date 触发 effect 重跑
+  const targetDate = useMemo(() => {
+    if (!rawDate) return null;
+    const d = typeof rawDate === 'string' ? new Date(rawDate) : rawDate;
+    return Number.isNaN(d.getTime()) ? null : d;
+  }, [rawDate]);
   const [now, setNow] = useState(() => Date.now());
+  const expiredRef = useRef(false);
+  const onExpireRef = useRef(onExpire);
+  onExpireRef.current = onExpire;
 
   useEffect(() => {
-    if (targetDate.getTime() <= Date.now()) {
-      onExpire?.();
+    if (!targetDate) return;
+    const end = targetDate.getTime();
+
+    if (end <= Date.now()) {
+      // 已过期: 只回调一次 (ref 比较, 避免每次渲染重复触发)
+      if (!expiredRef.current) {
+        expiredRef.current = true;
+        onExpireRef.current?.();
+      }
       return;
     }
-    const tick = () => setNow(Date.now());
-    tick(); // 立即同步一次
+
+    // 目标变了 (比如换成新的截止时间), 重置过期标记
+    expiredRef.current = false;
+
+    const tick = () => {
+      setNow(Date.now());
+      if (end <= Date.now() && !expiredRef.current) {
+        expiredRef.current = true;
+        onExpireRef.current?.();
+      }
+    };
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [targetDate.getTime(), onExpire]);
+  }, [targetDate]);
+
+  if (!targetDate) return null;
 
   // 重新计算用 now 触发 re-render
   const t = calcTimeLeft(targetDate);
-  if (t.total <= 0) {
-    onExpire?.();
-    return null;
-  }
-  // 静默引用,避免 lint 报 unused
+  if (t.total <= 0) return null;
   void now;
 
   return (

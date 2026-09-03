@@ -78,7 +78,7 @@ export async function runEvidenceSuite(options, dependencies = {}) {
   let parsed = { testResults: [], numPassedTests: 0, numFailedTests: 1 };
   try {
     const args = [
-      '--filter', '@ai-academy/api', 'exec', 'jest', '--runInBand',
+      '--filter', '@secondplanet/api', 'exec', 'jest', '--runInBand',
       '--json', '--outputFile', jestOutput,
       ...options.testFiles,
     ];

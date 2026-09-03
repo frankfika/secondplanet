@@ -21,6 +21,7 @@ import { ArrowLeft, GraduationCap, Sparkles, Sun, Moon, Bell, ShoppingBag, Setti
 import { Suspense, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme, useThemeStore } from '../../stores/themeStore';
+import { IconButton } from '../../components/ui/IconButton';
 import { pointsApi } from '../../lib/pointsApi';
 import { progressApi } from '../../lib/progressApi';
 import { useAuthStore } from '../../stores/authStore';
@@ -177,7 +178,7 @@ export function DashboardLayout() {
             </div>
             <div className="flex items-center gap-1 text-[#171717]">
               <Sparkles className="w-3.5 h-3.5" />
-              <span className="text-neutral-600 dark:text-neutral-600">{t('dashboard.ai.label', 'AI 助教')}</span>
+              <span className="text-neutral-600 dark:text-neutral-600">{t('dashboard.ai.label', 'AI 助手')}</span>
             </div>
           </div>
 
@@ -198,19 +199,19 @@ export function DashboardLayout() {
           >
             <ShoppingBag className="w-5 h-5" />
           </Link>
-          <Link to="/dashboard/settings/ai" className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md hover:bg-neutral-100 transition-colors" aria-label="AI 助教设置" title="AI 助教设置">
+          <Link to="/dashboard/settings/ai" className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md hover:bg-neutral-100 transition-colors" aria-label="AI 助手设置" title="AI 助手设置">
             <Settings2 className="w-5 h-5" />
           </Link>
 
           {/* 主题切换 */}
-          <button
+          <IconButton
+            variant="default"
             onClick={toggleTheme}
-            className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors text-neutral-900 dark:text-neutral-900"
             aria-label={theme === 'dark' ? '切换为亮色' : '切换为暗色'}
             title={theme === 'dark' ? '切换为亮色' : '切换为暗色'}
           >
             {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
+          </IconButton>
         </div>
       </header>
 

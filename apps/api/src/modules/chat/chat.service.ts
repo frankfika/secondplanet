@@ -216,7 +216,7 @@ export class ChatService {
   }
 
   private buildPrompt(userQuestion: string, context: string): string {
-    return `你是 AI Academy 的全站网页小助手. 严格基于下方"已知 context"回答用户问题.
+    return `你是 SecondPlanet 的全站网页小助手. 严格基于下方"已知 context"回答用户问题.
 
 硬性规则:
 1. context 里没提到的内容, 一律回答"暂未收录, 建议直接联系平台团队", 严禁编造.

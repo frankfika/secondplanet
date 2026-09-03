@@ -15,46 +15,19 @@ import {
   CreditCard,
   X,
   Undo2,
-  CheckCircle2,
-  Clock,
-  XCircle,
-  RotateCcw,
-  AlertCircle,
 } from 'lucide-react';
 import { ordersApi } from '../../../lib/ordersApi';
 import { useToast } from '../../../components/auth/Toast';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Card } from '../../../components/ui/Card';
+import { PageHeader } from '../../../components/ui/PageHeader';
 import { LazyImage } from '../../../components/ui/LazyImage';
 import { QueryErrorState } from '../../../components/QueryErrorState';
-import type { OrderStatus, OrderType } from '@ai-academy/shared-types';
+import type { OrderType } from '@secondplanet/shared-types';
 import { cn } from '../../../lib/cn';
 import { useEnum } from '../../../lib/cms';
+import { getOrderStatusMeta } from '../../../lib/orderStatusMeta.tsx';
 import { PAYMENT_OPERATIONS_AVAILABLE } from '../../../lib/runtimeFeatures';
-
-const FALLBACK_STATUS_LABEL: Record<OrderStatus, string> = {
-  pending: '待支付',
-  paid: '已支付',
-  failed: '支付失败',
-  expired: '已取消',
-  refunded: '已退款',
-};
-
-const STATUS_ICON: Record<OrderStatus, React.ReactNode> = {
-  pending: <Clock className="w-5 h-5" />,
-  paid: <CheckCircle2 className="w-5 h-5" />,
-  failed: <AlertCircle className="w-5 h-5" />,
-  expired: <XCircle className="w-5 h-5" />,
-  refunded: <RotateCcw className="w-5 h-5" />,
-};
-
-const FALLBACK_STATUS_CHIP_CLASS: Record<OrderStatus, string> = {
-  pending: 'bg-warning-100 text-warning-500 dark:bg-warning-500/20 dark:text-warning-500',
-  paid: 'bg-success-100 text-success-500 dark:bg-success-500/20 dark:text-success-500',
-  failed: 'bg-danger-100 text-danger-500 dark:bg-danger-500/20 dark:text-danger-500',
-  expired: 'bg-neutral-200 text-neutral-600 dark:bg-neutral-200 dark:text-neutral-600',
-  refunded: 'bg-info-100 text-info-500 dark:bg-info-500/20 dark:text-info-500',
-};
 
 const TYPE_LABEL: Record<OrderType, string> = {
   course: '课程',
@@ -150,29 +123,21 @@ export function OrderDetailPage() {
   const orderNo = order.id.slice(0, 8).toUpperCase();
   const createdDate = new Date(order.createdAt).toLocaleString('zh-CN');
   const paidDate = order.paidAt ? new Date(order.paidAt).toLocaleString('zh-CN') : null;
-  const statusLabel = getLabel(order.status) || FALLBACK_STATUS_LABEL[order.status];
-  const statusClass = getColor(order.status) || FALLBACK_STATUS_CHIP_CLASS[order.status];
+  // fallback 来自 lib/orderStatusMeta(集中管理,确保两处页面文案/配色一致)
+  const statusMeta = getOrderStatusMeta(order.status);
+  const statusLabel = getLabel(order.status) || statusMeta.label;
+  const statusClass = getColor(order.status) || statusMeta.chipClass;
 
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 顶部 */}
-        <div className="flex items-center gap-3 mb-6">
-          <Link
-            to="/dashboard/orders"
-            className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors"
-            aria-label="返回订单列表"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div className="flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5 text-[#171717]" />
-            <h1 className="text-2xl font-bold">订单详情</h1>
-            <span className="ml-2 text-sm text-neutral-600 dark:text-neutral-600">
-              #{orderNo}
-            </span>
-          </div>
-        </div>
+        <PageHeader
+          backHref="/dashboard/orders"
+          icon={<ShoppingBag className="w-5 h-5 text-[#171717]" />}
+          title="订单详情"
+          meta={`#${orderNo}`}
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* 左: 订单信息 */}
@@ -185,7 +150,7 @@ export function OrderDetailPage() {
                     statusClass,
                   )}
                 >
-                  {STATUS_ICON[order.status]}
+                  {statusMeta.icon}
                 </div>
                 <div>
                   <h2 className="text-lg font-semibold">{statusLabel}</h2>

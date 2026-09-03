@@ -12,9 +12,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/frankfika/ai-academy/api-go/internal/config"
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/logger"
+	"github.com/SecondPlanet/enterprise/api-go/internal/config"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/logger"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/recover"
@@ -43,7 +43,7 @@ func newTestApp(t *testing.T) *fiber.App {
 	t.Cleanup(func() { _ = log.Sync() })
 
 	app := fiber.New(fiber.Config{
-		AppName:               "ai-academy-api-go-test",
+		AppName:               "secondplanet-api-go-test",
 		BodyLimit:             100 * 1024,
 		ReadTimeout:           0,
 		WriteTimeout:          0,

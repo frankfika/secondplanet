@@ -8,7 +8,7 @@ and starting Phase 1 (auth/password + DTO repair).
 ## Gate items (all must be ✅)
 
 ### T1 — Go skeleton
-- [x] `apps/api-go/go.mod` with module path `github.com/frankfika/ai-academy/api-go`
+- [x] `apps/api-go/go.mod` with module path `github.com/SecondPlanet/enterprise/api-go`
 - [x] `cmd/server/main.go` boots Fiber, mounts middleware, registers /healthz, /readyz, /metrics
 - [x] `internal/{config,logger,errs,metrics}/` each compile
 - [x] `Dockerfile` multi-stage, distroless final image target < 50MB

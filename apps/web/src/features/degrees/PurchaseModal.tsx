@@ -33,6 +33,8 @@ export function PurchaseModal({
   const qc = useQueryClient();
   const { user } = useAuthStore();
   const [step, setStep] = useState<Step>('confirm');
+  // 支付失败重试时复用已创建的订单, 避免每次重试都新建一条 pending 订单
+  const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -93,6 +95,7 @@ export function PurchaseModal({
   useEffect(() => {
     if (open) return;
     setStep('confirm');
+    setPendingOrderId(null);
     createMutation.reset();
     payMutation.reset();
   }, [open]);
@@ -114,18 +117,19 @@ export function PurchaseModal({
 
   const handleConfirm = async () => {
     try {
-      const res = await createMutation.mutateAsync();
-      if (res.enrolled) {
+      // 已有未支付订单时直接重试支付, 不再重复创建订单
+      const orderId = pendingOrderId ?? (await createMutation.mutateAsync()).order?.id;
+      if (orderId) {
+        setPendingOrderId(orderId);
+        setStep('paying');
+        await payMutation.mutateAsync(orderId);
+        setPendingOrderId(null);
         setStep('success');
         void qc.invalidateQueries({ queryKey: ['enrollments', 'me'] });
         return;
       }
-      if (res.order) {
-        setStep('paying');
-        await payMutation.mutateAsync(res.order.id);
-        setStep('success');
-        void qc.invalidateQueries({ queryKey: ['enrollments', 'me'] });
-      }
+      setStep('success');
+      void qc.invalidateQueries({ queryKey: ['enrollments', 'me'] });
     } catch {
       setStep('confirm');
     }

@@ -17,13 +17,14 @@
  */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, ArrowLeft, Megaphone, MessageCircle, Trophy, ShoppingBag, Check, CheckCheck, Trash2 } from 'lucide-react';
+import { Bell, Megaphone, MessageCircle, Trophy, ShoppingBag, Check, CheckCheck, Trash2 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { notificationsApi, type Notification, type NotificationType } from '../../../lib/notificationsApi';
 import { useToast } from '../../../components/auth/Toast';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Card } from '../../../components/ui/Card';
+import { PageHeader } from '../../../components/ui/PageHeader';
 import { QueryErrorState } from '../../../components/QueryErrorState';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { cn } from '../../../lib/cn';
@@ -118,45 +119,40 @@ export function NotificationsPage() {
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 顶部 */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <Link
-              to="/profile"
-              className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors"
-              aria-label="返回个人中心"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
-            <div className="flex items-center gap-2">
-              <Bell className="w-5 h-5 text-[#171717]" />
-              <h1 className="text-2xl font-bold">通知中心</h1>
+        <PageHeader
+          icon={<Bell className="w-5 h-5 text-[#171717]" />}
+          title={
+            <>
+              通知中心
               {unreadCount > 0 && (
-                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-danger-500 text-white text-[10px] font-bold">
+                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-danger-500 text-white text-[10px] font-bold ml-2">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {unreadCount > 0 && (
+            </>
+          }
+          actions={
+            <>
+              {unreadCount > 0 && (
+                <button
+                  onClick={() => markAllMutation.mutate()}
+                  disabled={markAllMutation.isPending}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#171717] hover:bg-[#EEEDE9] rounded-md transition-colors disabled:opacity-50"
+                >
+                  <CheckCheck className="w-4 h-4" />
+                  全部已读
+                </button>
+              )}
               <button
-                onClick={() => markAllMutation.mutate()}
-                disabled={markAllMutation.isPending}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#171717] hover:bg-[#EEEDE9] rounded-md transition-colors disabled:opacity-50"
+                onClick={() => setConfirmClear(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-100 rounded-md transition-colors"
               >
-                <CheckCheck className="w-4 h-4" />
-                全部已读
+                <Trash2 className="w-4 h-4" />
+                清空已读
               </button>
-            )}
-            <button
-              onClick={() => setConfirmClear(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-100 rounded-md transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              清空已读
-            </button>
-          </div>
-        </div>
+            </>
+          }
+        />
 
         {/* 4 tab */}
         <div className="flex items-center gap-1 border-b border-neutral-200 mb-4" role="tablist">

@@ -20,8 +20,10 @@ export function normalizeEmbeddedVideoUrl(value: string): string {
       if (id) return `https://www.youtube.com/embed/${encodeURIComponent(id)}`;
     }
     if (hostname === 'bilibili.com' || hostname === 'www.bilibili.com' || hostname === 'm.bilibili.com') {
-      const match = url.pathname.match(/\/video\/(BV[\w]+)/i);
-      if (match) return `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(match[1])}`;
+      const bv = url.pathname.match(/\/video\/(BV[\w]+)/i);
+      if (bv) return `https://player.bilibili.com/player.html?bvid=${encodeURIComponent(bv[1])}`;
+      const av = url.pathname.match(/\/video\/(av\d+)/i);
+      if (av) return `https://player.bilibili.com/player.html?aid=${av[1].slice(2)}`;
     }
     return value;
   } catch {

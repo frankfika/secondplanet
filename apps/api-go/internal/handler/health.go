@@ -1,4 +1,4 @@
-// Package handler — HTTP handlers for AI Academy Go API.
+// Package handler — HTTP handlers for SecondPlanet Go API.
 //
 // Phase 0 scope: a single liveness handler that demonstrates the wiring
 // between Fiber and the OpenAPI-generated `api/gen` package. The handler
@@ -13,8 +13,8 @@
 package handler
 
 import (
-	"github.com/frankfika/ai-academy/api-go/api/gen"
-	"github.com/frankfika/ai-academy/api-go/internal/config"
+	"github.com/SecondPlanet/enterprise/api-go/api/gen"
+	"github.com/SecondPlanet/enterprise/api-go/internal/config"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )

@@ -17,7 +17,7 @@
   nav,
   .mobile-bottom-tab,
   [aria-label="搜索"],
-  [aria-label="AI 助教"] {
+  [aria-label="课程导师"] {
     display: none !important;
   }
 

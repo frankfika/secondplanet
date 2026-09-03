@@ -173,9 +173,9 @@ describe('TermsPage 服务条款', () => {
     expect(screen.getByRole('heading', { name: '付费与企业服务', level: 2 })).toBeInTheDocument();
   });
 
-  it('包含"AI Academy" 主体声明', () => {
+  it('包含"SecondPlanet" 主体声明', () => {
     renderWithProviders(<TermsPage />);
-    expect(screen.getAllByText(/AI Academy/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/SecondPlanet/).length).toBeGreaterThan(0);
   });
 
   it('不承诺尚未实现的在线支付或发票能力', () => {

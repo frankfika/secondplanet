@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2, Edit2, Rocket } from 'lucide-react';
-import type { Hackathon, HackathonStatus } from '@ai-academy/shared-types';
+import type { Hackathon, HackathonStatus } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { HackathonStatusBadge } from '../hackathons/HackathonStatusBadge';
 import { useApiMutation } from '../../hooks/useApiMutation';

@@ -19,24 +19,25 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import {
   ShoppingBag,
-  ArrowLeft,
   Eye,
   CreditCard,
   X,
   Undo2,
   Search,
 } from 'lucide-react';
-import type { OrderWithItems, OrderStatus } from '@ai-academy/shared-types';
+import type { OrderWithItems, OrderStatus } from '@secondplanet/shared-types';
 import { ordersApi } from '../../../lib/ordersApi';
 import { useToast } from '../../../components/auth/Toast';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Card } from '../../../components/ui/Card';
 import { LazyImage } from '../../../components/ui/LazyImage';
+import { PageHeader } from '../../../components/ui/PageHeader';
 import { QueryErrorState } from '../../../components/QueryErrorState';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { cn } from '../../../lib/cn';
 import { useEnum } from '../../../lib/cms';
+import { getOrderStatusLabel, getOrderStatusChipClass } from '../../../lib/orderStatusMeta.tsx';
 import { PAYMENT_OPERATIONS_AVAILABLE } from '../../../lib/runtimeFeatures';
 
 type TabKey = 'all' | 'pending' | 'paid' | 'cancelled' | 'refunded';
@@ -56,22 +57,8 @@ const TABS: TabDef[] = [
   { key: 'refunded', label: '已退款', match: (s) => s === 'refunded' },
 ];
 
-// Fallback(API 失败时) —— 跟原硬编码一致
-const FALLBACK_STATUS_LABEL: Record<OrderStatus, string> = {
-  pending: '待支付',
-  paid: '已支付',
-  failed: '支付失败',
-  expired: '已取消',
-  refunded: '已退款',
-};
-
-const FALLBACK_STATUS_CHIP_CLASS: Record<OrderStatus, string> = {
-  pending: 'bg-warning-100 text-warning-500 dark:bg-warning-500/20 dark:text-warning-500',
-  paid: 'bg-success-100 text-success-500 dark:bg-success-500/20 dark:text-success-500',
-  failed: 'bg-danger-100 text-danger-500 dark:bg-danger-500/20 dark:text-danger-500',
-  expired: 'bg-neutral-200 text-neutral-600 dark:bg-neutral-200 dark:text-neutral-600',
-  refunded: 'bg-info-100 text-info-500 dark:bg-info-500/20 dark:text-info-500',
-};
+// Fallback 文案 + chip 配色来自 lib/orderStatusMeta(集中管理,
+// 之前 OrdersPage + OrderDetailPage 各自维护一份)
 
 export function OrdersPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('all');
@@ -143,22 +130,11 @@ export function OrdersPage() {
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 顶部: 返回 + 标题 */}
-        <div className="flex items-center gap-3 mb-6">
-          <Link
-            to="/profile"
-            className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors"
-            aria-label="返回个人中心"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div className="flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5 text-[#171717]" />
-            <h1 className="text-2xl font-bold">我的订单</h1>
-            <span className="ml-2 text-sm text-neutral-600 dark:text-neutral-600">
-              共 {orders.length} 笔
-            </span>
-          </div>
-        </div>
+        <PageHeader
+          icon={<ShoppingBag className="w-5 h-5 text-[#171717]" />}
+          title="我的订单"
+          meta={`共 ${orders.length} 笔`}
+        />
 
         {/* 5 tab 横向 (mobile 滚) */}
         <div className="border-b border-neutral-200 dark:border-neutral-200 mb-6 -mx-4 sm:mx-0">
@@ -282,8 +258,8 @@ function OrderCard({
   paymentOperationsAvailable: boolean;
 }) {
   const { getLabel, getColor } = useEnum('order_status');
-  const statusLabel = (s: OrderStatus) => getLabel(s) || FALLBACK_STATUS_LABEL[s];
-  const statusClass = (s: OrderStatus) => getColor(s) || FALLBACK_STATUS_CHIP_CLASS[s];
+  const statusLabel = (s: OrderStatus) => getLabel(s) || getOrderStatusLabel(s);
+  const statusClass = (s: OrderStatus) => getColor(s) || getOrderStatusChipClass(s);
   const item = order.course ?? order.degree;
   const itemTitle = item?.title ?? '未知商品';
   const itemThumb = item?.thumbnail ?? null;
@@ -355,8 +331,8 @@ function OrderTable({
   paymentOperationsAvailable: boolean;
 }) {
   const { getLabel, getColor } = useEnum('order_status');
-  const statusLabel = (s: OrderStatus) => getLabel(s) || FALLBACK_STATUS_LABEL[s];
-  const statusClass = (s: OrderStatus) => getColor(s) || FALLBACK_STATUS_CHIP_CLASS[s];
+  const statusLabel = (s: OrderStatus) => getLabel(s) || getOrderStatusLabel(s);
+  const statusClass = (s: OrderStatus) => getColor(s) || getOrderStatusChipClass(s);
   return (
     <div className="hidden lg:block bg-neutral-0 dark:bg-neutral-100 rounded-xl border border-neutral-200 overflow-hidden">
       <table className="w-full text-sm">

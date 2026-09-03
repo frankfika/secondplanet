@@ -13,24 +13,7 @@
  */
 import { useMutation, useQueryClient, type UseMutationOptions } from '@tanstack/react-query';
 import { useToast } from '../components/auth/Toast';
-
-/**
- * 从 Axios 错误响应中提取后端 message
- * 后端 AllExceptionsFilter 返 { statusCode, message, timestamp }
- */
-function extractErrorMessage(err: any): string {
-  // Axios 错误响应
-  const data = err?.response?.data;
-  if (data?.message) {
-    // message 可能是 string 或 string[]
-    if (Array.isArray(data.message)) {
-      return data.message.join('; ');
-    }
-    return data.message;
-  }
-  if (err?.message) return err.message;
-  return '操作失败';
-}
+import { extractErrorMessage } from '../lib/apiError';
 
 interface UseApiMutationOptions<TData, TVariables, TContext>
   extends Omit<UseMutationOptions<TData, any, TVariables, TContext>, 'onSuccess' | 'onError'> {

@@ -349,10 +349,16 @@ export class OrdersService {
 
     // 3) 原子更新订单状态并撤销该订单授予的访问权。
     const updated = await this.prisma.$transaction(async (tx) => {
-      const result = await tx.order.update({
-        where: { id: orderId },
+      // 原子状态守卫: 仅 paid 可转 refunded。并发第二次退款会在此 updateMany 命中 0 行
+      // 而被拒, 避免一条已付订单被重复走完退款路径。
+      const claim = await tx.order.updateMany({
+        where: { id: orderId, status: OrderStatus.paid },
         data: { status: OrderStatus.refunded },
       });
+      if (claim.count === 0) {
+        throw new BadRequestException('订单状态已变化, 无法再次退款');
+      }
+      const result = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
       const revokedAt = new Date();
       if (order.type === OrderType.course && order.courseId) {
         await tx.enrollment.updateMany({

@@ -183,7 +183,7 @@ AUTH_PROVIDERS=email_password
 AUTH_PROVIDERS=email_password,oauth.google
 AUTH_OAUTH_GOOGLE_CLIENT_ID=example.apps.googleusercontent.com
 AUTH_OAUTH_GOOGLE_CLIENT_SECRET=replace-me
-AUTH_OAUTH_GOOGLE_REDIRECT_URI=https://academy.example.com/auth/oauth/callback
+AUTH_OAUTH_GOOGLE_REDIRECT_URI=https://secondplanet.example.com/auth/oauth/callback
 ```
 
 Only advertise a provider after its complete start, callback, account-linking, and error paths have been verified.
@@ -191,6 +191,8 @@ Only advertise a provider after its complete start, callback, account-linking, a
 ## Production deployment
 
 Production runs the NestJS API behind Nginx with MySQL, Redis, and MinIO. The deployment workflow is manually dispatched and creates an immutable release directory before switching the `current` symlink.
+
+The live production environment is hosted on Tencent Cloud at `https://www.secondplanet.cc` (GitHub Actions workflow `.github/workflows/deploy-production.yml`, manually dispatched from `main`; images are pulled from the Tencent registry). Verify a deployment with `https://www.secondplanet.cc/healthz` (expected: `ok`). Note that the local `.env.production` targets a local test domain (`academy.test.local`) and is not the production configuration.
 
 Before deployment:
 
@@ -217,6 +219,8 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history.
 | Document | Audience |
 | --- | --- |
 | [Chinese README](./README.zh-CN.md) | Chinese-language setup and product guide |
+| [Product Feature Catalog](./docs/FEATURES.md) | complete per-domain feature list (name / audience / purpose / capabilities / rules / entry points) |
+| [产品功能书（中文）](./docs/FEATURES.zh-CN.md) | the same catalog in Chinese |
 | [Changelog](./CHANGELOG.md) | release history and verification notes |
 | [v1.7.0 release notes](./docs/releases/v1.7.0.md) | personal AI course release highlights and activation notes |
 | [User manual](./docs/USER_MANUAL.md) | learners and product demonstrations |

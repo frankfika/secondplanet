@@ -29,7 +29,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
 )

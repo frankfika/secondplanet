@@ -4,7 +4,7 @@
  * 用法:
  *   <Seo
  *     title="课程详情"
- *     description="AI Academy 课程..."
+ *     description="SecondPlanet 课程..."
  *     path="/courses/123"
  *     image="https://..."
  *     type="article"
@@ -38,7 +38,7 @@ export interface SeoProps {
   jsonLd?: Record<string, any> | Record<string, any>[];
 }
 
-const DEFAULT_SITE_NAME = 'AI Academy';
+const DEFAULT_SITE_NAME = 'SecondPlanet';
 const DEFAULT_IMAGE = '/og-default.png';
 const BASE_URL =
   typeof window !== 'undefined'

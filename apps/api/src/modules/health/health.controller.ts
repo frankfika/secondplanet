@@ -55,7 +55,7 @@ export class HealthController {
   liveness(): LivenessResponse {
     return {
       status: 'ok',
-      service: 'ai-academy-api',
+      service: 'secondplanet-api',
       uptime: Math.floor((Date.now() - this.startedAt) / 1000),
       timestamp: new Date().toISOString(),
     };
@@ -82,7 +82,7 @@ export class HealthController {
       redisOk !== 'fail' && mysqlOk !== 'fail' && minioOk !== 'fail';
     const body: ReadinessResponse = {
       status: allOk ? 'ok' : 'degraded',
-      service: 'ai-academy-api',
+      service: 'secondplanet-api',
       checks: {
         redis: redisOk,
         mysql: mysqlOk,

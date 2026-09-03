@@ -30,12 +30,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/auth"
-	"github.com/frankfika/ai-academy/api-go/internal/cms"
-	"github.com/frankfika/ai-academy/api-go/internal/config"
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/handler"
-	"github.com/frankfika/ai-academy/api-go/internal/logger"
+	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
+	"github.com/SecondPlanet/enterprise/api-go/internal/cms"
+	"github.com/SecondPlanet/enterprise/api-go/internal/config"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/handler"
+	"github.com/SecondPlanet/enterprise/api-go/internal/logger"
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/recover"
@@ -141,7 +141,7 @@ func setupCMSEnv(t *testing.T) *cmsTestEnv {
 	cmsH := handler.NewCMSHandler(cmsSvc, tokens, log)
 
 	app := fiber.New(fiber.Config{
-		AppName:      "ai-academy-api-go-e2e-cms",
+		AppName:      "secondplanet-api-go-e2e-cms",
 		ErrorHandler: errs.Handler(log),
 	})
 	app.Use(recover.New())
@@ -404,7 +404,7 @@ func TestCMS_PageSettings_AdminCRUD(t *testing.T) {
 	status, raw := env.do(t, "POST", "/api/v1/admin/cms/page-settings", env.adminTok, map[string]any{
 		"page":        "home",
 		"key":         "hero.title",
-		"valueJson":   "Welcome to AI Academy",
+		"valueJson":   "Welcome to SecondPlanet",
 		"description": "Hero title on home",
 	})
 	require.Equal(t, 201, status, "create: %s", string(raw))

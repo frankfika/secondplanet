@@ -38,8 +38,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/repo/db"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/repo/db"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
@@ -227,7 +227,7 @@ func FetchYouTubeMeta(ctx context.Context, parsed ParsedVideoURL) (ExtractedMeta
 	if err != nil {
 		return ExtractedMeta{}, err
 	}
-	req.Header.Set("User-Agent", "AI-Academy-Importer/1.0")
+	req.Header.Set("User-Agent", "SecondPlanet-Importer/1.0")
 	req.Header.Set("Accept", "application/json")
 	resp, err := DefaultHTTPClient.Do(req)
 	if err != nil {
@@ -270,7 +270,7 @@ func FetchBilibiliMeta(ctx context.Context, parsed ParsedVideoURL) (ExtractedMet
 	if err != nil {
 		return ExtractedMeta{}, err
 	}
-	req.Header.Set("User-Agent", "AI-Academy-Importer/1.0")
+	req.Header.Set("User-Agent", "SecondPlanet-Importer/1.0")
 	req.Header.Set("Accept", "application/json")
 	resp, err := DefaultHTTPClient.Do(req)
 	if err != nil {

@@ -19,6 +19,8 @@
 
 > **v1.7.0 AI 自建课程**：用户可以从一个问题、关键词、主题或一本书创建自己的私人课程，先编辑课程蓝图，再生成结构化讲义、理解测评、不同解释版本，并由课程级 AI Tutor 持续辅助学习。生产环境默认关闭，必须完成真实 Provider staging 门禁后再开启。
 
+> 📚 **产品功能书**：完整、按产品域的功能清单（功能名 / 角色 / 用途 / 功能点 / 业务规则 / 入口）见 [**FEATURES.zh-CN.md**](./docs/FEATURES.zh-CN.md) · [English FEATURES.md](./docs/FEATURES.md)。
+
 > **支付状态**:开发环境用 mock 流程;**生产环境 mock 接口 503**,购买/付款/退款需求走企业咨询工单(可追踪)。真实支付 + webhook 验证在后续 release 单独发布。
 
 ---
@@ -96,7 +98,7 @@ flowchart LR
 ## 2. 代码地图
 
 ```text
-ai-academy/                                 pnpm monorepo
+enterprise/                                pnpm monorepo
 ├── apps/
 │   ├── api/                                NestJS 11 REST API (port 8080)
 │   │   ├── src/main.ts                     入口 + helmet CSP + 全局 ValidationPipe
@@ -261,7 +263,7 @@ erDiagram
 
 ```bash
 git clone <repo>
-cd ai-academy
+cd enterprise
 bash scripts/setup-demo.sh     # 自动: .env + docker up + pnpm install + migrate + 灌完整 demo
 pnpm dev                        # api :8080 + web :5500
 ```
@@ -277,7 +279,7 @@ pnpm dev                        # api :8080 + web :5500
 
 ```bash
 git clone <repo>
-cd ai-academy
+cd enterprise
 pnpm install
 cp .env.example .env            # 已含 dev 默认值, 改 JWT_SECRET 即可
 docker compose up -d            # 启动 mysql :3307 + redis :6380 + minio :9010
@@ -318,14 +320,14 @@ pnpm dev                        # api :8080 + web :5500
 | 角色 | 邮箱 | 密码 | 用途 |
 | --- | --- | --- | --- |
 | **管理员 (主)** | `admin@opencsg.com` | `admin123` | 登 `/admin/*` 看后台所有功能 |
-| **管理员 (备)** | `admin@ai-academy.local` | `admin123` | 原始 seed 账号,跟老版兼容 |
+| **管理员 (备)** | `admin@secondplanet.local` | `admin123` | 原始 seed 账号,跟老版兼容 |
 | **学员 (主)** | `student@test.com` | `123456` | 看前台,演示主用 — 已下 1 单 mockPay paid(¥79.99) |
 
 **10 个额外演示学员** — `db:seed:demo` 必出,给首页 KPI 凑数(让"已学完课程" / "总学习时长" / "成就徽章" 看上去真实):
 
 | 邮箱 | 密码 | 备注 |
 | --- | --- | --- |
-| `alice@ai-academy.local` ~ `jack@ai-academy.local` | `123456` | 10 人 (Alice / Bob / Carol / David / Emma / Frank / Grace / Henry / Ivy / Jack),各有不同选课/实践完成/徽章组合 |
+| `alice@secondplanet.local` ~ `jack@secondplanet.local` | `123456` | 10 人 (Alice / Bob / Carol / David / Emma / Frank / Grace / Henry / Ivy / Jack),各有不同选课/实践完成/徽章组合 |
 
 > **biztest 系列学员** (`biztest1785...@academy.test`) — **不是 seed 出来的**,是 `pnpm e2e` 跑 Playwright 时落库的,演示用得上,新部署的 demo 环境里没有。生产 seed 行为不同(强制改密 + 强密码)。
 
@@ -339,7 +341,7 @@ pnpm dev                        # api :8080 + web :5500
 | 2 | **访客** | <http://localhost:5500/courses> | 6 个 seed 课程,4 种排序(newest/recent/rating/popular) |
 | 3 | **学员**(`student@test.com`) | <http://localhost:5500/dashboard/orders> | "我的订单" — 1 笔真实 mock 支付订单(¥79.99 · 白帽黑客:数字防御) |
 | 4 | **学员**(`biztest1785846398673@academy.test`) | <http://localhost:5500/dashboard/orders> | 同上,已付 paid,可演示证书验证 |
-| 5 | **管理员**(`admin@ai-academy.local`) | <http://localhost:5500/admin/dashboard> | 后台看板:KPI / 课程管理 5 tab / 用户管理 Drawer / 审计日志 / AI 配置 |
+| 5 | **管理员**(`admin@secondplanet.local`) | <http://localhost:5500/admin/dashboard> | 后台看板:KPI / 课程管理 5 tab / 用户管理 Drawer / 审计日志 / AI 配置 |
 
 ### 管理员后台完整路径(10 个子页面)
 
@@ -478,7 +480,7 @@ AUTH_PROVIDERS=email_password
 AUTH_PROVIDERS=email_password,oauth.google
 AUTH_OAUTH_GOOGLE_CLIENT_ID=xxx.apps.googleusercontent.com
 AUTH_OAUTH_GOOGLE_CLIENT_SECRET=xxx
-AUTH_OAUTH_GOOGLE_REDIRECT_URI=https://academy.example.com/auth/oauth/callback
+AUTH_OAUTH_GOOGLE_REDIRECT_URI=https://secondplanet.example.com/auth/oauth/callback
 
 # 全部
 AUTH_PROVIDERS=email_password,oauth.google,oauth.github,sso.saml
@@ -511,7 +513,7 @@ flowchart TB
 
 **发布流程**:
 1. `pnpm check` 必过
-2. `pnpm deploy:generate-env --domain academy.example.com --admin-email x --student-email y --image-sha $(git rev-parse HEAD)` 生成 `.env.production`
+2. `pnpm deploy:generate-env --domain secondplanet.example.com --admin-email x --student-email y --image-sha $(git rev-parse HEAD)` 生成 `.env.production`
 3. `pnpm deploy:validate` 校验
 4. `scp` 上传 + `docker compose -f docker-compose.production.yml up -d`
 5. 一次性 `migration` 服务完成 `prisma migrate deploy` + `seed-cms` + `bootstrap-production`(空库首次)，成功后 API 与独立 `ai-worker` 才启动；API/Worker 自身不执行 migration
@@ -565,6 +567,8 @@ pnpm deploy:validate   # 生产 env 校验
 | [AI 自建课程前端规格](./docs/AI_SELF_COURSE_FRONTEND_SPEC.md) | Web | 路由、组件、状态、响应式与无障碍规范 |
 | [AI 自建课程测试策略](./docs/AI_SELF_COURSE_TEST_STRATEGY.md) | QA / 发布 | 权限矩阵、故障注入、CI 与证据规范 |
 | [Prisma Schema](./prisma/schema.prisma) | 开发 | 70 model + 119 index 完整定义 |
+| [产品功能书（中文）](./docs/FEATURES.zh-CN.md) | 产品/研发/QA/销售 | 完整功能清单：功能名 / 角色 / 用途 / 功能点 / 业务规则 / 入口，按 19 个产品域组织 |
+| [Product Feature Catalog（English）](./docs/FEATURES.md) | product/eng/QA/sales | The same feature catalog, organized by 19 product domains |
 | Swagger | 开发 | 启动 API 后看 `/api/docs`(在 `/api/docs-json` 拿 JSON) |
 
 ---

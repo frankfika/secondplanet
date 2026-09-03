@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
 import {
@@ -380,21 +381,24 @@ export class HackathonsService {
     await this.ensureExists(hackathonId);
     await this.ensureRegistered(userId, hackathonId);
 
-    const existingTeam = await this.prisma.team.findFirst({
-      where: { hackathonId, name: dto.name },
-    });
-    if (existingTeam) {
-      throw new BadRequestException('该黑客松下已存在同名队伍');
-    }
+    // 名查 + 成员检查放进同一事务, 避免并发创建同名队伍 / 同一用户同时当两组队长。
+    // Serializable: findFirst→create 之间存在幻读窗口, 隔离级别兜底防超员/重名。
+    return this.prisma.$transaction(
+      async (tx) => {
+      const existingTeam = await tx.team.findFirst({
+        where: { hackathonId, name: dto.name },
+      });
+      if (existingTeam) {
+        throw new BadRequestException('该黑客松下已存在同名队伍');
+      }
 
-    const existingMembership = await this.prisma.teamMember.findFirst({
-      where: { userId, team: { hackathonId } },
-    });
-    if (existingMembership) {
-      throw new BadRequestException('你已经加入了一个队伍');
-    }
+      const existingMembership = await tx.teamMember.findFirst({
+        where: { userId, team: { hackathonId } },
+      });
+      if (existingMembership) {
+        throw new BadRequestException('你已经加入了一个队伍');
+      }
 
-    return this.prisma.$transaction(async (tx) => {
       const team = await tx.team.create({
         data: {
           hackathonId,
@@ -412,36 +416,45 @@ export class HackathonsService {
           members: { include: { user: { select: this.userSelect } } },
         },
       });
-    });
+    },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   }
 
   async joinTeam(userId: string, hackathonId: string, teamId: string) {
     const hackathon = await this.ensureExists(hackathonId);
     await this.ensureRegistered(userId, hackathonId);
 
-    const team = await this.prisma.team.findUnique({
-      where: { id: teamId },
-      include: { members: true, hackathon: { select: { maxTeamSize: true } } },
-    });
-    if (!team || team.hackathonId !== hackathonId) {
-      throw new NotFoundException('Team not found');
-    }
+    // Serializable: 事务内成员资格/容量重查与写入之间存在竞态窗口,
+    // 靠隔离级别兜底防并发超员。
+    return this.prisma.$transaction(
+      async (tx) => {
+      const team = await tx.team.findUnique({
+        where: { id: teamId },
+        include: { members: true, hackathon: { select: { maxTeamSize: true } } },
+      });
+      if (!team || team.hackathonId !== hackathonId) {
+        throw new NotFoundException('Team not found');
+      }
 
-    const existingMembership = await this.prisma.teamMember.findFirst({
-      where: { userId, team: { hackathonId } },
-    });
-    if (existingMembership) {
-      throw new BadRequestException('你已经加入了一个队伍');
-    }
+      // 事务内重查成员资格与容量, 防止同一用户并发加入两支队伍 / 超员
+      const existingMembership = await tx.teamMember.findFirst({
+        where: { userId, team: { hackathonId } },
+      });
+      if (existingMembership) {
+        throw new BadRequestException('你已经加入了一个队伍');
+      }
+      if (team.members.length >= (team.hackathon?.maxTeamSize ?? hackathon.maxTeamSize)) {
+        throw new ForbiddenException('队伍已满');
+      }
 
-    if (team.members.length >= (team.hackathon?.maxTeamSize ?? hackathon.maxTeamSize)) {
-      throw new ForbiddenException('队伍已满');
-    }
-
-    return this.prisma.teamMember.create({
-      data: { teamId, userId, role: 'member' },
-      include: { user: { select: this.userSelect }, team: true },
-    });
+      return tx.teamMember.create({
+        data: { teamId, userId, role: 'member' },
+        include: { user: { select: this.userSelect }, team: true },
+      });
+    },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   }
 
   async leaveTeam(userId: string, hackathonId: string, teamId: string) {
@@ -643,6 +656,9 @@ export class HackathonsService {
   }
 
   async updateJudge(hackathonId: string, judgeId: string, body: any) {
+    // 归属校验: judgeId 必须属于该 hackathon, 防止跨黑客松 IDOR (纵深防御)
+    const judge = await this.prisma.judge.findFirst({ where: { id: judgeId, hackathonId } });
+    if (!judge) throw new NotFoundException('Judge not found');
     return this.prisma.judge.update({
       where: { id: judgeId },
       data: body,
@@ -650,6 +666,8 @@ export class HackathonsService {
   }
 
   async removeJudge(hackathonId: string, judgeId: string) {
+    const judge = await this.prisma.judge.findFirst({ where: { id: judgeId, hackathonId } });
+    if (!judge) throw new NotFoundException('Judge not found');
     await this.prisma.judge.delete({ where: { id: judgeId } });
     return { message: 'Judge deleted' };
   }
@@ -686,6 +704,9 @@ export class HackathonsService {
   }
 
   async updateSponsor(hackathonId: string, sponsorId: string, body: any) {
+    // 归属校验: sponsorId 必须属于该 hackathon
+    const sponsor = await this.prisma.sponsor.findFirst({ where: { id: sponsorId, hackathonId } });
+    if (!sponsor) throw new NotFoundException('Sponsor not found');
     return this.prisma.sponsor.update({
       where: { id: sponsorId },
       data: body,
@@ -693,6 +714,8 @@ export class HackathonsService {
   }
 
   async removeSponsor(hackathonId: string, sponsorId: string) {
+    const sponsor = await this.prisma.sponsor.findFirst({ where: { id: sponsorId, hackathonId } });
+    if (!sponsor) throw new NotFoundException('Sponsor not found');
     await this.prisma.sponsor.delete({ where: { id: sponsorId } });
     return { message: 'Sponsor deleted' };
   }

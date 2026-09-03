@@ -51,7 +51,7 @@ import (
 	"github.com/beevik/etree"
 	"github.com/crewjam/saml"
 	"github.com/crewjam/saml/samlsp"
-	"github.com/frankfika/ai-academy/api-go/internal/config"
+	"github.com/SecondPlanet/enterprise/api-go/internal/config"
 	"github.com/redis/go-redis/v9"
 	"github.com/stripe/stripe-go/v79"
 	"github.com/stripe/stripe-go/v79/form"

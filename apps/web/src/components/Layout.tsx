@@ -6,11 +6,11 @@
  *
  * 新增:
  *   - 右上角:theme toggle 按钮(☀️/🌙) — 切 <html class="dark"> + localStorage('theme')
- *   - 底部:AI 助教 FAB(fixed 圆球,跳 /dashboard/learning,P0-5 placeholder)
- *   - 移动端:5 宫格 bottom tab(首页/课程/学位/AI/我的)
+ *   - 底部:全局 AI 助手 FAB（平板及桌面显示）
+ *   - 移动端:5 宫格 bottom tab（首页/课程/学习/AI 助手/我的）
  *
  * 响应式:
- *   - < 768px (md-):bottom tab 显示,FAB 在 bottom tab 上方
+ *   - < 768px (md-):bottom tab 显示，不重复显示 FAB
  *   - ≥ 768px (md+):bottom tab 隐藏,FAB 右下角
  *   - theme toggle:所有断点都显
  */
@@ -35,6 +35,7 @@ import { useTheme, useThemeStore } from '../stores/themeStore';
 import { useWebAssistantStore } from '../stores/webAssistantStore';
 import { cn } from '../lib/cn';
 import { Skeleton } from './ui/Skeleton';
+import { IconButton } from './ui/IconButton';
 import { useList, useSiteSettings, pickSite, safeNavPath } from '../lib/cms';
 import { filterAiCourseNavigation, useAiCourseCapability } from '../features/ai-courses/aiCourseCapability';
 
@@ -64,11 +65,11 @@ function useNavItems(aiCoursesEnabled: boolean): Array<{ label: string; path: st
     // upserts it; an explicitly inactive CMS row is still respected.
     const withAiCourse = hasAiCourseEntry
       ? configured
-      : [{ label: 'AI 学习', path: '/ai-courses' }, ...configured];
+      : [{ label: '课程工坊', path: '/ai-courses' }, ...configured];
     return filterAiCourseNavigation(withAiCourse, aiCoursesEnabled);
   }
   const defaults = [
-    { label: 'AI 学习', path: '/ai-courses' },
+    { label: '课程工坊', path: '/ai-courses' },
     { label: '课程', path: '/courses' },
     { label: '学位', path: '/degrees' },
     { label: '黑客松', path: '/hackathons' },
@@ -109,6 +110,7 @@ function useFooterColumns(aiCoursesEnabled: boolean): Array<{ title: string; lin
     {
       title: '公司',
       links: [
+        { label: 'GitHub 开源仓库', path: 'https://github.com/SecondPlanet/community' },
         { label: '关于我们', path: '/about' },
         { label: '企业培训', path: '/enterprise' },
         { label: '价格', path: '/courses' },
@@ -203,13 +205,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <span className="w-7 h-7 bg-[#171717] flex items-center justify-center text-white rounded-md">
               <GraduationCap className="w-4 h-4" />
             </span>
-            <span className="whitespace-nowrap uppercase text-neutral-900 dark:text-neutral-900">
-              <span className="sm:hidden">AI</span>
-              <span className="hidden sm:inline">AI Academy</span>
-            </span>
+            <span className="whitespace-nowrap text-[15px] uppercase text-neutral-900 dark:text-neutral-900 sm:text-lg">SecondPlanet</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 text-sm font-bold">
+          <nav className="hidden xl:flex items-center gap-1 text-sm font-bold">
             {navItems.map((item) => (
               <Link
                 key={item.path}
@@ -228,7 +227,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             onClick={() => setIsSearchOpen(true)}
             aria-label="打开搜索(⌘K)"
             className={cn(
-              'hidden md:flex items-center gap-2',
+              'hidden xl:flex items-center gap-2',
               'flex-1 max-w-md mx-4 h-9 px-3',
               'rounded-md border border-neutral-200',
               'bg-neutral-100 dark:bg-neutral-100',
@@ -270,14 +269,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     <Settings className="w-5 h-5" />
                   </Link>
                 )}
-                <button
+                <IconButton
+                  variant="default"
+                  className="hidden sm:flex"
                   onClick={handleLogout}
-                  className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors text-neutral-900 dark:text-neutral-900"
                   title="退出登录"
                   aria-label="退出登录"
                 >
                   <LogOut className="w-5 h-5" />
-                </button>
+                </IconButton>
               </>
             ) : (
               <Link
@@ -290,21 +290,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
             )}
 
             {/* P1-2: mobile 搜索图标按钮(md 以下点击也调出 CommandPalette) */}
-
-            {/* P1-2: mobile 搜索图标按钮(md 以下点击也调出 CommandPalette) */}
-            <button
+            <IconButton
+              variant="default"
+              className="xl:hidden"
               onClick={() => setIsSearchOpen(true)}
-              className="md:hidden p-2 min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors text-neutral-900 dark:text-neutral-900"
               aria-label="打开搜索"
               title="搜索(⌘K)"
             >
               <Search className="w-5 h-5" />
-            </button>
+            </IconButton>
 
             {/* P0-5 新增:theme toggle 按钮(admin 入口前) */}
-            <button
+            <IconButton
+              variant="default"
               onClick={toggleTheme}
-              className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors text-neutral-900 dark:text-neutral-900"
               aria-label={theme === 'dark' ? '切换为亮色' : '切换为暗色'}
               title={theme === 'dark' ? '切换为亮色' : '切换为暗色'}
             >
@@ -313,22 +312,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
               ) : (
                 <Moon className="w-5 h-5" />
               )}
-            </button>
+            </IconButton>
 
-            <button
-              className="md:hidden p-2 min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors text-neutral-900 dark:text-neutral-900"
+            <IconButton
+              variant="default"
+              className="xl:hidden"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label="菜单"
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-primary-menu"
             >
               <Menu className="w-5 h-5" />
-            </button>
+            </IconButton>
           </div>
         </div>
 
         {isMobileMenuOpen && (
-          <div id="mobile-primary-menu" className="md:hidden border-t border-neutral-200 bg-neutral-50 dark:bg-neutral-950">
+          <div id="mobile-primary-menu" className="xl:hidden border-t border-neutral-200 bg-neutral-50 dark:bg-neutral-950">
             {navItems.map((item) => (
               <Link
                 key={item.path}
@@ -348,6 +348,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
               >
                 登录
               </Link>
+            )}
+            {user && (
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="block w-full border-b border-neutral-200 px-6 py-3 text-left text-sm font-bold uppercase tracking-wider text-neutral-600 hover:bg-neutral-100 hover:text-[#171717] dark:hover:bg-neutral-100"
+              >
+                退出登录
+              </button>
             )}
           </div>
         )}
@@ -381,7 +390,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <button
         type="button"
         onClick={handleOpenWebAssistant}
-        className="fixed right-6 bottom-20 md:bottom-6 w-14 h-14 rounded-full bg-[#171717] text-white hover:bg-[#262626] transition-all hover:scale-105 flex items-center justify-center z-40"
+        className="fixed right-6 bottom-6 hidden h-14 w-14 items-center justify-center rounded-full bg-[#171717] text-white transition-all hover:scale-105 hover:bg-[#262626] md:flex z-40"
         aria-label="打开 AI 网页助手"
         title="AI 网页助手"
         data-testid="web-assistant-fab"
@@ -391,7 +400,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* ============================================================
        * 移动端 bottom tab(< 768px 显示)
-       * 5 宫格:首页 / 课程 / 学位 / AI / 我的
+       * 5 宫格:首页 / 课程 / 学习 / AI 助手 / 我的
        * 当前路由高亮 #171717 (brutalist 主色)
        * ============================================================ */}
       <nav
@@ -412,10 +421,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
             active={isActive('/courses')}
           />
           <BottomTabLink
-            to="/degrees"
-            label="学位"
+            to="/dashboard"
+            label="学习"
             icon={GraduationCap}
-            active={isActive('/degrees')}
+            active={isActive('/dashboard') || isActive('/ai-courses')}
           />
           {/* The general web assistant is a separate capability from private
               course generation, so the personal-course kill switch must not
@@ -491,7 +500,7 @@ function MobileAssistantTab({ onClick, active }: { onClick: () => void; active: 
       }`}
     >
       <Sparkles className="h-5 w-5" />
-      <span className="text-[10px] font-medium leading-tight">AI</span>
+      <span className="text-[10px] font-medium leading-tight">AI 助手</span>
     </button>
   );
 }
@@ -540,9 +549,9 @@ function SiteFooter({ aiCoursesEnabled }: { aiCoursesEnabled: boolean }) {
           <div className="col-span-2">
             <div className="flex items-center gap-2 mb-3">
               <div className="w-8 h-8 rounded-md bg-[#171717] flex items-center justify-center text-white font-bold text-sm">
-                A
+                S
               </div>
-              <span className="font-semibold text-neutral-900">AI Academy</span>
+              <span className="font-semibold text-neutral-900">SecondPlanet</span>
             </div>
             <p className="text-sm text-neutral-600 max-w-xs">
               {tagline}
@@ -584,7 +593,7 @@ function SiteFooter({ aiCoursesEnabled }: { aiCoursesEnabled: boolean }) {
           {(() => {
             // 备案号走 env 注入；未配置时不展示未完成态或虚假号码。
             const platformName =
-              import.meta.env.VITE_PUBLIC_PLATFORM_NAME ?? 'AI Academy';
+              import.meta.env.VITE_PUBLIC_PLATFORM_NAME ?? 'SecondPlanet';
             const icp = import.meta.env.VITE_ICP?.trim();
             return (
               <span>

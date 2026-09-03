@@ -24,6 +24,7 @@ const mockPrisma: any = {
   },
   order: {
     findUnique: jest.fn(),
+    findUniqueOrThrow: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
     updateMany: jest.fn(),
@@ -340,7 +341,8 @@ describe('OrdersService', () => {
       // 0 进度 = 未开始 → 全额退
       mockPrisma.progressRecord.count.mockResolvedValueOnce(0); // completed
       mockPrisma.lesson.count.mockResolvedValueOnce(10); // total
-      mockPrisma.order.update.mockResolvedValue({ id: 'o1', status: OrderStatus.refunded });
+      mockPrisma.order.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.order.findUniqueOrThrow.mockResolvedValue({ id: 'o1', status: OrderStatus.refunded });
 
       const result = await service.refundOrder('u1', 'o1');
       expect(result.status).toBe(OrderStatus.refunded);
@@ -418,7 +420,8 @@ describe('OrdersService', () => {
       });
       mockPrisma.progressRecord.count.mockResolvedValueOnce(1);
       mockPrisma.lesson.count.mockResolvedValueOnce(10);
-      mockPrisma.order.update.mockResolvedValue({ id: 'o1', status: OrderStatus.refunded });
+      mockPrisma.order.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.order.findUniqueOrThrow.mockResolvedValue({ id: 'o1', status: OrderStatus.refunded });
 
       const result = await service.refundOrder('u1', 'o1');
       expect(result.status).toBe(OrderStatus.refunded);
@@ -439,7 +442,8 @@ describe('OrdersService', () => {
       });
       mockPrisma.degreeCourse.findMany.mockResolvedValue([{ courseId: 'c1' }, { courseId: 'c2' }]);
       mockPrisma.progressRecord.count.mockResolvedValueOnce(0); // 0 课程已开始
-      mockPrisma.order.update.mockResolvedValue({ id: 'o1', status: OrderStatus.refunded });
+      mockPrisma.order.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.order.findUniqueOrThrow.mockResolvedValue({ id: 'o1', status: OrderStatus.refunded });
 
       const result = await service.refundOrder('u1', 'o1');
       expect(result.status).toBe(OrderStatus.refunded);

@@ -14,7 +14,7 @@ const SECTIONS: LegalSection[] = [
     content: (
       <ul>
         <li><code>aicourse.accessToken</code>：当前标签页的短期访问令牌，关闭标签页后由浏览器清除。</li>
-        <li><code>webAssistant.currentSessionId</code>：当前 AI 助教会话标识，退出账户时清除。</li>
+        <li><code>webAssistant.currentSessionId</code>：当前 AI 助手会话标识，退出账户时清除。</li>
         <li>OAuth 绑定流程可能暂存待绑定的 Provider 标识，回调完成或失败后清除。</li>
       </ul>
     ),

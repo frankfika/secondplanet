@@ -15,11 +15,11 @@ package handler
 import (
 	"strconv"
 
-	"github.com/frankfika/ai-academy/api-go/internal/auth"
-	"github.com/frankfika/ai-academy/api-go/internal/errs"
-	"github.com/frankfika/ai-academy/api-go/internal/lessons"
-	"github.com/frankfika/ai-academy/api-go/internal/middleware"
-	"github.com/frankfika/ai-academy/api-go/internal/repo/db"
+	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
+	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/SecondPlanet/enterprise/api-go/internal/lessons"
+	"github.com/SecondPlanet/enterprise/api-go/internal/middleware"
+	"github.com/SecondPlanet/enterprise/api-go/internal/repo/db"
 	"github.com/gofiber/fiber/v2"
 	"go.uber.org/zap"
 )

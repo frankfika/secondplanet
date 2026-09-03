@@ -126,7 +126,7 @@ cmd/server/main.go              +0.5 KB   mountAI() + import
 === RUN   TestAI_GenerateCourse_Stub                        PASS
 === RUN   TestAI_GenerateCourse_RejectsEmptyTopic            PASS
 === RUN   TestAI_GenerateDegree_Stub                        PASS
-PASS  ok  github.com/frankfika/ai-academy/api-go/test/e2e  264.022s
+PASS  ok  github.com/SecondPlanet/enterprise/api-go/test/e2e  264.022s
 ```
 
 Wall-clock: ~4.4 min for 17 tests (each spins up its own dockertest MySQL).
@@ -200,7 +200,7 @@ $ cd apps/api-go
 $ go build ./...               # exit 0
 $ go vet ./internal/ai/ ./internal/handler/   # exit 0
 $ go test -count=1 -v -run TestAI_ -timeout 300s ./test/e2e/
-PASS  ok  github.com/frankfika/ai-academy/api-go/test/e2e  264.022s
+PASS  ok  github.com/SecondPlanet/enterprise/api-go/test/e2e  264.022s
 ```
 
 `cmd/server/main.go` boots with the new `mountAI(v1, cfg, log)` wired

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EditableCoursePlanSchema } from './editableCoursePlanSchema';
-import { EditableCoursePlanSchema as SharedEditableCoursePlanSchema } from '@ai-academy/shared-types';
+import { EditableCoursePlanSchema as SharedEditableCoursePlanSchema } from '@secondplanet/shared-types';
 
 function validPlan() {
   const concepts = ['concept-a', 'concept-b', 'concept-c'].map((key) => ({ key, title: key, description: '一个可用于课程的核心概念' }));

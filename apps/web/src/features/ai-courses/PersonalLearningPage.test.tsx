@@ -78,14 +78,14 @@ describe('PersonalLearningPage Tutor Drawer', () => {
 
     await screen.findByRole('heading', { name: '提示词边界' });
     expect(createLearningEvent).toHaveBeenCalledWith(expect.objectContaining({ eventType: 'personal_lesson_opened', lessonId: 'lesson-1' }));
-    fireEvent.click(screen.getByRole('tab', { name: 'AI Tutor' }));
-    expect(screen.getByRole('tabpanel', { name: 'AI Tutor' })).not.toHaveAttribute('hidden');
-    fireEvent.click(screen.getByRole('tab', { name: '本节学习' }));
-    const trigger = screen.getByRole('button', { name: '在抽屉中打开 Tutor' });
+    fireEvent.click(screen.getByRole('tab', { name: '导师' }));
+    expect(screen.getByRole('tabpanel', { name: '导师' })).not.toHaveAttribute('hidden');
+    fireEvent.click(screen.getByRole('tab', { name: '学习' }));
+    const trigger = screen.getByRole('button', { name: '在抽屉中打开课程导师' });
     trigger.focus();
     fireEvent.click(trigger);
 
-    const dialog = screen.getByRole('dialog', { name: 'AI 私人导师' });
+    const dialog = screen.getByRole('dialog', { name: '课程导师' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(document.body.style.overflow).toBe('hidden');
     expect(screen.getAllByRole('button', { name: '关闭' })[1]).toHaveFocus();

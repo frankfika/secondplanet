@@ -15,35 +15,16 @@ import {
   Download,
   Printer,
   ShieldCheck,
-  GraduationCap,
-  Code2,
-  Trophy,
 } from 'lucide-react';
-import type { CertificateType } from '@ai-academy/shared-types';
+import type { CertificateType } from '@secondplanet/shared-types';
 import { certificatesApi } from '../../../lib/certificatesApi';
 import { useToast } from '../../../components/auth/Toast';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Card } from '../../../components/ui/Card';
+import { PageHeader } from '../../../components/ui/PageHeader';
 import { QueryErrorState } from '../../../components/QueryErrorState';
 import { cn } from '../../../lib/cn';
-
-const TYPE_LABEL: Record<CertificateType, string> = {
-  course: '课程完成证书',
-  degree: '学位证书',
-  hackathon: '参赛证书',
-};
-
-const TYPE_ICON: Record<CertificateType, React.ReactNode> = {
-  course: <GraduationCap className="w-5 h-5" />,
-  degree: <Code2 className="w-5 h-5" />,
-  hackathon: <Trophy className="w-5 h-5" />,
-};
-
-const TYPE_GRADIENT: Record<CertificateType, string> = {
-  course: 'bg-[#171717]',
-  degree: 'bg-[#171717]',
-  hackathon: 'bg-[#171717]',
-};
+import { getCertificateTypeMeta } from '../../../lib/certificateMeta.tsx';
 
 export function CertificateDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -126,6 +107,7 @@ export function CertificateDetailPage() {
   }
 
   const typeKey = (cert.type as CertificateType) ?? 'course';
+  const typeMeta = getCertificateTypeMeta(typeKey);
   const issuedDate = new Date(cert.issuedAt).toLocaleDateString('zh-CN', {
     year: 'numeric',
     month: 'long',
@@ -137,19 +119,11 @@ export function CertificateDetailPage() {
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 顶部 */}
-        <div className="flex items-center gap-3 mb-6">
-          <Link
-            to="/dashboard/certificates"
-            className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors"
-            aria-label="返回证书列表"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Link>
-          <div className="flex items-center gap-2">
-            <Award className="w-5 h-5 text-cert-500" />
-            <h1 className="text-2xl font-bold">证书详情</h1>
-          </div>
-        </div>
+        <PageHeader
+          backHref="/dashboard/certificates"
+          icon={<Award className="w-5 h-5 text-cert-500" />}
+          title="证书详情"
+        />
 
         {/* 大证书视图 */}
         <Card padding="none" variant="elevated" className="overflow-hidden">
@@ -158,7 +132,7 @@ export function CertificateDetailPage() {
             className={cn(
               'relative aspect-[16/10] sm:aspect-[16/9] text-white p-8 sm:p-12 flex flex-col items-center justify-center text-center',
               'print:aspect-auto print:min-h-[80vh] print:p-16',
-              TYPE_GRADIENT[typeKey],
+              typeMeta.gradientClass,
             )}
           >
             {/* 装饰 */}
@@ -176,13 +150,13 @@ export function CertificateDetailPage() {
                   <Award className="w-6 h-6" />
                 </div>
                 <span className="text-sm font-mono tracking-[0.2em] uppercase">
-                  AI Academy
+                  SecondPlanet
                 </span>
               </div>
 
               <div className="text-xs uppercase tracking-[0.3em] opacity-80 mb-3 inline-flex items-center gap-1.5">
-                {TYPE_ICON[typeKey]}
-                {TYPE_LABEL[typeKey]}
+                {typeMeta.icon}
+                {typeMeta.fullLabel}
               </div>
 
               <h2 className="text-2xl sm:text-4xl font-bold mb-2 leading-tight">

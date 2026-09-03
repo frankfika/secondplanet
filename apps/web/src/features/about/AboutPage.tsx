@@ -25,14 +25,14 @@ export function AboutPage() {
     <div className="bg-neutral-50 dark:bg-neutral-950 text-neutral-900">
       <Seo
         title="关于我们"
-        description="AI Academy 致力于让 AI 时代的能力可学习、可实践、可验证。"
+        description="SecondPlanet 致力于让 AI 时代的能力可学习、可实践、可验证。"
         path="/about"
       />
 
       <section className="border-b border-neutral-200 bg-neutral-0 dark:bg-neutral-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
           <p className="text-xs font-black uppercase tracking-[0.24em] text-neutral-600 mb-4">
-            / About AI Academy
+            / About SecondPlanet
           </p>
           <h1 className="max-w-4xl text-4xl md:text-6xl font-black tracking-tight">
             让 AI 时代的能力
@@ -40,7 +40,7 @@ export function AboutPage() {
             可学习、可实践、可验证
           </h1>
           <p className="max-w-2xl mt-6 text-base md:text-lg leading-8 text-neutral-600">
-            AI Academy 是一个面向个人与组织的 AI 学习平台。我们把系统课程、实践项目、
+            SecondPlanet 是一个面向个人与组织的 AI 学习平台。我们把系统课程、实践项目、
             学位路径和行业活动连接起来，帮助学习者把“知道”真正变成“会做”。
           </p>
         </div>

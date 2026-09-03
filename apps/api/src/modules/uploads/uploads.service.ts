@@ -296,12 +296,10 @@ export class UploadsService {
         return !!r;
       }
       case 'resource': {
+        // refId 与 sign 阶段同款约定 = 父 lessonId, resource 行此刻还不存在,
+        // URL 由前端 createResource 时随表单带上, 这里不做写库。
         if (!isAdmin) return false;
-        const r = await this.prisma.resource.update({
-          where: { id: refId },
-          data: { url: publicUrl },
-        });
-        return !!r;
+        return true;
       }
       case 'course-thumbnail': {
         if (!isAdmin) return false;
