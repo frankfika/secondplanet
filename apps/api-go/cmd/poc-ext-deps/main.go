@@ -43,6 +43,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SecondPlanet/enterprise/api-go/internal/config"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awscfg "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
@@ -51,7 +52,6 @@ import (
 	"github.com/beevik/etree"
 	"github.com/crewjam/saml"
 	"github.com/crewjam/saml/samlsp"
-	"github.com/SecondPlanet/enterprise/api-go/internal/config"
 	"github.com/redis/go-redis/v9"
 	"github.com/stripe/stripe-go/v79"
 	"github.com/stripe/stripe-go/v79/form"
