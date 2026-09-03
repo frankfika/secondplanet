@@ -34,6 +34,9 @@ export default defineConfig({
     port: 5500,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
+    // CI 排障: proxy/transform 错误必须进日志,否则挂起的请求无从诊断。
+    stdout: 'pipe',
+    stderr: 'pipe',
   },
 
   projects: [

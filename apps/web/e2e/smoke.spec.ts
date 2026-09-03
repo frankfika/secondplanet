@@ -156,6 +156,15 @@ test.describe('Smoke', () => {
   });
 
   test('⌘K 搜索弹层: 顶部搜索按钮可点', async ({ page, isMobile }) => {
+    // CI 排障: 记录未完成请求。弹层打不开时多半是模块/代理请求被挂起,
+    // 失败信息里直接给出 pending 列表,不用再猜网络状态。
+    const pending = new Set<string>();
+    page.on('request', (r) => pending.add(`${r.method()} ${r.url()}`));
+    page.on('requestfinished', (r) => pending.delete(`${r.method()} ${r.url()}`));
+    page.on('requestfailed', (r) => pending.delete(`${r.method()} ${r.url()}`));
+    const dumpPending = () =>
+      `[pending requests]\n${[...pending].join('\n') || '(none)'}`;
+
     await page.goto('/');
     // CSS 控制可见性:desktop 是 "打开搜索(⌘K)", mobile 是 "打开搜索"
     // 用 button:has-text 等价,但更稳的写法是按 class visibility 区分
@@ -165,10 +174,15 @@ test.describe('Smoke', () => {
     await expect(searchBtn).toBeVisible();
     // CommandPalette 是懒加载 chunk；冷启动 CI 上 vite 依赖优化器可能触发整页
     // reload，把点击写入的 isSearchOpen 状态清掉。弹层没出现就重新点击。
-    await expect(async () => {
-      await searchBtn.click();
-      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
-    }).toPass({ timeout: 20_000 });
+    try {
+      await expect(async () => {
+        await searchBtn.click();
+        await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
+      }).toPass({ timeout: 20_000 });
+    } catch (err) {
+      console.log(`⌘K dialog never opened. ${dumpPending()}`);
+      throw err;
+    }
     // ESC 关闭
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).not.toBeVisible();
