@@ -6,6 +6,20 @@
 
 ---
 
+## v1.8.1 (2026-09-04)
+
+> **Hotfix：v1.8.0 后发现的登录态与回归修复。** 三个在 v1.8.0 tag 之后合入 main 的问题必须进入正式版本：自服务端点被 fail-closed 守卫误伤（所有用户 `/users/me` 403）、前端 auth refresh 竞态（偶发被踢回登录页）、以及 e2e 套件与重设计后的 UI 不同步。
+
+### 修复
+
+- **`GET /users/me` 等自服务端点 403**：RolesGuard 改为 fail-closed 后，`GET /users/me`、`POST /users/me/change-password`、`PATCH /users/:id`（自改）缺少 `@Roles` 注解，一律 403。已补注解并全仓扫描确认无其他遗漏。
+- **前端 auth refresh 竞态**：AuthProvider boot 与 401 拦截器各自独立发 `POST /auth/refresh`，refresh token 一次性轮换导致并发复用旧 cookie 互相挤掉登录态。收敛为全站共享的 in-flight `refreshSession()`。
+- **e2e 与重设计同步**：学习页移动端 tab 文案变更（"课程目录/本节学习"→"目录/学习"）导致 ai-course 浏览器测试找不到元素；⌘K 搜索弹层测试加固（重试点击 + 失败时输出 pending 请求清单 + vite server 日志接入 CI）。
+
+### CI
+
+- CI 失败时自动上传 Playwright 现场产物（screenshot / video / error-context），保留 7 天。
+
 ## v1.8.0 (2026-09-03)
 
 > **Release theme: MultiModel — one AI layer, any provider.** This release unifies all AI features behind a single provider abstraction, adds MiniMax as a first-class provider, completes the rebrand to SecondPlanet across packages and deployment, and hardens the production deploy path for Tencent Cloud hosts.

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "product": "SecondPlanet",
   "edition": "enterprise",
-  "releaseVersion": "1.8.0",
+  "releaseVersion": "1.8.1",
   "communityRepository": "https://github.com/SecondPlanet/community",
   "communityCoreVersion": null,
   "communityCommit": null,
