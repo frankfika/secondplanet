@@ -2,9 +2,8 @@
  * CMS read hooks.
  *
  * Business content comes from the API/database. This module deliberately does
- * not carry a second, frontend-owned copy of CMS rows: API failures are exposed
- * by CmsErrorBanner and missing values fall back only to an explicit UI string
- * supplied by the caller (or the key itself).
+ * not carry a second, frontend-owned copy of CMS rows: missing values fall
+ * back only to an explicit UI string supplied by the caller (or the key itself).
  */
 import { useQuery } from '@tanstack/react-query';
 import {

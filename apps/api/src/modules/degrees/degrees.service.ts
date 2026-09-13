@@ -22,8 +22,10 @@ export class DegreesService {
               select: { id: true, lessons: { select: { id: true } } },
               orderBy: { orderIndex: 'asc' as const },
             },
+            // 仅计数用: 不选 userId(防泄露学员 ID), 过滤已退/退款报名
             enrollments: {
-              select: { id: true, userId: true },
+              where: { deletedAt: null },
+              select: { id: true },
             },
           },
         },
@@ -106,8 +108,10 @@ export class DegreesService {
       0,
     );
 
+    // 原始 courses 关联(含 chapters/enrollments 明细)不下发, 只保留塑形后的 courses
+    const { courses: _rawCourses, ...degreeFields } = degree;
     return {
-      ...degree,
+      ...degreeFields,
       courses,
       stats: {
         courseCount: courses.length,
@@ -210,6 +214,15 @@ export class DegreesService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.degreeCourse.findMany({
+        where: { degreeId: id },
+        select: { courseId: true },
+      });
+      const nextIds = new Set(uniqueCourseIds);
+      const removedIds = existing
+        .map((link) => link.courseId)
+        .filter((courseId) => !nextIds.has(courseId));
+
       await tx.degreeCourse.deleteMany({ where: { degreeId: id } });
       await tx.degreeCourse.createMany({
         data: dto.courses.map((c) => ({
@@ -218,6 +231,20 @@ export class DegreesService {
           orderIndex: c.orderIndex,
         })),
       });
+
+      // 课程被移出学位后, 撤销该学位授予的课程报名(直接购买的不受影响)
+      // ponytail: degree 来源的课程报名记录无 degreeId 维度, 用户若通过多个学位
+      // 获得同一课程, 任一学位移除该课会整体失去访问; 需 schema 加来源维度才能精确
+      if (removedIds.length) {
+        await tx.enrollment.updateMany({
+          where: {
+            courseId: { in: removedIds },
+            source: 'degree',
+            deletedAt: null,
+          },
+          data: { deletedAt: new Date() },
+        });
+      }
     });
 
     return this.prisma.nanoDegree.findUnique({

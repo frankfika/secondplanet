@@ -8,6 +8,7 @@
  * 响应式: mobile 单列, desktop 2 列 (订单信息 + 商品)
  */
 import { useParams, Link } from 'react-router-dom';
+import { useState } from 'react';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import {
   ShoppingBag,
@@ -23,6 +24,7 @@ import { Card } from '../../../components/ui/Card';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { LazyImage } from '../../../components/ui/LazyImage';
 import { QueryErrorState } from '../../../components/QueryErrorState';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import type { OrderType } from '@secondplanet/shared-types';
 import { cn } from '../../../lib/cn';
 import { useEnum } from '../../../lib/cms';
@@ -68,11 +70,18 @@ export function OrderDetailPage() {
   const refundMutation = useMutation({
     mutationFn: (orderId: string) => ordersApi.refund(orderId),
     onSuccess: () => {
-      showToast('退款申请已提交, 1-3 工作日处理', 'success');
+      // 退款是同步生效的: 权限立即收回, 相关缓存一并失效
+      showToast('退款已完成, 学习权限已收回', 'success');
       queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['course'] });
+      queryClient.invalidateQueries({ queryKey: ['degree'] });
     },
-    onError: (err: Error) => showToast(err.message || '退款申请失败', 'error'),
+    onError: (err: Error) => showToast(err.message || '退款失败', 'error'),
   });
+
+  // 资金相关不可逆操作: 二次确认(ConfirmDialog 自带防双击)
+  const [confirmAction, setConfirmAction] = useState<'cancel' | 'refund' | null>(null);
 
   if (isLoading) {
     return (
@@ -188,15 +197,16 @@ export function OrderDetailPage() {
                   <>
                     <button
                       onClick={() => payMutation.mutate(order.id)}
-                      disabled={!PAYMENT_OPERATIONS_AVAILABLE}
+                      disabled={!PAYMENT_OPERATIONS_AVAILABLE || payMutation.isPending}
                       className="inline-flex items-center gap-2 px-4 py-2 bg-[#171717] text-white rounded-md hover:bg-[#262626] text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <CreditCard className="w-4 h-4" />
                       {PAYMENT_OPERATIONS_AVAILABLE ? '立即支付' : '支付未开放'}
                     </button>
                     <button
-                      onClick={() => cancelMutation.mutate(order.id)}
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-100 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-900 rounded-md hover:bg-neutral-200 text-sm font-medium transition-colors"
+                      onClick={() => setConfirmAction('cancel')}
+                      disabled={cancelMutation.isPending}
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-100 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-900 rounded-md hover:bg-neutral-200 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <X className="w-4 h-4" />
                       取消订单
@@ -205,8 +215,8 @@ export function OrderDetailPage() {
                 )}
                 {order.status === 'paid' && (
                   <button
-                    onClick={() => refundMutation.mutate(order.id)}
-                    disabled={!PAYMENT_OPERATIONS_AVAILABLE}
+                    onClick={() => setConfirmAction('refund')}
+                    disabled={!PAYMENT_OPERATIONS_AVAILABLE || refundMutation.isPending}
                     className="inline-flex items-center gap-2 px-4 py-2 bg-info-100 text-info-500 rounded-md hover:bg-info-500/20 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Undo2 className="w-4 h-4" />
@@ -215,7 +225,7 @@ export function OrderDetailPage() {
                 )}
                 {order.status === 'refunded' && (
                   <p className="text-sm text-neutral-600 dark:text-neutral-600">
-                    ✓ 退款已受理, 1-3 工作日到账
+                    ✓ 退款已完成
                   </p>
                 )}
                 {order.status === 'expired' && (
@@ -226,7 +236,7 @@ export function OrderDetailPage() {
                 {order.status === 'failed' && (
                   <button
                     onClick={() => payMutation.mutate(order.id)}
-                    disabled={!PAYMENT_OPERATIONS_AVAILABLE}
+                    disabled={!PAYMENT_OPERATIONS_AVAILABLE || payMutation.isPending}
                     className="inline-flex items-center gap-2 px-4 py-2 bg-danger-100 text-danger-500 rounded-md hover:bg-danger-500/20 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <CreditCard className="w-4 h-4" />
@@ -276,6 +286,29 @@ export function OrderDetailPage() {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmAction === 'cancel'}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={async () => {
+          await cancelMutation.mutateAsync(order.id);
+        }}
+        title="取消这笔订单？"
+        description="取消后订单将不可恢复，需要重新下单。"
+        variant="warning"
+        confirmText="确认取消"
+      />
+      <ConfirmDialog
+        open={confirmAction === 'refund'}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={async () => {
+          await refundMutation.mutateAsync(order.id);
+        }}
+        title="确认申请退款？"
+        description="退款立即生效，课程学习权限将同时收回。"
+        variant="danger"
+        confirmText="确认退款"
+      />
     </div>
   );
 }

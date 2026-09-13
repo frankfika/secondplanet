@@ -126,10 +126,13 @@ export function PurchaseModal({
         setPendingOrderId(null);
         setStep('success');
         void qc.invalidateQueries({ queryKey: ['enrollments', 'me'] });
+        // 支付前课程详情里的课时 videoUrl 被后端剥离, 必须失效详情缓存才能立即可看
+        void qc.invalidateQueries({ queryKey: [type, itemId] });
         return;
       }
       setStep('success');
       void qc.invalidateQueries({ queryKey: ['enrollments', 'me'] });
+      void qc.invalidateQueries({ queryKey: [type, itemId] });
     } catch {
       setStep('confirm');
     }

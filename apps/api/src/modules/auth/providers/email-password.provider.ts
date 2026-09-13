@@ -61,7 +61,8 @@ export class EmailPasswordProvider extends AuthProvider {
       typeof email !== 'string' ||
       !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ||
       typeof extras.name !== 'string' ||
-      !extras.name.trim()
+      !extras.name.trim() ||
+      extras.name.length > 50
     ) {
       throw new BadRequestException('Valid email and name are required');
     }

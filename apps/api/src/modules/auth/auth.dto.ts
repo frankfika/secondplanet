@@ -27,9 +27,10 @@ export class RegisterDto {
   @ApiProperty({
     description: 'Display name shown in UI',
     example: '陈大文',
-    maxLength: 120,
+    maxLength: 50,
   })
   @IsString()
+  @MaxLength(50)
   name: string;
 }
 

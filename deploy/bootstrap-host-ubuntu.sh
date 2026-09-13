@@ -6,7 +6,7 @@ if [[ ${CONFIRM_BOOTSTRAP:-} != install-aicourse-host ]]; then
   exit 1
 fi
 
-domain=${1:-aicourse.49.234.25.35.sslip.io}
+domain=${1:?usage: bootstrap-host-ubuntu.sh <domain> [deploy_user] [deploy_root] — 不提供默认域名, 避免泄露源站信息}
 deploy_user=${2:-ubuntu}
 deploy_root=${3:-/opt/secondplanet-enterprise}
 alias_domain=${4:-$domain}

@@ -151,8 +151,14 @@ export class ReviewsService {
 
     // 报名校验:已注册 / 学位中 / 已购买订单 = 任一即可
     // 公开课 / 免费课 / 慈善课:enrollment 直接放过
+    // 已退款/已退课(软删)或过期的报名不具备评价资格
     const enrollment = await this.prisma.enrollment.findFirst({
-      where: { userId, courseId },
+      where: {
+        userId,
+        courseId,
+        deletedAt: null,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
       select: { id: true },
     });
     if (!enrollment) {

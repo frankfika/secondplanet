@@ -116,10 +116,14 @@ export function OrdersPage() {
   const refundMutation = useMutation({
     mutationFn: (orderId: string) => ordersApi.refund(orderId),
     onSuccess: () => {
-      showToast('退款申请已提交, 1-3 工作日处理', 'success');
+      // 退款同步生效: 权限立即收回, 相关缓存一并失效
+      showToast('退款已完成, 学习权限已收回', 'success');
       queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['course'] });
+      queryClient.invalidateQueries({ queryKey: ['degree'] });
     },
-    onError: (err: Error) => showToast(err.message || '退款申请失败', 'error'),
+    onError: (err: Error) => showToast(err.message || '退款失败', 'error'),
   });
 
   // P1: 二次确认 + 按钮 isPending 锁
@@ -231,7 +235,7 @@ export function OrdersPage() {
           if (confirmRefundId) await refundMutation.mutateAsync(confirmRefundId);
         }}
         title="确认申请退款?"
-        description="退款规则请参考用户手册 §12.4。申请提交后 1-3 个工作日处理。"
+        description="退款立即生效，课程学习权限将同时收回。"
         variant="danger"
         confirmText="确认退款"
       />

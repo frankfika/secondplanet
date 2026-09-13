@@ -394,6 +394,19 @@ export class CoursesService {
   }
 
   async delete(id: string) {
+    // 硬删除会级联物理清除学员的 ProgressRecord/Review, 并把 Enrollment/Order
+    // 置为 courseId=null 的幽灵记录(付费用户订单消失且无法退款)。有学员数据的
+    // 课程只允许归档(status=archived), 不允许物理删除。
+    const [enrollments, orders] = await Promise.all([
+      this.prisma.enrollment.count({ where: { courseId: id } }),
+      this.prisma.order.count({ where: { courseId: id } }),
+    ]);
+    if (enrollments > 0 || orders > 0) {
+      throw new BadRequestException(
+        '该课程已有报名或订单记录, 不能删除; 请改为归档(archived)',
+      );
+    }
+
     await this.prisma.course.delete({ where: { id } });
 
     await this.auditLog.log({

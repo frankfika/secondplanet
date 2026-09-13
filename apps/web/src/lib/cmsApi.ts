@@ -37,14 +37,6 @@ export interface PageSetting {
   updatedAt?: string;
 }
 
-export interface AppSetting {
-  key: string;
-  valueJson: any;
-  scope?: string;
-  description?: string | null;
-  updatedAt?: string;
-}
-
 export interface Industry {
   id: string;
   key: string;
@@ -162,12 +154,6 @@ export interface EnumTranslationItem {
   sortOrder?: number;
 }
 
-export interface DateFormatTemplate {
-  scope: string;
-  locale: string;
-  template: string;
-}
-
 // =============================================================
 // 公共读 — site-settings
 // =============================================================
@@ -213,30 +199,6 @@ export async function getPageSettings(
 }
 
 // =============================================================
-// 公共读 — app-settings (业务规则 key-value)
-// =============================================================
-export async function getAppSettings(scope: string = 'global'): Promise<Record<string, any>> {
-  const { data } = await api.get<AppSetting[] | { data: AppSetting[] } | Record<string, any>>(
-    '/api/v1/app-settings',
-    { params: { scope } },
-  );
-  if (Array.isArray(data)) {
-    const out: Record<string, any> = {};
-    for (const s of data) out[s.key] = s.valueJson;
-    return out;
-  }
-  if (data && Array.isArray((data as any).data)) {
-    const out: Record<string, any> = {};
-    for (const s of (data as { data: AppSetting[] }).data) out[s.key] = s.valueJson;
-    return out;
-  }
-  if (data && typeof data === 'object') {
-    return data as Record<string, any>;
-  }
-  return {};
-}
-
-// =============================================================
 // 公共读 — enum-translations
 // =============================================================
 export async function getEnumTranslations(
@@ -266,22 +228,6 @@ export async function getEnumTranslations(
     }));
   }
   return [];
-}
-
-// =============================================================
-// 公共读 — date-format-templates
-// =============================================================
-export async function getDateFormats(
-  scope: string,
-  locale: string = 'zh-CN',
-): Promise<string> {
-  const { data } = await api.get<DateFormatTemplate[] | { data: DateFormatTemplate[] }>(
-    '/api/v1/date-format-templates',
-    { params: { scope, locale } },
-  );
-  const list = Array.isArray(data) ? data : (data as { data?: DateFormatTemplate[] })?.data ?? [];
-  const hit = list.find((t) => t.scope === scope && t.locale === locale);
-  return hit?.template ?? '';
 }
 
 // =============================================================

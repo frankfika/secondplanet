@@ -25,6 +25,7 @@ const mockPrisma: any = {
   order: {
     findUnique: jest.fn(),
     findUniqueOrThrow: jest.fn(),
+    findFirst: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
     updateMany: jest.fn(),
@@ -123,6 +124,24 @@ describe('OrdersService', () => {
       }));
     });
 
+    it('should auto-enroll for charity course (same as free)', async () => {
+      mockPrisma.course.findUnique.mockResolvedValue({
+        id: 'c1',
+        costType: CostType.charity,
+        price: 99,
+      });
+      mockPrisma.enrollment.findUnique.mockResolvedValue(null);
+      mockPrisma.enrollment.upsert.mockResolvedValue({ id: 'e1', userId: 'u1', courseId: 'c1' });
+
+      const result = await service.createOrder('u1', {
+        type: OrderType.course,
+        courseId: 'c1',
+      });
+
+      expect(result.enrolled).toBe(true);
+      expect(mockPrisma.order.create).not.toHaveBeenCalled();
+    });
+
     it('should throw ConflictException if already enrolled', async () => {
       mockPrisma.course.findUnique.mockResolvedValue({
         id: 'c1',
@@ -212,6 +231,24 @@ describe('OrdersService', () => {
       expect(result.enrolled).toBe(false);
       expect(result.order).toMatchObject({ id: 'o1', amount: 199, status: OrderStatus.pending });
       expect(mockAuditLog.log).toHaveBeenCalled();
+    });
+
+    it('should reuse existing pending order instead of creating a duplicate', async () => {
+      mockPrisma.course.findUnique.mockResolvedValue({
+        id: 'c1',
+        costType: CostType.paid,
+        price: 199,
+      });
+      mockPrisma.enrollment.findUnique.mockResolvedValue(null);
+      mockPrisma.order.findFirst.mockResolvedValue({ id: 'o0', amount: 199, status: OrderStatus.pending });
+
+      const result = await service.createOrder('u1', {
+        type: OrderType.course,
+        courseId: 'c1',
+      });
+
+      expect(result.order).toMatchObject({ id: 'o0' });
+      expect(mockPrisma.order.create).not.toHaveBeenCalled();
     });
   });
 

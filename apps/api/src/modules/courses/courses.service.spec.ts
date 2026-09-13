@@ -6,8 +6,9 @@ import { CourseAccessPolicyService } from '../../common/course-access/course-acc
 
 describe('CoursesService list metrics and sorting', () => {
   const prisma = {
-    course: { findMany: jest.fn(), findFirst: jest.fn() },
-    enrollment: { findFirst: jest.fn() },
+    course: { findMany: jest.fn(), findFirst: jest.fn(), delete: jest.fn() },
+    enrollment: { findFirst: jest.fn(), count: jest.fn() },
+    order: { count: jest.fn() },
   };
   const service = new CoursesService(
     prisma as unknown as PrismaService,
@@ -148,5 +149,38 @@ describe('CoursesService list metrics and sorting', () => {
     await expect(
       service.findOne('personal-course', { userId: 'admin', isAdmin: true }),
     ).resolves.toBe(course);
+  });
+});
+
+describe('CoursesService delete guard', () => {
+  const prisma = {
+    course: { delete: jest.fn() },
+    enrollment: { count: jest.fn() },
+    order: { count: jest.fn() },
+  };
+  const auditLog = { log: jest.fn() };
+  const service = new CoursesService(
+    prisma as unknown as PrismaService,
+    auditLog as unknown as AuditLogService,
+    new CourseAccessPolicyService(prisma as unknown as PrismaService),
+  );
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('refuses to hard-delete a course with enrollments or orders', async () => {
+    prisma.enrollment.count.mockResolvedValue(3);
+    prisma.order.count.mockResolvedValue(0);
+
+    await expect(service.delete('c1')).rejects.toThrow('不能删除');
+    expect(prisma.course.delete).not.toHaveBeenCalled();
+  });
+
+  it('hard-deletes a course with no learner data', async () => {
+    prisma.enrollment.count.mockResolvedValue(0);
+    prisma.order.count.mockResolvedValue(0);
+    prisma.course.delete.mockResolvedValue({ id: 'c1' });
+
+    await expect(service.delete('c1')).resolves.toEqual({ message: 'Course deleted' });
+    expect(prisma.course.delete).toHaveBeenCalledWith({ where: { id: 'c1' } });
   });
 });

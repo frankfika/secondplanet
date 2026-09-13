@@ -87,8 +87,8 @@ export class OrdersService {
       });
       if (this.isEnrollmentActive(existing)) throw new ConflictException('Already enrolled');
 
-      if (costType === CostType.free) {
-        // 免费课程直接注册
+      if (costType === CostType.free || costType === CostType.charity) {
+        // 免费/公益课程直接注册
         const enrollment = await this.prisma.enrollment.upsert({
           where: { userId_courseId: { userId, courseId: dto.courseId } },
           update: {
@@ -124,7 +124,7 @@ export class OrdersService {
       });
       if (this.isEnrollmentActive(existing)) throw new ConflictException('Already enrolled');
 
-      if (costType === CostType.free) {
+      if (costType === CostType.free || costType === CostType.charity) {
         const enrollment = await this.prisma.enrollment.upsert({
           where: { userId_degreeId: { userId, degreeId: dto.degreeId } },
           update: {
@@ -152,6 +152,25 @@ export class OrdersService {
     } else {
       throw new BadRequestException('Invalid order type');
     }
+
+    // 复用未支付订单: 同一用户对同一内容只保留一条 pending 订单,
+    // 否则关弹窗重开会再建一张, 两张都可支付导致重复扣款。
+    // ponytail: 并发双击仍可能各建一张(先查后建无锁), 需 DB 层部分唯一索引兜底
+    const reusable = await this.prisma.order.findFirst({
+      where: {
+        userId,
+        type: dto.type,
+        courseId: dto.courseId ?? null,
+        degreeId: dto.degreeId ?? null,
+        status: OrderStatus.pending,
+      },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        course: { select: { id: true, title: true, thumbnail: true } },
+        degree: { select: { id: true, title: true, thumbnail: true } },
+      },
+    });
+    if (reusable) return { enrolled: false, order: reusable };
 
     const order = await this.prisma.order.create({
       data: {

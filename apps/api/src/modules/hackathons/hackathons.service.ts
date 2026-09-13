@@ -499,7 +499,7 @@ export class HackathonsService {
     hackathonId: string,
     dto: CreateSubmissionDto,
   ) {
-    await this.ensureExists(hackathonId);
+    await this.ensureSubmissionOpen(hackathonId);
     await this.ensureRegistered(userId, hackathonId);
 
     let teamId: string | undefined = dto.teamId;
@@ -540,7 +540,7 @@ export class HackathonsService {
     submissionId: string,
     dto: UpdateSubmissionDto,
   ) {
-    await this.ensureExists(hackathonId);
+    await this.ensureSubmissionOpen(hackathonId);
 
     const submission = await this.prisma.submission.findFirst({
       where: {
@@ -610,6 +610,14 @@ export class HackathonsService {
   private async ensureExists(id: string) {
     const hackathon = await this.prisma.hackathon.findUnique({ where: { id } });
     if (!hackathon) throw new NotFoundException('Hackathon not found');
+    return hackathon;
+  }
+
+  private async ensureSubmissionOpen(id: string) {
+    const hackathon = await this.ensureExists(id);
+    if (hackathon.submissionDeadline && new Date() > hackathon.submissionDeadline) {
+      throw new BadRequestException('提交已截止');
+    }
     return hackathon;
   }
 
