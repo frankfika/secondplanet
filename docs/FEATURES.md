@@ -181,6 +181,21 @@
 | **Strict private isolation** | student | accessible only to creator + admin | excluded from search/recommendation/sitemap/degrees/public certs/points/badges | — |
 | **Cost & reliability safeguards** | system | DB Outbox + dedicated Worker + idempotent retries + provider checkpoint + concurrency semaphore + budget reserve/settle + BYOK + admin kill switch | failures return stable error codes (`CONTENT_RESTRICTED` / `AI_BUDGET_EXCEEDED`) and allow retry | `/admin/ai-course-metrics` · `/api/v1/admin/ai-operations/dlq` |
 
+### 15.1 Production go-live checklist (ops / platform team)
+
+[deploy/AI_GO_LIVE.md](../deploy/AI_GO_LIVE.md) is the full runbook. Two gates, three kill switches:
+
+**Two gates (user-visible only when both are open)**
+1. **Code gate** — `AI_PERSONAL_COURSES_ENABLED=true`. Production hard check requires an HTTPS `AI_OPS_ALERT_WEBHOOK` to be set alongside it.
+2. **DB gate** — `ai_runtime_controls.personal_courses_disabled = false`. False by default; only flip back if an admin explicitly disabled it.
+
+**Three kill switches (smallest blast radius first)**
+1. Admin UI `/admin/ai-course-metrics` → Kill switch (leaves an audit trail; fastest)
+2. SQL `UPDATE ai_runtime_controls SET personal_courses_disabled=1 WHERE id=1` (bypasses audit; seconds)
+3. Env rollback `AI_PERSONAL_COURSES_ENABLED=false` + restart (also stops the Worker enqueueing; 30–90 s)
+
+**Dry-run**: run `deploy/ai-preflight.sh` on the production host. All 7 steps must be OK before restart. The script is read-only — it never modifies files, containers, or the database. Idempotent seed SQL: `deploy/ai-runtime-control.sql`.
+
 ---
 
 ## 16. Enterprise

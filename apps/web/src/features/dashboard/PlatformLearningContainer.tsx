@@ -694,10 +694,20 @@ function VideoCenter({
 
         {centerTab === 'qa' && (
           <div className="max-w-3xl space-y-3">
+            {/* UX-AUDIT-2026-09-11 C-17: "问答" tab 没有真功能还占位容易误导。
+                改为明确告诉学员"开发中",而不是空状态假装有内容。 */}
             <EmptyState
               icon={<HelpCircle className="w-5 h-5" />}
-              title="还没有问答"
-              description="本课学员提出的问题会显示在这里。"
+              title="问答功能开发中"
+              description="你可以先在右侧 AI 助手里向 AI 提问；学员之间的讨论区将在后续版本上线。"
+              action={
+                <a
+                  href="#platform-ai-panel"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-neutral-900 underline-offset-4 hover:underline"
+                >
+                  去 AI 助手
+                </a>
+              }
             />
           </div>
         )}
@@ -1025,6 +1035,23 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
     return new Set(records.filter((r) => r.status === 'completed').map((r) => r.lessonId));
   }, [progressQuery.data]);
 
+  // UX-AUDIT-2026-09-11 C-04: 之前 inProgressLessonId={currentLessonId} 硬编码,
+  // 导致大纲里除"当前课时"以外的所有 in_progress 课时被锁死。这里从 progress 拿真实值,
+  // 与 currentLessonId 解耦:currentLessonId 跟随 URL / 大纲点击切换,
+  // inProgressLessonId 反映后端 progress 表里最近一次 status='in_progress' 的课时。
+  const inProgressLessonId = useMemo(() => {
+    const raw = progressQuery.data;
+    const records: ProgressRecord[] = Array.isArray(raw)
+      ? (raw as ProgressRecord[])
+      : Array.isArray((raw as any)?.data)
+        ? ((raw as any).data as ProgressRecord[])
+        : [];
+    const hit = records.find(
+      (record) => record.status === 'in_progress' && (!record.courseId || record.courseId === selectedCourseId),
+    );
+    return hit?.lessonId ?? null;
+  }, [progressQuery.data, selectedCourseId]);
+
   // 课程详情异步加载后初始化当前课时，避免导航索引停留在 -1。
   useEffect(() => {
     if (!course || progressQuery.isLoading) return;
@@ -1177,7 +1204,7 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
         tabs={[{ id: 'outline', label: '目录', panelId: 'platform-outline-panel' }, { id: 'video', label: '学习', panelId: 'platform-video-panel' }, { id: 'ai', label: '导师', panelId: 'platform-ai-panel' }]}
         activeTab={mobileTab}
         onTabChange={(id) => setMobileTab(id as typeof mobileTab)}
-        outline={<ChapterOutline chapters={course.chapters} completedSet={completedSet} currentLessonId={currentLessonId} inProgressLessonId={currentLessonId} onSelect={handleSelectLesson} />}
+        outline={<ChapterOutline chapters={course.chapters} completedSet={completedSet} currentLessonId={currentLessonId} inProgressLessonId={inProgressLessonId} onSelect={handleSelectLesson} />}
         content={<VideoCenter course={course} currentLesson={currentLesson} completedSet={completedSet} onMarkComplete={(id) => completeLessonMutation.mutate(id)} onNavigate={handleNavigate} isCompleting={completeLessonMutation.isPending} />}
         assistant={<AiAssistant courseTitle={course.title} currentLessonId={currentLesson.id} currentLessonTitle={currentLesson.title} resourceCount={currentLesson.resources?.length ?? 0} />}
       />

@@ -23,6 +23,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { cn } from '../../lib/cn';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { mapAiCourseError } from './aiCourseErrors';
+import { getHttpStatus } from '../../lib/apiError';
 import { trackAiCourseEvent } from './trackAiCourseEvent';
 import { EditableCoursePlanSchema, issueTargetId } from './editableCoursePlanSchema';
 import type { ZodIssue } from 'zod';
@@ -287,7 +288,7 @@ export function AiCoursePlanPage() {
         </header>
 
         {validationIssues.length > 0 && <div role="alert" tabIndex={-1} className="mb-5 rounded-xl border border-danger-500/30 bg-white p-4 text-sm text-danger-500"><p className="font-semibold">课程蓝图还有 {validationIssues.length} 处需要修改：</p><ul className="mt-2 list-disc space-y-1 pl-5">{validationIssues.slice(0, 5).map((issue, index) => <li key={`${issue.path.join('.')}-${index}`}>{issue.message}</li>)}</ul></div>}
-        {(save.isError || approve.isError) && <div role="alert" className="mb-5 rounded-xl border border-danger-500/30 bg-white p-4 text-sm text-danger-500"><p>{mapAiCourseError(save.error ?? approve.error).message}</p>{((save.error ?? approve.error) as { response?: { status?: number } }).response?.status === 409 && <Button variant="secondary" className="mt-3" onClick={async () => { const latest = await project.refetch(); if (latest.data?.plan) { setDraft(latest.data.plan); setValidationIssues([]); save.reset(); approve.reset(); } }}>载入最新蓝图</Button>}</div>}
+        {(save.isError || approve.isError) && <div role="alert" className="mb-5 rounded-xl border border-danger-500/30 bg-white p-4 text-sm text-danger-500"><p>{mapAiCourseError(save.error ?? approve.error).message}</p>{getHttpStatus(save.error ?? approve.error) === 409 && <Button variant="secondary" className="mt-3" onClick={async () => { const latest = await project.refetch(); if (latest.data?.plan) { setDraft(latest.data.plan); setValidationIssues([]); save.reset(); approve.reset(); } }}>载入最新蓝图</Button>}</div>}
 
         {isGenerating ? (
           <GenerationProgress stage={detail.status === 'generating_first_lesson' ? 'lesson' : 'plan'} progress={job.data && (job.data.status === 'queued' || job.data.status === 'running') ? job.data.progress : 5} currentStep={job.data && (job.data.status === 'queued' || job.data.status === 'running') ? job.data.currentStep : detail.status === 'planning' ? '正在理解你的学习目标' : null} />

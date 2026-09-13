@@ -46,6 +46,18 @@ export function extractErrorMessage(
   return fallbackMessage;
 }
 
+/**
+ * 安全地从任意错误对象取出 HTTP 状态码 (UX-AUDIT-2026-09-11 C-24)。
+ * 之前各页面用 `as { response?: { status?: number } }` 直接断言,axios 错误
+ * shape 变了就会拿到 undefined → 静默走错分支。这里集中收敛。
+ */
+export function getHttpStatus(err: unknown): number | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const response = (err as { response?: { status?: unknown } }).response;
+  const status = response?.status;
+  return typeof status === 'number' ? status : undefined;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;

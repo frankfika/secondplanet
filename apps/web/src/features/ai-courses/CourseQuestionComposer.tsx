@@ -32,6 +32,19 @@ interface Props {
   onSubmit(input: CreateLearningProjectInput): void;
 }
 
+const DRAFT_KEY = 'aicourse.draftQuestion';
+
+// UX-AUDIT-2026-09-11 C-25: 用户写到一半误关页/网络断,刷新后草稿还在。
+// ponytail: 用 sessionStorage(关 tab 自动清)而不是 localStorage,避免跨会话泄漏。
+function loadDraft(initial: string): string {
+  try {
+    const stored = sessionStorage.getItem(DRAFT_KEY);
+    return stored ?? initial;
+  } catch {
+    return initial;
+  }
+}
+
 export function CourseQuestionComposer({
   compact = false,
   initialQuestion = '',
@@ -42,7 +55,9 @@ export function CourseQuestionComposer({
   onRetryReady,
   onSubmit,
 }: Props) {
-  const [question, setQuestion] = useState(initialQuestion);
+  const [question, setQuestion] = useState(() => loadDraft(initialQuestion));
+  // UX-AUDIT-2026-09-11 C-23: 用户粘贴超 500 字时,把截掉的字数显示出来
+  const [truncatedBy, setTruncatedBy] = useState(0);
   const [goalType, setGoalType] = useState<CreateLearningProjectInput['goalType']>('systematic');
   const [targetLevel, setTargetLevel] = useState<CreateLearningProjectInput['targetLevel']>('Beginner');
   const [availableMinutes, setAvailableMinutes] = useState(120);
@@ -73,11 +88,25 @@ export function CourseQuestionComposer({
     if (error) errorRef.current?.focus();
   }, [error]);
 
+  // UX-AUDIT-2026-09-11 C-25: 草稿同步到 sessionStorage,关 tab 自动清。
+  useEffect(() => {
+    try {
+      if (question) sessionStorage.setItem(DRAFT_KEY, question);
+      else sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // ignore quota / privacy mode
+    }
+  }, [question]);
+
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (isValid && !submitting) onSubmit(payload);
+        if (isValid && !submitting) {
+          // UX-AUDIT-2026-09-11 C-25: 提交成功 → 清草稿,下次进入是空白。
+          try { sessionStorage.removeItem(DRAFT_KEY); } catch {}
+          onSubmit(payload);
+        }
       }}
       className={cn(
         'rounded-[28px] border border-neutral-200 bg-neutral-0 shadow-[0_24px_80px_rgba(23,23,23,0.08)]',
@@ -99,7 +128,19 @@ export function CourseQuestionComposer({
         <textarea
           id="course-question"
           value={question}
-          onChange={(event) => setQuestion(event.target.value.slice(0, 500))}
+          onChange={(event) => {
+            // UX-AUDIT-2026-09-11 C-23: 之前 slice(0,500) 静默截断,粘贴 600 字
+            // 只剩前 500,用户不知情,isValid 永远为真。改为 onChange 时检测,
+            // 超长 → 截断并把截掉的字数显示出来,让用户知道发生了什么。
+            const next = event.target.value;
+            if (next.length > 500) {
+              setQuestion(next.slice(0, 500));
+              setTruncatedBy(next.length - 500);
+            } else {
+              setQuestion(next);
+              setTruncatedBy(0);
+            }
+          }}
           rows={compact ? 3 : 5}
           placeholder="例如：我读过《思考，快与慢》，但仍不理解认知偏差如何影响投资决策……"
           aria-describedby={describedBy}
@@ -107,7 +148,14 @@ export function CourseQuestionComposer({
           className="w-full resize-none rounded-xl bg-transparent px-4 py-4 text-base leading-7 text-neutral-950 outline-none placeholder:text-neutral-400 md:text-lg"
         />
         <div className="flex items-center justify-between px-4 pb-3 text-xs text-neutral-500">
-          <span>描述你的目标、已有基础或希望解决的具体困惑</span>
+          <span>
+            描述你的目标、已有基础或希望解决的具体困惑
+            {truncatedBy > 0 && (
+              <span className="ml-2 font-semibold text-amber-700" role="status">
+                已截断 {truncatedBy} 字
+              </span>
+            )}
+          </span>
           <span id="course-question-count" className={remaining < 40 ? 'text-amber-700' : undefined}>{remaining}</span>
         </div>
       </div>

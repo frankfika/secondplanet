@@ -61,5 +61,10 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // ponytail: 12 处用 animate-in slide-in-* / fade-in / zoom-in-95 (Drawer/Toast/Modal)；
+    // 没装的话这些 class 在生产 CSS 不存在 → 所有弹层/Toast 没过渡。装好后用 motion-reduce:
+    // 包裹真正可关闭动画（见 Drawer.tsx 等）。
+    require('tailwindcss-animate'),
+  ],
 };

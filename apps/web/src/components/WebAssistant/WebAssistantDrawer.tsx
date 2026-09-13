@@ -32,6 +32,26 @@ import { WebAssistantInput } from './WebAssistantInput';
 import { WebAssistantSessionList } from './WebAssistantSessionList';
 import { useList } from '../../lib/cms';
 import { useDialogFocus } from '../ui/useDialogFocus';
+import { extractErrorMessage } from '../../lib/apiError';
+
+/**
+ * 把后端稳定错误码翻译成用户能动的文案 (UX-AUDIT-2026-09-11 C-09)。
+ * FEATURES §13 承诺按错误码反馈,这里只列高频的几个;其余走 extractErrorMessage。
+ */
+function friendlySendError(err: unknown): string {
+  const payload = (err as { response?: { data?: { code?: string; message?: string } } })?.response?.data;
+  const code = payload?.code;
+  switch (code) {
+    case 'CONTENT_RESTRICTED':
+      return '这条内容触发了安全策略,请换个问法';
+    case 'AI_BUDGET_EXCEEDED':
+      return '平台 AI 额度已用完,请联系管理员或稍后再试';
+    case 'AI_PROVIDER_TIMEOUT':
+      return 'AI 服务响应超时,请稍后再试';
+    default:
+      return extractErrorMessage(err, '发送失败,请稍后重试');
+  }
+}
 
 export function WebAssistantDrawer() {
   const open = useWebAssistantStore((s) => s.open);
@@ -128,8 +148,8 @@ export function WebAssistantDrawer() {
       // 刷新 session 列表(后端拿到新 session 入库)
       // 不会触发 stale session effect(那个 effect 只在首次 open 跑一次)
       sessionsQuery.refetch();
-    } catch {
-      setSendError('创建对话失败,请稍后重试');
+    } catch (err) {
+      setSendError(friendlySendError(err));
     }
   }, [setCurrentSession, setMessages, sessionsQuery]);
 
@@ -151,8 +171,8 @@ export function WebAssistantDrawer() {
         sessionId = created.sessionId;
         setCurrentSession(sessionId);
         setMessages(sessionId, []);
-      } catch {
-        setSendError('创建对话失败,请稍后重试');
+      } catch (err) {
+        setSendError(friendlySendError(err));
         return;
       }
     }
@@ -178,8 +198,10 @@ export function WebAssistantDrawer() {
       setMessages(sessionId, [...withoutOptimistic, res.userMsg, res.assistantMsg]);
       lastSourcesRef.current = res.sources;
       sessionsQuery.refetch();
-    } catch {
-      setSendError('发送失败,请稍后重试');
+    } catch (err) {
+      // UX-AUDIT-2026-09-11 C-09: 之前 catch {} 写死 "发送失败",不区分 moderation / budget /
+      // provider timeout / network。改用 extractErrorMessage + 错误码分桶。
+      setSendError(friendlySendError(err));
     } finally {
       setIsSending(false);
     }

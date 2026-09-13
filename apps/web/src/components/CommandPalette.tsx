@@ -44,11 +44,38 @@ const TYPE_META: Record<SearchResultType, { label: string; icon: typeof BookOpen
 };
 
 const PER_GROUP_LIMIT = 4;
+const RECENT_KEY = 'aicourse.recentSearches';
+const RECENT_MAX = 5;
+
+function loadRecent(): string[] {
+  // ponytail: try/catch covers SSR + Safari private mode (QuotaError).
+  try {
+    const raw = localStorage.getItem(RECENT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string').slice(0, RECENT_MAX) : [];
+  } catch {
+    return [];
+  }
+}
+
+function pushRecent(q: string) {
+  const trimmed = q.trim();
+  if (!trimmed) return;
+  try {
+    const next = [trimmed, ...loadRecent().filter((s) => s !== trimmed)].slice(0, RECENT_MAX);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch {
+    // ignore quota / privacy mode
+  }
+}
 
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedIdx, setSelectedIdx] = useState(0);
+  // UX-AUDIT-2026-09-11 C-26: ⌘K 历史。mount 时一次性拉,Enter 跳转时 push。
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -106,6 +133,11 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     }
   }, [open]);
 
+  // UX-AUDIT-2026-09-11 C-26: 每次打开重读一次,多设备/多 tab 同步看到最新。
+  useEffect(() => {
+    if (open) setRecentSearches(loadRecent());
+  }, [open]);
+
   // 全局 esc 关闭 + 上下/回车(在 input 内不冲突)
   useEffect(() => {
     if (!open) return;
@@ -120,6 +152,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         e.preventDefault();
         setSelectedIdx((i) => (flat.length === 0 ? 0 : (i - 1 + flat.length) % flat.length));
       } else if (e.key === 'Enter') {
+        // UX-AUDIT-2026-09-11 C-26: Enter 即使用户提交也算"最近搜索",存盘前先 dedupe + cap。
+        pushRecent(query);
+        setRecentSearches(loadRecent());
         const item = flat[selectedIdx];
         if (!item) return;
         e.preventDefault();
@@ -229,9 +264,49 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             </div>
           )}
 
-          {/* 空查询:热门搜索 chips */}
+          {/* 空查询:最近搜索 + 热门搜索 chips */}
           {!debouncedQuery && (
             <div className="p-5 sm:p-6">
+              {/* UX-AUDIT-2026-09-11 C-26: 最近 5 条,带清除按钮 */}
+              {recentSearches.length > 0 && (
+                <div className="mb-5">
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="text-[10px] font-black uppercase tracking-widest text-neutral-600 dark:text-neutral-600">
+                      最近搜索
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try { localStorage.removeItem(RECENT_KEY); } catch {}
+                        setRecentSearches([]);
+                      }}
+                      className="text-[10px] font-medium text-neutral-500 hover:text-neutral-900 underline-offset-2 hover:underline"
+                    >
+                      清除
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {recentSearches.map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => {
+                          setQuery(r);
+                          inputRef.current?.focus();
+                        }}
+                        className={cn(
+                          'px-3 py-1.5 rounded-full text-sm font-medium',
+                          'bg-white dark:bg-neutral-0 border border-neutral-200',
+                          'text-neutral-700 hover:border-neutral-950 hover:text-neutral-950',
+                          'transition-colors',
+                        )}
+                      >
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="text-[10px] font-black uppercase tracking-widest text-neutral-600 dark:text-neutral-600 mb-3">
                 {t('common.search.hot', '热门搜索')}
               </div>

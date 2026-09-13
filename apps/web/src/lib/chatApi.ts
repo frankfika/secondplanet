@@ -5,8 +5,13 @@
  * - 与 admin 智能填充 aiApi 共享 axios 实例(api),但路由 / URL 隔离。
  * - 用途: 全站 FAB 触发的 floating chat drawer,跟 dashboard/learning
  *   课程内小助手与全站入口复用同一套真实会话。
+ *
+ * ponytail: 全局 axios 默认 10s,Provider AI_PROVIDER_TIMEOUT_MS=60s。
+ * chat 端点按请求覆盖 timeout 到 65s,避免前 10s 先掐断然后前端只看到网络错。
  */
 import api from './api';
+
+const CHAT_REQUEST_TIMEOUT_MS = 65_000;
 
 export type ChatMessageRole = 'user' | 'assistant' | 'system';
 
@@ -60,6 +65,7 @@ export const chatApi = {
     // 后端 controller 直接返 MessageView[] (裸 array), 不包 { messages: [...] }
     const { data } = await api.get<ChatMessage[]>(
       `/api/v1/chat/sessions/${sessionId}/messages`,
+      { timeout: CHAT_REQUEST_TIMEOUT_MS },
     );
     return data;
   },
@@ -68,6 +74,7 @@ export const chatApi = {
     const { data } = await api.post<SendMessageResponse>(
       `/api/v1/chat/sessions/${sessionId}/messages`,
       { content },
+      { timeout: CHAT_REQUEST_TIMEOUT_MS },
     );
     return data;
   },

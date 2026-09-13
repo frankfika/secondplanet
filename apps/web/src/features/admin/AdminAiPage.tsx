@@ -91,6 +91,10 @@ export function AdminAiPage() {
     onSuccess: () => {
       setEditingProvider(form.provider);
       setForm((current) => ({ ...current, apiKey: '' }));
+      // UX-AUDIT-2026-09-11 C-20: Save 后学员侧 30s 缓存不变,需要主动 invalidate
+      // capabilities + ai-personal-courses keys,否则学员最差等 30s 才看到菜单/入口变化。
+      queryClient.invalidateQueries({ queryKey: ['ai-personal-courses'] });
+      queryClient.invalidateQueries({ queryKey: ['ai-config'] });
     },
   });
 

@@ -148,9 +148,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const aiCoursesEnabled = aiCourseCapability.data?.enabled === true;
 
   // P1-9+: 点 FAB / 移动 tab AI 入口:已登录 → 打开 drawer;未登录 → 跳登录
+  // 携带 state.from 让 LoginPage 登录后能恢复意图 (UX-AUDIT-2026-09-11 C-08)
   const handleOpenWebAssistant = () => {
     if (!user) {
-      navigate('/auth/login', { replace: false });
+      navigate('/auth/login', { state: { from: 'web-assistant' } });
       return;
     }
     openWebAssistant();
@@ -404,8 +405,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
        * 当前路由高亮 #171717 (brutalist 主色)
        * ============================================================ */}
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-neutral-0/95 dark:bg-neutral-100/95 backdrop-blur border-t border-neutral-200"
+        className={cn(
+          'md:hidden fixed bottom-0 inset-x-0 z-50 bg-neutral-0/95 dark:bg-neutral-100/95 backdrop-blur border-t border-neutral-200',
+          // UX-AUDIT-2026-09-11 C-12: WebAssistant 抽屉打开时隐藏 bottom tab，避免
+          // (a) 抽屉下方还能看到 5 宫格形成两层 "AI 高亮" 视觉冗余
+          // (b) mobile bottom sheet 顶部 20vh 透出底层页面
+          isAssistantOpen && 'hidden',
+        )}
         aria-label="主导航"
+        aria-hidden={isAssistantOpen || undefined}
       >
         <div className="grid grid-cols-5 py-2 pb-[env(safe-area-inset-bottom)]">
           <BottomTabLink

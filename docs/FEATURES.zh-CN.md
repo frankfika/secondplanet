@@ -176,10 +176,25 @@
 | **蓝图审校** | 学员 | AI 生成章节/课时/概念关系/时长预览 | 可改标题、排序、隐藏课时后再确认 | `/ai-courses/:projectId/plan` |
 | **结构化讲义** | 学员 | 讲义稳定深链、阅读位置恢复、按需生成下一课、安全重生成 | 重生成保留旧版本 | `/ai-courses/:projectId/learn/:lessonId` |
 | **三种解释动作** | 学员 | 简单一点 / 深入一点 / 换个例子 | 生成为当前内容版本对应变体并持久保存 | 讲义内操作 |
-| **理解测评** | 学员 | 每次固定 3 题，逐题反馈 + 误区 + 掌握度证据 + 唯一下一步建议 | **不向客户端泄露答案键** | 讲义内测评 |
 | **课程级 AI Tutor** | 学员 | 按项目保存会话，自动理解当前课时 | 可跨课时延续学习上下文 | `/ai-courses/:projectId/learn` |
 | **严格私有隔离** | 学员 | 仅创建者与管理员可访问 | 不进搜索/推荐/Sitemap/学位/公开证书/积分/徽章 | — |
 | **成本与可靠性保护** | 系统 | DB Outbox + 独立 Worker + 幂等重试 + Provider checkpoint + 并发信号量 + 预算预留/结算 + BYOK + 管理员 kill switch | 失败给稳定错误码（`CONTENT_RESTRICTED` / `AI_BUDGET_EXCEEDED`）并允许重试 | `/admin/ai-course-metrics` · `/api/v1/admin/ai-operations/dlq` |
+| **理解测评** | 学员 | 每次固定 3 题，逐题反馈 + 误区 + 掌握度证据 + 唯一下一步建议 | **不向客户端泄露答案键** | 讲义内测评 |
+
+### 15.1 生产上线 checklist（运维 / 平台团队）
+
+[deploy/AI_GO_LIVE.md](../deploy/AI_GO_LIVE.md) 是完整 runbook；以下为对外讲的两道闸 + 三个 kill switch：
+
+**两道闸（任一关闭即对用户不可见）**
+1. **代码闸**：`AI_PERSONAL_COURSES_ENABLED=true`（生产硬校验：必须同时配 HTTPS 的 `AI_OPS_ALERT_WEBHOOK`）
+2. **DB 闸**：`ai_runtime_controls.personal_courses_disabled = false`（默认即 false；被 admin 显式开过才需要恢复）
+
+**三个 Kill Switch（按作用面由小到大）**
+1. admin UI `/admin/ai-course-metrics` → Kill switch（留 audit log，最快）
+2. SQL `UPDATE ai_runtime_controls SET personal_courses_disabled=1 WHERE id=1`（绕开审计，秒级）
+3. env 撤回 `AI_PERSONAL_COURSES_ENABLED=false` + 重启（关 Worker 入队，30-90s）
+
+**Dry-run**：生产主机上跑 `deploy/ai-preflight.sh`，7 步全 OK 才进重启。脚本**只读**，不会改任何东西；幂等 SQL 见 `deploy/ai-runtime-control.sql`。
 
 ---
 
