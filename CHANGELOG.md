@@ -6,6 +6,56 @@
 
 ---
 
+## v1.8.2 (2026-09-13)
+
+> **Hotfix: payment/soft-delete correctness, security hygiene, dead code removal.** Audit-driven fix set covering the order/course/degree/hackathon surfaces, plus a deploy-script hygiene fix and dead-code pruning. Carries over in-progress AI course composer polish and the AI self-build course go-live runbook from the worktree.
+
+### Critical fixes
+
+- **Charity courses no longer charge.** `OrdersService.createOrder` now treats `costType: charity` exactly like `costType: free` (free-enroll path) on both course and degree branches. Previously only `free` was free; `charity` was billed at `course.price`, contradicting the UI ("免费/立即报名"), the access policy, and `EnrollmentsService`. Now all three layers agree.
+- **Course delete can no longer destroy paid users' data.** `CoursesService.delete` now refuses when enrollments or orders exist and tells the operator to archive (`status=archived`) instead. Hard-deleting cascaded to `ProgressRecord`/`Review` (`onDelete: Cascade`) and stranded `Enrollment`/`Order` as `SetNull` ghosts — paid users' orders vanished from "我的订单" and became unrefundable.
+
+### Major fixes
+
+- **No more duplicate orders for one purchase.** `OrdersService.createOrder` reuses an existing pending order for the same `(userId, type, target)` instead of always creating a new one. Closing and reopening the purchase modal no longer produces two payable orders.
+- **Paid courses play immediately.** `PurchaseModal` now invalidates the matching `[type, itemId]` query after successful payment; the 5-minute detail cache was serving the pre-purchase `videoUrl=null` and made the lesson unwatchable until the cache expired.
+- **Reviews require an active enrollment.** `ReviewsService` enrollment lookup now requires `deletedAt:null` and `expiresAt>now`, so a refunded/revoked enrollment can no longer post a review that still counts toward the course rating.
+- **Public degree details no longer leak learner IDs.** The `enrollments` include on course shape now only selects `id` (no `userId`), filters `deletedAt:null`, and the response drops the raw nested `courses` tree. `learnerCount` reflects active enrollments only.
+- **Removing a course from a degree revokes its degree-granted access.** `DegreesService.linkCourses` now revokes `source='degree'` enrollments for any course removed from a degree, so users lose access to lessons that are no longer part of the path.
+- **Hackathon submissions respect `submissionDeadline`.** New `ensureSubmissionOpen` gates both `createSubmission` and `updateSubmission`; submissions after the deadline are rejected. (Before: only the create/edit deadline itself was validated, not the submission.)
+
+### Minor
+
+- **Order action buttons debounced + confirmed.** `OrderDetailPage` pay/cancel/refund buttons disable while pending; cancel and refund go through `ConfirmDialog` (which debounces double-clicks). Stale copy "1-3 个工作日处理" replaced with the accurate "退款已完成, 学习权限已收回" (refund is synchronous and revokes enrollment immediately); related enrollments/course/degree caches invalidated. The same fix was applied to `OrdersPage`.
+- **Display name length aligned end-to-end.** `RegisterDto`/`LoginDto` get `@MaxLength(50)` and the email/password provider enforces the same cap, matching `RegisterPage`.
+
+### Security / deploy
+
+- **`deploy/bootstrap-host-ubuntu.sh` no longer leaks the source IP.** Removed the hardcoded `aicourse.49.234.25.35.sslip.io` default; the domain argument is now required (`${1:?...}`).
+
+### Dead code removed
+
+- `apps/web DashboardPage.tsx` + its widgets test (re-exports only, replaced by `PlatformLearningPage`).
+- `apps/web cmsApi.ts`: `getAppSettings`, `getDateFormats`, and the supporting `AppSetting`/`DateFormatTemplate` types (no callers; admin uses different endpoints).
+- `apps/api-go/cmd/poc-{schema,ext-deps}/main.go` and the now-empty `cmd/` subdirs (phase-0 POC superseded by the sqlc/atlas path).
+
+### Carry-over (from worktree)
+
+- `apps/web`: `CommandPalette` result list / keyboard nav, `Layout` theme plumbing, `WebAssistantDrawer` send-error/optimistic message handling.
+- `apps/web`: `AiCoursePlanPage`, `CourseQuestionComposer`, `AdminAiPage` composer polish; `PlatformLearningContainer` learning workspace UX.
+- `apps/web/lib`: `apiError`, `chatApi` client-side normalization.
+- `apps/web`: `tailwindcss-animate` dependency + `tailwind.config.js` plugin enable.
+- `docs/FEATURES.md` / `FEATURES.zh-CN.md`: feature book refresh.
+- `deploy/AI_GO_LIVE.md`, `deploy/ai-preflight.sh` + test, `deploy/ai-runtime-control.sql`: AI self-build course production runbook, read-only host preflight, idempotent kill-switch seed.
+- `review/UX-AUDIT-2026-09-11.md`, `todos/auth-t7-t9.md`, `todos/go-migration-2026-08-12.md`: working notes.
+
+### CI / tests
+
+- `apps/api`: 582 tests passing (573 prior + 9 new).
+- `apps/web`: 244 tests passing; `tsc --noEmit` clean.
+
+---
+
 ## v1.8.1 (2026-09-04)
 
 > **Hotfix：v1.8.0 后发现的登录态与回归修复。** 三个在 v1.8.0 tag 之后合入 main 的问题必须进入正式版本：自服务端点被 fail-closed 守卫误伤（所有用户 `/users/me` 403）、前端 auth refresh 竞态（偶发被踢回登录页）、以及 e2e 套件与重设计后的 UI 不同步。
