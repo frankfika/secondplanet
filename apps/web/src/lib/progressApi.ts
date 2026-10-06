@@ -6,6 +6,12 @@ export interface CompleteLessonResponse {
   courseProgress: CourseProgress;
   pointsAwarded: number;
   newlyUnlockedBadges: { badgeId: string; name: string; pointsAwarded: number }[];
+  // v1.9-alpha.2 (batch-7 A-04): 课程刚完成 (从进行中 → 完成) 时为 true,
+  // 用于前端弹祝贺卡片 (C-05)。重标已完成返回 false, 不重复弹。
+  courseJustCompleted: boolean;
+  // v1.9-alpha.2 (batch-7 A-04 / C-05): 后端 issueCertificate 的产物
+  certificate?: { id: string; title?: string } | null;
+  degreeCertificates?: { id: string; title?: string }[];
 }
 
 export const progressApi = {

@@ -72,7 +72,15 @@ describe('PersonalLearningPage Tutor Drawer', () => {
       generatedAt: '2026-08-23T00:00:00.000Z',
       generation: null,
     } satisfies LessonContentView));
-    vi.spyOn(progressApi, 'completeLesson').mockResolvedValue({ record: {}, courseProgress: { isCompleted: false } as never, pointsAwarded: 0, newlyUnlockedBadges: [] });
+    vi.spyOn(progressApi, 'completeLesson').mockResolvedValue({
+      record: {},
+      courseProgress: { isCompleted: false } as never,
+      pointsAwarded: 0,
+      newlyUnlockedBadges: [],
+      courseJustCompleted: false,
+      certificate: null,
+      degreeCertificates: [],
+    });
     const generate = vi.spyOn(aiCoursesApi, 'generateLessonContent').mockResolvedValue({ id: 'job-2', type: 'lesson_content', status: 'queued', progress: 0, currentStep: null, retryable: false, errorCode: null });
     renderPage();
 

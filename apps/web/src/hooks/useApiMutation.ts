@@ -25,6 +25,12 @@ interface UseApiMutationOptions<TData, TVariables, TContext>
   invalidateKeys?: ReadonlyArray<ReadonlyArray<unknown>>;
   /** 透传给 onSuccess 的额外回调 */
   onSuccess?: (data: TData, variables: TVariables, context: TContext) => void;
+  /**
+   * v1.9-alpha.2 (batch-8 C-03): 失败时额外回调 (在默认 toast 之后调用,
+   * 用于 CAS 409 / 业务级错误判断)。返回 true 表示已自行处理,
+   * 不再 toast 默认错误信息。
+   */
+  onError?: (err: unknown) => boolean | void;
 }
 
 export function useApiMutation<
@@ -39,6 +45,7 @@ export function useApiMutation<
     errorMessage = true,
     invalidateKeys = [],
     onSuccess: userOnSuccess,
+    onError: userOnError,
     ...restOptions
   } = options;
 
@@ -56,7 +63,8 @@ export function useApiMutation<
       userOnSuccess?.(data, variables, context);
     },
     onError: (err) => {
-      if (errorMessage !== false) {
+      const handled = userOnError?.(err) === true;
+      if (!handled && errorMessage !== false) {
         const msg = typeof errorMessage === 'string' ? errorMessage : extractErrorMessage(err);
         showToast(msg, 'error');
       }

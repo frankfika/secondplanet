@@ -21,7 +21,13 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Sparkles, X, Plus, MessageSquare } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { chatApi, type ChatSource, type ChatMessage } from '../../lib/chatApi';
+import {
+  chatApi,
+  streamChatMessage,
+  stripSourceMarkers,
+  type ChatSource,
+  type ChatMessage,
+} from '../../lib/chatApi';
 import { useWebAssistantStore } from '../../stores/webAssistantStore';
 import { Skeleton } from '../ui/Skeleton';
 import { EmptyState } from '../ui/EmptyState';
@@ -29,29 +35,11 @@ import { Button } from '../ui/Button';
 import { cn } from '../../lib/cn';
 import { WebAssistantMessage } from './WebAssistantMessage';
 import { WebAssistantInput } from './WebAssistantInput';
+import { useChatCapability } from '../../hooks/useChatCapability';
 import { WebAssistantSessionList } from './WebAssistantSessionList';
 import { useList } from '../../lib/cms';
 import { useDialogFocus } from '../ui/useDialogFocus';
-import { extractErrorMessage } from '../../lib/apiError';
-
-/**
- * 把后端稳定错误码翻译成用户能动的文案 (UX-AUDIT-2026-09-11 C-09)。
- * FEATURES §13 承诺按错误码反馈,这里只列高频的几个;其余走 extractErrorMessage。
- */
-function friendlySendError(err: unknown): string {
-  const payload = (err as { response?: { data?: { code?: string; message?: string } } })?.response?.data;
-  const code = payload?.code;
-  switch (code) {
-    case 'CONTENT_RESTRICTED':
-      return '这条内容触发了安全策略,请换个问法';
-    case 'AI_BUDGET_EXCEEDED':
-      return '平台 AI 额度已用完,请联系管理员或稍后再试';
-    case 'AI_PROVIDER_TIMEOUT':
-      return 'AI 服务响应超时,请稍后再试';
-    default:
-      return extractErrorMessage(err, '发送失败,请稍后重试');
-  }
-}
+import { friendlySendError } from '../../lib/chatErrors';
 
 export function WebAssistantDrawer() {
   const open = useWebAssistantStore((s) => s.open);
@@ -65,7 +53,13 @@ export function WebAssistantDrawer() {
   const setDraftInput = useWebAssistantStore((s) => s.setDraftInput);
 
   const [isSending, setIsSending] = useState(false);
+  // v1.9-alpha.2 (batch-5b C-02): 首个 delta 到达前显示"正在思考"骨架,
+  // 到达后隐藏(流式文本已在占位消息里渲染)。
+  const [hasStreamText, setHasStreamText] = useState(false);
+  const streamAbortRef = useRef<AbortController | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
+  // v1.9-alpha.2 (batch-6 A-08): 闸门 — 无 BYOK + 平台关停/未配置 → 禁用输入。
+  const { enabled: chatEnabled, reason: chatDisabledReason } = useChatCapability();
   const drawerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastSourcesRef = useRef<ChatSource[]>([]);
@@ -132,6 +126,21 @@ export function WebAssistantDrawer() {
     };
   }, [open]);
 
+  // v1.9-alpha.2 (batch-5b C-02): 关闭抽屉/卸载时中止进行中的流 —
+  // 后端 req close → abort → partial 保存, 不烧 token。
+  useEffect(() => {
+    if (!open) {
+      streamAbortRef.current?.abort();
+      streamAbortRef.current = null;
+    }
+  }, [open]);
+  useEffect(() => {
+    return () => {
+      streamAbortRef.current?.abort();
+      streamAbortRef.current = null;
+    };
+  }, []);
+
   // 消息/loading 变化时滚到底
   useEffect(() => {
     if (!open) return;
@@ -163,6 +172,8 @@ export function WebAssistantDrawer() {
   const handleSend = useCallback(async () => {
     const text = draftInput.trim();
     if (!text || isSending) return;
+    // v1.9-alpha.2 (batch-6 A-08): 闸门关闭时不发, 避免后端 429/503 + 用户看到错误条。
+    if (!chatEnabled) return;
 
     let sessionId = currentSessionId;
     if (!sessionId) {
@@ -177,33 +188,120 @@ export function WebAssistantDrawer() {
       }
     }
 
-    // optimistic: append user message
+    // optimistic: append user message + 流式 assistant 占位
     const optimisticUser: ChatMessage = {
       id: `optimistic-${Date.now()}`,
       role: 'user',
       content: text,
       createdAt: new Date().toISOString(),
     };
+    const streamingId = `streaming-${Date.now()}`;
+    const streamingPlaceholder: ChatMessage = {
+      id: streamingId,
+      role: 'assistant',
+      content: '',
+      createdAt: new Date().toISOString(),
+    };
     appendMessage(sessionId, optimisticUser);
+    appendMessage(sessionId, streamingPlaceholder);
     setDraftInput('');
     setIsSending(true);
     setSendError(null);
+    setHasStreamText(false);
     lastSourcesRef.current = [];
 
+    // v1.9-alpha.2 (batch-5b C-02): SSE 流式 — delta 边收边剥 [[src:]] 标记
+    // (含未闭合尾巴), done 用服务端最终 content/sources 收尾。
+    const abortController = new AbortController();
+    streamAbortRef.current = abortController;
+    let streamed = '';
+
+    const replaceStreaming = (next: ChatMessage[]) => {
+      setMessages(sessionId, next);
+    };
+
     try {
-      const res = await chatApi.sendMessage(sessionId, text);
-      // 替换 optimistic user msg + append assistant
-      const current = useWebAssistantStore.getState().messagesBySession[sessionId] ?? [];
-      const withoutOptimistic = current.filter((m) => m.id !== optimisticUser.id);
-      setMessages(sessionId, [...withoutOptimistic, res.userMsg, res.assistantMsg]);
-      lastSourcesRef.current = res.sources;
-      sessionsQuery.refetch();
+      await streamChatMessage(
+        sessionId,
+        text,
+        {
+          onDelta: (delta) => {
+            streamed += delta;
+            setHasStreamText(true);
+            const current =
+              useWebAssistantStore.getState().messagesBySession[sessionId] ?? [];
+            replaceStreaming(
+              current.map((m) =>
+                m.id === streamingId
+                  ? { ...m, content: stripSourceMarkers(streamed) }
+                  : m,
+              ),
+            );
+          },
+          onDone: (payload) => {
+            // v1.9-alpha.2 (batch-5b Claude acceptance B3): 之前 onDone
+            // 把 optimisticUser 一起 filter 掉, 用户的问题看不到了。
+            // 现在只移除流式占位, 把 optimisticUser 的 id 改写成服务端 userMsgId,
+            // 这样下一次 listMessages refetch 时能与服务端记录对得上。
+            const current =
+              useWebAssistantStore.getState().messagesBySession[sessionId] ?? [];
+            const finalMessages = current
+              .filter((m) => m.id !== streamingId)
+              .map((m) =>
+                m.id === optimisticUser.id ? { ...m, id: payload.userMsgId } : m,
+              );
+            replaceStreaming([
+              ...finalMessages,
+              {
+                id: payload.assistantMsgId,
+                role: 'assistant',
+                content: payload.content,
+                createdAt: new Date().toISOString(),
+              },
+            ]);
+            lastSourcesRef.current = payload.sources;
+            sessionsQuery.refetch();
+          },
+          onError: (payload) => {
+            // partialSaved: 服务端已存部分回答 — 保留已流出的文本, 提示中断。
+            if (payload.partialSaved) {
+              setSendError(payload.message);
+            } else {
+              // 服务端已删 user message — 移除 optimistic 两帧, 只留错误提示。
+              const current =
+                useWebAssistantStore.getState().messagesBySession[sessionId] ?? [];
+              replaceStreaming(
+                current.filter(
+                  (m) => m.id !== optimisticUser.id && m.id !== streamingId,
+                ),
+              );
+              setSendError(friendlySendError(new Error(payload.message)));
+            }
+          },
+        },
+        abortController.signal,
+      );
     } catch (err) {
-      // UX-AUDIT-2026-09-11 C-09: 之前 catch {} 写死 "发送失败",不区分 moderation / budget /
-      // provider timeout / network。改用 extractErrorMessage + 错误码分桶。
+      // v1.9-alpha.2 (batch-5b Claude acceptance nb-d): 客户端主动 abort
+      // (关闭抽屉 / 切 session) → fetch 抛 AbortError; 此时不应弹错误条幅,
+      // 后端 partial 已保存, 静默吞掉即可。
+      if (err instanceof Error && err.name === 'AbortError') {
+        // 用户主动中断; 保留 user 消息(后端已落库), 只去占位。
+        const current =
+          useWebAssistantStore.getState().messagesBySession[sessionId] ?? [];
+        replaceStreaming(current.filter((m) => m.id !== streamingId));
+        return;
+      }
+      // UX-AUDIT-2026-09-11 C-09: 错误码分桶提示。
       setSendError(friendlySendError(err));
+      // 网络/HTTP 错误时占位消息还挂着 — 清掉 streaming 占位(保留 user 消息,
+      // 因为服务端可能已落库, 刷新后以服务端为准)。
+      const current = useWebAssistantStore.getState().messagesBySession[sessionId] ?? [];
+      replaceStreaming(current.filter((m) => m.id !== streamingId));
     } finally {
+      streamAbortRef.current = null;
       setIsSending(false);
+      setHasStreamText(false);
     }
   }, [
     draftInput,
@@ -214,6 +312,7 @@ export function WebAssistantDrawer() {
     appendMessage,
     setDraftInput,
     sessionsQuery,
+    chatEnabled,
   ]);
 
   const handleQuickPrompt = useCallback(
@@ -383,7 +482,8 @@ export function WebAssistantDrawer() {
                       />
                     );
                   })}
-                  {isSending && (
+                  {/* v1.9-alpha.2 (batch-5b): 流式文本已在占位消息里渲染, 骨架只在还没收到 delta 时显示 */}
+                  {isSending && !hasStreamText && (
                     <div
                       className="flex justify-start"
                       data-testid="chat-pending"
@@ -416,6 +516,15 @@ export function WebAssistantDrawer() {
               onChange={setDraftInput}
               onSend={handleSend}
               isSending={isSending}
+              // v1.9-alpha.2 (batch-6 A-08): 闸门关闭时禁用输入, 给明确占位文案
+              disabled={!chatEnabled}
+              placeholder={
+                chatEnabled
+                  ? undefined
+                  : chatDisabledReason === 'BUDGET_DISABLED'
+                    ? 'AI 助教暂未启用（平台 AI 已临时关闭）'
+                    : 'AI 助教暂未启用'
+              }
             />
           </div>
         </div>

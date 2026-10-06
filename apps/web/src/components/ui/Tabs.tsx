@@ -148,10 +148,16 @@ export function Tabs<T extends string>({
  * TabPanel — 与 Tabs 配合,渲染当前激活的内容面板
  *
  * 用法:
- *   {tab === 'overview' && <TabPanel value={tab} tabKey="overview" idPrefix={prefix}>...</TabPanel>}
+ *   <TabPanel value={tab} tabKey="overview" idPrefix={prefix}>...</TabPanel>
  *
- * 给非激活面板加 hidden,避免屏读重复读;给激活面板加 role/aria-labelledby。
- * 这里我们用 hidden + role/aria-labelledby 同步维护,避免 useState 切换时 panel 卸载(组件内 state 丢失)。
+ * 非激活面板加 hidden,避免屏读重复读;激活面板加 role/aria-labelledby。
+ *
+ * 非激活时是否保留挂载由 keepMounted 决定(默认 false,卸载):
+ *  - false: 非激活面板卸载,组件内 state 丢失。适合"切走必须停掉副作用"的面板
+ *    (如课程详情页视频 tab,切走即停止播放)。
+ *  - true: 非激活面板保留挂载、hidden 隐藏,state(query 游标/窗口选择/编辑内容)
+ *    在 tab 切换后不丢失,切回时无需重新加载。代价是面板上的请求在首次进入页面
+ *    时就发起。按需启用。
  */
 export interface TabPanelProps {
   /** 当前 tab key (从父组件传入) */
@@ -162,9 +168,11 @@ export interface TabPanelProps {
   idPrefix: string;
   children: ReactNode;
   className?: string;
+  /** 非激活时是否保留挂载(默认 false = 卸载)。见上方说明。 */
+  keepMounted?: boolean;
 }
 
-export function TabPanel({ value, tabKey, idPrefix, children, className }: TabPanelProps) {
+export function TabPanel({ value, tabKey, idPrefix, children, className, keepMounted = false }: TabPanelProps) {
   const tabId = `${idPrefix}-tab-${tabKey}`;
   const panelId = `${idPrefix}-panel-${tabKey}`;
   const selected = value === tabKey;
@@ -176,7 +184,9 @@ export function TabPanel({ value, tabKey, idPrefix, children, className }: TabPa
         aria-labelledby={tabId}
         hidden
         className={className}
-      />
+      >
+        {keepMounted ? children : null}
+      </div>
     );
   }
   return (

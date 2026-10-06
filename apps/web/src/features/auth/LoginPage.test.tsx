@@ -41,10 +41,23 @@ vi.mock('../../lib/api', () => ({
 
 // ───── 导航 mock(捕获跳转目标) ─────
 const mockNavigate = vi.fn();
+let mockLocationState: unknown = null;
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
-  return { ...actual, useNavigate: () => mockNavigate };
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+    useLocation: () => ({ pathname: '/auth/login', search: '', hash: '', key: 'k', state: mockLocationState }),
+  };
 });
+
+// ───── webAssistant store mock ─────
+const mockOpenDrawer = vi.fn();
+let mockWebAssistantState: { open: boolean } = { open: false };
+vi.mock('../../stores/webAssistantStore', () => ({
+  useWebAssistantStore: (selector: (s: { open: boolean; openDrawer: () => void }) => unknown) =>
+    selector({ open: mockWebAssistantState.open, openDrawer: mockOpenDrawer }),
+}));
 
 function baseSession(over: Record<string, unknown> = {}) {
   return {
@@ -89,6 +102,9 @@ function renderLogin(auth: AuthContextValue, initialEntries = ['/auth/login']) {
 
 beforeEach(() => {
   mockNavigate.mockReset();
+  mockOpenDrawer.mockReset();
+  mockLocationState = null;
+  mockWebAssistantState = { open: false };
   signIn.mockReset();
   // 默认成功会话,oauth-redirect 等用例可按需覆盖
   signIn.mockResolvedValue(baseSession());
@@ -155,6 +171,31 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '登录' }));
 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/dashboard/learning/course-1', { replace: true }));
+  });
+
+  it('v1.9-alpha.1 (B-02) state.from === "web-assistant" 登录后触发 openDrawer', async () => {
+    mockLocationState = { from: 'web-assistant' };
+    signIn.mockResolvedValue(baseSession());
+    renderLogin(makeAuthValue());
+    fireEvent.change(screen.getByPlaceholderText('you@company.com'), { target: { value: 'a@b.com' } });
+    fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'secret1' } });
+    fireEvent.click(screen.getByRole('button', { name: '登录' }));
+
+    await waitFor(() => expect(mockOpenDrawer).toHaveBeenCalledTimes(1));
+    // 'web-assistant' 不是路由,fallback 仍走 from 默认值 '/'
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true }));
+  });
+
+  it('v1.9-alpha.1 (B-02) state.from 是路径字符串时,登录后只跳转不 openDrawer', async () => {
+    mockLocationState = { from: '/dashboard/learning' };
+    signIn.mockResolvedValue(baseSession());
+    renderLogin(makeAuthValue());
+    fireEvent.change(screen.getByPlaceholderText('you@company.com'), { target: { value: 'a@b.com' } });
+    fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'secret1' } });
+    fireEvent.click(screen.getByRole('button', { name: '登录' }));
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/dashboard/learning', { replace: true }));
+    expect(mockOpenDrawer).not.toHaveBeenCalled();
   });
 
   it('登录失败 → 展示后端错误 message toast', async () => {

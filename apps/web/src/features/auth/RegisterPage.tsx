@@ -89,7 +89,9 @@ export function RegisterPage() {
         password: values.password,
       });
       showToast('注册成功, 欢迎加入!', 'success');
-      navigate('/', { replace: true });
+      // C-07 方案 A: 注册成功 → 落地 onboarding 引导页(复用 /ai-courses/new),
+      // 由 CreateAiCoursePage 判定是否已有 LearningProject 来跳过 onboarding。
+      navigate('/ai-courses/new?onboarding=1', { replace: true });
     } catch (err: unknown) {
       const msg = extractErrorMessage(err, '注册失败,请稍后再试');
       showToast(msg, 'error', 4000);

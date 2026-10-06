@@ -134,6 +134,11 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
   const focusQuestionRef = useRef(false);
   const completedEventRef = useRef<string | null>(null);
   const createKeyRef = useRef(crypto.randomUUID());
+  const lastAnswersRef = useRef<{
+    answers: Record<string, string>;
+    confidence: Record<string, Confidence>;
+    questionIds: string[];
+  } | null>(null);
 
   const create = useMutation({
     mutationFn: () => aiCoursesApi.createAssessment(projectId, lessonId, createKeyRef.current),
@@ -195,15 +200,31 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
   }, [currentQuestionIndex]);
 
   const submit = useMutation({
-    mutationFn: () => {
-      submissionKeyRef.current ||= crypto.randomUUID();
+    mutationFn: (override?: { clientSubmissionKey: string; answers: Record<string, string>; confidence: Record<string, Confidence>; questionIds: string[] }) => {
+      // 重做（"重新作答" 按钮）必须使用全新的 clientSubmissionKey 才会创建新行；
+      // 正常提交则沿用现有 ref（可能在草稿里持久化），保证幂等键稳定。
+      submissionKeyRef.current = override?.clientSubmissionKey
+        ?? submissionKeyRef.current
+        ?? crypto.randomUUID();
+      const sourceAnswers = override?.answers ?? answers;
+      const sourceConfidence = override?.confidence ?? confidence;
+      const sourceQuestionIds = override?.questionIds ?? questions.map((question) => question.id);
+      const payload = sourceQuestionIds.map<AssessmentAnswerInput>((questionId) => ({
+        questionId,
+        answer: sourceAnswers[questionId] ?? '',
+        confidence: sourceConfidence[questionId] ?? 'medium',
+      }));
+      // Remember what we just submitted so "重新作答" can replay the same set
+      // of answers (and confidences) under a fresh clientSubmissionKey without
+      // depending on the original draft still being in sessionStorage.
+      lastAnswersRef.current = {
+        answers: { ...sourceAnswers },
+        confidence: { ...sourceConfidence },
+        questionIds: [...sourceQuestionIds],
+      };
       return aiCoursesApi.submitAssessmentAttempt(projectId, assessmentId!, {
         clientSubmissionKey: submissionKeyRef.current,
-        answers: questions.map<AssessmentAnswerInput>((question) => ({
-          questionId: question.id,
-          answer: answers[question.id] ?? '',
-          confidence: confidence[question.id] ?? 'medium',
-        })),
+        answers: payload,
       });
     },
     onSuccess: (result) => {
@@ -220,6 +241,16 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
       setAttemptId(result.attemptId);
     },
   });
+  const redoAssessment = () => {
+    const last = lastAnswersRef.current;
+    if (!last) return;
+    submit.mutate({
+      clientSubmissionKey: crypto.randomUUID(),
+      answers: last.answers,
+      confidence: last.confidence,
+      questionIds: last.questionIds,
+    });
+  };
   const attempt = useQuery({
     queryKey: aiCourseKeys.attempt(projectId, assessmentId ?? '', attemptId ?? ''),
     queryFn: () => aiCoursesApi.getAssessmentAttempt(projectId, assessmentId!, attemptId!),
@@ -274,7 +305,7 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
     const feedback = result.grading?.feedback ?? result.grading?.items?.map((item) => ({
       questionId: item.questionId,
       verdict: item.verdict,
-      explanation: item.explanation ?? `正确答案：${item.correctAnswer}`,
+      explanation: item.explanation ?? '这道题的正确答案需要老师讲解 — 可通过下方的"询问 AI 助教"按钮继续追问。',
     })) ?? [];
     const questionById = new Map(questions.map((question) => [question.id, question.prompt]));
     const verdictLabel = { correct: '理解正确', partial: '部分掌握', incorrect: '需要复习' } as const;
@@ -288,7 +319,12 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
         {feedback.length > 0 && <div><h3 className="text-lg font-semibold">逐题反馈</h3><ol className="mt-3 space-y-3">{feedback.map((item, index) => <li key={`${item.questionId}-${index}`} className="rounded-2xl bg-white/10 p-4"><div className="flex items-start justify-between gap-3"><p className="text-sm font-medium">{questionById.get(item.questionId) ?? `第 ${index + 1} 题`}</p><span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs">{verdictLabel[item.verdict]}</span></div><p className="mt-2 text-sm leading-6 text-neutral-300">{item.explanation}</p></li>)}</ol></div>}
         {result.grading?.misconceptions && result.grading.misconceptions.length > 0 && <div className="rounded-2xl border border-amber-300/30 bg-amber-300/10 p-4"><h3 className="font-semibold">值得留意的误区</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-neutral-200">{result.grading.misconceptions.map((item) => <li key={item}>{item}</li>)}</ul></div>}
         {result.grading?.mastery && result.grading.mastery.length > 0 && <div><h3 className="text-lg font-semibold">概念掌握</h3><ul className="mt-3 grid gap-2 sm:grid-cols-2">{result.grading.mastery.map((item) => <li key={item.conceptKey} className="rounded-xl bg-white/10 p-3"><p className="text-sm font-medium">{item.conceptKey}</p><p className="mt-1 text-xs text-neutral-300">{item.score < 0.6 ? '需要巩固' : item.score < 0.8 ? '正在掌握' : '掌握良好'} · {item.evidence}</p></li>)}</ul></div>}
-        <div className="border-t border-white/15 pt-5"><p className="text-sm leading-6 text-neutral-300">{result.recommendation?.message ?? '根据本次理解证据继续安排学习。'}</p><a href={nextHref} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-white px-4 text-sm font-semibold text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950">{nextLabel}</a></div>
+        <div className="border-t border-white/15 pt-5"><p className="text-sm leading-6 text-neutral-300">{result.recommendation?.message ?? '根据本次理解证据继续安排学习。'}</p>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Button variant="secondary" fullWidth className="sm:w-auto" onClick={redoAssessment} disabled={submit.isPending}>重新作答</Button>
+            <a href={nextHref} className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-white px-4 text-sm font-semibold text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-950 sm:w-auto">{nextLabel}</a>
+          </div>
+        </div>
       </section>
     );
   }
@@ -341,7 +377,7 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
         {currentQuestionIndex < questions.length - 1 ? (
           <Button fullWidth className="sm:w-auto" disabled={!(answers[currentQuestion.id] ?? '').trim()} onClick={() => moveTo(currentQuestionIndex + 1)}>下一题</Button>
         ) : (
-          <Button fullWidth className="sm:w-auto" disabled={!complete} isLoading={submit.isPending} onClick={() => submit.mutate()}>提交并查看理解反馈</Button>
+          <Button fullWidth className="sm:w-auto" disabled={!complete} isLoading={submit.isPending} onClick={() => submit.mutate(undefined)}>提交并查看理解反馈</Button>
         )}
       </div>
       {submit.isError && <p role="alert" className="mt-3 text-sm text-red-700">答案提交失败，请检查网络后重试。</p>}

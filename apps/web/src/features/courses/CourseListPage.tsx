@@ -868,7 +868,7 @@ function PaginationControl({
           onClick={onPrev}
           disabled={currentPage <= 1}
           aria-label="上一页"
-          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-black uppercase tracking-widest bg-[#F5F4F0] border border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717]"
+          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-black uppercase tracking-widest bg-[#F5F4F0] border border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717]"
         >
           <ChevronLeft className="w-3.5 h-3.5" /> 上一页
         </button>
@@ -882,7 +882,7 @@ function PaginationControl({
             if (!Number.isNaN(n)) onGoto(n);
           }}
           aria-label="跳到指定页"
-          className="w-14 px-2 py-1.5 text-xs font-mono text-center bg-white border border-[#171717] focus:outline-none focus:ring-2 focus:ring-[#171717]"
+          className="min-h-11 w-14 px-2 py-1.5 text-xs font-mono text-center bg-white border border-[#171717] focus:outline-none focus:ring-2 focus:ring-[#171717]"
         />
         <span className="text-xs text-[#666666]">/ {totalPages}</span>
         <button
@@ -890,7 +890,7 @@ function PaginationControl({
           onClick={onNext}
           disabled={currentPage >= totalPages}
           aria-label="下一页"
-          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-black uppercase tracking-widest bg-[#F5F4F0] border border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717]"
+          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-black uppercase tracking-widest bg-[#F5F4F0] border border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717]"
         >
           下一页 <ChevronRight className="w-3.5 h-3.5" />
         </button>

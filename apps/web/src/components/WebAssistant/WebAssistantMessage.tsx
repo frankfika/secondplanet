@@ -6,7 +6,7 @@
  * - system: 不渲染
  */
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, GraduationCap, Trophy, ExternalLink, Globe } from 'lucide-react';
+import { BookOpen, GraduationCap, Trophy, ExternalLink, Globe, FileText } from 'lucide-react';
 import { Skeleton } from '../ui/Skeleton';
 import { cn } from '../../lib/cn';
 import { useWebAssistantStore } from '../../stores/webAssistantStore';
@@ -20,11 +20,13 @@ interface WebAssistantMessageProps {
 
 // P1 (verifier audit 2026-07-24): 必须覆盖 ChatSource['type'] 全 union, 否则
 // 后端 emit 'site' source 时 `meta.icon` 抛 undefined → React 崩. 加 'site' fallback.
+// v1.9-alpha.2 (C-01): 加 'lesson' — 课程会话 RAG 引用当前课时。
 const TYPE_META: Record<ChatSource['type'], { label: string; icon: typeof BookOpen }> = {
   course: { label: '课程', icon: BookOpen },
   degree: { label: '学位', icon: GraduationCap },
   hackathon: { label: '黑客松', icon: Trophy },
   site: { label: '站内', icon: Globe },
+  lesson: { label: '本课时', icon: FileText },
 };
 
 export function WebAssistantMessage({ message, sources, pending }: WebAssistantMessageProps) {

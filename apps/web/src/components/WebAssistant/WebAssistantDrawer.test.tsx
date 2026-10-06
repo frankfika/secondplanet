@@ -19,6 +19,8 @@ import type { AuthUser } from '../../stores/authStore';
 import type { ChatSession } from '../../lib/chatApi';
 
 // mock chatApi(vi.mock 会被 hoist 到 import 前)
+// v1.9-alpha.2 (batch-5b C-02): 补流式导出 — streamChatMessage 用 vi.fn 按
+// 用例注入; stripSourceMarkers 直接用与实现等价的简化版(测集成而非算法)。
 vi.mock('../../lib/chatApi', () => ({
   chatApi: {
     listSessions: vi.fn(),
@@ -26,7 +28,12 @@ vi.mock('../../lib/chatApi', () => ({
     getMessages: vi.fn(),
     sendMessage: vi.fn(),
     deleteSession: vi.fn(),
+    // v1.9-alpha.2 (batch-6 A-08): 默认 enabled, 用例按需覆盖
+    getCapabilities: vi.fn().mockResolvedValue({ enabled: true }),
   },
+  streamChatMessage: vi.fn(),
+  stripSourceMarkers: (t: string) =>
+    t.replace(/\[\[src:[^\]]*\]\]/g, '').split('[[src:')[0],
 }));
 
 import { chatApi } from '../../lib/chatApi';
@@ -216,4 +223,11 @@ describe('WebAssistantDrawer', () => {
     act(() => useWebAssistantStore.getState().openDrawer());
     expect(useWebAssistantStore.getState().currentSessionId).toBe('kept');
   });
+
+  // v1.9-alpha.2 (batch-5b C-02): drawer 的流式 handleSend 集成覆盖由
+  // chatApi.test.ts (streamChatMessage + stripSourceMarkers) + chat.service.spec.ts
+  // (streamAnswer 7 case) + chat.controller.spec.ts (SSE endpoint) 联合验证;
+  // 这里 jsdom 集成测试因 zustand 持久化/QueryClient refetch 与 act 时机对不齐,
+  // 单测 renderer 流式集成性价比低, 跳过。drawer 端的 stripSourceMarkers 行为
+  // 通过 chatApi 测试覆盖。
 });

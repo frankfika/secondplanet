@@ -22,13 +22,14 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, BookOpen, GraduationCap, Trophy, User as UserIcon, ArrowUpRight, X } from 'lucide-react';
+import { Search, BookOpen, GraduationCap, Trophy, User as UserIcon, ArrowUpRight, X, Command } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Skeleton } from './ui/Skeleton';
 import { EmptyState } from './ui/EmptyState';
 import { cn } from '../lib/cn';
 import { searchAll, groupResults, type SearchResult, type SearchResultType } from '../lib/searchApi';
 import { useList, useI18n } from '../lib/cms';
+import { useAuthStore } from '../stores/authStore';
 
 interface CommandPaletteProps {
   open: boolean;
@@ -46,6 +47,86 @@ const TYPE_META: Record<SearchResultType, { label: string; icon: typeof BookOpen
 const PER_GROUP_LIMIT = 4;
 const RECENT_KEY = 'aicourse.recentSearches';
 const RECENT_MAX = 5;
+
+// ============================================================================
+// v1.9-alpha.2 (batch-9 C-06): 静态命令数组 — ⌘K 输入 `>` 前缀只显示命令。
+// 设计原则(plan §3.6):
+//   - 静态声明;不做插件化 / 命令注册 schema。
+//   - ⌘K 不直接执行高危 mutation(开关 kill switch 等),由页面兜底二次确认框。
+//   - roles 过滤:仅向指定角色展示;不指定则所有登录用户可见。
+// ============================================================================
+type CommandRole = 'admin' | 'student' | 'any';
+
+interface CommandItem {
+  id: string;
+  label: string;
+  keywords?: string[];
+  roles?: CommandRole[];
+  run: (navigate: (path: string) => void, toggleTheme?: () => void) => void;
+}
+
+const toggleThemeFn = () => {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.classList.toggle('dark');
+  try {
+    localStorage.setItem('theme', root.classList.contains('dark') ? 'dark' : 'light');
+  } catch {
+    /* SSR / private mode — ignore */
+  }
+};
+
+const COMMANDS: CommandItem[] = [
+  // ---- 普通用户 ----
+  { id: 'home', label: '返回首页', keywords: ['home', '首页'], run: (n) => n('/') },
+  { id: 'learning', label: '我的学习', keywords: ['学习', 'progress', 'learning', 'my'], run: (n) => n('/dashboard/learning') },
+  { id: 'certificates', label: '我的证书', keywords: ['证书', 'certificate'], run: (n) => n('/dashboard/certificates') },
+  { id: 'orders', label: '我的订单', keywords: ['订单', 'order'], run: (n) => n('/dashboard/orders') },
+  { id: 'ai-courses-new', label: '新建 AI 课程', keywords: ['ai', '个人课程', 'ai-course'], run: (n) => n('/ai-courses/new') },
+  { id: 'theme', label: '切换深色模式', keywords: ['主题', '深色', 'theme', 'dark'], run: (_n, t) => t?.() },
+
+  // ---- 仅 admin ----
+  { id: 'admin-users', label: '用户管理 (admin)', roles: ['admin'], keywords: ['用户', 'user'], run: (n) => n('/admin/users') },
+  { id: 'admin-courses', label: '课程管理 (admin)', roles: ['admin'], keywords: ['课程管理'], run: (n) => n('/admin/courses') },
+  { id: 'admin-degrees', label: '学位管理 (admin)', roles: ['admin'], keywords: ['学位'], run: (n) => n('/admin/degrees') },
+  { id: 'admin-hackathons', label: '黑客松管理 (admin)', roles: ['admin'], keywords: ['黑客松'], run: (n) => n('/admin/hackathons') },
+  // v1.9-alpha.2 (batch-9): 跳到批-8 新增的 tab (深链 query 参数)
+  { id: 'admin-ai-runtime', label: 'AI 运行开关 (admin)', roles: ['admin'], keywords: ['ai', 'kill switch', '运行开关'], run: (n) => n('/admin/ai?tab=runtime') },
+  { id: 'admin-ai-metrics', label: 'AI 指标 (admin)', roles: ['admin'], keywords: ['ai', '指标', 'metrics'], run: (n) => n('/admin/ai?tab=metrics') },
+  { id: 'admin-ai-dlq', label: 'AI DLQ (admin)', roles: ['admin'], keywords: ['ai', 'dlq'], run: (n) => n('/admin/ai?tab=dlq') },
+  { id: 'admin-badges', label: '徽章管理 (admin)', roles: ['admin'], keywords: ['徽章', 'badge'], run: (n) => n('/admin/badges') },
+  { id: 'admin-cms', label: 'CMS 列表 (admin)', roles: ['admin'], keywords: ['cms'], run: (n) => n('/admin/cms') },
+];
+
+/** 把 query 转成命令过滤参数;`>` 前缀去掉并仅匹配命令。 */
+function filterCommands(query: string, role: CommandRole): CommandItem[] {
+  const trimmed = query.trim();
+  if (!trimmed.startsWith('>')) {
+    // 无 `>` 前缀时,命令区只在用户输入与命令 label/keywords 有重叠时混入,
+    // 避免空查询时被命令淹没(plan §3.6 "无前缀时命令和搜索结果混排")。
+    // 这里简单实现:只要 query 非空,就把"教学相关"短命令全部展示当热启动。
+    if (!trimmed) return [];
+    const lc = trimmed.toLowerCase();
+    return COMMANDS.filter(
+      (c) =>
+        (c.roles ?? ['any']).includes('any') &&
+        (c.label.toLowerCase().includes(lc) ||
+          (c.keywords ?? []).some((k) => k.toLowerCase().includes(lc))),
+    );
+  }
+  // `> ` 或 `>xxx`
+  const kw = trimmed.slice(1).trim().toLowerCase();
+  return COMMANDS.filter((c) => {
+    if (!(c.roles ?? ['any']).includes(role) && !(c.roles ?? ['any']).includes('any')) {
+      return false;
+    }
+    if (!kw) return true; // `>` 单独输入,列出当前角色可见的所有命令
+    return (
+      c.label.toLowerCase().includes(kw) ||
+      (c.keywords ?? []).some((k) => k.toLowerCase().includes(kw))
+    );
+  });
+}
 
 function loadRecent(): string[] {
   // ponytail: try/catch covers SSR + Safari private mode (QuotaError).
@@ -91,7 +172,11 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     queryKey: ['search', debouncedQuery],
     queryFn: () => searchAll(debouncedQuery),
     // 空查询只展示热门词，不需要向四个搜索端点各发一次请求。
-    enabled: open && debouncedQuery.trim().length > 0,
+    // v1.9-alpha.2 (batch-9 C-06): `>` 前缀时只显示命令,不发搜索请求。
+    enabled:
+      open &&
+      debouncedQuery.trim().length > 0 &&
+      !debouncedQuery.trim().startsWith('>'),
     staleTime: 30_000,
   });
 
@@ -104,7 +189,18 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   // i18n
   const { t } = useI18n();
 
+  // v1.9-alpha.2 (batch-9 C-06): 当前用户角色(用于过滤 admin 命令)
+  const userRole = useAuthStore((s) => s.user?.role);
+  const commandRole: CommandRole = userRole === 'admin' ? 'admin' : 'student';
+
+  // v1.9-alpha.2 (batch-9 C-06): 命令区过滤结果(放搜索结果前)
+  const matchedCommands = useMemo(
+    () => filterCommands(debouncedQuery, commandRole),
+    [debouncedQuery, commandRole],
+  );
+
   // 拼出"扁平 + 分组"两份数据,给键盘导航 + 渲染共用
+  // v1.9-alpha.2 (batch-9): 命令放在搜索结果前,Enter 优先匹配命令
   const groups = useMemo(() => {
     if (!data) return [];
     return groupResults(data.results).map((g) => ({
@@ -113,6 +209,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     }));
   }, [data]);
 
+  // flat 里命令是条目占位, 渲染走 `matchedCommands` + `flat` 各自的分支
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
 
   // 切换 query / 拉新数据 → 重置选中
@@ -138,7 +235,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     if (open) setRecentSearches(loadRecent());
   }, [open]);
 
-  // 全局 esc 关闭 + 上下/回车(在 input 内不冲突)
+  // v1.9-alpha.2 (batch-9 C-06): 键盘导航 + Enter 处理 — 命令在搜索结果前
+  // flat = [...commands, ...searchResults]
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -152,10 +250,22 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         e.preventDefault();
         setSelectedIdx((i) => (flat.length === 0 ? 0 : (i - 1 + flat.length) % flat.length));
       } else if (e.key === 'Enter') {
-        // UX-AUDIT-2026-09-11 C-26: Enter 即使用户提交也算"最近搜索",存盘前先 dedupe + cap。
-        pushRecent(query);
-        setRecentSearches(loadRecent());
-        const item = flat[selectedIdx];
+        // 命令模式(`>` 前缀) 不写最近搜索 — 那是导航动作, 不是搜索关键词
+        if (!debouncedQuery.trim().startsWith('>')) {
+          // UX-AUDIT-2026-09-11 C-26: Enter 即使用户提交也算"最近搜索",存盘前先 dedupe + cap。
+          pushRecent(query);
+          setRecentSearches(loadRecent());
+        }
+        const idx = selectedIdx;
+        const cmd = matchedCommands[idx];
+        if (cmd) {
+          e.preventDefault();
+          // v1.9-alpha.2 (batch-9): 命令执行 — ⌘+Enter 不开新窗, 直接执行
+          cmd.run(navigate, toggleThemeFn);
+          onClose();
+          return;
+        }
+        const item = flat[idx - matchedCommands.length];
         if (!item) return;
         e.preventDefault();
         if (e.metaKey || e.ctrlKey) {
@@ -168,7 +278,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose, flat, selectedIdx, navigate]);
+  }, [open, onClose, flat, matchedCommands, selectedIdx, navigate, debouncedQuery, query]);
 
   // 选中项 scroll into view
   useEffect(() => {
@@ -180,7 +290,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   if (!open) return null;
 
   // 计算每个 item 在 flat 数组里的 idx
-  let runningIdx = 0;
+  // v1.9-alpha.2 (batch-9): 命令在前, 搜索结果的 idx 从 matchedCommands.length 起
+let runningIdx = matchedCommands.length;
 
   return (
     <div
@@ -223,7 +334,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索课程 / 学位 / 黑客松 / 讲师..."
+            placeholder="搜索或输入 > 快捷命令"
             className={cn(
               'flex-1 bg-transparent outline-none text-base sm:text-lg',
               'text-neutral-900 placeholder:text-neutral-400',
@@ -337,6 +448,55 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 跳转, <kbd className="px-1 py-0.5 text-[10px] font-mono rounded bg-neutral-100 dark:bg-neutral-100">⌘↵</kbd>{' '}
                 新窗口打开
               </div>
+              <div className="mt-3 text-xs text-neutral-600 dark:text-neutral-600">
+                提示:输入 <kbd className="px-1 py-0.5 text-[10px] font-mono rounded bg-neutral-100 dark:bg-neutral-100">&gt;</kbd>{' '}
+                查看快捷命令
+              </div>
+            </div>
+          )}
+
+          {/* v1.9-alpha.2 (batch-9 C-06): 命令组 — 始终放在搜索结果前 */}
+          {matchedCommands.length > 0 && (
+            <div className="py-2" data-testid="commands-section">
+              <div className="px-5 py-2 text-[10px] font-black uppercase tracking-widest text-neutral-600 dark:text-neutral-600 flex items-center gap-2">
+                <Command className="w-3 h-3" />
+                命令
+                <span className="text-neutral-400">({matchedCommands.length})</span>
+              </div>
+              {matchedCommands.map((cmd, idx) => {
+                const selected = idx === selectedIdx;
+                return (
+                  <button
+                    key={cmd.id}
+                    type="button"
+                    data-idx={idx}
+                    data-testid={`command-${cmd.id}`}
+                    onMouseEnter={() => setSelectedIdx(idx)}
+                    onClick={() => {
+                      cmd.run(navigate, toggleThemeFn);
+                      onClose();
+                    }}
+                    className={cn(
+                      'w-full text-left px-5 py-2 flex items-center justify-between gap-2',
+                      'transition-colors',
+                      selected
+                        ? 'bg-[#171717] text-white'
+                        : 'text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-200',
+                    )}
+                  >
+                    <span className="flex items-center gap-2 text-sm font-medium">
+                      <Command className="w-3.5 h-3.5 opacity-70" />
+                      {cmd.label}
+                    </span>
+                    <ArrowUpRight
+                      className={cn(
+                        'w-3.5 h-3.5 shrink-0',
+                        selected ? 'text-white/80' : 'text-neutral-400',
+                      )}
+                    />
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -399,19 +559,21 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         {flat.length > 0 && (
           <div className="hidden sm:flex items-center justify-between px-5 py-2 border-t border-neutral-200 text-[10px] font-black uppercase tracking-widest text-neutral-600 dark:text-neutral-600 shrink-0">
             <span>
-              {data?.counts && (
-                <>
-                  共 {data.counts.course + data.counts.degree + data.counts.hackathon + data.counts.instructor} 条
-                </>
-              )}
+              {matchedCommands.length > 0
+                ? `命令 ${matchedCommands.length} 条 · `
+                : data?.counts
+                  ? `共 ${data.counts.course + data.counts.degree + data.counts.hackathon + data.counts.instructor} 条`
+                  : ''}
             </span>
             <span className="flex items-center gap-3">
               <span>
-                <kbd className="font-mono">↵</kbd> 跳转
+                <kbd className="font-mono">↵</kbd> {matchedCommands.length > 0 ? '执行命令' : '跳转'}
               </span>
-              <span>
-                <kbd className="font-mono">⌘↵</kbd> 新窗口
-              </span>
+              {matchedCommands.length === 0 && (
+                <span>
+                  <kbd className="font-mono">⌘↵</kbd> 新窗口
+                </span>
+              )}
             </span>
           </div>
         )}

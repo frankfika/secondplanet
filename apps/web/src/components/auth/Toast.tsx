@@ -6,8 +6,12 @@
  *   showToast('登录成功', 'success');
  *   showToast('邮箱格式不对', 'error');
  *
- * Phase 1 实现:简单 setTimeout 3s 自动消失
+ * Phase 1 实现:默认 success 5s / error 8s,调用方可按需覆盖 durationMs。
  * Phase 2+ 可换 sonner / react-hot-toast
+ *
+ * 设计依据 (UX-AUDIT-2026-09-11 §2 高频 Confusing): 旧版默认 3s 太短,
+ * 用户还没读懂反馈就消失了;error 默认提到 8s 与 UX-AUDIT 中位反馈对齐,
+ * success 5s 保留对成功提示的克制。已在 v1.9-alpha.1 调整。
  */
 import {
   createContext,
@@ -44,11 +48,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const showToast = useCallback<ToastContextValue['showToast']>(
-    (message, variant = 'info', durationMs = 3000) => {
+    (message, variant = 'info', durationMs) => {
+      // v1.9-alpha.1 (B-06): 默认按 variant 分桶,success 5s / error 8s / 其他 5s。
+      // 调用方仍可显式传第 3 参覆盖。
+      const effectiveDuration =
+        typeof durationMs === 'number'
+          ? durationMs
+          : variant === 'error'
+            ? 8000
+            : 5000;
       const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      setToasts((prev) => [...prev, { id, message, variant, durationMs }]);
-      if (durationMs > 0) {
-        setTimeout(() => dismiss(id), durationMs);
+      setToasts((prev) => [...prev, { id, message, variant, durationMs: effectiveDuration }]);
+      if (effectiveDuration > 0) {
+        setTimeout(() => dismiss(id), effectiveDuration);
       }
     },
     [dismiss],

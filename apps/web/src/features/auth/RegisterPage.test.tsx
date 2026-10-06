@@ -147,7 +147,7 @@ describe('RegisterPage', () => {
     expect(apiPost).not.toHaveBeenCalled();
   });
 
-  it('提交成功 → POST /auth/register + signIn(local) + 跳转 home', async () => {
+  it('提交成功 → POST /auth/register + signIn(local) + 跳转 onboarding', async () => {
     renderRegister(makeAuthValue());
     fillAndSubmit();
 
@@ -162,7 +162,9 @@ describe('RegisterPage', () => {
       expect(signIn).toHaveBeenCalledWith({ kind: 'local', email: VALID.email, password: VALID.password }),
     );
     expect(await screen.findByText('注册成功, 欢迎加入!')).toBeInTheDocument();
-    expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
+    // C-07 方案 A: 注册成功 → 落地 onboarding 引导页,由 CreateAiCoursePage
+    // 判定是否已有 LearningProject 来跳过 onboarding 直接落 dashboard。
+    expect(mockNavigate).toHaveBeenCalledWith('/ai-courses/new?onboarding=1', { replace: true });
   });
 
   it('注册接口失败 → 展示后端错误 message toast', async () => {

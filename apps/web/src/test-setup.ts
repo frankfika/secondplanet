@@ -16,6 +16,20 @@
  */
 import '@testing-library/jest-dom/vitest';
 
+// v1.9-alpha.2 (batch-8 fix): 每个测试后 cleanup RTL, 避免跨测试 DOM 残留
+// (AdminAiPage 等 useState 组件会在 test 之间留下 DOM, 干扰下一个测试的 getByRole)。
+import { afterEach } from 'vitest';
+import { cleanup } from '@testing-library/react';
+afterEach(() => {
+  cleanup();
+});
+
+// vite 在构建时定义 __APP_VERSION__,vitest 走 esbuild 不走 vite 的 define,
+// 这里给 layout/site footer 用,任何 Layout 测试都需要它。
+// vite-env.d.ts 已声明 global var;直接赋值即可。
+(globalThis as unknown as { __APP_VERSION__: string }).__APP_VERSION__ =
+  (globalThis as unknown as { __APP_VERSION__?: string }).__APP_VERSION__ ?? '0.0.0-test';
+
 // ───── jsdom localStorage / sessionStorage stub ─────
 const makeStorage = () => {
   let store: Record<string, string> = {};

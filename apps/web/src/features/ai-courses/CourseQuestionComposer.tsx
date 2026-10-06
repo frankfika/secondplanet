@@ -274,7 +274,21 @@ export function CourseQuestionComposer({
 
       {error && <div ref={errorRef} id="course-question-error" role="alert" tabIndex={-1} className="mt-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-danger-500 text-sm text-danger-500"><p>{error}</p>{retryAt && <CountdownChip target={retryAt} prefix="可重试" onExpire={onRetryReady} className="mt-2" />}{errorActionHref && <a href={errorActionHref} className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">反馈这个限制</a>}</div>}
 
-      <div className="mt-6 flex flex-col gap-3 border-t border-neutral-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
+      {/*
+        v1.9-alpha.1 (A-12): 移动端 fixed/sticky 避开 Layout 底部 5 宫格 nav (z-50,
+        ~4rem + safe-area)。interactive-widget=resizes-content (index.html) 让
+        iOS Safari / Chrome 108+ 键盘弹起时布局视口缩小,sticky 元素跟着上移,
+        不再被键盘盖住。compact 模式用 p-5/p-7,负 margin / 内 padding 同步切换,
+        不越出卡片圆角。sm 以上恢复原静态布局。
+      */}
+      <div
+        className={cn(
+          'mt-6 flex flex-col gap-3 border-t border-neutral-200 pt-4 sm:flex-row sm:items-center sm:justify-between',
+          compact
+            ? 'sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] -mx-5 bg-neutral-0 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 md:-mx-7 md:px-7'
+            : 'sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] -mx-6 bg-neutral-0 px-6 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:pb-0 md:-mx-9 md:px-9',
+        )}
+      >
         <div className="flex items-center gap-4 text-xs text-neutral-500">
           <span className="inline-flex items-center gap-1.5"><BookOpen className="h-4 w-4" />先审蓝图</span>
           <span className="inline-flex items-center gap-1.5"><Clock3 className="h-4 w-4" />逐节生成</span>

@@ -19,10 +19,12 @@ import {
   Star,
   CheckCircle2 as CheckIcon,
   Clock3,
+  MessageSquare,
 } from 'lucide-react';
 import api from '../../lib/api';
 import { progressApi } from '../../lib/progressApi';
 import { practicesApi } from '../../lib/practicesApi';
+import { reviewsApi, type Review } from '../../lib/reviewsApi';
 import { useAuthStore } from '../../stores/authStore';
 import { ProgressRing } from '../../components/ProgressRing';
 import { QueryErrorState } from '../../components/QueryErrorState';
@@ -144,7 +146,7 @@ export function CourseDetailPage() {
   const { id } = useParams<{ id: string }>();
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'overview' | 'video' | 'resources' | 'practices'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'video' | 'resources' | 'practices' | 'reviews'>('overview');
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [purchaseOpen, setPurchaseOpen] = useState(false);
@@ -247,6 +249,53 @@ export function CourseDetailPage() {
           setToasts((prev) => prev.filter((t) => !newToasts.find((nt) => nt.id === t.id)));
         }, 3000);
       }
+    },
+  });
+
+  // v1.9-alpha.2 (batch-7 A-05 续): Reviews 列表 (新 tab)
+  // 公开接口, 登录用户可在 tab 内部提交新评价。
+  const reviewsQuery = useQuery({
+    queryKey: ['course-reviews', id],
+    queryFn: () => reviewsApi.listByCourse(id!, 1, 20),
+    enabled: !!id,
+    staleTime: 30_000,
+  });
+
+  // v1.9-alpha.2 (batch-7 A-05): 相似课程 (public 接口, 也用于未登录访客)
+  const similarQuery = useQuery({
+    queryKey: ['course-similar', id],
+    queryFn: async () => {
+      const { data } = await api.get<
+        Array<{
+          id: string;
+          title: string;
+          thumbnail: string;
+          level: string;
+          tags: string;
+          category: { id: string; key: string; label: string } | null;
+          ratingAvg: number;
+          ratingCount: number;
+          score: number;
+        }>
+      >(`/api/v1/courses/${id}/similar?limit=4`);
+      return data;
+    },
+    enabled: !!id,
+    staleTime: 5 * 60_000,
+  });
+
+  const createReview = useMutation({
+    mutationFn: (input: { rating: number; content: string }) => reviewsApi.create(id!, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['course-reviews', id] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-progress'] });
+    },
+  });
+
+  const helpfulReview = useMutation({
+    mutationFn: (reviewId: string) => reviewsApi.markHelpful(reviewId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['course-reviews', id] });
     },
   });
 
@@ -455,7 +504,7 @@ export function CourseDetailPage() {
       {/* Tabs bar — P1-3 用公共 Tabs,加 role/aria-selected */}
       <section className="border-b border-[#171717] bg-white sticky top-16 z-40">
         <div className="max-w-7xl mx-auto px-6 flex overflow-x-auto scrollbar-hide">
-          <Tabs<'overview' | 'video' | 'resources' | 'practices'>
+          <Tabs<'overview' | 'video' | 'resources' | 'practices' | 'reviews'>
             value={activeTab}
             onChange={(k) => setActiveTab(k)}
             ariaLabel="课程详情"
@@ -464,6 +513,12 @@ export function CourseDetailPage() {
               { key: 'video', label: '视频课程', icon: PlayCircle },
               { key: 'resources', label: `学习资源 (${totalResources})`, icon: FileText },
               { key: 'practices', label: `实践项目 (${practiceProjects.length})`, icon: Code },
+              // v1.9-alpha.2 (batch-7 A-05 续): reviews tab, 计数来自 reviewsQuery.total
+              {
+                key: 'reviews',
+                label: `学员评价 (${reviewsQuery.data?.total ?? 0})`,
+                icon: MessageSquare,
+              },
             ]}
             idPrefix="course-detail"
             className="flex divide-x divide-[#EEEDE9]"
@@ -885,8 +940,25 @@ export function CourseDetailPage() {
               </div>
             )}
           </TabPanel>
+
+          {/* v1.9-alpha.2 (batch-7 A-05 续): Reviews tab — 列表 + 新评价表单 */}
+          <TabPanel value={activeTab} tabKey="reviews" idPrefix="course-detail">
+            <ReviewsSection
+              reviews={reviewsQuery.data?.items ?? []}
+              isLoading={reviewsQuery.isLoading}
+              isError={reviewsQuery.isError}
+              loggedIn={!!user}
+              creating={createReview}
+              helpful={helpfulReview}
+            />
+          </TabPanel>
         </div>
       </section>
+
+      {/* v1.9-alpha.2 (batch-7 A-05 续): 相似课程 — tags footer 之上 */}
+      {similarQuery.data && similarQuery.data.length > 0 && (
+        <SimilarCoursesSection courses={similarQuery.data} />
+      )}
 
       {/* Tags footer */}
       {tags.length > 0 && (
@@ -930,5 +1002,184 @@ export function CourseDetailPage() {
         costType={course.costType}
       />
     </div>
+  );
+}
+
+// ============================================================================
+// v1.9-alpha.2 (batch-7 A-05 续): Reviews tab 内容
+// ============================================================================
+function ReviewsSection({
+  reviews,
+  isLoading,
+  isError,
+  loggedIn,
+  creating,
+  helpful,
+}: {
+  reviews: Review[];
+  isLoading: boolean;
+  isError: boolean;
+  loggedIn: boolean;
+  creating: { mutate: (input: { rating: number; content: string }) => void; isPending: boolean };
+  helpful: { mutate: (id: string) => void; isPending: boolean };
+}) {
+  const [rating, setRating] = useState(5);
+  const [content, setContent] = useState('');
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = content.trim();
+    if (!trimmed || trimmed.length < 5) return;
+    creating.mutate({ rating, content: trimmed });
+    setContent('');
+  };
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="lg:col-span-2 space-y-4">
+        {isLoading && <p className="text-sm text-[#666666]">加载中…</p>}
+        {isError && (
+          <p className="text-sm text-red-700">评价加载失败,请刷新重试</p>
+        )}
+        {!isLoading && !isError && reviews.length === 0 && (
+          <div className="border border-dashed border-[#171717] p-6 text-center">
+            <p className="text-sm text-[#666666]">暂无评价 — 学完课程后回来分享你的体验</p>
+          </div>
+        )}
+        {reviews.map((r) => (
+          <article key={r.id} className="border border-[#171717] p-5 bg-white">
+            <header className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-8 h-8 rounded-full bg-[#171717] text-white text-xs font-black uppercase flex items-center justify-center shrink-0">
+                  {r.user.name.slice(0, 1)}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-sm font-black truncate">{r.user.name}</div>
+                  <div className="text-xs text-[#666666]">
+                    {new Date(r.createdAt).toLocaleDateString()}
+                  </div>
+                </div>
+              </div>
+              <div className="text-[10px] font-black uppercase tracking-widest text-amber-600 shrink-0">
+                {'★'.repeat(r.rating)}
+                <span className="text-neutral-300">{'★'.repeat(5 - r.rating)}</span>
+              </div>
+            </header>
+            <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{r.content}</p>
+            <footer className="mt-3 flex items-center gap-2">
+              <button
+                type="button"
+                disabled={helpful.isPending}
+                onClick={() => helpful.mutate(r.id)}
+                className="text-[10px] font-black uppercase tracking-widest border border-[#171717] px-3 py-1.5 hover:bg-[#171717] hover:text-white transition-colors disabled:opacity-50"
+              >
+                有用 ({r.helpful})
+              </button>
+            </footer>
+          </article>
+        ))}
+      </div>
+
+      <aside className="space-y-4">
+        <div className="border border-[#171717] p-5 bg-white">
+          <h3 className="text-[10px] font-black uppercase tracking-widest mb-3">写评价</h3>
+          {loggedIn ? (
+            <form onSubmit={onSubmit} className="space-y-3">
+              <div>
+                <span className="block text-[10px] font-black uppercase tracking-widest text-[#666666] mb-1">评分</span>
+                <div className="flex gap-1" role="radiogroup" aria-label="评分">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      role="radio"
+                      aria-checked={rating === n}
+                      onClick={() => setRating(n)}
+                      className={`text-xl ${n <= rating ? 'text-amber-500' : 'text-neutral-300'} hover:text-amber-500 transition-colors`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="block">
+                <span className="block text-[10px] font-black uppercase tracking-widest text-[#666666] mb-1">内容 (≥5 字)</span>
+                <textarea
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  minLength={5}
+                  rows={4}
+                  placeholder="说说你对这门课的看法"
+                  className="w-full border border-[#171717] p-2 text-sm bg-white"
+                  data-testid="review-content"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={creating.isPending || content.trim().length < 5}
+                className="w-full bg-[#171717] text-white text-xs font-black uppercase tracking-widest py-3 disabled:opacity-50"
+              >
+                {creating.isPending ? '提交中…' : '提交评价'}
+              </button>
+            </form>
+          ) : (
+            <div className="text-xs text-[#666666]">
+              <a href={`/auth/login?from=${encodeURIComponent(window.location.pathname)}`} className="underline">
+                登录
+              </a>{' '}
+              后即可写评价
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+// ============================================================================
+// v1.9-alpha.2 (batch-7 A-05 续): 相似课程 (来自 /courses/:id/similar)
+// ============================================================================
+function SimilarCoursesSection({
+  courses,
+}: {
+  courses: Array<{
+    id: string;
+    title: string;
+    thumbnail: string;
+    level: string;
+    ratingAvg: number;
+    ratingCount: number;
+  }>;
+}) {
+  return (
+    <section className="border-b border-[#171717] bg-white">
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        <h3 className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-4">
+          相关课程
+        </h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {courses.map((c) => (
+            <Link
+              key={c.id}
+              to={`/courses/${c.id}`}
+              className="group block border border-[#171717] bg-white hover:bg-[#EEEDE9] transition-colors"
+            >
+              <div className="aspect-video bg-[#171717] overflow-hidden">
+                <img
+                  src={c.thumbnail}
+                  alt={c.title}
+                  loading="lazy"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                />
+              </div>
+              <div className="p-3">
+                <h4 className="text-xs font-black line-clamp-2 leading-tight">{c.title}</h4>
+                <p className="mt-1 text-[10px] text-[#666666]">
+                  {c.ratingCount > 0 ? `★ ${c.ratingAvg.toFixed(1)} (${c.ratingCount})` : '新课程'}
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }

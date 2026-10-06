@@ -296,7 +296,21 @@ export function AiCoursePlanPage() {
           <div role="alert" className="rounded-3xl border border-danger-500/30 bg-white p-8">
             <h2 className="text-2xl font-semibold text-neutral-950">这次生成没有完成</h2>
             <p className="mt-3 text-sm text-neutral-600">{job.data?.status === 'failed' ? job.data.errorMessage : detail.lastErrorMessage ?? '可以重试，已经完成的内容不会丢失。'}</p>
-            {job.data?.status === 'failed' && job.data.retryable && <Button className="mt-6" isLoading={retry.isPending} onClick={() => retry.mutate(job.data.id)} leftIcon={<RefreshCw className="h-4 w-4" />}>重新生成</Button>}
+            {/* v1.9-alpha.1 (A-07): UX-AUDIT C-16 — 当 job.data 被 clear(只剩 detail.status='failed')
+                时也提供重试入口。fallback 拿 project.data.currentJobId,它就是这条失败 job 的 id。 */}
+            {(job.data?.status === 'failed' && job.data.retryable) ||
+            (detail.status === 'failed' && detail.currentJobId) ? (
+              <Button
+                className="mt-6"
+                isLoading={retry.isPending}
+                onClick={() =>
+                  retry.mutate(job.data?.id ?? detail.currentJobId!)
+                }
+                leftIcon={<RefreshCw className="h-4 w-4" />}
+              >
+                重新生成
+              </Button>
+            ) : null}
           </div>
         ) : draft ? (
           <><p className="sr-only" aria-live="polite">{announcement}</p><PlanEditor plan={draft} disabled={save.isPending || approve.isPending} onChange={setDraft} onAnnouncement={setAnnouncement} /></>

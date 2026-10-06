@@ -10,7 +10,7 @@
  *   - react-hook-form + zod 校验
  */
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '../../lib/zodResolver';
@@ -25,6 +25,7 @@ import { useToast } from '../../components/auth/Toast';
 import { useAuth } from '../../lib/auth/AuthContext';
 import { extractErrorMessage } from '../../lib/apiError';
 import { usePageSettings, useI18n, pickPage } from '../../lib/cms';
+import { useWebAssistantStore } from '../../stores/webAssistantStore';
 
 const loginSchema = z.object({
   email: z.string().email('请输入有效邮箱'),
@@ -34,12 +35,17 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
-  const requestedFrom = params.get('from');
+  // v1.9-alpha.1 (B-02): 优先读 navigate state.from (Layout FAB / mobile AI tab
+  // 会传 'web-assistant'),回退到 URL ?from=。URL ?from 必须是 / 开头的同源路径。
+  const stateFrom = (location.state as { from?: string } | null)?.from;
+  const requestedFrom = stateFrom || params.get('from');
   const from =
     requestedFrom?.startsWith('/') && !requestedFrom.startsWith('//')
       ? requestedFrom
       : '/';
+  const openWebAssistant = useWebAssistantStore((s) => s.openDrawer);
   const { signIn, user, providers, isAuthenticating } = useAuth();
   const { showToast } = useToast();
   const { t } = useI18n();
@@ -81,6 +87,11 @@ export function LoginPage() {
       const target = session.user.passwordResetRequired
         ? '/dashboard/settings/bindings?change-password=required'
         : session.user.role === 'admin' ? '/admin' : from;
+      // v1.9-alpha.1 (B-02): 登录后恢复"打开 AI 助手"意图 (UX-AUDIT C-08)。
+      // 'web-assistant' 是字符串 sentinel,不是路由 — 不参与 navigate,只触发 drawer。
+      if (stateFrom === 'web-assistant') {
+        openWebAssistant();
+      }
       navigate(target, { replace: true });
     } catch (err: unknown) {
       const msg = extractErrorMessage(err, '登录失败,请检查邮箱或密码');

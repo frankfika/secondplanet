@@ -156,7 +156,6 @@ export interface AssessmentAttemptCompleted {
     items?: Array<{
       questionId: string;
       verdict: 'correct' | 'incorrect';
-      correctAnswer: string;
       explanation: string | null;
     }>;
     misconceptions?: string[];

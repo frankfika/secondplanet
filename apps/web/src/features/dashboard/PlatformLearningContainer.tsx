@@ -19,7 +19,7 @@
  *   - 课程助教有独立的嵌入式交互，不复用首页 WebAssistantDrawer 浮层
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -34,7 +34,6 @@ import {
   FileText,
   MessageSquare,
   Paperclip as AttachIcon,
-  HelpCircle,
   BookOpen,
   Clock,
   Pencil,
@@ -43,6 +42,8 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import api from '../../lib/api';
+import { certificatesApi } from '../../lib/certificatesApi';
+import type { Certificate } from '@secondplanet/shared-types';
 import { progressApi } from '../../lib/progressApi';
 import { createEventBuffer, learningEventsApi } from '../../lib/learningEventsApi';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -52,8 +53,18 @@ import { useToast } from '../../components/auth/Toast';
 import { cn } from '../../lib/cn';
 import { notesApi, type LessonNote } from '../../lib/notesApi';
 import { isDirectVideoUrl, normalizeEmbeddedVideoUrl } from '../../lib/videoUrl';
-import { chatApi, type ChatMessage, type ChatSource } from '../../lib/chatApi';
+import { shouldAutoCompleteVideo } from '../../lib/videoProgress';
+import { useYoutubeProgress } from './useYoutubeProgress';
+import { friendlySendError } from '../../lib/chatErrors';
+import {
+  chatApi,
+  streamChatMessage,
+  stripSourceMarkers,
+  type ChatMessage,
+  type ChatSource,
+} from '../../lib/chatApi';
 import { WebAssistantInput } from '../../components/WebAssistant/WebAssistantInput';
+import { useChatCapability } from '../../hooks/useChatCapability';
 import { Button } from '../../components/ui/Button';
 import { LearningWorkspace } from './components/LearningWorkspace';
 import { Drawer } from '../../components/ui/Drawer';
@@ -114,6 +125,30 @@ function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+/**
+ * v1.9-alpha.2 (batch-10 A-09): 给 iframe URL 加 start= (YouTube embed 续播)。
+ * 只对 youtube.com apply 变体生效;B 站 / 其他源透传。
+ * 不追加 start= 的条件:未拿到 resumePositionSec 或接近结尾 (< duration*0.95)。
+ * 调用方在已经知道 duration 接近时会过滤,但这里 URL build 阶段没有 duration,
+ * 所以把"接近结尾"的过滤放在 onLoadedMetadata / A-10 判断里 — start= 一个
+ * 大数值(例如 1.5x 总时长)YouTube 会自动 clamp,不会 crash。
+ */
+export function withResumeStart(iframeSrc: string, resumePositionSec: number | null): string {
+  if (resumePositionSec === null || resumePositionSec <= 5) return iframeSrc;
+  try {
+    const url = new URL(iframeSrc);
+    if (url.hostname !== 'youtube.com' && !url.hostname.endsWith('.youtube.com')) {
+      return iframeSrc;
+    }
+    if (!url.searchParams.get('start')) {
+      url.searchParams.set('start', String(Math.floor(resumePositionSec)));
+    }
+    return url.toString();
+  } catch {
+    return iframeSrc;
+  }
 }
 
 // 总 lesson 数
@@ -301,9 +336,19 @@ function ChapterOutline({
 // =============================================================
 // 2) 视频 + tabs(中栏 + mobile 视频 tab)
 // =============================================================
-type CenterTab = 'notes' | 'cc' | 'resources' | 'qa';
+type CenterTab = 'notes' | 'cc' | 'resources';
 
-export function NotesPanel({ lessonId, positionSec }: { lessonId: string; positionSec: number }) {
+export function NotesPanel({
+  lessonId,
+  positionSec,
+  onSeek,
+}: {
+  lessonId: string;
+  positionSec: number;
+  // v1.9-alpha.1 (A-03): 课程内点击笔记时间戳跳转到视频对应秒。
+  // 仅当当前课时是直接 <video> 时由父组件注入;iframe/YouTube 传 undefined。
+  onSeek?: (positionSec: number) => void;
+}) {
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState('');
@@ -399,6 +444,7 @@ export function NotesPanel({ lessonId, positionSec }: { lessonId: string; positi
               onUpdate={(content) => updateNote.mutate({ id: note.id, content })}
               onDelete={() => deleteNote.mutate(note.id)}
               busy={updateNote.isPending || deleteNote.isPending}
+              onSeek={onSeek}
             />
           ))}
         </div>
@@ -418,11 +464,13 @@ function NoteItem({
   onUpdate,
   onDelete,
   busy,
+  onSeek,
 }: {
   note: LessonNote;
   onUpdate: (content: string) => void;
   onDelete: () => void;
   busy: boolean;
+  onSeek?: (positionSec: number) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [content, setContent] = useState(note.content);
@@ -430,9 +478,22 @@ function NoteItem({
   return (
     <article className="rounded-lg border border-neutral-200 bg-neutral-0 p-4 dark:bg-neutral-100">
       <div className="flex items-start justify-between gap-3">
-        <span className="font-mono text-xs text-neutral-500">
-          {note.positionSec == null ? '无时间戳' : formatDuration(note.positionSec)}
-        </span>
+        {/* v1.9-alpha.1 (A-03 + B-07): 时间戳可点击跳转到视频对应秒,
+            键盘可聚焦,屏幕阅读器可读。iframe/YouTube 课时降级为纯文本。 */}
+        {note.positionSec != null && onSeek ? (
+          <button
+            type="button"
+            onClick={() => onSeek(note.positionSec!)}
+            aria-label={`跳转到 ${formatDuration(note.positionSec)}`}
+            className="rounded font-mono text-xs text-[#171717] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#171717]"
+          >
+            {formatDuration(note.positionSec)}
+          </button>
+        ) : (
+          <span className="font-mono text-xs text-neutral-500">
+            {note.positionSec == null ? '无时间戳' : formatDuration(note.positionSec)}
+          </span>
+        )}
         <div className="flex gap-1">
           <button
             type="button"
@@ -501,10 +562,26 @@ function VideoCenter({
   onNavigate: (direction: 'prev' | 'next') => void;
   isCompleting: boolean;
 }) {
+  // v1.9-alpha.2 (batch-10 A-09): 续播 toast 由本组件自己持有 (UI 内提示)
+  const { showToast } = useToast();
   const [centerTab, setCenterTab] = useState<CenterTab>('notes');
   const [videoTime, setVideoTime] = useState(0);
   const [mediaDuration, setMediaDuration] = useState(0);
+  // v1.9-alpha.2 (batch-10 A-09): 续播位置 — 切到新课时先 fetch,
+  // 直接 <video> onLoadedMetadata 时 seek 到该位置;YouTube 在 URL 加 start=。
+  const [resumePositionSec, setResumePositionSec] = useState<number | null>(null);
   const lastReportedSecond = useRef(-1);
+  // v1.9-alpha.1 (A-03): 笔记时间戳 → video.currentTime 跳转。
+  // <video key={lesson.id}> 切课时 remount,ref 每次 commit 重新赋值,
+  // 卸载时 React 置 null — 直接写 useRef 对象即可(与 callback ref 时机相同)。
+  // 只在直接 <video>(mp4/webm) 时挂;iframe/YouTube 无法 seek 跨域视频。
+  const videoElementRef = useRef<HTMLVideoElement | null>(null);
+  // v1.9-alpha.2 (batch-10 A-09): YouTube iframe ref, 供 useYoutubeProgress 用
+  // YT.Player 包住 <iframe>(enablejsapi=1 + 官方 iframe_api, plan §3.6)。
+  const ytIframeRef = useRef<HTMLIFrameElement | null>(null);
+  // v1.9-alpha.1 (A-10): 防止 90% 阈值重复触发 completeLesson。
+  // 切课时在下面的 useEffect 重置。
+  const autoCompleteFiredRef = useRef<string | null>(null);
 
   // v1.4.1: LearningEvent 上报 — 用缓冲器每 5s push,30s flush 一次
   // 改用真实后端 /api/v1/learning-events/batch,跨设备同步
@@ -524,7 +601,76 @@ function VideoCenter({
     setVideoTime(0);
     setMediaDuration(currentLesson.videoDuration ?? 0);
     lastReportedSecond.current = -1;
+    // v1.9-alpha.1 (A-10): 切课时清自动完成标记
+    autoCompleteFiredRef.current = null;
   }, [currentLesson.id, currentLesson.videoDuration]);
+
+  // v1.9-alpha.2 (batch-10 A-09): 拉取该课时上次位置 → resumePositionSec
+  // (>5 秒且 < duration*0.95 才算"续播",避免接近结尾被推到尽头)。
+  useEffect(() => {
+    let cancelled = false;
+    setResumePositionSec(null);
+    learningEventsApi.getMyPositionForLesson(currentLesson.id).then((pos) => {
+      if (cancelled) return;
+      if (pos !== null && pos > 5) {
+        setResumePositionSec(pos);
+        const mm = Math.floor(pos / 60);
+        const ss = Math.floor(pos % 60);
+        showToast(`已从 ${mm}:${ss.toString().padStart(2, '0')} 继续`, 'success', 2500);
+      }
+    }).catch(() => {
+      /* 续播探测失败不影响主流程 */
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentLesson.id, showToast]);
+
+  // v1.9-alpha.2 (batch-10 A-09): YouTube 进度上报 — 两条路径并行。
+  //   - 主路径 (useYoutubeProgress hook): 官方 iframe_api + YT.Player.getCurrentTime()
+  //     每 5s 推入 eventBuffer (plan §3.6, CSP 已放行 https://www.youtube.com)。
+  //   - 备用路径 (下面的 postMessage 监听): 旧依赖, YT.Player 加载失败或被某些环境
+  //     屏蔽时仍能记录播放位置。两条路径共享 ytLastReportedRef 去重。
+  const ytLastReportedRef = useRef(-1);
+  // v1.9-alpha.2 (batch-10 A-09): 启用官方 iframe_api 主路径 hook
+  useYoutubeProgress({
+    iframeRef: ytIframeRef,
+    videoUrl: currentLesson.videoUrl,
+    lessonId: currentLesson.id,
+    courseId: course.id,
+    ytLastReportedRef,
+    eventBufferRef,
+    setMediaDuration,
+  });
+  // postMessage fallback — 保留, 上面的 hook 加载失败时仍能记录位置
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onMessage = (event: MessageEvent) => {
+      // 跨源保护: 只信任 youtube.com
+      if (event.origin !== 'https://www.youtube.com') return;
+      const data = event.data as { event?: string; info?: { currentTime?: number; duration?: number } };
+      if (data?.event !== 'infoDelivery' && data?.event !== 'onStateChange') return;
+      const currentTime = data?.info?.currentTime;
+      const duration = data?.info?.duration;
+      if (typeof currentTime !== 'number' || !isFinite(currentTime)) return;
+      // duration 用于 A-10 自动完成判定;直接 update 到 mediaDuration 状态
+      if (typeof duration === 'number' && isFinite(duration) && duration > 0) {
+        setMediaDuration(duration);
+      }
+      const pos = Math.floor(currentTime);
+      if (pos > 0 && pos % 5 === 0 && pos !== ytLastReportedRef.current) {
+        ytLastReportedRef.current = pos;
+        eventBufferRef.current?.push({
+          eventType: 'play',
+          lessonId: currentLesson.id,
+          positionSec: pos,
+          metadata: { courseId: course.id, source: 'youtube-postmessage' },
+        });
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [currentLesson.id, course.id, setMediaDuration]);
 
   const handleVideoTimeUpdate = (event: React.SyntheticEvent<HTMLVideoElement>) => {
     const positionSec = Math.floor(event.currentTarget.currentTime);
@@ -538,6 +684,24 @@ function VideoCenter({
         metadata: { courseId: course.id },
       });
     }
+    // v1.9-alpha.1 (A-10): UX-AUDIT-2026-09-11 C-29 — 看完 ≥90% 自动标完成。
+    // 仅作用于直接 <video>(src=mp4/webm 等);iframe/YouTube 路径不发 time 事件,
+    // 等 IFrame Player API 接入再说。ref guard 防止每秒重发直到后端 invalidate。
+    // 判定逻辑抽到 lib/videoProgress.ts 便于纯函数测试。
+    const video = event.currentTarget;
+    if (
+      shouldAutoCompleteVideo({
+        currentTime: video.currentTime,
+        duration: video.duration,
+        firedLessonId: autoCompleteFiredRef.current,
+        currentLessonId: currentLesson.id,
+        alreadyCompleted: completedSet.has(currentLesson.id),
+        isSubmitting: isCompleting,
+      })
+    ) {
+      autoCompleteFiredRef.current = currentLesson.id;
+      onMarkComplete(currentLesson.id);
+    }
   };
 
   const isCurrentCompleted = completedSet.has(currentLesson.id);
@@ -546,11 +710,12 @@ function VideoCenter({
   const hasPrev = currentIdx > 0;
   const hasNext = currentIdx >= 0 && currentIdx < allLessons.length - 1;
 
+  // v1.9-alpha.1 (A-01): 删除 'qa' tab (UX-AUDIT-2026-09-11 C-17)。原占位
+  // EmptyState 写"问答功能开发中"对学员是误导 — 真功能正在课程内右侧 AI Tutor。
   const tabs: Array<{ id: CenterTab; label: string; count?: number; icon: React.ReactNode }> = [
     { id: 'notes', label: '笔记', icon: <FileText className="w-3.5 h-3.5" /> },
     { id: 'cc', label: '字幕', icon: <MessageSquare className="w-3.5 h-3.5" /> },
     { id: 'resources', label: '资源', count: currentLesson.resources?.length, icon: <AttachIcon className="w-3.5 h-3.5" /> },
-    { id: 'qa', label: '问答', icon: <HelpCircle className="w-3.5 h-3.5" /> },
   ];
 
   return (
@@ -565,19 +730,41 @@ function VideoCenter({
         ) : isDirectVideoUrl(currentLesson.videoUrl) ? (
           <video
             key={currentLesson.id}
+            ref={videoElementRef}
             src={currentLesson.videoUrl}
             title={currentLesson.title}
             className="w-full h-full"
             controls
             playsInline
-            onLoadedMetadata={(event) => setMediaDuration(event.currentTarget.duration || currentLesson.videoDuration || 0)}
+            onLoadedMetadata={(event) => {
+              const video = event.currentTarget;
+              const realDuration = video.duration || currentLesson.videoDuration || 0;
+              setMediaDuration(realDuration);
+              // v1.9-alpha.2 (batch-10 A-09): 续播 seek (直接 <video>)
+              if (
+                resumePositionSec !== null &&
+                resumePositionSec < realDuration * 0.95
+              ) {
+                try {
+                  video.currentTime = resumePositionSec;
+                } catch {
+                  /* 某些浏览器在未完全加载前设 currentTime 会抛错,吞掉即可 */
+                }
+              }
+            }}
             onTimeUpdate={handleVideoTimeUpdate}
           />
         ) : (
           <>
             <iframe
               key={currentLesson.id}
-              src={normalizeEmbeddedVideoUrl(currentLesson.videoUrl)}
+              // v1.9-alpha.2 (batch-10 A-09): YouTube embed URL 已含 enablejsapi=1&origin;
+              // resumePositionSec>5 且 < duration*0.95 时附加 start= 让续播可见。
+              src={withResumeStart(normalizeEmbeddedVideoUrl(currentLesson.videoUrl), resumePositionSec)}
+              // 官方 iframe_api 用 id 找 <iframe>;enablejsapi=1 让 YT.Player
+              // 直接接管这个节点, 不需要客户端 postMessage 'listening'。
+              id={`yt-embed-${currentLesson.id}`}
+              ref={ytIframeRef}
               title={currentLesson.title}
               className="w-full h-full border-0"
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
@@ -644,7 +831,23 @@ function VideoCenter({
         data-testid="lesson-tab-scroll"
       >
         {centerTab === 'notes' && (
-          <NotesPanel lessonId={currentLesson.id} positionSec={videoTime} />
+          <NotesPanel
+            lessonId={currentLesson.id}
+            positionSec={videoTime}
+            onSeek={
+              isDirectVideoUrl(currentLesson.videoUrl)
+                ? (sec) => {
+                    const video = videoElementRef.current;
+                    if (video) {
+                      video.currentTime = sec;
+                      video.play().catch(() => {
+                        /* autoplay 拒绝时只 seek,不强推播放 */
+                      });
+                    }
+                  }
+                : undefined
+            }
+          />
         )}
 
         {centerTab === 'cc' && (
@@ -691,34 +894,15 @@ function VideoCenter({
             )}
           </div>
         )}
-
-        {centerTab === 'qa' && (
-          <div className="max-w-3xl space-y-3">
-            {/* UX-AUDIT-2026-09-11 C-17: "问答" tab 没有真功能还占位容易误导。
-                改为明确告诉学员"开发中",而不是空状态假装有内容。 */}
-            <EmptyState
-              icon={<HelpCircle className="w-5 h-5" />}
-              title="问答功能开发中"
-              description="你可以先在右侧 AI 助手里向 AI 提问；学员之间的讨论区将在后续版本上线。"
-              action={
-                <a
-                  href="#platform-ai-panel"
-                  className="inline-flex items-center gap-1 text-sm font-medium text-neutral-900 underline-offset-4 hover:underline"
-                >
-                  去 AI 助手
-                </a>
-              }
-            />
-          </div>
-        )}
       </div>
 
       {/* 底部完成按钮 */}
       <div className="border-t border-neutral-200 dark:border-neutral-200 bg-neutral-0 dark:bg-neutral-100 p-3 sm:p-4 flex items-center justify-between gap-2 shrink-0">
+        {/* v1.9-alpha.1 (B-12): WCAG 2.5.5 触控目标 ≥44px;min-h-11 = 44px */}
         <button
           onClick={() => onNavigate('prev')}
           disabled={!hasPrev}
-          className="px-3 sm:px-4 py-2 rounded-md border border-neutral-200 dark:border-neutral-200 text-xs sm:text-sm hover:border-[#171717] disabled:opacity-50 disabled:cursor-not-allowed text-neutral-900 dark:text-neutral-900 flex items-center gap-1"
+          className="min-h-11 min-w-11 px-3 sm:px-4 py-2 rounded-md border border-neutral-200 dark:border-neutral-200 text-xs sm:text-sm hover:border-[#171717] disabled:opacity-50 disabled:cursor-not-allowed text-neutral-900 dark:text-neutral-900 flex items-center justify-center gap-1"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">上一节</span>
@@ -730,7 +914,7 @@ function VideoCenter({
           <button
             onClick={() => onMarkComplete(currentLesson.id)}
             disabled={isCompleting || isCurrentCompleted}
-            className="px-3 sm:px-4 py-2 rounded-md bg-[#171717] text-white text-xs sm:text-sm font-medium hover:bg-[#262626] disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center gap-1"
+            className="min-h-11 min-w-11 px-3 sm:px-4 py-2 rounded-md bg-[#171717] text-white text-xs sm:text-sm font-medium hover:bg-[#262626] disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center gap-1"
           >
             {isCurrentCompleted ? '已完成' : isCompleting ? '提交中…' : '标记完成'}
           </button>
@@ -738,7 +922,7 @@ function VideoCenter({
             onClick={() => onNavigate('next')}
             disabled={!hasNext}
             aria-label="下一节"
-            className="px-3 sm:px-4 py-2 rounded-md border border-neutral-200 dark:border-neutral-200 text-xs sm:text-sm hover:border-[#171717] disabled:opacity-50 disabled:cursor-not-allowed text-neutral-900 dark:text-neutral-900 flex items-center gap-1"
+            className="min-h-11 min-w-11 px-3 sm:px-4 py-2 rounded-md border border-neutral-200 dark:border-neutral-200 text-xs sm:text-sm hover:border-[#171717] disabled:opacity-50 disabled:cursor-not-allowed text-neutral-900 dark:text-neutral-900 flex items-center justify-center gap-1"
           >
             <span className="hidden sm:inline">下一节</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -806,12 +990,14 @@ function CourseRagMessage({
 }
 
 export function AiAssistant({
+  courseId,
   courseTitle,
   currentLessonId,
   currentLessonTitle,
   resourceCount,
   onClose,
 }: {
+  courseId: string;
   courseTitle: string;
   currentLessonId: string;
   currentLessonTitle: string;
@@ -823,7 +1009,12 @@ export function AiAssistant({
   const [sourcesByMessage, setSourcesByMessage] = useState<Record<string, ChatSource[]>>({});
   const [draft, setDraft] = useState('');
   const [isSending, setIsSending] = useState(false);
+  // v1.9-alpha.2 (batch-5b C-02): 首个 delta 前显示骨架; 流占位消息 id
+  const [hasStreamText, setHasStreamText] = useState(false);
+  const streamAbortRef = useRef<AbortController | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
+  // v1.9-alpha.2 (batch-6 A-08): 闸门 — 无 BYOK + 平台关停/未配置 → 禁用输入。
+  const { enabled: chatEnabled, reason: chatDisabledReason } = useChatCapability();
   const messageListRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -834,6 +1025,20 @@ export function AiAssistant({
     setSendError(null);
   }, [currentLessonId]);
 
+  // v1.9-alpha.2 (batch-5b C-02): 切课时/关闭面板/卸载时中止进行中的流 —
+  // 后端 req close → abort → partial 保存, 不烧 token。
+  const abortActiveStream = useCallback(() => {
+    streamAbortRef.current?.abort();
+    streamAbortRef.current = null;
+  }, []);
+  useEffect(() => {
+    abortActiveStream();
+    setHasStreamText(false);
+  }, [currentLessonId, abortActiveStream]);
+  useEffect(() => {
+    return () => abortActiveStream();
+  }, [abortActiveStream]);
+
   useEffect(() => {
     const list = messageListRef.current;
     if (list) list.scrollTop = list.scrollHeight;
@@ -842,41 +1047,117 @@ export function AiAssistant({
   const sendQuestion = async (preset?: string) => {
     const question = (preset ?? draft).trim();
     if (!question || isSending) return;
+    // v1.9-alpha.2 (batch-6 A-08): 闸门关闭时不发, 避免后端 429/503 + 用户看到错误条。
+    if (!chatEnabled) return;
 
     const optimisticId = `course-rag-${Date.now()}`;
+    const streamingId = `course-stream-${Date.now()}`;
     setMessages((current) => [
       ...current,
       { id: optimisticId, role: 'user', content: question, createdAt: new Date().toISOString() },
+      { id: streamingId, role: 'assistant', content: '', createdAt: new Date().toISOString() },
     ]);
     setDraft('');
     setIsSending(true);
     setSendError(null);
+    setHasStreamText(false);
+
+    const abortController = new AbortController();
+    streamAbortRef.current = abortController;
+    let streamed = '';
 
     try {
       let activeSessionId = sessionId;
       if (!activeSessionId) {
-        const created = await chatApi.createSession(`课程 RAG · ${courseTitle} · ${currentLessonTitle}`);
+        // v1.9-alpha.1 (B-05): 带 lessonId/courseId 创建 → 后端 listSessions
+        // (lessonId:null 过滤) 自动把课程会话排除在全站助手列表外。
+        const created = await chatApi.createSession(`课程 RAG · ${courseTitle} · ${currentLessonTitle}`, {
+          lessonId: currentLessonId,
+          courseId,
+        });
         activeSessionId = created.sessionId;
         setSessionId(activeSessionId);
       }
 
-      const scopedQuestion = `课程《${courseTitle}》，当前课时《${currentLessonTitle}》。请优先依据当前课程资料回答：${question}`;
-      const response = await chatApi.sendMessage(activeSessionId, scopedQuestion);
-      setMessages((current) => [
-        ...current.filter((message) => message.id !== optimisticId),
-        { ...response.userMsg, content: question },
-        response.assistantMsg,
-      ]);
-      setSourcesByMessage((current) => ({
-        ...current,
-        [response.assistantMsg.id]: response.sources,
-      }));
-    } catch {
-      setMessages((current) => current.filter((message) => message.id !== optimisticId));
-      setSendError('课程助教暂时无法回答，请检查 AI 配置后重试。');
+      // v1.9-alpha.2 (batch-5b C-02): SSE 流式 — delta 边收边剥 [[src:]] 标记
+      // (含未闭合尾巴), done 用服务端最终 content/sources 收尾。
+      await streamChatMessage(
+        activeSessionId,
+        question,
+        {
+          onDelta: (delta) => {
+            streamed += delta;
+            setHasStreamText(true);
+            setMessages((current) =>
+              current.map((m) =>
+                m.id === streamingId ? { ...m, content: stripSourceMarkers(streamed) } : m,
+              ),
+            );
+          },
+          onDone: (payload) => {
+            // v1.9-alpha.2 (batch-5b Claude acceptance B3): 保留用户问题。
+            // 把 optimisticUser 的 id 改写为服务端 userMsgId, 仅去掉流式占位。
+            const finalId = payload.assistantMsgId;
+            setMessages((current) => {
+              const next = current
+                .filter((m) => m.id !== streamingId)
+                .map((m) => (m.id === optimisticId ? { ...m, id: payload.userMsgId } : m));
+              return [
+                ...next,
+                { id: finalId, role: 'assistant', content: payload.content, createdAt: new Date().toISOString() },
+              ];
+            });
+            setSourcesByMessage((current) => ({
+              ...current,
+              [finalId]: payload.sources,
+            }));
+          },
+          onError: (payload) => {
+            if (payload.partialSaved) {
+              // 服务端已存部分回答 (chat.service 的 error 事件不带 assistantMsgId,
+              // 下次 listMessages refetch 会以服务端记录为准)。
+              setMessages((current) => [
+                ...current.filter((m) => m.id !== streamingId),
+                {
+                  // 占位用 streamingId, refetch 后会与 DB 主键对齐(若不重则下次
+                  // 再发起 send 时清理。简单的处理: 给一个本地 id 即可)。
+                  id: `course-partial-${Date.now()}`,
+                  role: 'assistant',
+                  content: stripSourceMarkers(streamed),
+                  createdAt: new Date().toISOString(),
+                },
+              ]);
+              setSendError(payload.message);
+            } else {
+              // v1.9-alpha.2 (batch-5b Claude acceptance nb-e): 服务端已删 user message,
+              // 这里也要一并删, 防止列表与 DB 不一致。
+              setMessages((current) =>
+                current.filter((m) => m.id !== optimisticId && m.id !== streamingId),
+              );
+              setSendError(friendlySendError(new Error(payload.message)));
+              setDraft(question);
+            }
+          },
+        },
+        abortController.signal,
+      );
+    } catch (err: unknown) {
+      // v1.9-alpha.2 (batch-5b Claude acceptance nb-d): 切课时/关面板 → AbortError,
+      // 不应弹错。后端 partial 已存, 静默吞。
+      if (err instanceof Error && err.name === 'AbortError') {
+        setMessages((current) => current.filter((m) => m.id !== streamingId));
+        return;
+      }
+      // v1.9-alpha.1 (B-03): 不区分错误来源的写死提示改走共享 friendlySendError。
+      setMessages((current) =>
+        current.filter((m) => m.id !== streamingId),
+      );
+      setSendError(friendlySendError(err));
       setDraft(question);
     } finally {
+      streamAbortRef.current = null;
       setIsSending(false);
+      setHasStreamText(false);
     }
   };
 
@@ -935,7 +1216,8 @@ export function AiAssistant({
             <CourseRagMessage key={message.id} message={message} sources={sourcesByMessage[message.id]} />
           ))
         )}
-        {isSending && (
+        {/* v1.9-alpha.2 (batch-5b): 首个 delta 前显示 pending 骨架, 之后流式文本已在占位消息里 */}
+        {isSending && !hasStreamText && (
           <CourseRagMessage
             pending
             message={{ id: 'course-rag-pending', role: 'assistant', content: '', createdAt: new Date().toISOString() }}
@@ -950,7 +1232,15 @@ export function AiAssistant({
           onChange={setDraft}
           onSend={() => sendQuestion()}
           isSending={isSending}
-          placeholder="基于当前课程提问…"
+          // v1.9-alpha.2 (batch-6 A-08): 闸门关闭时禁用输入 + 覆盖默认占位
+          disabled={!chatEnabled}
+          placeholder={
+            chatEnabled
+              ? '基于当前课程提问…'
+              : chatDisabledReason === 'BUDGET_DISABLED'
+                ? 'AI 助教暂未启用（平台 AI 已临时关闭）'
+                : 'AI 助教暂未启用'
+          }
         />
         <p className="border-t border-neutral-100 px-4 py-2 text-center text-[10px] text-neutral-500">AI 回答可能有误，请以课程资料与官方文档为准</p>
       </div>
@@ -964,17 +1254,20 @@ export function AiAssistant({
 export function PlatformAssistantDrawer({
   open,
   onClose,
+  courseId,
   courseTitle,
   lesson,
 }: {
   open: boolean;
   onClose(): void;
+  courseId: string;
   courseTitle: string;
   lesson: Lesson;
 }) {
   return (
     <Drawer open={open} onClose={onClose} title="课程导师" width={420}>
       <AiAssistant
+        courseId={courseId}
         courseTitle={courseTitle}
         currentLessonId={lesson.id}
         currentLessonTitle={lesson.title}
@@ -987,6 +1280,18 @@ export function PlatformAssistantDrawer({
 export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: routeLessonId }: { courseId: string; lessonId: string }) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  // v1.9-alpha.2 (batch-7 C-05): 课程刚完成 → 弹祝贺卡片; 关闭后 null。
+  const [completionCard, setCompletionCard] = useState<{
+    certificateCount: number;
+    similar: Array<{
+      id: string;
+      title: string;
+      thumbnail: string;
+      level: string;
+      ratingAvg: number;
+      ratingCount: number;
+    }>;
+  } | null>(null);
   const navigate = useNavigate();
   // 移动端顶部 tab 切换(大纲 / 视频 / AI)
   const [mobileTab, setMobileTab] = useState<'outline' | 'video' | 'ai'>('video');
@@ -1079,7 +1384,7 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
   // === 4) 标记完成 mutation ===
   const completeLessonMutation = useMutation({
     mutationFn: (lessonId: string) => progressApi.completeLesson(lessonId),
-    onSuccess: (_, lessonId) => {
+    onSuccess: async (data, lessonId) => {
       queryClient.invalidateQueries({ queryKey: ['dashboard-progress'] });
       queryClient.invalidateQueries({ queryKey: ['my-progress'] });
       // v1.4.1: 立刻上报 complete 事件(走 immediate 单条,不等 30s flush)
@@ -1092,6 +1397,42 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
         .catch(() => {
           /* noop */
         });
+      // v1.9-alpha.2 (batch-7 A-04 + C-05): 课程刚完成 → 弹祝贺卡片。
+      // 模板化文案, 不走 LLM; 证书数量 + 相似课推荐从现成 API 拼。
+      if (data.courseJustCompleted) {
+        try {
+          const [myCerts, similarRes] = await Promise.all([
+            certificatesApi.getMyCertificates().catch(() => [] as Certificate[]),
+            api
+              .get<
+                Array<{
+                  id: string;
+                  title: string;
+                  thumbnail: string;
+                  level: string;
+                  ratingAvg: number;
+                  ratingCount: number;
+                  score: number;
+                }>
+              >(`/api/v1/courses/${course.id}/similar?limit=2`)
+              .catch(() => ({ data: [] })),
+          ]);
+          setCompletionCard({
+            certificateCount: (myCerts ?? []).length,
+            similar: (similarRes.data ?? []).map((s) => ({
+              id: s.id,
+              title: s.title,
+              thumbnail: s.thumbnail,
+              level: s.level,
+              ratingAvg: s.ratingAvg,
+              ratingCount: s.ratingCount,
+            })),
+          });
+        } catch {
+          // 卡片失败不影响标完成主流程
+          setCompletionCard({ certificateCount: 0, similar: [] });
+        }
+      }
     },
     onError: (err) => {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
@@ -1206,7 +1547,7 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
         onTabChange={(id) => setMobileTab(id as typeof mobileTab)}
         outline={<ChapterOutline chapters={course.chapters} completedSet={completedSet} currentLessonId={currentLessonId} inProgressLessonId={inProgressLessonId} onSelect={handleSelectLesson} />}
         content={<VideoCenter course={course} currentLesson={currentLesson} completedSet={completedSet} onMarkComplete={(id) => completeLessonMutation.mutate(id)} onNavigate={handleNavigate} isCompleting={completeLessonMutation.isPending} />}
-        assistant={<AiAssistant courseTitle={course.title} currentLessonId={currentLesson.id} currentLessonTitle={currentLesson.title} resourceCount={currentLesson.resources?.length ?? 0} />}
+        assistant={<AiAssistant courseId={course.id} courseTitle={course.title} currentLessonId={currentLesson.id} currentLessonTitle={currentLesson.title} resourceCount={currentLesson.resources?.length ?? 0} />}
       />
 
       {/* ============================================================
@@ -1225,10 +1566,91 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
       <PlatformAssistantDrawer
         open={aiDrawerOpen}
         onClose={() => setAiDrawerOpen(false)}
+        courseId={course.id}
         courseTitle={course.title}
         lesson={currentLesson}
       />
 
+      {/* v1.9-alpha.2 (batch-7 C-05): 完成祝贺卡片 — 模板化文案 + 证书数 + 相似课。 */}
+      {completionCard && (
+        <CompletionCard
+          courseTitle={course.title}
+          certificateCount={completionCard.certificateCount}
+          similar={completionCard.similar}
+          onClose={() => setCompletionCard(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+// v1.9-alpha.2 (batch-7 C-05): 完成卡片 — 不用 LLM, 模板文案.
+function CompletionCard({
+  courseTitle,
+  certificateCount,
+  similar,
+  onClose,
+}: {
+  courseTitle: string;
+  certificateCount: number;
+  similar: Array<{
+    id: string;
+    title: string;
+    thumbnail: string;
+    level: string;
+    ratingAvg: number;
+    ratingCount: number;
+  }>;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      role="dialog"
+      aria-label="课程完成"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-neutral-900/60 px-4"
+    >
+      <div className="max-w-md w-full rounded-xl bg-neutral-0 dark:bg-neutral-100 p-6 shadow-2xl">
+        <h2 className="text-xl font-bold mb-2">恭喜完成《{courseTitle}》🎉</h2>
+        <p className="text-sm text-neutral-700 mb-4">
+          这是你的第 <strong>{certificateCount}</strong> 张证书。
+          <a
+            href="/dashboard/certificates"
+            className="ml-1 underline text-[#171717]"
+          >
+            查看证书 →
+          </a>
+        </p>
+        {similar.length > 0 && (
+          <div className="mb-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-neutral-600 mb-2">
+              下一步推荐
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {similar.map((s) => (
+                <a
+                  key={s.id}
+                  href={`/dashboard/learning/${s.id}`}
+                  className="block rounded-md border border-neutral-200 p-2 hover:border-[#171717] transition-colors"
+                >
+                  <div className="text-xs font-medium line-clamp-2 mb-1">{s.title}</div>
+                  <div className="text-[10px] text-neutral-600">
+                    {s.ratingCount > 0
+                      ? `★ ${s.ratingAvg.toFixed(1)} (${s.ratingCount})`
+                      : '新课程'}
+                  </div>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-full mt-2 h-10 rounded-md bg-[#171717] text-neutral-0 text-sm font-medium hover:bg-[#262626]"
+        >
+          继续探索
+        </button>
+      </div>
     </div>
   );
 }

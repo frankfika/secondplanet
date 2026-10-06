@@ -50,6 +50,14 @@ export const learningEventsApi = {
     return data.event;
   },
 
+  // v1.9-alpha.2 (batch-10 A-09): 续播读取侧 — 该用户该课时最近一次位置(秒)。
+  async getMyPositionForLesson(lessonId: string): Promise<number | null> {
+    const { data } = await api.get<{ positionSec: number | null }>(
+      `${ENDPOINT}/me/lessons/${encodeURIComponent(lessonId)}/position`,
+    );
+    return data.positionSec;
+  },
+
   /**
    * 批量上报(play / pause / seek 等高频事件)
    * 默认走 fetch + keepalive,unload 时降级到 sendBeacon
