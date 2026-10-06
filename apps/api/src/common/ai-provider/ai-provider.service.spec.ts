@@ -7,7 +7,7 @@ describe('AiProviderService', () => {
     getForVerification: jest.fn(),
   };
   const config = { get: jest.fn().mockReturnValue(45_000) };
-  const transport = { generate: jest.fn() };
+  const transport = { generate: jest.fn(), generateStream: jest.fn() };
   let service: AiProviderService;
 
   beforeEach(() => {

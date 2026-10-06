@@ -15,7 +15,7 @@ describe('AiModelGatewayService', () => {
     getUserForVerification: jest.fn(),
     recordUserVerification: jest.fn(),
   };
-  const transport = { generate: jest.fn() };
+  const transport = { generate: jest.fn(), generateStream: jest.fn() };
   const service = new AiModelGatewayService(
     prisma as never,
     config as never,

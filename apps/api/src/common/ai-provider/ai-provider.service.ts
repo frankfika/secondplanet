@@ -7,6 +7,8 @@ import { ConfigService } from '@nestjs/config';
 import { AiConfigService } from '../../modules/ai/ai-config.service';
 import {
   AI_MODEL_TRANSPORT,
+  AiModelStreamChunk,
+  AiModelStreamOptions,
   AiModelTransport,
   AiProviderCredentials,
 } from '../../modules/ai-model-gateway/ai-model-transport';
@@ -65,5 +67,46 @@ export class AiProviderService {
       structuredOutput: false,
     });
     return result.text;
+  }
+
+  /**
+   * v1.9-alpha.2 (C-02): 流式版本, 用法与 generateTextWithCredentials 相同,
+   * 产出 AsyncIterable<AiModelStreamChunk>。批 5b SSE endpoint 会消费。
+   */
+  generateTextStreamWithCredentials(
+    credentials: AiProviderCredentials,
+    prompt: string,
+    opts?: GenerateTextOptions,
+    streamOpts?: AiModelStreamOptions,
+  ): AsyncIterable<AiModelStreamChunk> {
+    return this.transport.generateStream(
+      {
+        credentials,
+        prompt,
+        temperature: opts?.temperature ?? 0.7,
+        maxOutputTokens: opts?.maxOutputTokens ?? 800,
+        timeoutMs: this.config.get<number>('AI_PROVIDER_TIMEOUT_MS') ?? 60_000,
+        structuredOutput: false,
+      },
+      streamOpts,
+    );
+  }
+
+  /**
+   * v1.9-alpha.2 (batch-5b): 平台默认配置的流式路径 (与 generateText 同源:
+   * getActiveGlobal → credentials 流式)。无平台配置时抛 ServiceUnavailable。
+   */
+  async generateTextStream(
+    prompt: string,
+    opts?: GenerateTextOptions,
+    streamOpts?: AiModelStreamOptions,
+  ): Promise<AsyncIterable<AiModelStreamChunk>> {
+    const config = await this.aiConfig.getActiveGlobal();
+    if (!config) {
+      throw new ServiceUnavailableException(
+        'AI 服务未配置，请由管理员在“管理后台 → AI 配置”中保存并验证模型服务',
+      );
+    }
+    return this.generateTextStreamWithCredentials(config, prompt, opts, streamOpts);
   }
 }
