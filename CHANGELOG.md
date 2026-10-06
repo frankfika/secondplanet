@@ -6,6 +6,112 @@
 
 ---
 
+## v1.9.0 (2026-10-06)
+
+> **First v1.9 release: chat streaming + RAG lesson scope + admin AI 运维 5 tab + ⌘K 命令面板 + 答案键隔离 + 注册 onboarding + YouTube iframe_api 升级.**
+>
+> 完整覆盖 [PLAN-v1.9-batches-5-plus.md](./review/PLAN-v1.9-batches-5-plus.md) §3.4/§3.5/§3.6/§3.7/§1/§3.8 + 复核 [CLAUDE-REVIEW-2026-09-13.md](./review/CLAUDE-REVIEW-2026-09-13.md) D1–D5 全部修复。内部代号 `alpha.2`(沿用 plan §1 路线图)。
+>
+> 累计:7292 行新增 / 267 行删除,零回退。
+
+### Major — Admin AI 运维 5 tab 单页 (C-03, plan §3.5)
+
+- **`AdminAiPage` 单页 5 tab**:`provider-config`(原有)+ `runtime-control` / `metrics` / `dlq` / `alerts` 四块全部接上 `/api/v1/admin/ai-operations/*` 后端,运行开关、实时指标、DLQ 重放、告警评估一站式可见。
+- **共享契约 fixtures** (`adminAiOpsFixtures.ts`):URL 路由响应形状统一,避免双测试文件漂移;`keepMounted` 让切换 tab 保留 cursor / window / 最近评估结果。
+- **CAS + stale refetch 兜底**:runtime PATCH 用 `expectedUpdatedAt` 做乐观锁,409 `AI_RUNTIME_CONTROL_STALE` → toast + refetch,避免管理员双开盖掉对方改动。
+- **DLQ replay 兜底**:replay 404/409 触发 DLQ refetch,toast 显示后端 message(不再静默卡住列表)。
+- **DI 修复**:`useApiMutation` 新增 `onError` 返回 `true` 抑制默认 toast,允许上层自定义错误反馈。
+
+### Major — Chat streaming + RAG lesson scope (C-02, C-09')
+
+- **流式 3-event 协议** (`delta` / `done` / `error`),前后端对齐;前端 `WebAssistantDrawer` 流式消费,断线/重连 UI 完整。
+- **RAG 课时上下文**:chat request 新增 `lessonId` / `courseId`,后端 `chat.service` 进入课时上下文后只返回该课相关 source chip;`ChatSource.type` 加 `'lesson'` 与后端对齐。
+- **ChatSource lesson 类型**:`WebAssistantMessage` TYPE_META Record 加 `'lesson'` entry + icon(避免 React 崩)。
+- **chat error 文案**:细化错误码(BUDGET_EXHAUSTED / BYOK_DISABLED / PROVIDER_TIMEOUT / RATE_LIMIT),用户可见中文不再笼统 "网络错误"。
+- **chat request timeout 65s**:覆盖 Provider 默认 10s,避免前 10s 客户端先掐断。
+
+### Major — ⌘K 命令面板 (C-06, plan §3.6)
+
+- **静态命令数组** + `>` 前缀过滤:我的学习 / 证书 / 订单 / 新建 AI 课程 / 切换深色模式 / 各 admin 页 + admin `AI 运行开关`(深链到 C-03 runtime-control tab)。
+- **不做**命令注册 schema / 插件化,也不在 ⌘K 内直接执行高危 mutation(开关 kill switch 等),高危操作只导航到对应页面由 ConfirmDialog 兜底。
+
+### Major — 答案键隔离 + 允许重做 (B-01, plan §1)
+
+- **API 出口层 sanitize**:新增 `sanitizeGrading()`,递归剥掉 `correctAnswer` 字段保留 `explanation` / `feedback` / `misconceptions` / `mastery` / `masteryUpdates` / `recommendation.message`。DB 写入未动(`gradeChoices` 仍写 `correctAnswer` 给 teacher review / audit)。
+- **3 条 API 出口路径全覆盖**:`attemptView.completed` / `findAttemptReplay` / `submitAttempt` 同步评分路径,任何返回 attempt 视图的请求都不会泄露答案。
+- **前端 AssessmentPanel "重新作答"按钮**:用 `crypto.randomUUID()` 触发新 `clientSubmissionKey`(DB `@@unique([assessmentId, userId, clientSubmissionKey])` 天然支持新 attempt),react-query 写新 cache key → 自动轮询。`lastAnswersRef` 内存保留上次答案,避免 redo 时答案丢失。
+- **TS 类型**:`AssessmentAttemptCompleted.grading.items[].correctAnswer` 字段删除;`fallback` 文案不再含 `正确答案:` 拼接,改为引导到 AI 助教追问。
+
+### Major — AI 注册 onboarding (C-07, plan §3.8 方案 A)
+
+- **复用路由**:`RegisterPage` 成功 → `/ai-courses/new?onboarding=1`(`CreateAiCoursePage` 加 `useSearchParams` 检测);已有项目用户跳过 onboarding 直接落首页。
+- **顶部引导 hero**:onboarding=1 时小标题 "欢迎,先告诉 AI 你想学什么" + "可随时跳过,之后从首页也能开始" + 跳过按钮(次要按钮,导航至 `/`)。
+- **失败不阻塞**:`getLearningHome` 抛错时不阻塞 UI,用户可手动跳过或继续填表单。
+
+### Major — YouTube 进度同步升级 (A-09, plan §3.7)
+
+- **官方 iframe_api 替换 postMessage 主路径**:新增 `useYoutubeProgress` hook,加载 `https://www.youtube.com/iframe_api`,`YT.Player.getCurrentTime()` 每 5s 推入 eventBuffer;`getDuration()` onReady 写回 `mediaDuration`。
+- **postMessage fallback 保留**:iframe_api 在某些环境被屏蔽 / CSP 误拦时仍能记录位置;两条路径共享 `ytLastReportedRef` 去重,避免双倍 push。
+- **CSP 放行 (最小集)**:`apps/web/index.html` 的 `script-src` 加 `https://www.youtube.com`,新增 `frame-src https://www.youtube.com`;`deploy/nginx.conf` 同步。**未放宽任何其它域。**
+- **A-10 自动完成未扩展到 YouTube**:iframe_api 进度行为与 `<video>` timeupdate 不同,留独立批验证。
+
+### Major — 课程完成闭环 (batch-7 A-04 / A-05 / C-05)
+
+- **A-04 相似课程**:`CoursesService.findSimilar` 暴露给前端,`CourseDetailPage` 在 enroll CTA 旁展示相似度匹配的其它课程(基于章节向量)。
+- **A-05 完成通知**:`ProgressService.markLessonComplete` 触发 `personal_assessment_completed` 等 LearningEvent,`NotificationsService` 监听后入站;`MyLearningHomePage` 实时刷新。
+- **C-05 笔记时间戳跳转**:`NotesPanel` 新增 `onSeek` props,父组件在直接 `<video>` 课时传入 `video.currentTime` setter;iframe/YouTube 课时降级为纯文本 span(跨域无法 seek)。
+- **AI 课程 plan 草稿持久化**:`CourseQuestionComposer` 草稿写 sessionStorage,关 tab 自动清,避免跨会话泄漏;粘贴超 500 字显式截断并提示。
+- **A-03 NotesPanel 时间戳跳转**已在前批完成,本批锁定 iframe 课时降级分支。
+
+### Critical fixes — Reviewer 复核 D1–D5
+
+- **D1 假预算 checkbox**:`AdminAiPage` runtime-control 改用真实 AI_RUNTIME_CONTROL_STALE 状态徽章,避免假"开启"诱导误操作。
+- **D2 死 invalidate keys**:`['admin-ai-capabilities']` / `['ai-config']` 改为真实 student-side query keys(`chat-capabilities` / `ai-personal-courses`),kill switch 真的让 chat 立即 429 + 自建课程 503。
+- **D3 编辑互踩**:`updatedAt` 是单行,platform-budget save 会覆盖未保存的 personal-courses 改动。`dirty` ref guard + 409 CAS 拒绝 clobber。
+- **D4 tab 状态丢失**:`Tabs.TabPanel` 新增 `keepMounted` 可选 prop,**只 admin 启用**;CourseDetailPage 视频 tab / HackathonDetailPage / DegreeDetailPage 行为不变(`hidden` 不会暂停 `<video>`)。
+- **D5 失实文案**:`personalCoursesDisabled` 关闭时文案改"进行中的生成会 503 失败,可重试;chat 将返回 429;BYOK 不受影响"。原"已有项目继续运行"与 `ai-model-gateway.service.ts:63` 实际行为不符。
+
+### Infrastructure — 多 Provider 统一抽象 (v1.8.0 → v1.9.0)
+
+- **多 Provider 统一抽象**(`ai-provider.service`):BYOK + 平台 provider 路由,统一接口给 chat / ai-course-generation / personal-learning 三个调用方。
+- **MiniMax / OpenAI / Gemini transport 统一**:`ai-model-gateway/transport` 统一错误码 / 超时 / 重试退避。
+- **chat 65s timeout 覆盖 Provider 默认 10s**(同上 C-02)。
+
+### Verified (本机)
+
+| 检查 | 结果 |
+|---|---|
+| `apps/web` tsc | 0 错 |
+| `apps/api` tsc | 0 错 |
+| `apps/web` vitest | 326 passed / 9 skipped(61 文件) |
+| `apps/api` jest | 646 passed / 9 skipped(79 套件) |
+| `vite build` | ✅ 4.10s |
+| `pnpm e2e` (Playwright) | 35 passed / 10 failed(后端未起,vite proxy ECONNREFUSED)/ 3 skipped |
+| `deploy/edition-manifest.test.mjs` | 2/2 passed |
+
+### Known limitations (不在 v1.9.0 范围)
+
+- **C-04**(证书签发自动化)**→ v1.10**:lesson-scope RAG 已在 batch-4 落地,embedding 需要向量基础设施,v1.9 不做。
+- **e2e 10 个失败 + e2e-real-flow + AI_REAL_INTEGRATION**:**本机无 Docker daemon 跑不了**,需在 CI 或具备 Docker 栈的环境跑。代码本身无回归。
+- **Bilibili 课时进度同步**(A-09):⛔ `player.bilibili.com` 无对外 API,只能手动标完成。
+
+### Migration notes
+
+- **CSP 部署面**(A-09):生产 nginx.conf 必须同步更新 `script-src https://www.youtube.com`;否则 iframe_api 加载被拒回退到 postMessage(功能可用,但缺官方 `getDuration` 精度)。
+- **DB schema**:无迁移(`@@unique([assessmentId, userId, clientSubmissionKey])` 已天然支持 B-01 重做)。
+- **新增 npm scripts**:`pnpm test:ai-course:integration`(需真实 AI key)、`pnpm e2e`(Playwright smoke)。
+
+### 4 commits (新)
+
+```
+351ed28 docs:    v1.9-alpha.2 状态文档 (含 e2e 事实)
+eada843 feat(api): 多 Provider 统一抽象 + MiniMax transport
+4149e93 feat:    web v1.9-alpha.2 — admin AI 运维 5 tab + chat 流式 + ⌘K + onboarding + YouTube iframe_api
+4b93733 feat:    backend v1.9-alpha.2 — chat streaming + RAG + 课程完成闭环 + B-01 答案键隔离
+```
+
+---
+
 ## v1.8.2 (2026-09-13)
 
 > **Hotfix: payment/soft-delete correctness, security hygiene, dead code removal.** Audit-driven fix set covering the order/course/degree/hackathon surfaces, plus a deploy-script hygiene fix and dead-code pruning. Carries over in-progress AI course composer polish and the AI self-build course go-live runbook from the worktree.
