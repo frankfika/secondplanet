@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { tokenize } from './rag.util';
 import { PUBLIC_COURSE_WHERE } from '../../common/course-access/course-access-policy.service';
 
-export type SourceType = 'course' | 'degree' | 'hackathon' | 'site';
+export type SourceType = 'course' | 'degree' | 'hackathon' | 'site' | 'lesson';
 
 export interface RagSource {
   type: SourceType;
@@ -41,53 +41,161 @@ export class RagService {
     this.webBase = this.config.get<string>('WEB_BASE_URL') ?? '';
   }
 
-  async retrieve(query: string, topN = 8): Promise<RagHit[]> {
+  async retrieve(
+    query: string,
+    topN = 8,
+    // v1.9-alpha.2 (C-01): 课程会话带 lessonId/courseId 上下文, RAG 检索
+    // 优先匹配该课时的 content, 再退到全站课程/学位/黑客松/站内设置。
+    scope?: { lessonId?: string | null; courseId?: string | null },
+  ): Promise<RagHit[]> {
     const tokens = tokenize(query);
-    if (tokens.length === 0) return [];
 
-    // 1) 对每个 token 在 4 个 source 里 OR contains 查.
-    //    用 Promise.allSettled 并发, 任一 reject 不影响其他 (P1 verifier audit
-    //    2026-07-24: 之前用 Promise.all, searchHackathons 抛错就让 courses/degrees/brand 全废).
+    // v1.9-alpha.2 (C-01 Claude acceptance): 空 token(例: 学生问 "讲?" / 单字)
+    // 时仍要跑 searchLessonScope — pinned lesson 不依赖 token 匹配, 它的内容是
+    // 学生正在学的课时, prompt rule3 让 LLM 优先用 context[1]。原版早退会让
+    // 课程会话空 token 时 LLM 看到"(无相关 context)", pinned lesson 丢失。
     const results = await Promise.allSettled([
-      this.searchCourses(tokens),
-      this.searchDegrees(tokens),
-      this.searchHackathons(tokens),
-      this.searchBrand(tokens),
+      tokens.length > 0 ? this.searchCourses(tokens) : Promise.resolve([] as RagHit[]),
+      tokens.length > 0 ? this.searchDegrees(tokens) : Promise.resolve([] as RagHit[]),
+      tokens.length > 0 ? this.searchHackathons(tokens) : Promise.resolve([] as RagHit[]),
+      tokens.length > 0 ? this.searchBrand(tokens) : Promise.resolve([] as RagHit[]),
+      // searchLessonScope 内部对空 tokens 自带保护(siblings 需要 token, pinned 不需要)
+      scope?.lessonId ? this.searchLessonScope(tokens, scope) : Promise.resolve([] as RagHit[]),
     ]);
     const courses = results[0].status === 'fulfilled' ? results[0].value : [];
     const degrees = results[1].status === 'fulfilled' ? results[1].value : [];
     const hackathons = results[2].status === 'fulfilled' ? results[2].value : [];
     const brandHits = results[3].status === 'fulfilled' ? results[3].value : [];
+    const scopedHits = results[4].status === 'fulfilled' ? results[4].value : [];
 
     // 任何 source 失败要 log, 排查时知道是哪个表挂了
     for (let i = 0; i < results.length; i++) {
       if (results[i].status === 'rejected') {
+        const labels = ['courses', 'degrees', 'hackathons', 'brand', 'lessonScope'];
         this.logger.error(
-          `RAG source[${i}] (${['courses', 'degrees', 'hackathons', 'brand'][i]}) failed`,
+          `RAG source[${i}] (${labels[i]}) failed`,
           (results[i] as PromiseRejectedResult).reason,
         );
       }
     }
 
+    // 2) 全局结果按 hitCount 降序, 同分按 title 字典序稳定排
     const merged: RagHit[] = [...courses, ...degrees, ...hackathons, ...brandHits];
-
-    // 2) 按 hitCount 降序, 同分按 title 字典序稳定排
     merged.sort((a, b) => {
       if (b.hitCount !== a.hitCount) return b.hitCount - a.hitCount;
       return a.title.localeCompare(b.title);
     });
 
-    // 3) 去重 (同 type+id)
+    // 3) 全局去重 (同 type+id)
     const seen = new Set<string>();
-    const out: RagHit[] = [];
+    const globalOut: RagHit[] = [];
     for (const h of merged) {
+      const key = `${h.type}:${h.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      globalOut.push(h);
+      if (globalOut.length >= topN) break;
+    }
+
+    // v1.9-alpha.2 (C-01): 课时上下文命中排在最前(scopedHits 已由
+    // searchLessonScope 内部排序: pinned lesson 在前, 兄弟课时按 hitCount 降序),
+    // 再补全站结果到 topN 上限。无 scope 时 scopedHits = [], 行为完全等同于
+    // 旧版本(只是多了个空数组 push)。
+    const out: RagHit[] = [];
+    for (const h of scopedHits) {
       const key = `${h.type}:${h.id}`;
       if (seen.has(key)) continue;
       seen.add(key);
       out.push(h);
       if (out.length >= topN) break;
     }
+    for (const h of globalOut) {
+      if (out.length >= topN) break;
+      out.push(h);
+    }
     return out;
+  }
+
+  /**
+   * v1.9-alpha.2 (C-01): 课时上下文检索。
+   * 1) 当前课时永远置顶(零 token 匹配也带上), snippet 用 LessonContent.summary
+   *    优先, 退到 Lesson.description。
+   * 2) 同课程下其他课时按 title/description token 匹配排序, 最多 10 条。
+   * 失败(lesson 已删 / 课程未发布 / DB 抛错)由 retrieve() 顶层 allSettled 兜底,
+   * 这里只负责安全地返回降级结果。
+   */
+  private async searchLessonScope(tokens: string[], scope: { lessonId?: string | null; courseId?: string | null }): Promise<RagHit[]> {
+    if (!scope.lessonId) return [];
+    const lesson = await this.prisma.lesson.findFirst({
+      // v1.9-alpha.2 (batch-5a P3-#2): 跳过隐藏课时, 防止 isHidden 课时的
+      // summary/description 进入 RAG 上下文。同 batch-4 安全收尾。
+      where: { id: scope.lessonId, deletedAt: null, isHidden: false },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        chapter: { select: { courseId: true } },
+        content: { select: { summary: true } },
+      },
+    });
+    if (!lesson) return [];
+    // v1.9-alpha.2 (batch-5a P3-b + Claude acceptance S3/m2): Lesson.chapter 是
+    // required 关系, chapter.courseId 永远存在; 不留 fallback, 防止类型放宽后
+    // Prisma 静默丢掉 chapter 过滤。
+    const courseId = lesson.chapter.courseId;
+    const snippet = lesson.content?.summary ?? lesson.description ?? '';
+    const lessonUrl = `${this.webBase}/dashboard/learning/${courseId}/lessons/${lesson.id}`;
+    // v1.9-alpha.2 (C-01 Claude acceptance): hitCount 用 Number.MAX_SAFE_INTEGER
+    // 是防御性写法 — merge 顺序已把 pinned 锁在 index 0, 这里数值不会被比较。
+    // 保留高值是为了与 hitCount: 0 / 1 / 2 等普通命中区分, 万一未来有人在
+    // scopedHits 之外用 hitCount 排序, pinned 仍然优先。
+    const pinned: RagHit = {
+      type: 'lesson' as const,
+      id: lesson.id,
+      title: lesson.title,
+      description: snippet,
+      url: lessonUrl,
+      hitCount: Number.MAX_SAFE_INTEGER,
+    };
+
+    // 兄弟课时: 同课程下其他课时按 token 命中排序(不含 pinned 自身)。
+    const siblingWhere = this.buildOrWhere(['title', 'description'], tokens);
+    const siblings = siblingWhere
+      ? await this.prisma.lesson.findMany({
+          where: {
+            ...siblingWhere,
+            id: { not: lesson.id },
+            // v1.9-alpha.2 (batch-5a P3-#2): 兄弟课时同样过滤 isHidden/deleted。
+            isHidden: false,
+            deletedAt: null,
+            // v1.9-alpha.2 (batch-5a Claude acceptance S3): courseId 由上方
+            // lesson.chapter.courseId 提供, 必填。无需三元。
+            chapter: { courseId },
+          },
+          select: { id: true, title: true, description: true },
+          take: 10,
+        })
+      : [];
+    const siblingHits: RagHit[] = siblings
+      .map((r) => {
+        const hitCount = tokens.reduce(
+          (acc, t) => acc + this.countHit({ title: r.title, description: r.description ?? '' }, t),
+          0,
+        );
+        return {
+          type: 'lesson' as const,
+          id: r.id,
+          title: r.title,
+          description: r.description ?? '',
+          // v1.9-alpha.2 (batch-5a P3-b): sibling URL 与 pinned 一致模板;
+          // courseId 来自上方 lesson.chapter.courseId(必填)。
+          url: `${this.webBase}/dashboard/learning/${courseId}/lessons/${r.id}`,
+          hitCount,
+        };
+      })
+      .filter((r) => r.hitCount > 0)
+      .sort((a, b) => b.hitCount - a.hitCount);
+    return [pinned, ...siblingHits];
   }
 
   /**

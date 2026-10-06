@@ -3,10 +3,11 @@ import { CoursesService } from './courses.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
 import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
+import { NotFoundException } from '@nestjs/common';
 
 describe('CoursesService list metrics and sorting', () => {
   const prisma = {
-    course: { findMany: jest.fn(), findFirst: jest.fn(), delete: jest.fn() },
+    course: { findMany: jest.fn(), findFirst: jest.fn(), delete: jest.fn(), findUnique: jest.fn() },
     enrollment: { findFirst: jest.fn(), count: jest.fn() },
     order: { count: jest.fn() },
   };
@@ -182,5 +183,100 @@ describe('CoursesService delete guard', () => {
 
     await expect(service.delete('c1')).resolves.toEqual({ message: 'Course deleted' });
     expect(prisma.course.delete).toHaveBeenCalledWith({ where: { id: 'c1' } });
+  });
+});
+
+// v1.9-alpha.2 (batch-7 A-05): 相似课程推荐
+describe('CoursesService.findSimilarCourses (batch-7 A-05)', () => {
+  const prisma: any = {
+    course: { findUnique: jest.fn(), findMany: jest.fn() },
+  };
+  const service = new CoursesService(
+    prisma as unknown as PrismaService,
+    { log: jest.fn() } as unknown as AuditLogService,
+    new CourseAccessPolicyService(prisma as unknown as PrismaService),
+  );
+  beforeEach(() => jest.clearAllMocks());
+
+  it('源课程不存在 → NotFoundException', async () => {
+    prisma.course.findUnique.mockResolvedValue(null);
+    await expect(service.findSimilarCourses('bad')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('排除自身, 只返回 published + public 候选', async () => {
+    prisma.course.findUnique.mockResolvedValue({ tags: 'rag,llm', categoryId: 'cat-1' });
+    prisma.course.findMany.mockResolvedValue([
+      {
+        id: 'c-A',
+        title: 'A',
+        thumbnail: 't',
+        level: 'beginner',
+        tags: 'rag,llm,agent',
+        category: { id: 'cat-1', key: 'ai', label: 'AI' },
+        reviews: [{ rating: 5 }, { rating: 4 }],
+      },
+      {
+        id: 'c-B',
+        title: 'B',
+        thumbnail: 't',
+        level: 'beginner',
+        tags: 'other,stuff',
+        category: { id: 'cat-2', key: 'design', label: 'Design' },
+        reviews: [],
+      },
+    ]);
+    const result = await service.findSimilarCourses('source', 4);
+    expect(prisma.course.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: { not: 'source' } }),
+      }),
+    );
+    // A: 2 tag 交集 + 同 category + 评分 4.5 → score = 2*2 + 1 + 0.45 = 5.45
+    // B: 0 交集 + 异 category → score 0 (被过滤)
+    expect(result.map((r) => r.id)).toEqual(['c-A']);
+  });
+
+  it('无 tag/category 交集时退化为评分排序', async () => {
+    prisma.course.findUnique.mockResolvedValue({ tags: '', categoryId: null });
+    prisma.course.findMany.mockResolvedValue([
+      {
+        id: 'c-A',
+        title: 'A',
+        thumbnail: 't',
+        level: 'beginner',
+        tags: '',
+        category: null,
+        reviews: [{ rating: 3 }],
+      },
+      {
+        id: 'c-B',
+        title: 'B',
+        thumbnail: 't',
+        level: 'beginner',
+        tags: '',
+        category: null,
+        reviews: [{ rating: 5 }, { rating: 5 }],
+      },
+    ]);
+    const result = await service.findSimilarCourses('source', 4);
+    expect(result[0].id).toBe('c-B');
+    expect(result[0].ratingAvg).toBe(5);
+    // 退化分支仍走相同打分公式: 0 tags + 0 category + 5 * 0.1 = 0.5
+    expect(result[0].score).toBeCloseTo(0.5, 5);
+  });
+
+  it('limit 参数被 clamp 在 [1, 12]', async () => {
+    prisma.course.findUnique.mockResolvedValue({ tags: '', categoryId: null });
+    prisma.course.findMany.mockResolvedValue([]);
+    await service.findSimilarCourses('source', 999); // clamp to 12
+    expect(prisma.course.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 96 }), // 12 * 8
+    );
+    await service.findSimilarCourses('source', 0); // clamp to 1
+    expect(prisma.course.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ take: 8 }), // 1 * 8
+    );
   });
 });

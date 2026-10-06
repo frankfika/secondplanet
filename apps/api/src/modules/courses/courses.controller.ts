@@ -64,6 +64,34 @@ export class CoursesController {
     });
   }
 
+  // v1.9-alpha.2 (batch-7 A-05): 相似课程推荐 — 公开接口 (访客也能用, 用于
+  // 课程详情页 footer "相关课程")。limit 默认 4, 上限 12。
+  @Get(':id/similar')
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: '相似课程 (tag 交集 + 同 category + 评分排序)' })
+  @ApiParam({ name: 'id', description: '源课程ID' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, description: '返回条数 (1-12, 默认 4)' })
+  async similar(
+    @Param('id') id: string,
+    @Query('limit') limit?: string,
+  ): Promise<
+      Array<{
+        id: string;
+        title: string;
+        thumbnail: string;
+        level: string;
+        tags: string;
+        category: { id: string; key: string; label: string } | null;
+        ratingAvg: number;
+        ratingCount: number;
+        score: number;
+      }>
+    > {
+    const parsedLimit = limit ? Number.parseInt(limit, 10) : 4;
+    const safe = Number.isFinite(parsedLimit) ? parsedLimit : 4;
+    return this.coursesService.findSimilarCourses(id, safe);
+  }
+
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.admin)

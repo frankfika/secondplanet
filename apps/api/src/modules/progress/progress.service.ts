@@ -244,6 +244,10 @@ export class ProgressService {
       newlyUnlockedBadges,
       certificate,
       degreeCertificates,
+      // v1.9-alpha.2 (batch-7 A-04): 课程刚刚完成(从进行中→完成)时为 true,
+      // 用于前端弹祝贺卡片。重标已完成的旧课时返回 false, 避免重复弹窗。
+      courseJustCompleted:
+        isRewardEligible && courseProgress.isCompleted && isFirstCompletion,
     };
   }
 

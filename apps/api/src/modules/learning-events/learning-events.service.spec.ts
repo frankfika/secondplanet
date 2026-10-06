@@ -12,6 +12,7 @@ describe('LearningEventsService', () => {
       create: jest.Mock;
       createMany: jest.Mock;
       findMany: jest.Mock;
+      findFirst: jest.Mock;
     };
     lesson: { findFirst: jest.Mock };
   };
@@ -22,6 +23,8 @@ describe('LearningEventsService', () => {
         create: jest.fn().mockResolvedValue({ id: 'ev-1' }),
         createMany: jest.fn().mockResolvedValue({ count: 3 }),
         findMany: jest.fn().mockResolvedValue([]),
+        // 默认: 无 position 记录,getMyPositionForLesson 返回 null
+        findFirst: jest.fn().mockResolvedValue(null),
       },
       lesson: {
         findFirst: jest.fn().mockResolvedValue({
@@ -141,6 +144,30 @@ describe('LearningEventsService', () => {
         orderBy: { createdAt: 'desc' },
         take: 20,
       });
+    });
+  });
+
+  // v1.9-alpha.2 (batch-10 A-09): 续播读取侧
+  describe('getMyPositionForLesson', () => {
+    it('无记录 → 返回 null', async () => {
+      prisma.learningEvent.findFirst.mockResolvedValue(null);
+      const result = await service.getMyPositionForLesson('u-1', 'lesson-1');
+      expect(result).toBeNull();
+      expect(prisma.learningEvent.findFirst).toHaveBeenCalledWith({
+        where: {
+          userId: 'u-1',
+          lessonId: 'lesson-1',
+          positionSec: { not: null },
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { positionSec: true },
+      });
+    });
+
+    it('找到最新一条 → 返回 positionSec', async () => {
+      prisma.learningEvent.findFirst.mockResolvedValue({ positionSec: 123.4 });
+      const result = await service.getMyPositionForLesson('u-1', 'lesson-1');
+      expect(result).toBe(123.4);
     });
   });
 });

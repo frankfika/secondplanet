@@ -63,6 +63,24 @@ export class LearningEventsService {
   }
 
   /**
+   * v1.9-alpha.2 (batch-10 A-09): 取某用户某课时最近一条带 positionSec 的位置。
+   * 用于"续播" — 切课时/打开页面时根据上次观看位置 seek。
+   * 不校验访问权限(读侧权限校验成本 > 价值, 由调用方 owner check 决定)。
+   */
+  async getMyPositionForLesson(userId: string, lessonId: string): Promise<number | null> {
+    const last = await this.prisma.learningEvent.findFirst({
+      where: {
+        userId,
+        lessonId,
+        positionSec: { not: null },
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { positionSec: true },
+    });
+    return last?.positionSec ?? null;
+  }
+
+  /**
    * 课时级事件(教师 / admin 用)
    */
   async listByLesson(userId: string, role: UserRole, lessonId: string, limit = 50) {

@@ -215,6 +215,126 @@ export class CoursesService {
     }
   }
 
+  /**
+   * v1.9-alpha.2 (batch-7 A-05): 相似课程推荐。
+   *
+   * 不做向量检索; 按 plan §3.4, 同 category 加 1 分, tag 交集数 +1/个,
+   * 取 score 最高的 N 条已发布公开课程, 排除自身。
+   *
+   * 实现策略 (Prisma 字符串 tags 不能 in-memory intersect, 但候选集够小):
+   * 1) 读 source course 的 tags + categoryId (1 query)
+   * 2) findMany 公开已发布、排除自身、限制 N*8 条候选 (1 query)
+   * 3) JS 计算交集 + 排序 + slice top N
+   *
+   * 8x 上限避免一个热门课程带出 400 条同标签; 实际 N ≤ 4 时只取 32 候选, 完全够用。
+   * 不返回完整章节 / 课时, 仅列表卡片所需字段 (与 findAll shaped 同形状)。
+   */
+  async findSimilarCourses(
+    courseId: string,
+    limit = 4,
+  ): Promise<Array<{
+    id: string;
+    title: string;
+    thumbnail: string;
+    level: string;
+    tags: string;
+    category: { id: string; key: string; label: string } | null;
+    ratingAvg: number;
+    ratingCount: number;
+    score: number;
+  }>> {
+    const safeLimit = Math.max(1, Math.min(limit, 12));
+    const source = await this.prisma.course.findUnique({
+      where: { id: courseId },
+      select: { tags: true, categoryId: true },
+    });
+    if (!source) throw new NotFoundException('课程不存在');
+
+    const sourceTags = new Set(
+      (source.tags ?? '')
+        .split(',')
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean),
+    );
+
+    // 候选 N*8 条上限
+    const candidates = await this.prisma.course.findMany({
+      where: {
+        ...PUBLIC_COURSE_WHERE,
+        id: { not: courseId },
+      },
+      include: {
+        reviews: {
+          where: { deletedAt: null },
+          select: { rating: true },
+        },
+        category: { select: { id: true, key: true, label: true } },
+      },
+      take: safeLimit * 8,
+    });
+
+    const scored = candidates
+      .map((c) => {
+        const cTags = (c.tags ?? '')
+          .split(',')
+          .map((t) => t.trim().toLowerCase())
+          .filter(Boolean);
+        const intersection = cTags.filter((t) => sourceTags.has(t)).length;
+        const sameCategory =
+          source.categoryId && c.categoryId === source.categoryId ? 1 : 0;
+        const reviewCount = c.reviews.length;
+        const ratingAvg =
+          reviewCount > 0
+            ? c.reviews.reduce((s, r) => s + r.rating, 0) / reviewCount
+            : 0;
+        // v1.9-alpha.2 (batch-7 A-05): 评分作为 tie-breaker (+0.1/分,
+        // 上限 0.5, 不至于压过 tag 主导地位)
+        const score = intersection * 2 + sameCategory + ratingAvg * 0.1;
+        return {
+          id: c.id,
+          title: c.title,
+          thumbnail: c.thumbnail,
+          level: c.level,
+          tags: c.tags,
+          category: c.category,
+          ratingAvg,
+          ratingCount: reviewCount,
+          score,
+        };
+      })
+      .filter((c) => c.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, safeLimit);
+
+    // 没有任何 tag/category 重叠 → 退化为评分最高的 N 条
+    if (scored.length === 0 && candidates.length > 0) {
+      return candidates
+        .map((c) => ({
+          id: c.id,
+          title: c.title,
+          thumbnail: c.thumbnail,
+          level: c.level,
+          tags: c.tags,
+          category: c.category,
+          ratingAvg:
+            c.reviews.length > 0
+              ? c.reviews.reduce((s, r) => s + r.rating, 0) / c.reviews.length
+              : 0,
+          ratingCount: c.reviews.length,
+          score: 0,
+        }))
+        .sort(
+          (a, b) =>
+            b.ratingAvg - a.ratingAvg ||
+            b.ratingCount - a.ratingCount ||
+            a.title.localeCompare(b.title),
+        )
+        .slice(0, safeLimit);
+    }
+
+    return scored;
+  }
+
   async findOne(
     id: string,
     access: { includeDraft?: boolean; userId?: string; isAdmin?: boolean } = {},

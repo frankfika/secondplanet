@@ -210,6 +210,8 @@ describe('ProgressService', () => {
       expect(result.pointsAwarded).toBe(10);
       expect(result.courseProgress.percent).toBe(100);
       expect(result.courseProgress.isCompleted).toBe(true);
+      // v1.9-alpha.2 (batch-7 A-04): 课程刚刚完成 → true, 前端弹祝贺卡片。
+      expect(result.courseJustCompleted).toBe(true);
       // 验证 award 调用 (lesson refType, lessonId refId, 第 6 参 = 事务 client)
       expect(mockPointsService.award).toHaveBeenCalledWith(
         'u1',
@@ -274,6 +276,9 @@ describe('ProgressService', () => {
       // 关键: 幂等场景 pointsAwarded=0, 且 award 完全没调
       expect(result.pointsAwarded).toBe(0);
       expect(mockPointsService.award).not.toHaveBeenCalled();
+      // v1.9-alpha.2 (batch-7 A-04): 重复标完成 → courseJustCompleted=false,
+      // 避免误弹祝贺卡片。
+      expect(result.courseJustCompleted).toBe(false);
       // badge check 也不调 (避免重复发徽章)
       expect(mockBadgesService.checkAndAward).not.toHaveBeenCalled();
       // 证书签发自身幂等；重复完成时仍重试，防止首次完成时下游瞬时失败。
@@ -320,6 +325,8 @@ describe('ProgressService', () => {
       expect(result.newlyUnlockedBadges).toEqual([]);
       expect(result.certificate).toBeNull();
       expect(result.degreeCertificates).toEqual([]);
+      // v1.9-alpha.2 (batch-7 A-04): ai_personal 课程不发证书, courseJustCompleted=false。
+      expect(result.courseJustCompleted).toBe(false);
       expect(mockPointsService.award).not.toHaveBeenCalled();
       expect(mockBadgesService.checkAndAward).not.toHaveBeenCalled();
       expect(mockCertificatesService.issueCertificate).not.toHaveBeenCalled();

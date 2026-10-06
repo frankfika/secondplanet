@@ -47,6 +47,18 @@ export class LearningEventsController {
     return this.service.listMine(req.user.userId, limit ? Number(limit) : 50);
   }
 
+  // v1.9-alpha.2 (batch-10 A-09): 续播读取侧 — 返回该用户该课时最近带 positionSec 的事件位置。
+  @Get('me/lessons/:lessonId/position')
+  @ApiOperation({ summary: '我的某课时最近一次观看位置（用于续播）' })
+  @ApiParam({ name: 'lessonId', description: '课时ID' })
+  async getMyPositionForLesson(
+    @Request() req: any,
+    @Param('lessonId', new ParseUUIDPipe()) lessonId: string,
+  ) {
+    const positionSec = await this.service.getMyPositionForLesson(req.user.userId, lessonId);
+    return { positionSec };
+  }
+
   @Get('lesson/:lessonId')
   @UseGuards(RolesGuard)
   @Roles(UserRole.admin, UserRole.instructor)

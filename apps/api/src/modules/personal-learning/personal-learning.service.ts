@@ -555,7 +555,13 @@ export class PersonalLearningService {
             projectId,
             attemptId: attempt.id,
           });
-          return { ok: true, value: this.completedAttemptView(attempt) };
+          return {
+            ok: true,
+            value: this.completedAttemptView(
+              attempt,
+              attempt.grading ? this.sanitizeGrading(attempt.grading) : null,
+            ),
+          };
         }
 
         const attempt = await tx.assessmentAttempt.create({
@@ -851,7 +857,10 @@ export class PersonalLearningService {
   }) {
     const job = attempt.gradingJobs[0];
     if (attempt.status === AssessmentAttemptStatus.completed) {
-      return this.completedAttemptView(attempt);
+      const sanitizedGrading = attempt.grading
+        ? this.sanitizeGrading(attempt.grading)
+        : null;
+      return this.completedAttemptView(attempt, sanitizedGrading);
     }
     if (attempt.status === AssessmentAttemptStatus.failed) {
       return {
@@ -868,20 +877,52 @@ export class PersonalLearningService {
     };
   }
 
-  private completedAttemptView(attempt: {
-    id: string;
-    status: AssessmentAttemptStatus;
-    score: number | null;
-    grading: Prisma.JsonValue | null;
-    recommendation: Prisma.JsonValue | null;
-  }) {
+  private completedAttemptView(
+    attempt: {
+      id: string;
+      status: AssessmentAttemptStatus;
+      score: number | null;
+      grading: Prisma.JsonValue | null;
+      recommendation: Prisma.JsonValue | null;
+    },
+    sanitizedGrading?: Prisma.JsonValue | null,
+  ) {
     return {
       attemptId: attempt.id,
       status: AssessmentAttemptStatus.completed,
       score: attempt.score,
-      grading: attempt.grading,
+      grading: sanitizedGrading !== undefined ? sanitizedGrading : attempt.grading,
       recommendation: attempt.recommendation,
     };
+  }
+
+  /**
+   * Strip `correctAnswer` from a grading JSON payload before returning it in an
+   * API response. The DB still stores the full grading (including the answer
+   * key) for teacher review / audit; this sanitiser is applied at the API
+   * boundary only so learners cannot read the answer key from the response.
+   *
+   * Behaviour:
+   *   - For plain objects, copy all keys except `correctAnswer`.
+   *   - For arrays, recurse element by element.
+   *   - Other primitives (string/number/boolean/null) are returned unchanged.
+   *
+   * Other grading fields (`explanation`, `feedback`, `misconceptions`,
+   * `mastery`, `masteryUpdates`, `recommendation.message`, …) pass through.
+   */
+  private sanitizeGrading(value: Prisma.JsonValue): Prisma.JsonValue {
+    if (Array.isArray(value)) {
+      return value.map((entry) => this.sanitizeGrading(entry as Prisma.JsonValue));
+    }
+    if (value !== null && typeof value === 'object') {
+      const result: Record<string, Prisma.JsonValue> = {};
+      for (const [key, entry] of Object.entries(value as Record<string, Prisma.JsonValue>)) {
+        if (key === 'correctAnswer') continue;
+        result[key] = this.sanitizeGrading(entry);
+      }
+      return result;
+    }
+    return value;
   }
 
   private hasBlock(blocks: Prisma.JsonValue | null, blockId: string) {

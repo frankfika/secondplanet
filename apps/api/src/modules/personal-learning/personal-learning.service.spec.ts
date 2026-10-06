@@ -531,4 +531,44 @@ describe('PersonalLearningService', () => {
       attemptId: 'attempt-1', status: AssessmentAttemptStatus.grading, jobId: 'grade-job',
     });
   });
+
+  it('completed view 不含 correctAnswer,但 explanation/misconceptions/feedback/mastery/message 保留', async () => {
+    const { service, prisma } = makeHarness();
+    const assessment = readyAssessment();
+    prisma.assessment.findFirst.mockImplementation(async ({ include }: any) =>
+      include?.project
+        ? assessment
+        : { ...assessment, lesson: { content: readyContent } },
+    );
+
+    const result = await service.submitAttempt('project-1', 'assessment-1', PRINCIPAL, {
+      clientSubmissionKey: SUBMISSION_KEY,
+      answers: [{
+        questionId: 'q1', answer: 'A', confidence: AssessmentAnswerConfidenceDto.medium,
+      }],
+    });
+
+    // DB 层仍保留 correctAnswer 供 teacher review / audit 使用 —— API 出口层
+    // 才会剥掉，断言写入数据库的 grading 仍含 correctAnswer。
+    expect(prisma.assessmentAttempt.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        status: AssessmentAttemptStatus.completed,
+        grading: expect.objectContaining({
+          items: [expect.objectContaining({
+            questionId: 'q1', verdict: 'incorrect', correctAnswer: 'B',
+          })],
+        }),
+      }),
+    });
+
+    // API 响应层：correctAnswer 已剥掉，explanation 仍保留。
+    expect(result.status).toBe(AssessmentAttemptStatus.completed);
+    const completed = result as Extract<typeof result, { status: 'completed' }>;
+    expect(completed.grading).not.toBeNull();
+    const items = (completed.grading as { items: Array<Record<string, unknown>> }).items;
+    expect(items).toHaveLength(1);
+    expect(items[0]).not.toHaveProperty('correctAnswer');
+    expect(items[0]).toMatchObject({ questionId: 'q1', verdict: 'incorrect' });
+    expect(items[0].explanation).toBe('Because B is right');
+  });
 });
