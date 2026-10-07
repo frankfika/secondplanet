@@ -396,15 +396,24 @@ jobs:
           cache: pnpm
       - name: Start MinIO
         run: |
+          # Pin MinIO image by digest to avoid flaky/breaking tag mutations
+          # on GitHub-hosted ubuntu-latest runners. Matches the digest pinned
+          # in the production runtime freeze (see also enterprise-runtime).
+          MINIO_IMAGE="minio/minio:RELEASE.2025-09-07T16-13-09Z@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e"
+          for attempt in 1 2 3; do
+            if docker pull "$MINIO_IMAGE"; then break; fi
+            echo "::warning::docker pull attempt $attempt failed, retrying"
+            sleep 5
+          done
           docker run --detach --name ci-minio \
             --publish 9000:9000 --publish 9001:9001 \
             --env MINIO_ROOT_USER=minioadmin \
             --env MINIO_ROOT_PASSWORD=minioadmin \
             --health-cmd="curl --fail http://127.0.0.1:9000/minio/health/live" \
             --health-interval=2s --health-timeout=2s --health-retries=15 \
-            minio/minio:RELEASE.2025-09-07T16-13-09Z \
+            "$MINIO_IMAGE" \
             server /data --console-address ":9001"
-          for _ in {1..30}; do
+          for _ in {1..60}; do
             minio_health=$(docker inspect --format '{{.State.Health.Status}}' ci-minio)
             if [ "$minio_health" = healthy ]; then
               exit 0
