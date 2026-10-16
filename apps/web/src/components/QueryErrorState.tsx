@@ -105,9 +105,14 @@ export function QueryErrorState({
         {description ?? msg.description}
       </p>
       {isDev && error && (
-        <pre className="mb-4 p-3 text-left text-xs bg-neutral-100 dark:bg-neutral-200 text-danger-500 rounded-md overflow-auto max-w-md max-h-24 border border-neutral-200">
-          {String((error as any)?.response?.data?.message ?? (error as any)?.message ?? '未知错误')}
-        </pre>
+        <details className="mb-4 text-left max-w-md max-h-32 overflow-auto">
+          <summary className="cursor-pointer text-xs text-neutral-500 hover:text-neutral-700 select-none">
+            调试信息(开发模式)
+          </summary>
+          <pre className="mt-2 p-3 text-xs bg-neutral-100 dark:bg-neutral-200 text-neutral-700 dark:text-neutral-700 rounded-md overflow-auto max-w-md max-h-24 border border-neutral-200 font-mono">
+            {String((error as any)?.response?.data?.message ?? (error as any)?.message ?? '未知错误')}
+          </pre>
+        </details>
       )}
       {onRetry && (
         <Button variant="secondary" size="md" onClick={onRetry} leftIcon={<RotateCcw className="w-4 h-4" />}>

@@ -324,16 +324,25 @@ function CourseResultCard({ item }: { item: SearchResult }) {
       to={item.href}
       className="group rounded-xl bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 hover:border-[#171717] hover:shadow-md transition overflow-hidden flex flex-col"
     >
-      <div className={`aspect-video bg-gradient-to-br ${getCourseCoverGradient(tags)} relative`}>
+      <div className={`aspect-video bg-gradient-to-br ${getCourseCoverGradient(tags)} relative overflow-hidden`}>
+        {/* P0-fix (2026-10-16): 渲染课程封面图,与 CourseListPage/HomePage 一致 */}
+        {item.thumbnail && (
+          <img
+            src={item.thumbnail}
+            alt={`${item.title} 封面`}
+            loading="lazy"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
         {tags && (
-          <span className="absolute top-3 left-3 text-xs px-2 py-0.5 rounded-full bg-neutral-0/90 dark:bg-neutral-0/90 font-medium text-neutral-900">
+          <span className="relative z-[2] absolute top-3 left-3 text-xs px-2 py-0.5 rounded-full bg-neutral-0/90 dark:bg-neutral-0/90 font-medium text-neutral-900">
             {tags}
           </span>
         )}
         {item.badge && (
           <span
             className={cn(
-              'absolute top-3 right-3 text-xs px-2 py-0.5 rounded-full font-medium',
+              'absolute z-[2] top-3 right-3 text-xs px-2 py-0.5 rounded-full font-medium',
               item.badge === '免费'
                 ? 'bg-success-500 text-white'
                 : item.badge === '公益'

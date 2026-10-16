@@ -30,6 +30,7 @@ export interface SearchResult {
   href: string;            // 跳转 URL
   meta?: string;           // 顶部小字(分类/讲师/学员数)
   badge?: string;          // 状态徽章(进行中/免费/...)
+  thumbnail?: string;      // 封面图 URL(course 类型,P0-fix 2026-10-16)
 }
 
 // =============================================================
@@ -46,6 +47,7 @@ interface CourseSearchRaw {
   tags?: string;
   enrollmentCount?: number;
   duration?: string;
+  thumbnail?: string;
 }
 
 interface DegreeSearchRaw {
@@ -75,6 +77,7 @@ function mapCourse(c: CourseSearchRaw): SearchResult {
     href: `/courses/${c.id}`,
     meta: c.tags ? c.tags.split(/[,，]/)[0] : undefined,
     badge,
+    thumbnail: c.thumbnail,
   };
 }
 

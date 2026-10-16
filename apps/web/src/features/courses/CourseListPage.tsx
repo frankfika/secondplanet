@@ -737,19 +737,29 @@ function CourseCardLink({ course }: { course: Course }) {
         />
       )}
       <div
-        className="aspect-video bg-gradient-to-br from-[#171717] to-[#262626] relative"
+        className="aspect-video bg-gradient-to-br from-[#171717] to-[#262626] relative overflow-hidden"
       >
+        {/* P0-fix (2026-10-15): 渲染课程封面图。thumbnail 来自后端,默认 https://picsum.photos/seed/<slug>/800/400
+            CSP img-src 已放行 picsum.photos(见 apps/web/index.html) */}
+        {course.thumbnail && (
+          <img
+            src={course.thumbnail}
+            alt={`${course.title} 封面`}
+            loading="lazy"
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+        )}
         {firstCourseTag(course.tags) && (
-          <span className="absolute top-3 left-3 text-xs px-2 py-0.5 bg-white/90 font-medium text-[#171717]">
+          <span className="absolute top-3 left-3 text-xs px-2 py-0.5 bg-white/90 font-medium text-[#171717] z-[2]">
             {firstCourseTag(course.tags)}
           </span>
         )}
-        <span className="absolute top-3 right-3 text-xs px-2 py-0.5 bg-cert-500 text-white font-medium">
+        <span className="absolute top-3 right-3 text-xs px-2 py-0.5 bg-cert-500 text-white font-medium z-[2]">
           {levelLabel(course.level)}
         </span>
         <span
           className={cn(
-            'absolute bottom-3 right-3 text-xs px-2 py-0.5 font-medium',
+            'absolute bottom-3 right-3 text-xs px-2 py-0.5 font-medium z-[2]',
             isFree
               ? 'bg-success-500 text-white'
               : isCharity

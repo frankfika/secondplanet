@@ -82,6 +82,17 @@ export function BindingsPage() {
   const { data: pageData } = usePageSettings('auth', ['h1_bindings']);
   const bindingsH1 = pickPage(pageData, 'h1_bindings', 'zh-CN', t('auth.h1_bindings', '绑定第三方账号,登录更便捷'));
 
+  // P2-fix (2026-10-16): 首次登录强制改密码 — 加显眼 banner, 避免用户以为 dashboard 坏了
+  const changePasswordBanner = passwordChangeRequired ? (
+    <div role="alert" aria-live="polite" className="mb-4 border-2 border-warning-500 bg-warning-100 p-4 flex items-start gap-3">
+      <svg className="w-6 h-6 shrink-0 text-warning-500 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
+      <div className="flex-1">
+        <h3 className="font-bold text-sm text-neutral-900">首次登录, 请先修改默认密码</h3>
+        <p className="mt-1 text-xs text-neutral-600">为了账号安全, 管理员分配的初始密码必须在首次登录后立即修改。完成修改后您将自动跳转到您的学习中心。</p>
+      </div>
+    </div>
+  ) : null;
+
   if (isAuthenticating) {
     return (
       <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 py-8">
@@ -190,6 +201,8 @@ export function BindingsPage() {
         >
           <ArrowLeft className="h-4 w-4" /> 返回个人中心
         </Link>
+        {/* P2-fix (2026-10-16): 首次登录强制改密码 banner */}
+        {changePasswordBanner}
         {/* Header */}
         <header className="text-center mb-10">
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-xp-100 text-xp-500">

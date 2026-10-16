@@ -48,6 +48,18 @@ export function HackathonDetailPage() {
     enabled: !!id,
   });
 
+  // CMS-driven copy (P1-fix 2026-10-16: hooks 必须无条件执行,所有 early return 移到 hooks 之后)
+  const { t } = useI18n();
+  const { formatDate, formatDateTime } = useLocaleDate();
+  const { data: pageData } = usePageSettings('hackathons', [
+    'detail.back', 'detail.cta_registration', 'detail.panel_label_desc', 'detail.panel_label_rules', 'detail.empty_judges',
+  ]);
+  const back = pickPage(pageData, 'detail.back', 'zh-CN', t('hackathon.detail.back', 'Back To Hackathons'));
+  const ctaDefault = pickPage(pageData, 'detail.cta_registration', 'zh-CN', t('hackathon.cta.registration', '前往报名'));
+  const panelDesc = pickPage(pageData, 'detail.panel_label_desc', 'zh-CN', t('hackathon.panel.desc', '01 / Description'));
+  const panelRules = pickPage(pageData, 'detail.panel_label_rules', 'zh-CN', t('hackathon.panel.rules', '02 / Rules'));
+  const emptyJudges = pickPage(pageData, 'detail.empty_judges', 'zh-CN', t('hackathon.panel.empty_judges', '评委待定'));
+
   // P0 (audit 2026-07-24): 区分"网络挂"和"找不到"
   if (isError) {
     return (
@@ -61,18 +73,6 @@ export function HackathonDetailPage() {
       </div>
     );
   }
-
-  // CMS-driven copy
-  const { t } = useI18n();
-  const { formatDate, formatDateTime } = useLocaleDate();
-  const { data: pageData } = usePageSettings('hackathons', [
-    'detail.back', 'detail.cta_registration', 'detail.panel_label_desc', 'detail.panel_label_rules', 'detail.empty_judges',
-  ]);
-  const back = pickPage(pageData, 'detail.back', 'zh-CN', t('hackathon.detail.back', 'Back To Hackathons'));
-  const ctaDefault = pickPage(pageData, 'detail.cta_registration', 'zh-CN', t('hackathon.cta.registration', '前往报名'));
-  const panelDesc = pickPage(pageData, 'detail.panel_label_desc', 'zh-CN', t('hackathon.panel.desc', '01 / Description'));
-  const panelRules = pickPage(pageData, 'detail.panel_label_rules', 'zh-CN', t('hackathon.panel.rules', '02 / Rules'));
-  const emptyJudges = pickPage(pageData, 'detail.empty_judges', 'zh-CN', t('hackathon.panel.empty_judges', '评委待定'));
 
   if (isLoading) {
     return (

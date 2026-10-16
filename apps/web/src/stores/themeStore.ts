@@ -21,14 +21,20 @@ interface ThemeState {
   set: (t: Theme) => void;
 }
 
+// P1-fix (2026-10-15): 强制互斥管理 theme class。
+// html 上同时存在 .dark + .light 时, .dark 选择器 (specificity 0,1,0) 覆盖
+// :root 选择器 (0,0,1), CSS 变量被反转, 文字和背景变成同色 → 整页看不见。
+// 这里每次都先 remove 再 add, 保证只有 'dark'(或空) 残留。
+const THEME_CLASSES = ['dark', 'light'] as const;
+
 function applyTheme(theme: Theme) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  root.classList.remove(...THEME_CLASSES);
   if (theme === 'dark') {
     root.classList.add('dark');
-  } else {
-    root.classList.remove('dark');
   }
+  root.setAttribute('data-theme', theme);
   try {
     localStorage.setItem('theme', theme);
   } catch {
