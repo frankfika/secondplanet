@@ -41,14 +41,15 @@ export class UploadsService {
     private readonly auditLog: AuditLogService,
   ) {}
 
-  private generateKey(scope: UploadScope, userId: string, filename: string): string {
+  private generateKey(scope: UploadScope, userId: string, filename: string, refId?: string): string {
     const cfg = UPLOAD_SCOPES[scope];
     // 保留扩展名 (小写), 防止 mime spoof
     const ext = extname(filename).toLowerCase().slice(0, 8); // cap length
     const safeExt = /^[.a-z0-9]+$/.test(ext) ? ext : '';
     const ts = Date.now();
     const rand = randomBytes(6).toString('hex');
-    return `${cfg.keyPrefix}/${userId}/${ts}-${rand}${safeExt}`;
+    const ownerPath = cfg.publicRead ? userId : `${refId}/${userId}`;
+    return `${cfg.keyPrefix}/${ownerPath}/${ts}-${rand}${safeExt}`;
   }
 
   async sign(
@@ -79,15 +80,17 @@ export class UploadsService {
       );
     }
 
-    const key = this.generateKey(dto.scope, user.userId, dto.filename);
+    const key = this.generateKey(dto.scope, user.userId, dto.filename, dto.refId);
 
     // 如果给了 refId, 校验 refId 存在 + 用户有权限 — 防 user 拿任意 entity id 签 key
     // 业务侧 confirm 还要再校验一次, 这里只是 fail-fast
     if (dto.refId) {
       await this.validateRefIdForSign(dto.scope, dto.refId, user);
+    } else if (!cfg.publicRead) {
+      throw new BadRequestException(`${dto.scope} 必须传 hackathonId 作为 refId`);
     }
 
-    const presigned = await this.storage.presignUpload(key, dto.mimeType, cfg.presignTtlSec);
+    const presigned = await this.storage.presignUpload(key, dto.mimeType, cfg.presignTtlSec, cfg.publicRead);
 
     await this.auditLog.log({
       action: 'UPLOAD_SIGN',
@@ -154,6 +157,33 @@ export class UploadsService {
         if (!s) throw new NotFoundException(`Sponsor ${refId} 不存在`);
         return;
       }
+      case 'hackathon-application-file': {
+        const h = await this.prisma.hackathon.findUnique({ where: { id: refId } });
+        if (!h) throw new NotFoundException(`Hackathon ${refId} 不存在`);
+        if (h.registrationMode !== 'internal') throw new BadRequestException('外部报名不接受站内附件');
+        if (h.status === 'cancelled') throw new ForbiddenException('该黑客松已取消');
+        if (h.registerDeadline && new Date() > h.registerDeadline) {
+          throw new ForbiddenException('报名已截止');
+        }
+        return;
+      }
+      case 'submission-attachment': {
+        const h = await this.prisma.hackathon.findUnique({ where: { id: refId } });
+        if (!h) throw new NotFoundException(`Hackathon ${refId} 不存在`);
+        if (h.status === 'cancelled') throw new ForbiddenException('该黑客松已取消');
+        if (h.submissionDeadline && new Date() > h.submissionDeadline) {
+          throw new BadRequestException('提交已截止');
+        }
+        if (!isAdmin) {
+          const registration = await this.prisma.hackathonRegistration.findUnique({
+            where: { hackathonId_userId: { hackathonId: refId, userId: user.userId } },
+          });
+          if (registration?.status === 'cancelled' || registration?.reviewStatus !== 'approved') {
+            throw new ForbiddenException('请先完成报名审核');
+          }
+        }
+        return;
+      }
       case 'submission-video': {
         const sub = await this.findOwnedSubmission(refId, user);
         if (!sub) throw new NotFoundException(`Submission ${refId} 不存在`);
@@ -175,36 +205,46 @@ export class UploadsService {
   async complete(
     dto: CompleteUploadDto,
     user: { userId: string; role: string },
-  ): Promise<{ url: string; publicUrl: string; key: string; writtenBack: boolean }> {
+  ): Promise<{
+    url?: string;
+    publicUrl?: string;
+    key: string;
+    name: string;
+    size: number;
+    mimeType: string;
+    writtenBack: boolean;
+  }> {
     const cfg = UPLOAD_SCOPES[dto.scope];
     if (!cfg) {
       throw new BadRequestException(`Unknown upload scope: ${dto.scope}`);
     }
-    // key 必须以 "<keyPrefix>/<userId>/" 开头 — 防止 user A 完成 user B 的上传
-    if (!dto.key.startsWith(`${cfg.keyPrefix}/${user.userId}/`)) {
-      throw new ForbiddenException(
-        `该上传 key 不属于当前用户`,
-      );
+    if (!cfg.publicRead && !dto.refId) {
+      throw new BadRequestException(`${dto.scope} 必须传 hackathonId 作为 refId`);
     }
-    // role 权限 (与 sign 一致)
+    // 私有 key 同时绑定 hackathonId + userId，防止跨活动/跨用户引用。
+    const ownerPath = cfg.publicRead ? user.userId : `${dto.refId}/${user.userId}`;
+    if (!dto.key.startsWith(`${cfg.keyPrefix}/${ownerPath}/`)) {
+      throw new ForbiddenException(`该上传 key 不属于当前用户或活动`);
+    }
     if (!cfg.allowedRoles.includes(user.role as any)) {
       throw new ForbiddenException(
         `Role ${user.role} 不允许 ${dto.scope} (需要: ${cfg.allowedRoles.join(', ')})`,
       );
     }
-    // 确认 object 真的存在 (前端 PUT 完之后)
-    const meta = await this.storage.headObject(dto.key);
+    if (!cfg.publicRead) {
+      await this.validateRefIdForSign(dto.scope, dto.refId!, user);
+    }
+    const meta = await this.storage.headObject(dto.key, cfg.publicRead);
     if (!meta) {
       throw new NotFoundException(`上传 object 不存在: ${dto.key} (前端可能未完成 PUT)`);
     }
     await this.validateCompletedObject(dto.scope, dto.key, meta);
 
-    const publicUrl = `${this.storage.getPublicUrlBase()}/${dto.key}`;
+    const publicUrl = cfg.publicRead ? `${this.storage.getPublicUrlBase()}/${dto.key}` : undefined;
 
-    // 路由写库: refId 留空 = 只 confirm object 存在, 不写库 (用于 create 时上传, 由前端业务侧 setField)
     let writtenBack = false;
-    if (dto.refId) {
-      const ok = await this.routeWriteback(dto.scope, dto.refId, publicUrl, user);
+    if (dto.refId && cfg.publicRead) {
+      const ok = await this.routeWriteback(dto.scope, dto.refId!, publicUrl!, user);
       if (!ok) {
         throw new NotFoundException(`${dto.scope} 目标 refId=${dto.refId} 不存在或无权修改`);
       }
@@ -219,7 +259,15 @@ export class UploadsService {
       details: { scope: dto.scope, key: dto.key, size: meta.size, publicUrl, writtenBack },
     });
 
-    return { url: publicUrl, publicUrl, key: dto.key, writtenBack };
+    const mimeType = meta.contentType!.split(';', 1)[0].trim().toLowerCase();
+    return {
+      ...(publicUrl ? { url: publicUrl, publicUrl } : {}),
+      key: dto.key,
+      name: dto.filename ?? dto.key.split('/').pop()!,
+      size: meta.size,
+      mimeType,
+      writtenBack,
+    };
   }
 
   /**
@@ -243,7 +291,7 @@ export class UploadsService {
     // failed confirmation. Deletion is best-effort so the validation error is
     // still returned even if storage cleanup itself is temporarily unavailable.
     try {
-      await this.storage.deleteObject(key);
+      await this.storage.deleteObject(key, cfg.publicRead);
     } catch (error) {
       this.logger.error(`删除不合规上传对象失败: ${key}`, error instanceof Error ? error.stack : undefined);
     }
@@ -268,6 +316,8 @@ export class UploadsService {
       'hackathon-banner': 'Hackathon',
       'hackathon-judge-avatar': 'Judge',
       'hackathon-sponsor-logo': 'Sponsor',
+      'hackathon-application-file': 'HackathonRegistration',
+      'submission-attachment': 'Submission',
       'submission-video': 'Submission',
       'user-avatar': 'User',
     };
@@ -362,6 +412,74 @@ export class UploadsService {
       default:
         return false;
     }
+  }
+
+  async getRegistrationAttachmentUrl(
+    user: { userId: string; role: string },
+    registration: any,
+    fieldId: string,
+  ): Promise<string> {
+    if (user.role !== 'admin' && registration.userId !== user.userId) {
+      throw new ForbiddenException('无权读取该报名附件');
+    }
+    const attachment = registration.answers?.[fieldId];
+    if (!attachment || typeof attachment.key !== 'string') {
+      throw new NotFoundException('报名附件不存在');
+    }
+    return this.signPrivateAttachment(
+      'hackathon-application-file',
+      registration.hackathonId,
+      [registration.userId],
+      attachment.key,
+    );
+  }
+
+  async getSubmissionAttachmentUrl(
+    user: { userId: string; role: string },
+    submission: any,
+    index: number,
+  ): Promise<string> {
+    const members = Array.isArray(submission.team?.members)
+      ? submission.team.members
+      : submission.teamId
+        ? await this.prisma.teamMember.findMany({
+            where: { teamId: submission.teamId },
+            select: { userId: true },
+          })
+        : [];
+    const ownerIds = [submission.userId, ...members.map((member: any) => member.userId)]
+      .filter((id: unknown): id is string => typeof id === 'string');
+    if (user.role !== 'admin' && !ownerIds.includes(user.userId)) {
+      throw new ForbiddenException('无权读取该作品附件');
+    }
+    const attachment = Array.isArray(submission.attachments) && Number.isInteger(index)
+      ? submission.attachments[index]
+      : undefined;
+    if (!attachment || typeof attachment.key !== 'string') {
+      throw new NotFoundException('作品附件不存在');
+    }
+    return this.signPrivateAttachment(
+      'submission-attachment',
+      submission.hackathonId,
+      ownerIds,
+      attachment.key,
+    );
+  }
+
+  private signPrivateAttachment(
+    scope: 'hackathon-application-file' | 'submission-attachment',
+    hackathonId: unknown,
+    ownerIds: string[],
+    key: string,
+  ): Promise<string> {
+    const cfg = UPLOAD_SCOPES[scope];
+    if (
+      typeof hackathonId !== 'string' ||
+      !ownerIds.some((ownerId) => key.startsWith(`${cfg.keyPrefix}/${hackathonId}/${ownerId}/`))
+    ) {
+      throw new ForbiddenException('附件 key 与活动或所有者不匹配');
+    }
+    return this.storage.presignDownload(key, 5 * 60);
   }
 
   private findOwnedSubmission(

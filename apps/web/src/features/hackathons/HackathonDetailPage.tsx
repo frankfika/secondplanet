@@ -12,6 +12,7 @@ import {
   ScrollText,
   Megaphone,
   ArrowUpRight,
+  UserCheck,
 } from 'lucide-react';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { HackathonStatusBadge } from './HackathonStatusBadge';
@@ -23,9 +24,12 @@ import { Seo } from '../../components/Seo';
 import { Tabs, TabPanel } from '../../components/ui/Tabs';
 import { LazyImage } from '../../components/ui/LazyImage';
 import { QueryErrorState } from '../../components/QueryErrorState';
+import { RegistrationFlow } from './RegistrationFlow';
+import { ParticipantHub } from './ParticipantHub';
 
 const TABS = [
   { key: 'overview', label: '概览', icon: ScrollText },
+  { key: 'participation', label: '我的参赛', icon: UserCheck },
   { key: 'announcements', label: '公告', icon: Megaphone },
 ] as const;
 
@@ -34,6 +38,7 @@ type TabKey = (typeof TABS)[number]['key'];
 export function HackathonDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  const [registrationOpen, setRegistrationOpen] = useState(false);
 
   const { data: hackathon, isLoading, isError, error, refetch } = useQuery<HackathonWithDetails>({
     queryKey: ['hackathon', id],
@@ -197,25 +202,32 @@ export function HackathonDetailPage() {
               </div>
             </div>
 
-            {/* 1 个外链 CTA: 报名 / 了解更多 都走这一个, admin 配链接 + 可选 label。
-                没配链接就显示 fallback 提示, 引导用户看下方公告。 */}
-            <div className="flex flex-col gap-3">
-              {regUrl ? (
-                <a
-                  href={regUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9] transition-colors"
-                >
-                  <span>{regLabel}</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </a>
-              ) : (
-                <div className="border border-dashed border-white/30 px-4 py-3 text-xs leading-relaxed text-white/60">
-                  {t('hackathon.cta.empty', '组织者暂未配置报名外链，请关注下方公告。')}
-                </div>
-              )}
-            </div>
+            {hackathon.registrationMode === 'internal' ? (
+              <RegistrationFlow
+                hackathon={hackathon}
+                open={registrationOpen}
+                onOpenChange={setRegistrationOpen}
+                onOpenParticipation={() => setActiveTab('participation')}
+              />
+            ) : (
+              <div className="flex flex-col gap-3">
+                {regUrl ? (
+                  <a
+                    href={regUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9] transition-colors"
+                  >
+                    <span>{regLabel}</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </a>
+                ) : (
+                  <div className="border border-dashed border-white/30 px-4 py-3 text-xs leading-relaxed text-white/60">
+                    {t('hackathon.cta.empty', '组织者暂未配置报名外链，请关注下方公告。')}
+                  </div>
+                )}
+              </div>
+            )}
             <div className="mt-6 grid grid-cols-3 border-t border-white/20 pt-4">
               <CountStat label="已报名" value={hackathon._count?.registrations ?? 0} />
               <CountStat label="参赛队伍" value={hackathon._count?.teams ?? 0} />
@@ -295,7 +307,7 @@ export function HackathonDetailPage() {
                     <p className="text-[#171717] whitespace-pre-line leading-relaxed">{hackathon.rules}</p>
                   </BrutalPanel>
                 )}
-                {hackathon.registrationUrl && (
+                {hackathon.registrationMode !== 'internal' && hackathon.registrationUrl && (
                   <div className="border-2 border-[#171717] bg-[#171717] text-white p-6 flex items-center justify-between gap-4">
                     <div>
                       <div className="text-[10px] font-black uppercase tracking-[0.25em] text-white/50 mb-1">Ready to build?</div>
@@ -340,6 +352,10 @@ export function HackathonDetailPage() {
                 </div>
               </div>
             </div>
+          </TabPanel>
+
+          <TabPanel value={activeTab} tabKey="participation" idPrefix="hackathon-detail">
+            <ParticipantHub hackathon={hackathon} onRegister={() => setRegistrationOpen(true)} />
           </TabPanel>
 
           <TabPanel value={activeTab} tabKey="announcements" idPrefix="hackathon-detail">

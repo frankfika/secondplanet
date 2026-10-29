@@ -26,6 +26,8 @@ export type UploadScope =
   | 'hackathon-banner'
   | 'hackathon-judge-avatar'
   | 'hackathon-sponsor-logo'
+  | 'hackathon-application-file'
+  | 'submission-attachment'
   | 'submission-video'
   | 'user-avatar';
 
@@ -45,6 +47,25 @@ export interface ScopeConfig {
   /** 描述 (swagger 用) */
   description: string;
 }
+
+const PRIVATE_ATTACHMENT_MIME = [
+  'application/pdf',
+  'application/zip',
+  'application/x-tar',
+  'application/gzip',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.ms-powerpoint',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'text/plain',
+  'text/markdown',
+  'text/csv',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+];
 
 export const UPLOAD_SCOPES: Record<UploadScope, ScopeConfig> = {
   'lesson-video': {
@@ -122,6 +143,24 @@ export const UPLOAD_SCOPES: Record<UploadScope, ScopeConfig> = {
     presignTtlSec: 10 * 60,
     publicRead: true,
     description: '赞助商 logo (jpg/png/webp, max 3MB)',
+  },
+  'hackathon-application-file': {
+    keyPrefix: 'hackathons/applications/files',
+    allowedRoles: [UserRole.student, UserRole.admin, UserRole.instructor],
+    maxSizeMB: 20,
+    allowedMime: PRIVATE_ATTACHMENT_MIME,
+    presignTtlSec: 10 * 60,
+    publicRead: false,
+    description: '内部报名附件 (文档/压缩包/图片, max 20MB)',
+  },
+  'submission-attachment': {
+    keyPrefix: 'hackathons/submissions/attachments',
+    allowedRoles: [UserRole.student, UserRole.admin, UserRole.instructor],
+    maxSizeMB: 50,
+    allowedMime: PRIVATE_ATTACHMENT_MIME,
+    presignTtlSec: 10 * 60,
+    publicRead: false,
+    description: '作品附件 (文档/压缩包/图片, max 50MB)',
   },
   'submission-video': {
     // hackathon 团队成员可上传作品 demo 视频

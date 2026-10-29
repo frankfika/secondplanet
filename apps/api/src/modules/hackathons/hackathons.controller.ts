@@ -7,6 +7,7 @@ import {
   Body,
   Param,
   Query,
+  ParseIntPipe,
   UseGuards,
   Request,
 } from '@nestjs/common';
@@ -29,6 +30,9 @@ import {
   CreateSponsorDto,
   UpdateSponsorDto,
   JudgeSubmissionDto,
+  RegisterHackathonDto,
+  ListRegistrationsDto,
+  ReviewRegistrationDto,
 } from './hackathons.dto';
 
 @ApiTags('hackathons')
@@ -103,8 +107,12 @@ export class HackathonsController {
   @ApiBearerAuth()
   @ApiOperation({ summary: '报名黑客松' })
   @ApiParam({ name: 'id', description: '黑客松ID' })
-  async register(@Param('id') id: string, @Request() req: any) {
-    return this.hackathonsService.register(this.getUserId(req)!, id);
+  async register(
+    @Param('id') id: string,
+    @Body() dto: RegisterHackathonDto,
+    @Request() req: any,
+  ) {
+    return this.hackathonsService.register(this.getUserId(req)!, id, dto.answers);
   }
 
   @Post(':id/cancel')
@@ -123,6 +131,47 @@ export class HackathonsController {
   @ApiParam({ name: 'id', description: '黑客松ID' })
   async getMyRegistration(@Param('id') id: string, @Request() req: any) {
     return this.hackathonsService.getMyRegistration(this.getUserId(req)!, id);
+  }
+
+  @Get(':id/registrations')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.admin)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '报名审核列表（管理员）' })
+  async listRegistrations(@Param('id') id: string, @Query() query: ListRegistrationsDto) {
+    return this.hackathonsService.listRegistrations(id, query);
+  }
+
+  @Patch(':id/registrations/:registrationId/review')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.admin)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '审核报名（管理员）' })
+  async reviewRegistration(
+    @Param('id') id: string,
+    @Param('registrationId') registrationId: string,
+    @Body() dto: ReviewRegistrationDto,
+    @Request() req: any,
+  ) {
+    return this.hackathonsService.reviewRegistration(
+      id,
+      registrationId,
+      dto,
+      this.getUserId(req)!,
+    );
+  }
+
+  @Get(':id/registrations/:registrationId/attachments/:fieldId')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '获取报名附件下载地址' })
+  async getRegistrationAttachment(
+    @Param('id') id: string,
+    @Param('registrationId') registrationId: string,
+    @Param('fieldId') fieldId: string,
+    @Request() req: any,
+  ) {
+    return this.hackathonsService.getRegistrationAttachmentUrl(req.user, id, registrationId, fieldId);
   }
 
   // 公告
@@ -253,6 +302,19 @@ export class HackathonsController {
     );
   }
 
+  @Get(':id/submissions/:submissionId/attachments/:index')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '获取作品附件下载地址' })
+  async getSubmissionAttachment(
+    @Param('id') id: string,
+    @Param('submissionId') submissionId: string,
+    @Param('index', ParseIntPipe) index: number,
+    @Request() req: any,
+  ) {
+    return this.hackathonsService.getSubmissionAttachmentUrl(req.user, id, submissionId, index);
+  }
+
   @Post(':id/submissions/:submissionId/judge')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.admin)
@@ -264,8 +326,9 @@ export class HackathonsController {
     @Param('id') id: string,
     @Param('submissionId') submissionId: string,
     @Body() dto: JudgeSubmissionDto,
+    @Request() req: any,
   ) {
-    return this.hackathonsService.judgeSubmission(id, submissionId, dto);
+    return this.hackathonsService.judgeSubmission(id, submissionId, dto, this.getUserId(req));
   }
 
   // ==================== P1 修复(2026-07-24): Judges CRUD ====================

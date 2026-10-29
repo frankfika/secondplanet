@@ -14,6 +14,10 @@ import type {
   UpdateSubmissionRequest,
   CreateAnnouncementRequest,
   JudgeSubmissionRequest,
+  RegisterHackathonRequest,
+  ReviewHackathonRegistrationRequest,
+  HackathonRegistrationList,
+  ReviewStatus,
 } from '@secondplanet/shared-types';
 
 const PREFIX = '/api/v1/hackathons';
@@ -44,8 +48,11 @@ export const hackathonsApi = {
     return data;
   },
 
-  register: async (id: string): Promise<HackathonRegistration> => {
-    const { data } = await api.post(`${PREFIX}/${id}/register`);
+  register: async (
+    id: string,
+    payload: RegisterHackathonRequest = { answers: {} },
+  ): Promise<HackathonRegistration> => {
+    const { data } = await api.post(`${PREFIX}/${id}/register`, payload);
     return data;
   },
 
@@ -56,6 +63,34 @@ export const hackathonsApi = {
 
   getMyRegistration: async (id: string): Promise<HackathonRegistration | null> => {
     const { data } = await api.get(`${PREFIX}/${id}/my-registration`);
+    return data;
+  },
+
+  getRegistrations: async (
+    id: string,
+    params?: { status?: ReviewStatus; search?: string; page?: number; limit?: number },
+  ): Promise<HackathonRegistrationList> => {
+    const { data } = await api.get(`${PREFIX}/${id}/registrations`, { params });
+    return data;
+  },
+
+  reviewRegistration: async (
+    id: string,
+    registrationId: string,
+    payload: ReviewHackathonRegistrationRequest,
+  ): Promise<HackathonRegistration> => {
+    const { data } = await api.patch(`${PREFIX}/${id}/registrations/${registrationId}/review`, payload);
+    return data;
+  },
+
+  getRegistrationAttachmentUrl: async (
+    id: string,
+    registrationId: string,
+    fieldId: string,
+  ): Promise<{ downloadUrl: string }> => {
+    const { data } = await api.get(
+      `${PREFIX}/${id}/registrations/${registrationId}/attachments/${encodeURIComponent(fieldId)}`,
+    );
     return data;
   },
 
@@ -110,6 +145,15 @@ export const hackathonsApi = {
     payload: UpdateSubmissionRequest,
   ): Promise<Submission> => {
     const { data } = await api.patch(`${PREFIX}/${id}/submissions/${submissionId}`, payload);
+    return data;
+  },
+
+  getSubmissionAttachmentUrl: async (
+    id: string,
+    submissionId: string,
+    index: number,
+  ): Promise<{ downloadUrl: string }> => {
+    const { data } = await api.get(`${PREFIX}/${id}/submissions/${submissionId}/attachments/${index}`);
     return data;
   },
 

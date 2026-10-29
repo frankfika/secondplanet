@@ -7,7 +7,9 @@ import {
 import { HackathonsService } from './hackathons.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
-import { HackathonStatus, SubmissionStatus } from '@prisma/client';
+import { HackathonStatus, ReviewStatus, SubmissionStatus } from '@prisma/client';
+import { NotificationService } from '../notification/notification.service';
+import { UploadsService } from '../uploads/uploads.service';
 
 // Mock PrismaService. hackathons.service hits many tables; we lazy-add the
 // ones we use as we go. For $transaction (createTeam), we mirror orders.spec:
@@ -22,6 +24,9 @@ const mockPrisma: any = {
   },
   hackathonRegistration: {
     findUnique: jest.fn(),
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+    count: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
   },
@@ -29,6 +34,7 @@ const mockPrisma: any = {
     findUnique: jest.fn(),
     findFirst: jest.fn(),
     findMany: jest.fn(),
+    count: jest.fn(),
     create: jest.fn(),
     delete: jest.fn(),
   },
@@ -40,6 +46,7 @@ const mockPrisma: any = {
   submission: {
     findMany: jest.fn(),
     findFirst: jest.fn(),
+    count: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
   },
@@ -54,6 +61,12 @@ const mockAuditLog: any = {
   log: jest.fn().mockResolvedValue({ id: 'audit-1' }),
 };
 
+const mockNotifications: any = { create: jest.fn() };
+const mockUploads: any = {
+  getRegistrationAttachmentUrl: jest.fn(),
+  getSubmissionAttachmentUrl: jest.fn(),
+};
+
 describe('HackathonsService', () => {
   let service: HackathonsService;
 
@@ -65,11 +78,15 @@ describe('HackathonsService', () => {
     mockPrisma.hackathon.update.mockReset();
     mockPrisma.hackathon.delete.mockReset();
     mockPrisma.hackathonRegistration.findUnique.mockReset();
+    mockPrisma.hackathonRegistration.findFirst.mockReset();
+    mockPrisma.hackathonRegistration.findMany.mockReset();
+    mockPrisma.hackathonRegistration.count.mockReset();
     mockPrisma.hackathonRegistration.create.mockReset();
     mockPrisma.hackathonRegistration.update.mockReset();
     mockPrisma.team.findUnique.mockReset();
     mockPrisma.team.findFirst.mockReset();
     mockPrisma.team.findMany.mockReset();
+    mockPrisma.team.count.mockReset();
     mockPrisma.team.create.mockReset();
     mockPrisma.team.delete.mockReset();
     mockPrisma.teamMember.findFirst.mockReset();
@@ -77,11 +94,16 @@ describe('HackathonsService', () => {
     mockPrisma.teamMember.delete.mockReset();
     mockPrisma.submission.findMany.mockReset();
     mockPrisma.submission.findFirst.mockReset();
+    mockPrisma.submission.count.mockReset();
     mockPrisma.submission.create.mockReset();
     mockPrisma.submission.update.mockReset();
     mockPrisma.announcement.findMany.mockReset();
     mockPrisma.announcement.create.mockReset();
     mockAuditLog.log.mockClear();
+    mockNotifications.create.mockReset();
+    mockNotifications.create.mockResolvedValue({ id: 'n1' });
+    mockUploads.getRegistrationAttachmentUrl.mockReset();
+    mockUploads.getSubmissionAttachmentUrl.mockReset();
   });
 
   async function buildService(): Promise<HackathonsService> {
@@ -90,6 +112,8 @@ describe('HackathonsService', () => {
         HackathonsService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: AuditLogService, useValue: mockAuditLog },
+        { provide: NotificationService, useValue: mockNotifications },
+        { provide: UploadsService, useValue: mockUploads },
       ],
     }).compile();
     return module.get<HackathonsService>(HackathonsService);
@@ -213,7 +237,13 @@ describe('HackathonsService', () => {
 
       expect(result).toMatchObject({ id: 'r1', status: 'registered' });
       expect(mockPrisma.hackathonRegistration.create).toHaveBeenCalledWith({
-        data: { hackathonId: 'h1', userId: 'u1', status: 'registered' },
+        data: expect.objectContaining({
+          hackathonId: 'h1',
+          userId: 'u1',
+          status: 'registered',
+          reviewStatus: ReviewStatus.pending,
+          answers: {},
+        }),
       });
     });
 
@@ -256,7 +286,10 @@ describe('HackathonsService', () => {
       expect(mockPrisma.hackathonRegistration.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { hackathonId_userId: { hackathonId: 'h1', userId: 'u1' } },
-          data: { status: 'registered' },
+          data: expect.objectContaining({
+            status: 'registered',
+            reviewStatus: ReviewStatus.pending,
+          }),
         }),
       );
     });
@@ -385,6 +418,7 @@ describe('HackathonsService', () => {
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         id: 'r1',
         status: 'registered',
+        reviewStatus: ReviewStatus.approved,
       });
       mockPrisma.team.findFirst.mockResolvedValue(null); // 无重名
       mockPrisma.teamMember.findFirst.mockResolvedValue(null); // 未加入其他队
@@ -450,6 +484,7 @@ describe('HackathonsService', () => {
       });
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         status: 'registered',
+        reviewStatus: ReviewStatus.approved,
       });
       mockPrisma.team.findFirst.mockResolvedValue({ id: 't-other' });
 
@@ -472,6 +507,7 @@ describe('HackathonsService', () => {
       });
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         status: 'registered',
+        reviewStatus: ReviewStatus.approved,
       });
       mockPrisma.team.findUnique.mockResolvedValue({
         id: 't1',
@@ -503,6 +539,7 @@ describe('HackathonsService', () => {
       });
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         status: 'registered',
+        reviewStatus: ReviewStatus.approved,
       });
       // 队里 2 人 + hackathon maxTeamSize=2 → 满
       mockPrisma.team.findUnique.mockResolvedValue({
@@ -527,6 +564,7 @@ describe('HackathonsService', () => {
       });
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         status: 'registered',
+        reviewStatus: ReviewStatus.approved,
       });
       mockPrisma.team.findUnique.mockResolvedValue({
         id: 't1',
@@ -549,6 +587,7 @@ describe('HackathonsService', () => {
       });
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         status: 'registered',
+        reviewStatus: ReviewStatus.approved,
       });
       mockPrisma.team.findUnique.mockResolvedValue({
         id: 't1',

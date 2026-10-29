@@ -17,13 +17,17 @@ export abstract class StorageProvider {
     key: string,
     contentType: string,
     expiresIn: number,
+    publicRead?: boolean,
   ): Promise<PresignResult>;
 
+  /** 短期私有下载签名 */
+  abstract presignDownload(key: string, expiresIn: number): Promise<string>;
+
   /** 删除 object */
-  abstract deleteObject(key: string): Promise<void>;
+  abstract deleteObject(key: string, publicRead?: boolean): Promise<void>;
 
   /** 检查 object 是否存在 */
-  abstract headObject(key: string): Promise<ObjectMeta | null>;
+  abstract headObject(key: string, publicRead?: boolean): Promise<ObjectMeta | null>;
 
   /** 公开 URL 基础 (给 complete 时拼 publicUrl) */
   abstract getPublicUrlBase(): string;
@@ -32,8 +36,8 @@ export abstract class StorageProvider {
 export interface PresignResult {
   /** 浏览器 PUT 到这个 URL 即可上传 */
   uploadUrl: string;
-  /** 文件最终公开访问 URL (上传完成后可用) */
-  publicUrl: string;
+  /** 公开文件的长期 URL；私有 scope 不返回 */
+  publicUrl?: string;
   /** S3/MinIO 上的 object key, 用于 confirm 时定位 */
   key: string;
   /** 签名 URL 过期时间 (秒) */

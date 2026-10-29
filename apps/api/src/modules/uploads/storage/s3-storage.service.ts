@@ -24,6 +24,7 @@ import {
   PutObjectCommand,
   DeleteObjectCommand,
   HeadObjectCommand,
+  GetObjectCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { StorageProvider, PresignResult, ObjectMeta } from './storage.interface';
@@ -33,6 +34,7 @@ export class S3StorageService extends StorageProvider implements OnModuleInit {
   private readonly logger = new Logger(S3StorageService.name);
   private client: S3Client | null = null;
   private bucket = '';
+  private privateBucket = '';
   private publicUrlBase = '';
   private endpoint = '';
   private ready = false;
@@ -58,6 +60,7 @@ export class S3StorageService extends StorageProvider implements OnModuleInit {
     }
 
     this.bucket = bucket;
+    this.privateBucket = this.config.get<string>('MINIO_PRIVATE_BUCKET') ?? 'ai-academy-private';
     this.endpoint = `${useSsl ? 'https' : 'http'}://${endpoint}:${port}`;
     // publicUrlBase 可单独配 (生产走 CDN / 公开域名), 默认 endpoint+port+bucket
     this.publicUrlBase =
@@ -84,31 +87,44 @@ export class S3StorageService extends StorageProvider implements OnModuleInit {
     return this.publicUrlBase;
   }
 
-  async presignUpload(key: string, contentType: string, expiresIn: number): Promise<PresignResult> {
+  private bucketFor(publicRead: boolean): string {
+    return publicRead ? this.bucket : this.privateBucket;
+  }
+
+  async presignUpload(key: string, contentType: string, expiresIn: number, publicRead = true): Promise<PresignResult> {
     this.checkReady();
     const cmd = new PutObjectCommand({
-      Bucket: this.bucket,
+      Bucket: this.bucketFor(publicRead),
       Key: key,
       ContentType: contentType,
     });
     const uploadUrl = await getSignedUrl(this.client!, cmd, { expiresIn });
     return {
       uploadUrl,
-      publicUrl: `${this.publicUrlBase}/${key}`,
+      ...(publicRead ? { publicUrl: `${this.publicUrlBase}/${key}` } : {}),
       key,
       expiresIn,
     };
   }
 
-  async deleteObject(key: string): Promise<void> {
+  async presignDownload(key: string, expiresIn: number): Promise<string> {
     this.checkReady();
-    await this.client!.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+    return getSignedUrl(
+      this.client!,
+      new GetObjectCommand({ Bucket: this.privateBucket, Key: key }),
+      { expiresIn },
+    );
   }
 
-  async headObject(key: string): Promise<ObjectMeta | null> {
+  async deleteObject(key: string, publicRead = true): Promise<void> {
+    this.checkReady();
+    await this.client!.send(new DeleteObjectCommand({ Bucket: this.bucketFor(publicRead), Key: key }));
+  }
+
+  async headObject(key: string, publicRead = true): Promise<ObjectMeta | null> {
     this.checkReady();
     try {
-      const res = await this.client!.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
+      const res = await this.client!.send(new HeadObjectCommand({ Bucket: this.bucketFor(publicRead), Key: key }));
       return {
         key,
         size: res.ContentLength ?? 0,

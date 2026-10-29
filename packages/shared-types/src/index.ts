@@ -300,6 +300,27 @@ export interface ProgressRecord {
   updatedAt: Date | string;
 }
 
+export type RegistrationMode = 'internal' | 'external';
+export type ReviewStatus = 'pending' | 'approved' | 'waitlisted' | 'rejected';
+export type HackathonFormFieldType = 'text' | 'textarea' | 'select' | 'multiselect' | 'number' | 'url' | 'file';
+
+export interface HackathonFormField {
+  id: string;
+  label: string;
+  type: HackathonFormFieldType;
+  required: boolean;
+  placeholder?: string;
+  options?: string[];
+  maxLength?: number;
+}
+
+export interface UploadedFileMeta {
+  key: string;
+  name: string;
+  size: number;
+  mimeType: string;
+}
+
 export interface Hackathon {
   id: string;
   title: string;
@@ -319,6 +340,8 @@ export interface Hackathon {
   organizerId?: string | null;
   registrationUrl?: string | null;
   registrationLabel?: string | null;
+  registrationMode: RegistrationMode;
+  registrationFields?: HackathonFormField[] | null;
   createdAt: Date | string;
   updatedAt: Date | string;
 }
@@ -330,6 +353,13 @@ export interface HackathonRegistration {
   status: RegistrationStatus;
   registeredAt: Date | string;
   checkedInAt?: Date | string | null;
+  answers?: Record<string, unknown> | null;
+  formSnapshot?: HackathonFormField[] | null;
+  reviewStatus: ReviewStatus;
+  reviewNote?: string | null;
+  reviewedAt?: Date | string | null;
+  reviewedById?: string | null;
+  user?: { id: string; name: string; email: string };
 }
 
 export interface Team {
@@ -368,6 +398,7 @@ export interface Submission {
   demoUrl?: string | null;
   repoUrl?: string | null;
   videoUrl?: string | null;
+  attachments?: UploadedFileMeta[] | null;
   status: SubmissionStatus;
   score?: number | null;
   feedback?: string | null;
@@ -628,9 +659,27 @@ export interface CreateHackathonRequest {
   prizes?: string;
   registrationUrl?: string;
   registrationLabel?: string;
+  registrationMode?: RegistrationMode;
+  registrationFields?: HackathonFormField[];
 }
 
 export interface UpdateHackathonRequest extends Partial<CreateHackathonRequest> {}
+
+export interface RegisterHackathonRequest {
+  answers: Record<string, unknown>;
+}
+
+export interface ReviewHackathonRegistrationRequest {
+  reviewStatus: ReviewStatus;
+  reviewNote?: string;
+}
+
+export interface HackathonRegistrationList {
+  items: HackathonRegistration[];
+  total: number;
+  page: number;
+  limit: number;
+}
 
 export interface CreateTeamRequest {
   name: string;
@@ -645,6 +694,7 @@ export interface CreateSubmissionRequest {
   videoUrl?: string;
   teamId?: string;
   status?: SubmissionStatus;
+  attachments?: UploadedFileMeta[];
 }
 
 export interface UpdateSubmissionRequest extends Partial<CreateSubmissionRequest> {}
