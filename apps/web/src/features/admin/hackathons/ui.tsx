@@ -26,7 +26,7 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-[10px] font-black uppercase tracking-widest text-[#666666] dark:text-neutral-400 mb-2 flex items-center gap-1">
+      <span className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-neutral-400 mb-2 flex items-center gap-1">
         {label}
         {required && <span className="text-red-600">*</span>}
       </span>
@@ -68,7 +68,7 @@ export function Select({
 }) {
   return (
     <label className="block">
-      <span className="text-[10px] font-black uppercase tracking-widest text-[#666666] dark:text-neutral-400 mb-2 block">
+      <span className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-neutral-400 mb-2 block">
         {label}
       </span>
       <select value={value} onChange={(event) => onChange(event.target.value)} className={inputClass}>

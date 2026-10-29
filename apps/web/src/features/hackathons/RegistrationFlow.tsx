@@ -59,13 +59,13 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
             type="button"
             disabled={closed}
             onClick={() => onOpenChange(true)}
-            className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9] dark:hover:bg-[#2C2A26] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span>{closed ? '报名已截止' : registration?.status === 'cancelled' ? '重新报名' : '立即报名'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         ) : (
-          <a href={loginHref} className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9]">
+          <a href={loginHref} className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9] dark:hover:bg-[#2C2A26]">
             <span>{closed ? '报名已截止' : '登录后报名'}</span><ArrowRight className="w-4 h-4" />
           </a>
         )}
@@ -106,7 +106,7 @@ function RegistrationStatus({ registration, onOpenParticipation }: { registratio
   const review = registration.reviewStatus;
   const label = review ? REVIEW_LABELS[review] : '报名成功';
   return (
-    <div className="border border-white/30 bg-white/5 p-4">
+    <div className="border border-white/30 bg-white dark:bg-[#1A1916]/5 p-4">
       <div className="flex items-center gap-2 font-black text-sm">
         <CheckCircle2 className="w-4 h-4" /> 报名状态 · {label}
       </div>
@@ -160,8 +160,8 @@ export function RegistrationForm({ hackathonId, fields, onSuccess }: { hackathon
 
   return (
     <form onSubmit={submit} noValidate={false} className="p-5 space-y-5">
-      <p className="text-xs leading-relaxed text-[#666666]">带 * 为必填项。提交后可在本页查看审核状态。</p>
-      {fields.length === 0 && <p className="border border-[#D8D6CF] bg-[#F5F4F0] p-4 text-sm">组织者未设置附加问题，确认提交即可完成报名。</p>}
+      <p className="text-xs leading-relaxed text-[#525252] dark:text-[#A8A6A0]">带 * 为必填项。提交后可在本页查看审核状态。</p>
+      {fields.length === 0 && <p className="border border-[#D8D6CF] bg-[#F5F4F0] dark:bg-[#0D0C0A] p-4 text-sm">组织者未设置附加问题，确认提交即可完成报名。</p>}
       {fields.map((field) => (
         <RegistrationField
           key={field.id}
@@ -177,7 +177,7 @@ export function RegistrationForm({ hackathonId, fields, onSuccess }: { hackathon
   );
 }
 
-const inputClass = 'w-full border border-[#A9A79F] bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#171717] aria-[invalid=true]:border-red-700';
+const inputClass = 'w-full border border-[#A9A79F] bg-white dark:bg-[#1A1916] px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#171717] aria-[invalid=true]:border-red-700';
 
 function RegistrationField({ hackathonId, field, value, error, onChange }: {
   hackathonId: string;
@@ -219,7 +219,7 @@ function RegistrationField({ hackathonId, field, value, error, onChange }: {
         <legend className="mb-2 text-xs font-black uppercase tracking-wider">{field.label}{field.required && <span className="ml-1" aria-hidden="true">*</span>}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {field.options?.map((option) => (
-            <label key={option} className="flex items-center gap-2 border border-[#D8D6CF] bg-white px-3 py-2 text-sm cursor-pointer">
+            <label key={option} className="flex items-center gap-2 border border-[#D8D6CF] bg-white dark:bg-[#1A1916] px-3 py-2 text-sm cursor-pointer">
               <input
                 type="checkbox"
                 name={field.id}

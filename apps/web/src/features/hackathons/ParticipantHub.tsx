@@ -47,7 +47,7 @@ export function ParticipantHub({ hackathon, onRegister }: { hackathon: Hackathon
     return <EmptyParticipant title="本活动使用外部报名" description="请通过活动页面提供的外部链接完成登记；站内无需组队或提交作品。" />;
   }
 
-  if (isLoading) return <p className="py-16 text-center text-sm text-[#666666]">加载参赛信息…</p>;
+  if (isLoading) return <p className="py-16 text-center text-sm text-[#525252] dark:text-[#A8A6A0]">加载参赛信息…</p>;
 
   if (!active) {
     const closed = !!hackathon.registerDeadline && new Date(hackathon.registerDeadline).getTime() < Date.now();
@@ -75,19 +75,19 @@ function RegistrationSummary({ registration, onDownload }: { registration: Parti
   const review = registration.reviewStatus;
   const fields = registration.formSnapshot ?? [];
   return (
-    <section className="border-2 border-[#171717] bg-white" aria-labelledby="registration-summary-title">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#171717] p-5">
+    <section className="border-2 border-[#171717] bg-white dark:bg-[#1A1916]" aria-labelledby="registration-summary-title">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#171717] dark:border-[#3a3a38] p-5">
         <div className="flex items-center gap-3">
           <UserCheck className="w-5 h-5" />
           <div>
-            <div className="text-[10px] font-black uppercase tracking-widest text-[#666666]">/ Registration</div>
+            <div className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0]">/ Registration</div>
             <h2 id="registration-summary-title" className="font-black">我的报名</h2>
           </div>
         </div>
         <span className="bg-[#171717] px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-white">{review ? REVIEW_LABELS[review] : '报名成功'}</span>
       </div>
       <div className="p-5">
-        {registration.reviewNote && <p className="mb-4 border-l-2 border-[#171717] bg-[#F0EEE8] p-3 text-sm">审核备注：{registration.reviewNote}</p>}
+        {registration.reviewNote && <p className="mb-4 border-l-2 border-[#171717] bg-[#F0EEE8] dark:bg-[#1A1916] p-3 text-sm">审核备注：{registration.reviewNote}</p>}
         {!!fields.length && (
           <dl className="grid gap-4 sm:grid-cols-2">
             {fields.map((field) => {
@@ -96,7 +96,7 @@ function RegistrationSummary({ registration, onDownload }: { registration: Parti
               const file = !Array.isArray(answer) && typeof answer !== 'string' ? answer as UploadedFileMeta : null;
               return (
                 <div key={field.id}>
-                  <dt className="text-[10px] font-black uppercase tracking-widest text-[#666666]">{field.label}</dt>
+                  <dt className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0]">{field.label}</dt>
                   <dd className="mt-1 text-sm whitespace-pre-line">
                     {file ? (
                       <button type="button" onClick={() => onDownload(field.id)} className="inline-flex items-center gap-2 font-bold underline underline-offset-2"><Download className="w-3.5 h-3.5" />{file.name}</button>
@@ -114,9 +114,9 @@ function RegistrationSummary({ registration, onDownload }: { registration: Parti
 
 function EmptyParticipant({ title, description, children }: { title: string; description: string; children?: React.ReactNode }) {
   return (
-    <div className="border-2 border-dashed border-[#A9A79F] bg-white px-6 py-16 text-center">
+    <div className="border-2 border-dashed border-[#A9A79F] bg-white dark:bg-[#1A1916] px-6 py-16 text-center">
       <h2 className="text-2xl font-black tracking-tight">{title}</h2>
-      <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#666666]">{description}</p>
+      <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#525252] dark:text-[#A8A6A0]">{description}</p>
       {children && <div className="mt-6">{children}</div>}
     </div>
   );

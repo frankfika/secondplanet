@@ -48,24 +48,24 @@ export function RegistrationsPanel({ hackathonId }: { hackathonId: string }) {
         </form>
       </div>
 
-      {isLoading ? <div className="py-12 text-center text-sm text-[#666666]">加载报名中...</div> : isError ? (
+      {isLoading ? <div className="py-12 text-center text-sm text-[#525252] dark:text-[#A8A6A0]">加载报名中...</div> : isError ? (
         <div className="py-12 text-center"><p className="text-sm text-red-600 mb-3">报名加载失败</p><button type="button" className={outlineButtonClass} onClick={() => refetch()}>重试</button></div>
       ) : data?.length ? (
         <div className="overflow-x-auto">
-          <div className="min-w-[680px] grid grid-cols-12 gap-3 px-3 pb-3 border-b border-[#171717] text-[10px] font-black uppercase tracking-widest text-[#666666]">
+          <div className="min-w-[680px] grid grid-cols-12 gap-3 px-3 pb-3 border-b border-[#171717] text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0]">
             <div className="col-span-4">报名人</div><div className="col-span-3">提交时间</div><div className="col-span-2">审核状态</div><div className="col-span-2">审核备注</div><div className="col-span-1 text-right">详情</div>
           </div>
           {data.map((registration) => (
-            <div key={registration.id} className="min-w-[680px] grid grid-cols-12 gap-3 px-3 py-4 border-b border-[#EEEDE9] items-center text-sm">
-              <div className="col-span-4 min-w-0"><div className="font-black truncate">{registration.user?.name || '未命名用户'}</div><div className="text-xs text-[#666666] truncate">{registration.user?.email || registration.userId}</div></div>
+            <div key={registration.id} className="min-w-[680px] grid grid-cols-12 gap-3 px-3 py-4 border-b border-[#EEEDE9] dark:border-[#2C2A26] items-center text-sm">
+              <div className="col-span-4 min-w-0"><div className="font-black truncate">{registration.user?.name || '未命名用户'}</div><div className="text-xs text-[#525252] dark:text-[#A8A6A0] truncate">{registration.user?.email || registration.userId}</div></div>
               <div className="col-span-3 text-xs">{new Date(registration.registeredAt).toLocaleString('zh-CN')}</div>
               <div className="col-span-2"><ReviewBadge status={registration.reviewStatus} /></div>
-              <div className="col-span-2 text-xs text-[#666666] truncate">{registration.reviewNote || '—'}</div>
+              <div className="col-span-2 text-xs text-[#525252] dark:text-[#A8A6A0] truncate">{registration.reviewNote || '—'}</div>
               <div className="col-span-1 text-right"><button type="button" title="查看报名详情" aria-label="查看报名详情" onClick={() => setSelected(registration)} className="p-2 hover:bg-[#171717] hover:text-white"><Eye className="w-4 h-4" /></button></div>
             </div>
           ))}
         </div>
-      ) : <div className="py-12 text-center text-sm text-[#666666]">没有符合筛选条件的报名</div>}
+      ) : <div className="py-12 text-center text-sm text-[#525252] dark:text-[#A8A6A0]">没有符合筛选条件的报名</div>}
 
       {selected && <RegistrationDrawer key={selected.id} hackathonId={hackathonId} registration={selected} onClose={() => setSelected(null)} onUpdated={setSelected} />}
     </Panel>
@@ -115,15 +115,15 @@ function RegistrationDrawer({ hackathonId, registration, onClose, onUpdated }: {
     <Drawer open onClose={onClose} title="报名详情" width={620}>
       <div className="p-5 space-y-6">
         <div className="flex items-start justify-between gap-3">
-          <div><h4 className="text-xl font-black">{registration.user?.name || '未命名用户'}</h4><p className="text-sm text-[#666666]">{registration.user?.email || registration.userId}</p></div>
+          <div><h4 className="text-xl font-black">{registration.user?.name || '未命名用户'}</h4><p className="text-sm text-[#525252] dark:text-[#A8A6A0]">{registration.user?.email || registration.userId}</p></div>
           <ReviewBadge status={registration.reviewStatus} />
         </div>
         <section>
-          <h5 className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-3">/ 提交时表单快照</h5>
+          <h5 className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0] mb-3">/ 提交时表单快照</h5>
           {answers.length ? <dl className="space-y-3">{answers.map(([id, value]) => {
             const field = fields.find((item) => item.id === id);
-            return <div key={id} className="border-b border-[#EEEDE9] pb-3"><dt className="text-xs font-black mb-1">{field?.label || id}{field?.required && <span className="text-red-600"> *</span>}</dt><dd className="text-sm whitespace-pre-wrap break-words">{field?.type === 'file' && isUploadedFile(value) ? <button type="button" disabled={downloading === id} onClick={() => download(id)} className={outlineButtonClass}><Download className="w-4 h-4" />{value.name}</button> : formatAnswer(value)}</dd></div>;
-          })}</dl> : <p className="text-sm text-[#666666]">无自定义答案</p>}
+            return <div key={id} className="border-b border-[#EEEDE9] dark:border-[#2C2A26] pb-3"><dt className="text-xs font-black mb-1">{field?.label || id}{field?.required && <span className="text-red-600"> *</span>}</dt><dd className="text-sm whitespace-pre-wrap break-words">{field?.type === 'file' && isUploadedFile(value) ? <button type="button" disabled={downloading === id} onClick={() => download(id)} className={outlineButtonClass}><Download className="w-4 h-4" />{value.name}</button> : formatAnswer(value)}</dd></div>;
+          })}</dl> : <p className="text-sm text-[#525252] dark:text-[#A8A6A0]">无自定义答案</p>}
         </section>
         <section className="border-t border-[#DAD8D0] pt-5">
           <label className="block text-xs font-black mb-2">审核备注<textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} placeholder="仅用于审核记录" className={`${inputClass} mt-2 font-normal`} /></label>

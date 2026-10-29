@@ -81,14 +81,14 @@ export function HackathonDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="text-center py-32 text-[#666666]">{t('common.loading', '加载中...')}</div>
+      <div className="text-center py-32 text-[#525252] dark:text-[#A8A6A0]">{t('common.loading', '加载中...')}</div>
     );
   }
 
   if (!hackathon) {
     return (
       <div className="text-center py-32">
-        <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#666666] mb-3">
+        <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#525252] dark:text-[#A8A6A0] mb-3">
           / 404
         </div>
         <p className="text-2xl font-black tracking-tighter">{t('hackathon.not_found', '黑客松不存在')}</p>
@@ -104,7 +104,7 @@ export function HackathonDetailPage() {
   const regLabel = (hackathon.registrationLabel || '').trim() || ctaDefault;
 
   return (
-    <div className="bg-[#F5F4F0] text-[#171717] animate-in fade-in duration-500">
+    <div className="bg-[#F5F4F0] dark:bg-[#0D0C0A] text-[#171717] dark:text-[#F5F4F0] animate-in fade-in duration-500">
       <Seo
         title={hackathon.title}
         description={hackathon.description?.slice(0, 200) ?? '黑客松详情'}
@@ -127,11 +127,11 @@ export function HackathonDetailPage() {
         }}
       />
       {/* Top action bar */}
-      <section className="border-b border-[#171717] bg-white">
+      <section className="border-b border-[#171717] bg-white dark:bg-[#1A1916]">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <Link
             to="/hackathons"
-            className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#666666] hover:text-[#171717]"
+            className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#525252] dark:text-[#A8A6A0] hover:text-[#171717] dark:hover:text-[#F5F4F0]"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> {back}
           </Link>
@@ -139,10 +139,10 @@ export function HackathonDetailPage() {
       </section>
 
       {/* Hero — split banner + content */}
-      <section className="border-b border-[#171717]">
+      <section className="border-b border-[#171717] dark:border-[#3a3a38]">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           {/* Banner */}
-          <div className="lg:col-span-7 aspect-[16/10] lg:aspect-auto border-b lg:border-b-0 lg:border-r border-[#171717] bg-[#EEEDE9] overflow-hidden">
+          <div className="lg:col-span-7 aspect-[16/10] lg:aspect-auto border-b lg:border-b-0 lg:border-r border-[#171717] bg-[#EEEDE9] dark:bg-[#2C2A26] overflow-hidden">
             {hackathon.bannerUrl ? (
               <LazyImage
                 src={hackathon.bannerUrl}
@@ -152,10 +152,10 @@ export function HackathonDetailPage() {
                 className="object-cover"
               />
             ) : (
-              <div className="relative w-full h-full min-h-[280px] overflow-hidden bg-[#DAD8D0] p-8 flex flex-col justify-end">
+              <div className="relative w-full h-full min-h-[280px] overflow-hidden bg-[#DAD8D0] p-8 flex flex-col justify-end text-[#171717]">
                 <div className="absolute -right-8 -top-8 w-64 h-64 rounded-full border-[32px] border-[#171717]/10" />
                 <div className="absolute right-24 top-16 w-24 h-24 rounded-full bg-[#171717]" />
-                <div className="relative text-[10px] font-black uppercase tracking-[0.35em] text-[#666666]">SecondPlanet · Hackathon</div>
+                <div className="relative text-[10px] font-black uppercase tracking-[0.35em] text-[#525252]">SecondPlanet · Hackathon</div>
                 <div className="relative mt-2 max-w-md text-3xl md:text-5xl font-black tracking-tighter leading-none uppercase">Build what matters.</div>
               </div>
             )}
@@ -216,7 +216,7 @@ export function HackathonDetailPage() {
                     href={regUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9] transition-colors"
+                    className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9] dark:hover:bg-[#2C2A26] transition-colors"
                   >
                     <span>{regLabel}</span>
                     <ArrowUpRight className="w-4 h-4" />
@@ -238,7 +238,7 @@ export function HackathonDetailPage() {
       </section>
 
       {/* Tabs — P1-3 用公共 Tabs,加 role/aria-selected */}
-      <section className="border-b border-[#171717] bg-white sticky top-16 z-30">
+      <section className="border-b border-[#171717] bg-white dark:bg-[#1A1916] sticky top-16 z-30">
         <div className="max-w-7xl mx-auto px-6 flex overflow-x-auto">
           <Tabs<TabKey>
             value={activeTab}
@@ -250,8 +250,8 @@ export function HackathonDetailPage() {
             itemClassName={(_, active) =>
               `py-4 px-5 text-xs font-black uppercase tracking-widest transition-colors flex items-center gap-2 shrink-0 focus:outline-none focus:ring-2 focus:ring-[#171717] ${
                 active
-                  ? 'text-[#171717] border-b-2 border-[#171717] -mb-px'
-                  : 'text-[#666666] hover:text-[#171717]'
+                  ? 'text-[#171717] dark:text-[#F5F4F0] border-b-2 border-[#171717] dark:border-[#3a3a38] -mb-px'
+                  : 'text-[#525252] dark:text-[#A8A6A0] hover:text-[#171717] dark:hover:text-[#F5F4F0]'
               }`
             }
           />
@@ -259,14 +259,14 @@ export function HackathonDetailPage() {
       </section>
 
       {/* Tab content */}
-      <section className="border-b border-[#171717]">
+      <section className="border-b border-[#171717] dark:border-[#3a3a38]">
         <div className="max-w-7xl mx-auto px-6 py-12">
           <TabPanel value={activeTab} tabKey="overview" idPrefix="hackathon-detail">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-              <div className="lg:col-span-2 border-2 border-[#171717] bg-white p-6">
+              <div className="lg:col-span-2 border-2 border-[#171717] bg-white dark:bg-[#1A1916] p-6">
                 <div className="flex items-center justify-between gap-4 mb-5">
                   <div>
-                    <div className="text-[10px] font-black uppercase tracking-[0.25em] text-[#666666]">/ Schedule</div>
+                    <div className="text-[10px] font-black uppercase tracking-[0.25em] text-[#525252] dark:text-[#A8A6A0]">/ Schedule</div>
                     <h2 className="text-xl font-black tracking-tight mt-1">关键时间</h2>
                   </div>
                   <Clock3 className="w-5 h-5" />
@@ -276,11 +276,11 @@ export function HackathonDetailPage() {
                   <TimelineItem label="比赛开始" value={formatDateTime(hackathon.startDate, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} />
                   <TimelineItem label="作品提交截止" value={hackathon.submissionDeadline ? formatDateTime(hackathon.submissionDeadline, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : formatDateTime(hackathon.endDate, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} />
                 </div>
-                <div className="mt-3 pt-3 border-t border-[#EEEDE9] text-xs text-[#666666]">
+                <div className="mt-3 pt-3 border-t border-[#EEEDE9] text-xs text-[#525252] dark:text-[#A8A6A0]">
                   活动结束：{formatDateTime(hackathon.endDate, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · 具体评审与结果发布时间请以公告为准
                 </div>
               </div>
-              <div className="border-2 border-[#171717] bg-[#F0EEE8] p-6">
+              <div className="border-2 border-[#171717] bg-[#F0EEE8] dark:bg-[#1A1916] p-6">
                 <div className="flex items-center gap-2 mb-4">
                   <ClipboardCheck className="w-4 h-4" />
                   <span className="text-[10px] font-black uppercase tracking-[0.25em]">/ Submit</span>
@@ -293,27 +293,27 @@ export function HackathonDetailPage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-sm text-[#666666] leading-relaxed">作品要求待组织者补充，请先查看比赛规则与公告。</p>
+                  <p className="text-sm text-[#525252] dark:text-[#A8A6A0] leading-relaxed">作品要求待组织者补充，请先查看比赛规则与公告。</p>
                 )}
               </div>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
                 <BrutalPanel label={panelDesc} title={t('hackathon.panel.desc.title', '活动介绍')}>
-                  <p className="text-[#171717] whitespace-pre-line leading-relaxed">{hackathon.description}</p>
+                  <p className="text-[#171717] dark:text-[#F5F4F0] whitespace-pre-line leading-relaxed">{hackathon.description}</p>
                 </BrutalPanel>
                 {hackathon.rules && (
                   <BrutalPanel label={panelRules} title={t('hackathon.panel.rules.title', '比赛规则')}>
-                    <p className="text-[#171717] whitespace-pre-line leading-relaxed">{hackathon.rules}</p>
+                    <p className="text-[#171717] dark:text-[#F5F4F0] whitespace-pre-line leading-relaxed">{hackathon.rules}</p>
                   </BrutalPanel>
                 )}
                 {hackathon.registrationMode !== 'internal' && hackathon.registrationUrl && (
-                  <div className="border-2 border-[#171717] bg-[#171717] text-white p-6 flex items-center justify-between gap-4">
+                  <div className="border-2 border-[#171717] dark:border-[#3a3a38] bg-[#171717] text-white p-6 flex items-center justify-between gap-4">
                     <div>
                       <div className="text-[10px] font-black uppercase tracking-[0.25em] text-white/50 mb-1">Ready to build?</div>
                       <div className="font-black">报名后，按外部页面完成参赛登记</div>
                     </div>
-                    <a href={hackathon.registrationUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 inline-flex items-center gap-2 bg-white text-[#171717] px-4 py-3 text-xs font-black uppercase tracking-wider hover:bg-[#EEEDE9]">
+                    <a href={hackathon.registrationUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 inline-flex items-center gap-2 bg-white text-[#171717] px-4 py-3 text-xs font-black uppercase tracking-wider hover:bg-[#EEEDE9] dark:hover:bg-[#2C2A26]">
                       {regLabel} <ArrowUpRight className="w-4 h-4" />
                     </a>
                   </div>
@@ -321,16 +321,16 @@ export function HackathonDetailPage() {
               </div>
               <div className="space-y-6">
                 {hackathon.prizes && (
-                  <div className="border-2 border-[#171717] bg-white">
+                  <div className="border-2 border-[#171717] bg-white dark:bg-[#1A1916]">
                     <div className="bg-[#171717] text-white p-4 flex items-center gap-2">
                       <span className="text-[10px] font-black uppercase tracking-widest">{t('hackathon.prizes.label', 'Prizes')}</span>
                     </div>
                     <div className="p-5">
-                      <p className="text-[#171717] whitespace-pre-line leading-relaxed">{hackathon.prizes}</p>
+                      <p className="text-[#171717] dark:text-[#F5F4F0] whitespace-pre-line leading-relaxed">{hackathon.prizes}</p>
                     </div>
                   </div>
                 )}
-                <div className="border-2 border-[#171717] bg-white">
+                <div className="border-2 border-[#171717] bg-white dark:bg-[#1A1916]">
                   <div className="bg-[#171717] text-white p-4">
                     <span className="text-[10px] font-black uppercase tracking-widest">{t('hackathon.judges.label', 'Judges')}</span>
                   </div>
@@ -340,13 +340,13 @@ export function HackathonDetailPage() {
                         {hackathon.judges.map((j) => (
                           <div key={j.id} className="py-3 first:pt-0 last:pb-0">
                             <div className="text-sm font-black tracking-tight">{j.name}</div>
-                            {j.title && <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mt-0.5">{j.title}</div>}
-                            {j.bio && <div className="text-xs text-[#666666] mt-1 leading-relaxed">{j.bio}</div>}
+                            {j.title && <div className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0] mt-0.5">{j.title}</div>}
+                            {j.bio && <div className="text-xs text-[#525252] dark:text-[#A8A6A0] mt-1 leading-relaxed">{j.bio}</div>}
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-[#666666]">{emptyJudges}</p>
+                      <p className="text-xs text-[#525252] dark:text-[#A8A6A0]">{emptyJudges}</p>
                     )}
                   </div>
                 </div>
@@ -369,8 +369,8 @@ export function HackathonDetailPage() {
 
 function TimelineItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border border-[#171717] p-4 min-h-[88px]">
-      <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-2">{label}</div>
+    <div className="border border-[#171717] dark:border-[#3a3a38] p-4 min-h-[88px]">
+      <div className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0] mb-2">{label}</div>
       <div className="text-sm font-black leading-snug">{value}</div>
     </div>
   );
@@ -387,7 +387,7 @@ function CountStat({ label, value, icon }: { label: string; value: number; icon?
 
 function BrutalPanel({ label, title, children }: { label: string; title: string; children: React.ReactNode }) {
   return (
-    <div className="border-2 border-[#171717] bg-white">
+    <div className="border-2 border-[#171717] bg-white dark:bg-[#1A1916]">
       <div className="bg-[#171717] text-white p-4 flex items-center justify-between">
         <span className="text-[10px] font-black uppercase tracking-widest">{label}</span>
         <span className="text-[10px] font-black uppercase tracking-widest text-white/50">{title}</span>

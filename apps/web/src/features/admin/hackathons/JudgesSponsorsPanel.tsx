@@ -51,7 +51,7 @@ function JudgesPanel({ hackathonId }: { hackathonId: string }) {
 
   return (
     <Panel title={`评委 (${judges?.length ?? 0})`}>
-      <ul className="mb-4 space-y-1">{(judges ?? []).map((judge) => <li key={judge.id} className="flex items-center gap-2 px-2 py-2 text-xs border border-[#EEEDE9]"><span className="font-black">#{judge.orderIndex + 1}</span><span className="flex-1 truncate">{judge.name}</span><span className="text-[10px] uppercase opacity-70">{judge.role}</span><button type="button" aria-label={`删除评委 ${judge.name}`} onClick={() => removeMutation.mutate(judge.id)} className="text-red-600 hover:bg-red-50 px-2">×</button></li>)}</ul>
+      <ul className="mb-4 space-y-1">{(judges ?? []).map((judge) => <li key={judge.id} className="flex items-center gap-2 px-2 py-2 text-xs border border-[#EEEDE9] dark:border-[#2C2A26]"><span className="font-black">#{judge.orderIndex + 1}</span><span className="flex-1 truncate">{judge.name}</span><span className="text-[10px] uppercase opacity-70">{judge.role}</span><button type="button" aria-label={`删除评委 ${judge.name}`} onClick={() => removeMutation.mutate(judge.id)} className="text-red-600 hover:bg-red-50 px-2">×</button></li>)}</ul>
       <div className="space-y-2">
         <input aria-label="评委姓名" value={newJudge.name} onChange={(event) => setNewJudge({ ...newJudge, name: event.target.value })} placeholder="姓名" className={inputClass} />
         <input aria-label="评委头衔" value={newJudge.title} onChange={(event) => setNewJudge({ ...newJudge, title: event.target.value })} placeholder="头衔（如 AI 科学家）" className={inputClass} />
@@ -83,7 +83,7 @@ function SponsorsPanel({ hackathonId }: { hackathonId: string }) {
 
   return (
     <Panel title={`赞助商 (${sponsors?.length ?? 0})`}>
-      <ul className="mb-4 space-y-1">{(sponsors ?? []).map((sponsor) => <li key={sponsor.id} className="flex items-center gap-2 px-2 py-2 text-xs border border-[#EEEDE9]"><span className="font-black">#{sponsor.orderIndex + 1}</span><span className="flex-1 truncate">{sponsor.name}</span><span className="text-[10px] uppercase opacity-70">{sponsor.tier}</span>{sponsor.websiteUrl && <a href={sponsor.websiteUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600">↗</a>}<button type="button" aria-label={`删除赞助商 ${sponsor.name}`} onClick={() => removeMutation.mutate(sponsor.id)} className="text-red-600 hover:bg-red-50 px-2">×</button></li>)}</ul>
+      <ul className="mb-4 space-y-1">{(sponsors ?? []).map((sponsor) => <li key={sponsor.id} className="flex items-center gap-2 px-2 py-2 text-xs border border-[#EEEDE9] dark:border-[#2C2A26]"><span className="font-black">#{sponsor.orderIndex + 1}</span><span className="flex-1 truncate">{sponsor.name}</span><span className="text-[10px] uppercase opacity-70">{sponsor.tier}</span>{sponsor.websiteUrl && <a href={sponsor.websiteUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600">↗</a>}<button type="button" aria-label={`删除赞助商 ${sponsor.name}`} onClick={() => removeMutation.mutate(sponsor.id)} className="text-red-600 hover:bg-red-50 px-2">×</button></li>)}</ul>
       <div className="space-y-2">
         <input aria-label="赞助商名称" value={newSponsor.name} onChange={(event) => setNewSponsor({ ...newSponsor, name: event.target.value })} placeholder="赞助商名称" className={inputClass} />
         <input aria-label="赞助商官网" value={newSponsor.websiteUrl} onChange={(event) => setNewSponsor({ ...newSponsor, websiteUrl: event.target.value })} placeholder="官网 URL（可选）" className={inputClass} />
