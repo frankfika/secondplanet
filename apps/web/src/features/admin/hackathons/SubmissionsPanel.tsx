@@ -38,7 +38,7 @@ export function SubmissionsPanel({ hackathonId }: { hackathonId: string }) {
               <div className="col-span-4 font-black truncate">{submission.title}</div>
               <div className="col-span-3 text-xs truncate">{submission.team?.name || submission.user?.name || submission.userId || '个人作品'}</div>
               <div className="col-span-2 text-xs font-bold">{STATUS_LABELS[submission.status]}</div>
-              <div className="col-span-2 text-sm font-black">{submission.score ?? '—'}</div>
+              <div className="col-span-2 text-sm font-black">{submission.score ?? '—'}{submission.score != null && <span className="text-[10px] font-black text-[#525252] dark:text-[#A8A6A0]"> /100</span>}</div>
               <div className="col-span-1 text-right"><button type="button" title="查看并评审" aria-label={`评审 ${submission.title}`} onClick={() => setSelected(submission)} className="p-2 hover:bg-[#171717] hover:text-white"><Eye className="w-4 h-4" /></button></div>
             </div>
           ))}
@@ -90,7 +90,7 @@ function SubmissionDrawer({ hackathonId, submission, onClose, onUpdated }: {
         <div><div className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0] mb-2">{submission.team?.name || submission.user?.name || '参赛作品'}</div><h4 className="text-2xl font-black tracking-tight">{submission.title}</h4></div>
         <p className="text-sm whitespace-pre-wrap">{submission.description}</p>
         <div className="flex flex-wrap gap-2">
-          {submission.demoUrl && <a href={submission.demoUrl} target="_blank" rel="noopener noreferrer" className={outlineButtonClass}>Demo <ExternalLink className="w-3.5 h-3.5" /></a>}
+          {submission.demoUrl && <a href={submission.demoUrl} target="_blank" rel="noopener noreferrer" title={submission.demoUrl} className={outlineButtonClass}>Demo <ExternalLink className="w-3.5 h-3.5" /></a>}
           {submission.repoUrl && <a href={submission.repoUrl} target="_blank" rel="noopener noreferrer" className={outlineButtonClass}>代码仓库 <ExternalLink className="w-3.5 h-3.5" /></a>}
           {submission.videoUrl && <a href={submission.videoUrl} target="_blank" rel="noopener noreferrer" className={outlineButtonClass}>演示视频 <ExternalLink className="w-3.5 h-3.5" /></a>}
         </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Eye, Plus, Save, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, Plus, Save, Trash2, Upload } from 'lucide-react';
 import type { RegistrationField, RegistrationFieldType, RegistrationMode } from './types';
 import { Field, Panel, Select, actionButtonClass, inputClass, outlineButtonClass } from './ui';
 
@@ -167,21 +167,53 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
     <div className="max-w-2xl border border-[#171717] p-5 bg-[#F5F4F0] dark:bg-[#0D0C0A]">
       <div className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0] mb-5">/ Application Preview</div>
       <div className="space-y-4">
-        {fields.map((field) => (
-          <label key={field.id} className="block text-xs font-bold">
-            <span className="block mb-2">{field.label || '未命名字段'}{field.required && <span className="text-red-600"> *</span>}</span>
-            {field.type === 'textarea' ? (
-              <textarea placeholder={field.placeholder} maxLength={field.maxLength} className={inputClass} />
-            ) : field.type === 'select' || field.type === 'multiselect' ? (
-              <select multiple={field.type === 'multiselect'} className={inputClass} defaultValue={field.type === 'multiselect' ? [] : ''}>
-                {field.type === 'select' && <option value="" disabled>请选择</option>}
-                {field.options?.map((option) => <option key={option} value={option}>{option}</option>)}
-              </select>
-            ) : (
-              <input type={field.type === 'text' ? 'text' : field.type} placeholder={field.placeholder} maxLength={field.maxLength} className={inputClass} />
-            )}
-          </label>
-        ))}
+        {fields.map((field) => {
+          // 多选预览与学员端一致: 复选卡片(不是原生 multiple select)
+          if (field.type === 'multiselect') {
+            return (
+              <fieldset key={field.id} className="block">
+                <legend className="block mb-2 text-xs font-bold">
+                  {field.label || '未命名字段'}{field.required && <span className="text-red-600"> *</span>}
+                </legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {field.options?.map((option) => (
+                    <label key={option} className="flex items-center gap-2 border border-[#D8D6CF] bg-white dark:bg-[#1A1916] px-3 py-2 text-sm">
+                      <input type="checkbox" disabled />{option}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            );
+          }
+          // 文件预览: 与学员端一致的附件上传按钮(不是浏览器原生文件控件)
+          if (field.type === 'file') {
+            return (
+              <div key={field.id} className="block text-xs font-bold">
+                <span className="block mb-2">
+                  {field.label || '未命名字段'}{field.required && <span className="text-red-600"> *</span>}
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#171717] text-white text-[10px] font-black uppercase tracking-widest">
+                  <Upload className="w-3.5 h-3.5" /> 上传文件
+                </span>
+              </div>
+            );
+          }
+          return (
+            <label key={field.id} className="block text-xs font-bold">
+              <span className="block mb-2">{field.label || '未命名字段'}{field.required && <span className="text-red-600"> *</span>}</span>
+              {field.type === 'textarea' ? (
+                <textarea placeholder={field.placeholder} maxLength={field.maxLength} className={inputClass} />
+              ) : field.type === 'select' ? (
+                <select className={inputClass} defaultValue="">
+                  <option value="" disabled>{field.placeholder || '请选择'}</option>
+                  {field.options?.map((option) => <option key={option} value={option}>{option}</option>)}
+                </select>
+              ) : (
+                <input type={field.type === 'text' ? 'text' : field.type} placeholder={field.placeholder} maxLength={field.maxLength} className={inputClass} />
+              )}
+            </label>
+          );
+        })}
         {fields.length === 0 && <p className="text-sm text-[#525252] dark:text-[#A8A6A0]">当前仅收集登录用户的姓名和邮箱。</p>}
       </div>
     </div>

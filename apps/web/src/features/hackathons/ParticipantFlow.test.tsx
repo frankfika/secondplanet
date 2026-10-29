@@ -182,7 +182,8 @@ describe('RegistrationForm', () => {
     renderWithProviders(<RegistrationForm hackathonId="h1" fields={fields} onSuccess={vi.fn()} />);
 
     fireEvent.change(screen.getByLabelText(/简历/), { target: { files: [file] } });
-    expect(await screen.findByRole('alert')).toHaveTextContent('network down');
+    // 错误文案统一中文, 不暴露英文原始错误
+    expect(await screen.findByRole('alert')).toHaveTextContent('文件上传中断，请检查网络后重试');
 
     fireEvent.click(screen.getByRole('button', { name: /重试/ }));
     await waitFor(() => expect(uploadsApi.upload).toHaveBeenCalledTimes(2));

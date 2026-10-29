@@ -76,7 +76,7 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
           </a>
         )}
         {activeRegistration && activeRegistration.status !== 'cancelled' && (
-          <button type="button" onClick={() => setConfirmCancel(true)} className="self-start text-[10px] font-bold uppercase tracking-widest text-white/50 hover:text-white underline underline-offset-4">
+          <button type="button" onClick={() => setConfirmCancel(true)} className="self-start inline-flex items-center min-h-[32px] px-2 -ml-2 text-[10px] font-bold uppercase tracking-widest text-white/70 hover:text-white underline underline-offset-4">
             取消报名
           </button>
         )}
@@ -87,6 +87,7 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
           hackathonId={hackathon.id}
           fields={hackathon.registrationFields ?? []}
           onSuccess={() => onOpenChange(false)}
+          onCancel={() => onOpenChange(false)}
         />
       </Drawer>
       <ConfirmDialog
@@ -123,7 +124,7 @@ function RegistrationStatus({ registration, onOpenParticipation }: { registratio
   );
 }
 
-export function RegistrationForm({ hackathonId, fields, onSuccess }: { hackathonId: string; fields: HackathonFormField[]; onSuccess: () => void }) {
+export function RegistrationForm({ hackathonId, fields, onSuccess, onCancel }: { hackathonId: string; fields: HackathonFormField[]; onSuccess: () => void; onCancel?: () => void }) {
   const [answers, setAnswers] = useState<RegistrationAnswers>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const mutation = useApiMutation({
@@ -159,7 +160,8 @@ export function RegistrationForm({ hackathonId, fields, onSuccess }: { hackathon
   };
 
   return (
-    <form onSubmit={submit} noValidate={false} className="p-5 space-y-5">
+    // noValidate: 关闭浏览器原生校验提示(英文气泡), 统一走下方中文行内错误 + aria-invalid
+    <form onSubmit={submit} noValidate className="p-5 space-y-5">
       <p className="text-xs leading-relaxed text-[#525252] dark:text-[#A8A6A0]">带 * 为必填项。提交后可在本页查看审核状态。</p>
       {fields.length === 0 && <p className="border border-[#D8D6CF] bg-[#F5F4F0] dark:bg-[#0D0C0A] p-4 text-sm">组织者未设置附加问题，确认提交即可完成报名。</p>}
       {fields.map((field) => (
@@ -173,6 +175,11 @@ export function RegistrationForm({ hackathonId, fields, onSuccess }: { hackathon
         />
       ))}
       <Button type="submit" fullWidth size="lg" isLoading={mutation.isPending}>提交报名</Button>
+      {onCancel && (
+        <button type="button" onClick={onCancel} className="w-full py-2.5 text-xs font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0] hover:text-[#171717] dark:hover:text-[#F5F4F0] transition-colors">
+          取消
+        </button>
+      )}
     </form>
   );
 }

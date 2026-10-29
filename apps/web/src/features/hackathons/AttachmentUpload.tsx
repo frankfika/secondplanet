@@ -62,9 +62,8 @@ export function AttachmentUpload({
       onUploaded({ key: result.key, name: result.name, size: result.size, mimeType: result.mimeType });
       setPending((current) => current.filter((item) => item.file !== file));
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : '上传失败';
       setPending((current) => current.map((item) =>
-        item.file === file ? { ...item, error: message } : item,
+        item.file === file ? { ...item, error: uploadErrorText(cause) } : item,
       ));
     }
   };
@@ -146,4 +145,16 @@ export function AttachmentUpload({
 function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+/** 上传失败文案: 后端/网络错误统一转中文, 不把英文原始错误暴露给用户 */
+function uploadErrorText(cause: unknown): string {
+  const code = (cause as { code?: string } | null)?.code;
+  if (code === 'SIGN_FAILED') return '无法获取上传地址，请稍后重试';
+  if (code === 'UPLOAD_FAILED') return '文件上传中断，请检查网络后重试';
+  if (code === 'COMPLETE_FAILED') return '上传未完成，请稍后重试';
+  const message = cause instanceof Error ? cause.message : '';
+  if (message.includes('对象存储暂不可用')) return '文件服务暂不可用，请稍后重试';
+  if (message.includes('network')) return '文件上传中断，请检查网络后重试';
+  return message || '上传失败，请重试';
 }

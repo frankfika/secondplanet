@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 export const inputClass =
-  'w-full px-4 py-3 bg-white dark:bg-neutral-100 border border-[#171717] dark:border-neutral-50 text-sm focus:outline-none focus:bg-[#EEEDE9] dark:focus:bg-neutral-800 transition-colors';
+  'w-full px-4 py-3 bg-white dark:bg-neutral-100 border border-[#171717] dark:border-neutral-400 text-sm focus:outline-none focus:bg-[#EEEDE9] dark:focus:bg-neutral-800 transition-colors';
 
 export function Field({
   label,
@@ -26,7 +26,7 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-neutral-400 mb-2 flex items-center gap-1">
+      <span className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-neutral-600 mb-2 flex items-center gap-1">
         {label}
         {required && <span className="text-red-600">*</span>}
       </span>
@@ -68,7 +68,7 @@ export function Select({
 }) {
   return (
     <label className="block">
-      <span className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-neutral-400 mb-2 block">
+      <span className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-neutral-600 mb-2 block">
         {label}
       </span>
       <select value={value} onChange={(event) => onChange(event.target.value)} className={inputClass}>
@@ -84,7 +84,7 @@ export function Select({
 
 export function Panel({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="border-2 border-[#171717] dark:border-neutral-50 bg-white dark:bg-neutral-100 p-4 md:p-6">
+    <section className="border-2 border-[#171717] dark:border-neutral-400 bg-white dark:bg-neutral-100 p-4 md:p-6">
       <div className="flex items-center justify-between gap-3 mb-4">
         <h3 className="text-sm font-black uppercase tracking-widest">{title}</h3>
         {action}
@@ -95,7 +95,11 @@ export function Panel({ title, children, action }: { title: string; children: Re
 }
 
 export const actionButtonClass =
-  'inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#171717] text-white text-[10px] font-black uppercase tracking-widest hover:bg-[#262626] transition-colors disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#171717] text-white dark:bg-[#F5F4F0] dark:text-[#171717] text-[10px] font-black uppercase tracking-widest whitespace-nowrap hover:bg-[#262626] dark:hover:bg-[#E5E3DC] transition-colors disabled:opacity-50';
 
 export const outlineButtonClass =
-  'inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#171717] dark:border-neutral-50 text-[10px] font-black uppercase tracking-widest hover:bg-[#EEEDE9] dark:hover:bg-neutral-800 transition-colors disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-[#171717] dark:border-neutral-400 text-[10px] font-black uppercase tracking-widest whitespace-nowrap hover:bg-[#EEEDE9] dark:hover:bg-neutral-800 transition-colors disabled:opacity-50';
+
+/** 破坏性操作(拒绝报名): 红色描边 + 红字, 与普通次级按钮区分 */
+export const dangerButtonClass =
+  'inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-danger-500 text-danger-500 text-[10px] font-black uppercase tracking-widest whitespace-nowrap hover:bg-danger-500 hover:text-white transition-colors disabled:opacity-50';

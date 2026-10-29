@@ -12,7 +12,7 @@
  *        @SafeUrl({ protocols: ['https'] }) url: string    // 只允许 https
  */
 import { applyDecorators } from '@nestjs/common';
-import { IsOptional, IsString, IsUrl, Matches, MaxLength } from 'class-validator';
+import { IsOptional, IsString, IsUrl, Matches, MaxLength, ValidateIf } from 'class-validator';
 
 // 默认允许的 protocol 列表
 const DEFAULT_PROTOCOLS = ['http', 'https'] as const;
@@ -34,11 +34,15 @@ export function SafeUrl(options: { optional?: boolean; maxLength?: number; proto
   const regex = buildSafeUrlRegex(protocols);
   const decorators: PropertyDecorator[] = [
     Matches(regex, {
-      message: `${'{property}'} 必须是合法的 ${protocols.join('/')} URL`,
+      // class-validator 用 $property 插值字段名; 之前的 {property} 会原样泄漏给用户
+      message: `$property 必须是合法的 ${protocols.join('/')} URL`,
     }),
   ];
   if (optional) {
     decorators.push(IsOptional());
+    // 可选字段传空串("没有填这个 URL")应视为未提供, 而不是非法 URL。
+    // IsOptional 只跳过 null/undefined, 这里补上空串语义。
+    decorators.push(ValidateIf((_object, value) => value !== ''));
   } else {
     decorators.push(IsString());
   }

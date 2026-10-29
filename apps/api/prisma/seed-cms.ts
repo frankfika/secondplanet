@@ -95,13 +95,21 @@ const enumRows: EnumRow[] = [
   ]),
 
   // hackathon_status (5 状态 × 2 locale)
+  // colorClass 是浅色徽章方案: bg-*-100 + 深色正文(*-700)。
+  // 暗色下 bg-*-100 与正文文字是同一浅色系, 对比度不足 — 所以补一个 dark: 文本变体。
   ...['upcoming', 'active', 'judging', 'finished', 'cancelled'].flatMap((v, i) => [
     {
       enumType: 'hackathon_status',
       enumValue: v,
       locale: 'zh-CN',
       label: { upcoming: '即将开始', active: '进行中', judging: '评审中', finished: '已结束', cancelled: '已取消' }[v]!,
-      colorClass: ['bg-info-100 text-info-700', 'bg-success-100 text-success-700', 'bg-warning-100 text-warning-700', 'bg-neutral-100 text-neutral-700', 'bg-danger-100 text-danger-700'][i],
+      colorClass: [
+        'bg-info-100 text-info-700 dark:text-info-700',
+        'bg-success-100 text-success-700 dark:text-success-700',
+        'bg-warning-100 text-warning-700 dark:text-warning-700',
+        'bg-neutral-100 text-neutral-700 dark:text-neutral-700',
+        'bg-danger-100 text-danger-700 dark:text-danger-700',
+      ][i],
       sortOrder: i,
     },
     {

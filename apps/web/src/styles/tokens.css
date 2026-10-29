@@ -48,22 +48,34 @@
   --neutral-950-rgb: 13 12 10;
 
   /* === 语义色 === */
+  /* -700 是 CMS 枚举徽章的正文色(bg-*-100 浅底), 两种主题都保持深色, 保证对比度 */
   --success-500:     #16A34A;
   --success-500-rgb: 22 163 74;
   --success-100:     #DCFCE7;
   --success-100-rgb: 220 252 231;
+  --success-700:     #15803D;
+  --success-700-rgb: 21 128 61;
   --warning-500:     #D97706;
   --warning-500-rgb: 217 119 6;
   --warning-100:     #FEF3C7;
   --warning-100-rgb: 254 243 199;
+  --warning-700:     #B45309;
+  --warning-700-rgb: 180 83 9;
   --danger-500:      #DC2626;
   --danger-500-rgb:  220 38 38;
   --danger-100:      #FEE2E2;
   --danger-100-rgb:  254 226 226;
+  --danger-700:      #B91C1C;
+  --danger-700-rgb:  185 28 28;
   --info-500:        #2563EB;
   --info-500-rgb:    37 99 235;
   --info-100:        #DBEAFE;
   --info-100-rgb:    219 234 254;
+  --info-700:        #1D4ED8;
+  --info-700-rgb:    29 78 216;
+  /* neutral-700 跟随 neutral 阶梯翻转(bg-neutral-100 深浅相反) */
+  --neutral-700:     #3D3B36;
+  --neutral-700-rgb: 61 59 54;
 
   /* === 学习专用色(进度 / 等级 / 积分) === */
   --progress-500:     #3B82F6;
@@ -125,6 +137,7 @@
   --neutral-200-rgb: 229 227 220;
   --neutral-400-rgb: 168 166 160;
   --neutral-600-rgb: 107 105 99;
+  --neutral-700-rgb: 61 59 54;
   --neutral-800-rgb: 44 42 38;
   --neutral-900-rgb: 26 25 22;
   --neutral-950-rgb: 13 12 10;
@@ -149,6 +162,8 @@
   --neutral-400-rgb: 107 105 99;
   --neutral-600:    #A8A6A0;
   --neutral-600-rgb: 168 166 160;
+  --neutral-700:    #C9C7BF;
+  --neutral-700-rgb: 201 199 191;
   --neutral-800:    #E5E3DC;
   --neutral-800-rgb: 229 227 220;
   --neutral-900:    #F5F4F0;

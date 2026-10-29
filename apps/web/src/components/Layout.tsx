@@ -197,6 +197,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-neutral-50 pb-[calc(4.5rem+env(safe-area-inset-bottom))] font-sans text-neutral-900 dark:bg-neutral-950 dark:text-neutral-900 md:pb-0">
+      {/* 跳到主内容: 键盘用户第一个 Tab 即可跳过导航 */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-neutral-900 focus:text-white focus:text-xs focus:font-black focus:uppercase focus:tracking-widest"
+      >
+        跳到主内容
+      </a>
       {/* ============================================================
        * 顶部 nav(P0-4 结构,只加 theme toggle 按钮)
        * ============================================================ */}
@@ -363,7 +370,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      <main>
+      <main id="main-content" tabIndex={-1} className="focus:outline-none">
         {/* P0-6 + 后续懒加载路由 fallback — 顶部 nav 不闪,主区域显示骨架 */}
         <Suspense fallback={<RouteFallback />}>{children}</Suspense>
       </main>

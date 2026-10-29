@@ -133,9 +133,19 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
   const [videoUrl, setVideoUrl] = useState(submission?.videoUrl ?? '');
   const [attachments, setAttachments] = useState<UploadedFileMeta[]>(submission?.attachments ?? []);
 
+  const [fieldErrors, setFieldErrors] = useState<{ title?: string; description?: string }>({});
+
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (!title.trim() || !description.trim()) return;
+    // 中文行内错误, 不依赖浏览器原生校验气泡(英文, 且不播报给读屏)
+    const errors: { title?: string; description?: string } = {};
+    if (!title.trim()) errors.title = '请填写作品标题';
+    if (!description.trim()) errors.description = '请填写作品介绍';
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) {
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      return;
+    }
     onSave(submission?.id, {
       title: title.trim(),
       description: description.trim(),
@@ -148,10 +158,11 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
   };
 
   return (
-    <form onSubmit={save} className="space-y-5 p-5">
-      <EditorInput label="作品标题" required value={title} onChange={setTitle} maxLength={120} />
+    <form onSubmit={save} noValidate className="space-y-5 p-5">
+      <EditorInput label="作品标题" required value={title} onChange={(value) => { setTitle(value); setFieldErrors((e) => ({ ...e, title: undefined })); }} maxLength={120} error={fieldErrors.title} />
       <label className="block text-xs font-black uppercase tracking-wider">作品介绍 *
-        <textarea required maxLength={5000} value={description} onChange={(event) => setDescription(event.target.value)} className="mt-2 min-h-36 w-full resize-y border border-[#A9A79F] bg-white dark:bg-[#1A1916] px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-[#171717]" />
+        <textarea required aria-invalid={!!fieldErrors.description} aria-describedby={fieldErrors.description ? 'submission-desc-error' : undefined} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setFieldErrors((e) => ({ ...e, description: undefined })); }} className="mt-2 min-h-36 w-full resize-y border border-[#A9A79F] bg-white dark:bg-[#1A1916] px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-[#171717] aria-[invalid=true]:border-red-700" />
+        {fieldErrors.description && <span id="submission-desc-error" role="alert" className="mt-1 block text-xs font-normal normal-case tracking-normal text-red-700">{fieldErrors.description}</span>}
       </label>
       <EditorInput label="演示地址" type="url" value={demoUrl} onChange={setDemoUrl} placeholder="https://…" />
       <EditorInput label="代码仓库" type="url" value={repoUrl} onChange={setRepoUrl} placeholder="https://…" />
@@ -172,10 +183,12 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
   );
 }
 
-function EditorInput({ label, value, onChange, ...props }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; maxLength?: number; placeholder?: string }) {
+function EditorInput({ label, value, onChange, error, ...props }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; maxLength?: number; placeholder?: string; error?: string }) {
+  const errorId = `${label}-error`;
   return (
     <label className="block text-xs font-black uppercase tracking-wider">{label}{props.required && ' *'}
-      <input {...props} value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 w-full border border-[#A9A79F] bg-white dark:bg-[#1A1916] px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-[#171717]" />
+      <input {...props} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!error} aria-describedby={error ? errorId : undefined} className="mt-2 w-full border border-[#A9A79F] bg-white dark:bg-[#1A1916] px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-[#171717] aria-[invalid=true]:border-red-700" />
+      {error && <span id={errorId} role="alert" className="mt-1 block text-xs font-normal normal-case tracking-normal text-red-700">{error}</span>}
     </label>
   );
 }

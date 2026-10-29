@@ -5,7 +5,7 @@ import { adminHackathonsApi, pageItems, type AdminRegistration, type Registratio
 import { Drawer } from '../../../components/ui/Drawer';
 import { useApiMutation } from '../../../hooks/useApiMutation';
 import { useToast } from '../../../components/auth/Toast';
-import { Panel, actionButtonClass, inputClass, outlineButtonClass } from './ui';
+import { Panel, actionButtonClass, dangerButtonClass, inputClass, outlineButtonClass } from './ui';
 
 const REVIEW_OPTIONS = [
   { value: 'approved', label: '通过', action: '通过报名' },
@@ -65,7 +65,9 @@ export function RegistrationsPanel({ hackathonId }: { hackathonId: string }) {
             </div>
           ))}
         </div>
-      ) : <div className="py-12 text-center text-sm text-[#525252] dark:text-[#A8A6A0]">没有符合筛选条件的报名</div>}
+      ) : <div className="py-12 text-center text-sm text-[#525252] dark:text-[#A8A6A0]">
+          {status || search ? '没有符合筛选条件的报名' : '暂无报名 — 在「报名表」里配置题目后, 学员即可在站内提交报名'}
+        </div>}
 
       {selected && <RegistrationDrawer key={selected.id} hackathonId={hackathonId} registration={selected} onClose={() => setSelected(null)} onUpdated={setSelected} />}
     </Panel>
@@ -127,7 +129,7 @@ function RegistrationDrawer({ hackathonId, registration, onClose, onUpdated }: {
         </section>
         <section className="border-t border-[#DAD8D0] pt-5">
           <label className="block text-xs font-black mb-2">审核备注<textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} placeholder="仅用于审核记录" className={`${inputClass} mt-2 font-normal`} /></label>
-          <div className="grid sm:grid-cols-3 gap-2 mt-3">{REVIEW_OPTIONS.map((option) => <button key={option.value} type="button" disabled={reviewMutation.isPending} onClick={() => reviewMutation.mutate(option.value)} className={option.value === 'rejected' ? outlineButtonClass : actionButtonClass}>{option.action}</button>)}</div>
+          <div className="grid sm:grid-cols-3 gap-2 mt-3">{REVIEW_OPTIONS.map((option) => <button key={option.value} type="button" disabled={reviewMutation.isPending} onClick={() => reviewMutation.mutate(option.value)} className={option.value === 'rejected' ? dangerButtonClass : option.value === 'approved' ? actionButtonClass : outlineButtonClass}>{option.action}</button>)}</div>
         </section>
       </div>
     </Drawer>

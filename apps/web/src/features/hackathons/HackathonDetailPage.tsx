@@ -164,7 +164,7 @@ export function HackathonDetailPage() {
           {/* Content */}
           <div className="lg:col-span-5 p-8 md:p-12 lg:p-16 flex flex-col justify-center bg-[#171717] text-white">
             <div className="flex items-center gap-2 mb-6 flex-wrap">
-              <HackathonStatusBadge status={hackathon.status} className="border-white text-white bg-white text-[#171717]" />
+              <HackathonStatusBadge status={hackathon.status} className="border-white bg-white text-[#171717]" />
             </div>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter leading-[0.95] mb-6 uppercase">
               {hackathon.title}

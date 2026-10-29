@@ -103,7 +103,7 @@ export function AdminHackathonsPage() {
 
   const cancelMutation = useApiMutation({
     mutationFn: (id: string) => hackathonsApi.update(id, { status: 'cancelled' }),
-    successMessage: '黑客松已取消并归档，历史记录已保留',
+    successMessage: '黑客松已取消，报名与作品记录已保留',
     invalidateKeys: [['admin-hackathons'], ['hackathons']],
     onSuccess: (_, id) => {
       if (editingId === id) setForm((current) => ({ ...current, status: 'cancelled' }));
@@ -198,7 +198,7 @@ export function AdminHackathonsPage() {
     <div>
       <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
         <div>
-          <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#525252] dark:text-neutral-400 mb-2 flex items-center gap-2"><Rocket className="w-3 h-3" /> / Admin · Hackathons</div>
+          <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#525252] dark:text-neutral-600 mb-2 flex items-center gap-2"><Rocket className="w-3 h-3" /> / Admin · Hackathons</div>
           <h2 className="text-3xl md:text-4xl font-black tracking-tighter uppercase">黑客松管理</h2>
         </div>
         <button type="button" onClick={() => isCreating ? resetForm() : setIsCreating(true)} className={actionButtonClass}>
@@ -207,9 +207,9 @@ export function AdminHackathonsPage() {
       </div>
 
       {isCreating && (
-        <section className="border-2 border-[#171717] dark:border-neutral-50 bg-white dark:bg-neutral-100 mb-8">
+        <section className="border-2 border-[#171717] dark:border-neutral-400 bg-white dark:bg-neutral-100 mb-8">
           <div className="px-4 md:px-6 pt-5">
-            <div className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-neutral-400 mb-4">{editingId ? `/ Edit · ${form.title}` : '/ New Hackathon'}</div>
+            <div className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-neutral-600 mb-4">{editingId ? `/ Edit · ${form.title}` : '/ New Hackathon'}</div>
             <Tabs
               value={workspace}
               onChange={(key) => setWorkspace(key as Workspace)}
@@ -256,16 +256,16 @@ export function AdminHackathonsPage() {
 
       <Panel title={`全部黑客松 (${hackathons?.length ?? 0})`}>
         {isLoading ? <div className="p-12 text-center text-sm text-[#525252] dark:text-[#A8A6A0]">加载中...</div> : hackathons?.length ? (
-          <div className="overflow-x-auto -mx-4 md:-mx-6 px-4 md:px-6">
-            <div className="min-w-[760px] grid grid-cols-12 gap-4 py-3 border-b-2 border-[#171717] text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0]"><div className="col-span-1">#</div><div className="col-span-4">标题</div><div className="col-span-2">状态</div><div className="col-span-2">时间</div><div className="col-span-2">团队</div><div className="col-span-1 text-right">操作</div></div>
+          <div role="table" aria-label="黑客松列表" className="overflow-x-auto -mx-4 md:-mx-6 px-4 md:px-6">
+            <div role="row" className="min-w-[760px] grid grid-cols-12 gap-4 py-3 border-b-2 border-[#171717] text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0]"><div role="columnheader" className="col-span-1">#</div><div role="columnheader" className="col-span-4">标题</div><div role="columnheader" className="col-span-2">状态</div><div role="columnheader" className="col-span-2">时间</div><div role="columnheader" className="col-span-2">团队</div><div role="columnheader" className="col-span-1 text-right">操作</div></div>
             {hackathons.map((hackathon, index) => (
-              <div key={hackathon.id} className="min-w-[760px] grid grid-cols-12 gap-4 py-4 items-center text-sm border-b border-[#EEEDE9] hover:bg-[#F5F4F0] dark:hover:bg-[#0D0C0A]">
-                <div className="col-span-1 text-[10px] font-black text-[#525252] dark:text-[#A8A6A0]">{String(index + 1).padStart(2, '0')}</div>
-                <div className="col-span-4 font-black tracking-tight truncate">{hackathon.title}</div>
-                <div className="col-span-2"><HackathonStatusBadge status={hackathon.status} /></div>
-                <div className="col-span-2 text-[10px] font-black text-[#525252] dark:text-[#A8A6A0]">{new Date(hackathon.startDate).toLocaleDateString('zh-CN')} - {new Date(hackathon.endDate).toLocaleDateString('zh-CN')}</div>
-                <div className="col-span-2 text-[10px] font-black text-[#525252] dark:text-[#A8A6A0]">{hackathon.minTeamSize}-{hackathon.maxTeamSize} 人</div>
-                <div className="col-span-1 flex justify-end gap-1"><button type="button" onClick={() => startEdit(hackathon)} className="p-2 hover:bg-[#171717] hover:text-white" title="管理"><Edit2 className="w-3.5 h-3.5" /></button>{hackathon.status !== 'cancelled' && <button type="button" onClick={() => setPendingCancel(hackathon)} className="p-2 hover:bg-red-50 text-red-600" title="取消并归档"><Archive className="w-3.5 h-3.5" /></button>}</div>
+              <div key={hackathon.id} role="row" className="min-w-[760px] grid grid-cols-12 gap-4 py-4 items-center text-sm border-b border-[#EEEDE9] hover:bg-[#F5F4F0] dark:hover:bg-[#0D0C0A]">
+                <div role="cell" className="col-span-1 text-[10px] font-black text-[#525252] dark:text-[#A8A6A0]">{String(index + 1).padStart(2, '0')}</div>
+                <div role="cell" title={hackathon.title} className="col-span-4 font-black tracking-tight truncate">{hackathon.title}</div>
+                <div role="cell" className="col-span-2"><HackathonStatusBadge status={hackathon.status} /></div>
+                <div role="cell" className="col-span-2 text-[10px] font-black text-[#525252] dark:text-[#A8A6A0]">{new Date(hackathon.startDate).toLocaleDateString('zh-CN')} - {new Date(hackathon.endDate).toLocaleDateString('zh-CN')}</div>
+                <div role="cell" className="col-span-2 text-[10px] font-black text-[#525252] dark:text-[#A8A6A0]">{hackathon.minTeamSize}-{hackathon.maxTeamSize} 人</div>
+                <div role="cell" className="col-span-1 flex justify-end gap-1"><button type="button" onClick={() => startEdit(hackathon)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-[#171717] hover:text-white" title="管理" aria-label={`管理 ${hackathon.title}`}><Edit2 className="w-3.5 h-3.5" /></button>{hackathon.status !== 'cancelled' && <button type="button" onClick={() => setPendingCancel(hackathon)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-red-50 text-red-600" title="取消活动" aria-label={`取消活动 ${hackathon.title}`}><Archive className="w-3.5 h-3.5" /></button>}</div>
               </div>
             ))}
           </div>
@@ -276,10 +276,10 @@ export function AdminHackathonsPage() {
         open={!!pendingCancel}
         onClose={() => setPendingCancel(null)}
         onConfirm={async () => { if (pendingCancel) await cancelMutation.mutateAsync(pendingCancel.id); }}
-        title="确认取消并归档该黑客松?"
+        title="确认取消该黑客松?"
         description={pendingCancel ? `「${pendingCancel.title}」将标记为已取消，不再开放参与；报名和作品记录会保留供查询。` : ''}
         variant="warning"
-        confirmText="取消并归档"
+        confirmText="确认取消"
       />
     </div>
   );
