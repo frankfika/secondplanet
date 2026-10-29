@@ -135,7 +135,9 @@ export class S3StorageService extends StorageProvider implements OnModuleInit {
       if (e?.$metadata?.httpStatusCode === 404 || e?.name === 'NotFound') {
         return null;
       }
-      throw e;
+      // 网络/凭据/5xx 等故障: 转为受控 503, 避免把存储故障暴露成 500 或栈信息。
+      this.logger.warn(`headObject 失败: ${key} (${e?.code ?? e?.name ?? 'unknown'})`);
+      throw new ServiceUnavailableException('对象存储暂不可用，请稍后重试');
     }
   }
 }

@@ -7,7 +7,7 @@ import {
 import { HackathonsService } from './hackathons.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
-import { HackathonStatus, ReviewStatus, SubmissionStatus } from '@prisma/client';
+import { HackathonStatus, Prisma, ReviewStatus, SubmissionStatus } from '@prisma/client';
 import { NotificationService } from '../notification/notification.service';
 import { UploadsService } from '../uploads/uploads.service';
 
@@ -108,6 +108,10 @@ describe('HackathonsService', () => {
     mockNotifications.create.mockResolvedValue({ id: 'n1' });
     mockUploads.getRegistrationAttachmentUrl.mockReset();
     mockUploads.getSubmissionAttachmentUrl.mockReset();
+    mockUploads.verifyPrivateAttachment.mockReset();
+    mockUploads.verifyPrivateAttachment.mockImplementation(
+      async (_scope: string, _h: string, userId: string, meta: any) => ({ ...meta, uploadedBy: userId }),
+    );
   });
 
   async function buildService(): Promise<HackathonsService> {
@@ -358,6 +362,80 @@ describe('HackathonsService', () => {
       expect(result).toEqual(existing);
       expect(mockPrisma.hackathonRegistration.update).not.toHaveBeenCalled();
       expect(mockPrisma.hackathonRegistration.create).not.toHaveBeenCalled();
+    });
+
+    it('键序不同的相同答案应视为未变, 不重置审核', async () => {
+      service = await buildService();
+      const snapshot = [
+        { id: 'f1', label: 'A', type: 'text', required: true },
+        { id: 'f2', label: 'B', type: 'text', required: true },
+      ];
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.upcoming,
+        registerDeadline: null,
+        registrationFields: snapshot,
+      });
+      const existing = {
+        id: 'r-ordered',
+        status: 'registered',
+        answers: { f1: '1', f2: '2' },
+        formSnapshot: snapshot,
+        reviewStatus: ReviewStatus.approved,
+      };
+      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue(existing);
+
+      const result = await service.register('u1', 'h1', { f2: '2', f1: '1' });
+
+      expect(result).toEqual(existing);
+      expect(mockPrisma.hackathonRegistration.update).not.toHaveBeenCalled();
+    });
+
+    it('已盖章 uploadedBy 的历史答案与客户端未盖章答案视为等价, 且不触碰存储校验', async () => {
+      service = await buildService();
+      const snapshot = [{ id: 'f_cv', label: '简历', type: 'file', required: true }];
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.upcoming,
+        registerDeadline: null,
+        registrationFields: snapshot,
+      });
+      const file = { key: 'hackathons/applications/files/h1/u1/x.pdf', name: 'x.pdf', size: 1, mimeType: 'application/pdf' };
+      const existing = {
+        id: 'r-stamped',
+        status: 'registered',
+        answers: { f_cv: { ...file, uploadedBy: 'u1' } },
+        formSnapshot: snapshot,
+        reviewStatus: ReviewStatus.approved,
+      };
+      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue(existing);
+      mockUploads.verifyPrivateAttachment.mockImplementation(() => {
+        throw new Error('storage unavailable');
+      });
+
+      const result = await service.register('u1', 'h1', { f_cv: file });
+
+      expect(result).toEqual(existing);
+      expect(mockPrisma.hackathonRegistration.update).not.toHaveBeenCalled();
+    });
+
+    it('并发首次报名撞 P2002 时返回已存在记录', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.upcoming,
+        registerDeadline: null,
+      });
+      mockPrisma.hackathonRegistration.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: 'r-raced', status: 'registered' });
+      mockPrisma.hackathonRegistration.create.mockRejectedValue(
+        Object.assign(Object.create(Prisma.PrismaClientKnownRequestError.prototype), { code: 'P2002' }),
+      );
+
+      const result = await service.register('u1', 'h1');
+
+      expect(result).toMatchObject({ id: 'r-raced' });
     });
 
     it('已取消的 hackathon 应抛 ForbiddenException', async () => {

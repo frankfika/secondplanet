@@ -314,21 +314,24 @@ export class HackathonsService {
 
     const fields = (hackathon.registrationFields ?? []) as unknown as HackathonFormFieldDto[];
     this.validateAnswers(fields, answers, { hackathonId, userId });
-    await this.verifyAnswerFiles(fields, answers, hackathonId, userId);
     const snapshot = fields as unknown as Prisma.InputJsonValue;
     const existing = await this.prisma.hackathonRegistration.findUnique({
       where: { hackathonId_userId: { hackathonId, userId } },
     });
 
+    // 内容比较对键序和 uploadedBy 盖章不敏感; 未变重试直接返回, 不触碰对象存储。
     const changed =
       !existing ||
-      JSON.stringify(existing.answers ?? {}) !== JSON.stringify(answers) ||
-      JSON.stringify(existing.formSnapshot ?? []) !== JSON.stringify(fields);
+      this.stableStringify(existing.answers ?? {}) !== this.stableStringify(answers) ||
+      this.stableStringify(existing.formSnapshot ?? []) !== this.stableStringify(fields);
 
-    // 幂等: 内容未变直接返回, 避免并发双击/重试覆盖管理员的审核结果。
+    // 幂等: 内容未变直接返回, 避免并发双击/重试覆盖管理员的审核结果,
+    // 也不因对象存储故障阻断纯幂等重试。
     if (existing && existing.status !== 'cancelled' && !changed) {
       return existing;
     }
+
+    await this.verifyAnswerFiles(fields, answers, hackathonId, userId);
 
     // 内容变化才重置审核状态; 仅取消后重报(内容未变)保留原审核结论。
     const data = {
@@ -830,6 +833,19 @@ export class HackathonsService {
         throw new BadRequestException(`${field.label} 必须配置选项`);
       }
     }
+  }
+
+  /** 键序无关 + 忽略 uploadedBy 盖章的结构化比较, 用于报名幂等判断。 */
+  private stableStringify(value: unknown): string {
+    return JSON.stringify(value, (_key, v) => {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        const { uploadedBy: _ignored, ...rest } = v as Record<string, unknown>;
+        return Object.fromEntries(
+          Object.entries(rest).sort(([a], [b]) => a.localeCompare(b)),
+        );
+      }
+      return v;
+    }) ?? 'null';
   }
 
   private validateAnswers(
