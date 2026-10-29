@@ -191,4 +191,57 @@ describe('UploadsService', () => {
       service.getSubmissionAttachmentUrl(user, tampered, 0),
     ).rejects.toThrow('不匹配');
   });
+
+  it('uploadedBy 兜底: 上传者退出队伍后, 现队友仍可下载其附件', async () => {
+    const pkey = 'hackathons/submissions/attachments/h-1/user-1/123-abcd.zip';
+    mockStorage.presignDownload.mockResolvedValue('https://signed/get');
+    // user-1 (上传者) 已不在队员列表里, user-2 是当前队长
+    mockPrisma.teamMember.findMany.mockResolvedValue([{ userId: 'user-2' }]);
+    const submission = {
+      id: 's-1', hackathonId: 'h-1', userId: 'user-2', teamId: 't-1',
+      attachments: [{
+        key: pkey, name: 'demo.zip', size: 1, mimeType: 'application/zip',
+        uploadedBy: 'user-1',
+      }],
+    };
+
+    const url = await service.getSubmissionAttachmentUrl({ userId: 'user-2', role: 'student' }, submission, 0);
+    expect(url).toBe('https://signed/get');
+    expect(mockStorage.presignDownload).toHaveBeenCalledWith(pkey, expect.any(Number));
+  });
+
+  it('verifyPrivateAttachment: 大小/类型必须与对象存储一致并盖 uploadedBy 章', async () => {
+    const pkey = 'hackathons/applications/files/h-1/user-1/123-cv.pdf';
+    mockStorage.headObject.mockResolvedValue({ key: pkey, size: 2048, contentType: 'application/pdf' });
+
+    const ok = await service.verifyPrivateAttachment('hackathon-application-file', 'h-1', 'user-1', {
+      key: pkey, name: 'cv.pdf', size: 2048, mimeType: 'application/pdf',
+    });
+    expect(ok.uploadedBy).toBe('user-1');
+
+    await expect(
+      service.verifyPrivateAttachment('hackathon-application-file', 'h-1', 'user-1', {
+        key: pkey, name: 'cv.pdf', size: 999999, mimeType: 'application/pdf',
+      }),
+    ).rejects.toThrow('大小');
+
+    await expect(
+      service.verifyPrivateAttachment('hackathon-application-file', 'h-1', 'user-1', {
+        key: pkey, name: 'cv.pdf', size: 2048, mimeType: 'image/png',
+      }),
+    ).rejects.toThrow('类型');
+
+    mockStorage.headObject.mockResolvedValue(null);
+    await expect(
+      service.verifyPrivateAttachment('hackathon-application-file', 'h-1', 'user-1', {
+        key: pkey, name: 'cv.pdf', size: 2048, mimeType: 'application/pdf',
+      }),
+    ).rejects.toThrow('不存在');
+
+    await expect(
+      service.verifyPrivateAttachment('hackathon-application-file', 'h-1', 'user-2', {
+        key: pkey, name: 'cv.pdf', size: 2048, mimeType: 'application/pdf',
+      }),
+    ).rejects.toThrow('不匹配');
+  });
 });

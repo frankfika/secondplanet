@@ -214,6 +214,12 @@ export class UploadedFileMetaDto {
   @IsString()
   @MaxLength(255)
   mimeType: string;
+
+  /** 服务端在 verify 后盖章; 客户端原样回传(编辑草稿场景), 仍以服务端核验为准 */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  uploadedBy?: string;
 }
 
 export class CreateTeamDto {

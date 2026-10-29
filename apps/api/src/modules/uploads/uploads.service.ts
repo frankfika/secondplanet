@@ -429,7 +429,9 @@ export class UploadsService {
     return this.signPrivateAttachment(
       'hackathon-application-file',
       registration.hackathonId,
-      [registration.userId],
+      [registration.userId, attachment.uploadedBy].filter(
+        (id: unknown): id is string => typeof id === 'string',
+      ),
       attachment.key,
     );
   }
@@ -439,6 +441,12 @@ export class UploadsService {
     submission: any,
     index: number,
   ): Promise<string> {
+    const attachment = Array.isArray(submission.attachments) && Number.isInteger(index)
+      ? submission.attachments[index]
+      : undefined;
+    if (!attachment || typeof attachment.key !== 'string') {
+      throw new NotFoundException('作品附件不存在');
+    }
     const members = Array.isArray(submission.team?.members)
       ? submission.team.members
       : submission.teamId
@@ -447,16 +455,14 @@ export class UploadsService {
             select: { userId: true },
           })
         : [];
-    const ownerIds = [submission.userId, ...members.map((member: any) => member.userId)]
-      .filter((id: unknown): id is string => typeof id === 'string');
+    // uploadedBy 兜底: 上传者退出队伍后, 队友仍能下载其上传的附件。
+    const ownerIds = [
+      submission.userId,
+      attachment.uploadedBy,
+      ...members.map((member: any) => member.userId),
+    ].filter((id: unknown): id is string => typeof id === 'string');
     if (user.role !== 'admin' && !ownerIds.includes(user.userId)) {
       throw new ForbiddenException('无权读取该作品附件');
-    }
-    const attachment = Array.isArray(submission.attachments) && Number.isInteger(index)
-      ? submission.attachments[index]
-      : undefined;
-    if (!attachment || typeof attachment.key !== 'string') {
-      throw new NotFoundException('作品附件不存在');
     }
     return this.signPrivateAttachment(
       'submission-attachment',
@@ -464,6 +470,34 @@ export class UploadsService {
       ownerIds,
       attachment.key,
     );
+  }
+
+  /**
+   * 报名/作品写入时校验客户端提交的附件元数据与对象存储中的真实对象一致,
+   * 防止"真实传 1KB png 却谎称 10MB pdf"。返回盖章后的元数据 (uploadedBy)。
+   */
+  async verifyPrivateAttachment(
+    scope: 'hackathon-application-file' | 'submission-attachment',
+    hackathonId: string,
+    uploaderId: string,
+    meta: { key: string; name: string; size: number; mimeType: string },
+  ): Promise<{ key: string; name: string; size: number; mimeType: string; uploadedBy: string }> {
+    const cfg = UPLOAD_SCOPES[scope];
+    if (!meta.key.startsWith(`${cfg.keyPrefix}/${hackathonId}/${uploaderId}/`)) {
+      throw new BadRequestException('附件 key 与活动或上传者不匹配');
+    }
+    const object = await this.storage.headObject(meta.key, false);
+    if (!object) {
+      throw new BadRequestException('附件对象不存在或未完成上传');
+    }
+    if (object.size !== meta.size) {
+      throw new BadRequestException('附件大小与已上传文件不一致');
+    }
+    const actualMime = object.contentType?.split(';', 1)[0].trim().toLowerCase();
+    if (actualMime !== meta.mimeType.toLowerCase()) {
+      throw new BadRequestException('附件类型与已上传文件不一致');
+    }
+    return { ...meta, uploadedBy: uploaderId };
   }
 
   private signPrivateAttachment(

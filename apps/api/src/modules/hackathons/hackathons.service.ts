@@ -314,25 +314,30 @@ export class HackathonsService {
 
     const fields = (hackathon.registrationFields ?? []) as unknown as HackathonFormFieldDto[];
     this.validateAnswers(fields, answers, { hackathonId, userId });
+    await this.verifyAnswerFiles(fields, answers, hackathonId, userId);
     const snapshot = fields as unknown as Prisma.InputJsonValue;
     const existing = await this.prisma.hackathonRegistration.findUnique({
       where: { hackathonId_userId: { hackathonId, userId } },
     });
 
-    if (existing && existing.status !== 'cancelled') {
-      const unchanged = JSON.stringify(existing.answers ?? {}) === JSON.stringify(answers) &&
-        JSON.stringify(existing.formSnapshot ?? []) === JSON.stringify(fields);
-      if (unchanged) return existing;
+    const changed =
+      !existing ||
+      JSON.stringify(existing.answers ?? {}) !== JSON.stringify(answers) ||
+      JSON.stringify(existing.formSnapshot ?? []) !== JSON.stringify(fields);
+
+    // 幂等: 内容未变直接返回, 避免并发双击/重试覆盖管理员的审核结果。
+    if (existing && existing.status !== 'cancelled' && !changed) {
+      return existing;
     }
 
+    // 内容变化才重置审核状态; 仅取消后重报(内容未变)保留原审核结论。
     const data = {
       status: 'registered' as const,
       answers: answers as Prisma.InputJsonValue,
       formSnapshot: snapshot,
-      reviewStatus: ReviewStatus.pending,
-      reviewNote: null,
-      reviewedAt: null,
-      reviewedById: null,
+      ...(changed
+        ? { reviewStatus: ReviewStatus.pending, reviewNote: null, reviewedAt: null, reviewedById: null }
+        : {}),
       deletedAt: null,
     };
     if (existing) {
@@ -342,9 +347,20 @@ export class HackathonsService {
       });
     }
 
-    return this.prisma.hackathonRegistration.create({
-      data: { hackathonId, userId, ...data },
-    });
+    try {
+      return await this.prisma.hackathonRegistration.create({
+        data: { hackathonId, userId, ...data },
+      });
+    } catch (error) {
+      // 并发首次报名撞唯一键: 返回已存在记录而不是 500。
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const raced = await this.prisma.hackathonRegistration.findUnique({
+          where: { hackathonId_userId: { hackathonId, userId } },
+        });
+        if (raced) return raced;
+      }
+      throw error;
+    }
   }
 
   async cancelRegistration(userId: string, hackathonId: string) {
@@ -416,7 +432,8 @@ export class HackathonsService {
       where: { id: registrationId },
       data: {
         reviewStatus: dto.reviewStatus,
-        reviewNote: dto.reviewNote,
+        // 显式清空: undefined 会被 Prisma 跳过, 旧备注会挂在新结论上展示给学员。
+        reviewNote: dto.reviewNote ?? null,
         reviewedAt: new Date(),
         reviewedById: reviewerId,
       },
@@ -641,7 +658,7 @@ export class HackathonsService {
 
     const isSubmitted = dto.status === SubmissionStatus.submitted;
     if (isSubmitted) this.validateSubmissionPayload(dto);
-    this.validateAttachmentOwnership(dto.attachments, hackathonId, userId);
+    const verifiedAttachments = await this.verifyAttachments(dto.attachments, hackathonId, userId);
 
     return this.prisma.submission.create({
       data: {
@@ -653,7 +670,7 @@ export class HackathonsService {
         demoUrl: dto.demoUrl,
         repoUrl: dto.repoUrl,
         videoUrl: dto.videoUrl,
-        attachments: (dto.attachments ?? []) as unknown as Prisma.InputJsonValue,
+        attachments: (verifiedAttachments ?? []) as unknown as Prisma.InputJsonValue,
         status: dto.status ?? SubmissionStatus.draft,
         submittedAt: isSubmitted ? new Date() : undefined,
       },
@@ -697,7 +714,10 @@ export class HackathonsService {
       status: dto.status ?? submission.status,
     };
     if (isNowSubmitted) this.validateSubmissionPayload(merged);
-    if (dto.attachments) this.validateAttachmentOwnership(dto.attachments, hackathonId, userId);
+    if (dto.attachments) {
+      const verified = await this.verifyAttachments(dto.attachments, hackathonId, userId);
+      merged.attachments = verified ?? [];
+    }
 
     return this.prisma.submission.update({
       where: { id: submissionId },
@@ -927,12 +947,13 @@ export class HackathonsService {
     }
   }
 
-  private validateAttachmentOwnership(
+  /** 校验附件元数据 shape + 归属, 再与对象存储中的真实对象核对并盖 uploadedBy 章。 */
+  private async verifyAttachments(
     attachments: UploadedFileMetaDto[] | undefined,
     hackathonId: string,
     userId: string,
   ) {
-    if (!attachments) return;
+    if (!attachments) return undefined;
     if (attachments.length > 10) throw new BadRequestException('附件不能超过 10 个');
     for (const [index, file] of attachments.entries()) {
       this.validateFileMeta(file, `附件 ${index + 1}`, {
@@ -943,6 +964,31 @@ export class HackathonsService {
     }
     if (new Set(attachments.map((file) => file.key)).size !== attachments.length) {
       throw new BadRequestException('附件 key 不能重复');
+    }
+    return Promise.all(
+      attachments.map((file) =>
+        this.uploads.verifyPrivateAttachment('submission-attachment', hackathonId, userId, file),
+      ),
+    );
+  }
+
+  /** 报名表 file 题答案: shape 校验 + 对象存储核对 + 盖 uploadedBy 章 (写回 answers)。 */
+  private async verifyAnswerFiles(
+    fields: HackathonFormFieldDto[],
+    answers: Record<string, unknown>,
+    hackathonId: string,
+    userId: string,
+  ) {
+    for (const field of fields) {
+      if (field.type !== 'file') continue;
+      const value = answers[field.id];
+      if (value === undefined || value === null || value === '') continue;
+      answers[field.id] = await this.uploads.verifyPrivateAttachment(
+        'hackathon-application-file',
+        hackathonId,
+        userId,
+        value as UploadedFileMetaDto,
+      );
     }
   }
 

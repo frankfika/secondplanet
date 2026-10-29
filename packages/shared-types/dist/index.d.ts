@@ -241,6 +241,8 @@ export interface UploadedFileMeta {
     name: string;
     size: number;
     mimeType: string;
+    /** 服务端盖章的上传者 id; 客户端不应自行填写 */
+    uploadedBy?: string;
 }
 export interface Hackathon {
     id: string;
