@@ -6,7 +6,58 @@
 
 ---
 
+## v1.10.0 (2026-10-30)
+
+> **黑客松从"纯外链展示"升级为站内对外报名与筛选平台：报名表单自定义、报名审核、私有附件、组队、作品提交与评分完整闭环。**
+>
+> 分支 `feature/hackathon-participation-platform` 5 个提交：功能 → 安全审计修复 → 幂等/存储加固 → 对比度/暗色修复 → 多 agent UX/a11y 复核修复。迁移纯增量，存量外链黑客松与历史报名全部保留。
+>
+> 累计:4247 行新增 / 829 行删除（54 文件）,零回退。门禁：API 666 过 / Web 339 过 / axe 明暗双主题 0 serious / Playwright 23 过 / 双端 tsc+build 全绿。
+
+### Major — 对外报名与审核闭环
+
+- **报名模式**:`hackathons.registration_mode` ENUM(`internal`/`external`)，`registration_url` 非空的存量活动自动回填为 `external`；站内活动走完整报名流，外链活动保持原样不丢数据。
+- **后台自定义报名表单** (`registration_fields` JSON)：文本 / 多行 / 下拉 / 多选 / 数字 / URL / 文件 七种题型，必填、占位、选项、字数上限均可配；后台实时预览与学员端渲染一致（多选=复选卡片、文件=上传按钮）。
+- **报名审核**：报名记录新增 `review_status`(`pending`/`approved`/`waitlisted`/`rejected`)+ 审核备注/时间/人，存量 `registered`/`checked_in` 报名自动回填 `approved`；后台支持按状态筛选、搜索、逐条审核。
+- **参赛门槛**：只有通过审核的报名才能组队 / 提交作品（`ensureApproved`），提交窗口受活动开始/结束/截止时间约束（`ensureSubmissionOpen`）。
+
+### Major — 私有附件与上传安全
+
+- **非公开附件桶**：新增 `MINIO_PRIVATE_BUCKET`（默认 `ai-academy-private`，生产 compose minio-init 自动创建，不公网可读）；key 按 `{prefix}/{hackathonId}/{userId}/{ts}-{rand}` 作用域隔离。
+- **附件元数据入库前校验** (`verifyPrivateAttachment`)：key 前缀 + headObject 比对 size/MIME，防止伪造 key 引用他人文件；`uploadedBy` 回标，上传者离队后队员仍可下载其附件。
+- **预签名下载**（5 分钟有效期）：报名附件仅本人+管理员；作品附件仅队长/队员/上传者+管理员。
+- **存储故障兜底**：headObject 网络故障从 500 改为 503"对象存储暂不可用"，幂等重试不再被中断。
+
+### Major — 幂等与并发
+
+- **报名幂等**：答案对比改用 `stableStringify`（递归 key 排序 + 剥离 `uploadedBy`），JSON key 顺序不再造成误判；未变更重复报名在附件校验前直接返回，存储故障不阻断幂等命中；并发双击 P2002 捕获后返回既有记录。
+
+### Major — 组队 / 提交 / 评分
+
+- 作品提交新增 `attachments` JSON 附件集（私有桶+预签名下载+成员可见性）。
+- 评分记录评分人 id，管理员评分明细页展示 `/100`。
+
+### Major — 体验与无障碍（多 agent UX 复核 + axe 门禁）
+
+- **对比度 WCAG AA 双主题**：`#666` → `#525252`，批量修复 15 文件；CMS 枚举徽章 `bg-*-100 text-*-700` 色板补 `-700` 档 + Tailwind safelist（DB 注入类扫描不到）+ seed 暗色变体，暗色下徽章恢复可见。
+- **暗色模式修复**：修复批量 `dark:text-[#F5F4F0]` 盖掉白底按钮文字、hero 状态徽章白底白字等回归。
+- **报名表单**：`noValidate` + 中文行内错误 + `aria-invalid`/`aria-describedby` + 聚焦首个错误；新增取消按钮；取消报名点击区 ≥32px。
+- **后台**：报名/作品列表表格语义（role=table/row/cell），逐行 aria-label；拒绝按钮危险色样式；评委/赞助商删除需确认；字段显示 label 而非仅 placeholder。
+- **根因修复**（全站可选 URL 字段受益）：`SafeUrl` 装饰器空串不再当非法 URL（此前不传头像就加不了评委/赞助商 400），错误信息 `$property` 正确插值，附 4 个单测。
+- **跳转主内容链接**、布局 `main#main-content`；上传错误统一中文文案。
+- **常驻 axe e2e 门禁**：`apps/web/e2e/hackathon-axe.spec.ts` 强制明暗双主题 0 serious/critical。
+
+### 升级说明（生产）
+
+- 迁移 `20261029150000_add_hackathon_participation_review` 纯增量，已在含存量数据的库上 dry-run 验证（外链模式回填、审核状态回填、URL 保留）。
+- 无需新增必填环境变量；`MINIO_PRIVATE_BUCKET` 缺省 `ai-academy-private`，compose minio-init 自动建桶。
+- 发布前先跑 `./deploy/backup-production.sh`（Deploy production 工作流内含备份步骤）；迁移只前向执行。
+- 唯一未在本地实测项：真实 MinIO 上传链路（容器仓库网络不可达），已由单测 + 配置审查覆盖；上线后建议做一次真实上传冒烟。
+
+---
+
 ## v1.9.0 (2026-10-06)
+
 
 > **First v1.9 release: chat streaming + RAG lesson scope + admin AI 运维 5 tab + ⌘K 命令面板 + 答案键隔离 + 注册 onboarding + YouTube iframe_api 升级.**
 >

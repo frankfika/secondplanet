@@ -30,7 +30,9 @@ SecondPlanet Enterprise（第二星球企业版）is the private commercial dist
 - Create a private AI course from a question, keyword, topic, or book, then edit and approve its curriculum before lesson generation.
 - Learn from structured AI lessons, request simpler/deeper/example-based explanations, complete three-question understanding checks, and continue with a project-aware AI tutor.
 - Resume the last lesson and reading position across refreshes and authenticated sessions.
-- Browse published courses, nano-degrees, instructors, and hackathons.
+- Browse published courses, nano-degrees, instructors, and hackathons (internal registration or external link, per event).
+- Register for hackathons with an admin-configured custom form (text, multi-line, select, multi-select, number, URL, and private file uploads), then track review status (pending / approved / waitlisted / rejected) inline.
+- After approval, form teams, submit project work with private attachments before the deadline, and receive judge scores.
 - Filter free, paid, and charity courses without silently hiding a category.
 - Enroll in free content and track lesson completion.
 - Receive course certificates after completing all lessons.
@@ -42,6 +44,7 @@ SecondPlanet Enterprise（第二星球企业版）is the private commercial dist
 
 - Control personal-course availability and platform AI budgets independently, inspect queue/provider/cost metrics, evaluate alerts, and replay eligible DLQ jobs with an audit trail.
 - Manage courses, chapters, lessons, degrees, instructors, users, badges, hackathons, enterprise inquiries, reviews, AI settings, and site configuration.
+- Run hackathons end to end: keep legacy external-link events or run in-site registration with a custom form builder, screen registrations (approve / waitlist / reject with notes and an audit trail), and review team submissions and judge scores. Registration and submission attachments live in a private, non-public bucket with presigned, access-checked downloads.
 - Use CMS-backed navigation, page copy, enums, industries, testimonials, search terms, and footer content.
 - Inspect audit logs and operational dashboards based on real stored events.
 - Configure email/password and supported OAuth providers. SAML is not advertised as enabled until its complete redirect and callback flow is available.

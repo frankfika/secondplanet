@@ -53,6 +53,28 @@ services:
       timeout: 5s
       retries: 5
 
+  # 与生产 minio-init 对齐: 建公开桶(匿名下载) + 私有桶(仅签名访问, 黑客松报名/作品附件)
+  minio-init:
+    image: ${MINIO_MC_IMAGE:-minio/mc:latest}
+    container_name: secondplanet-minio-init
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-ai-academy}
+      MINIO_PRIVATE_BUCKET: ${MINIO_PRIVATE_BUCKET:-ai-academy-private}
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "local/$$MINIO_BUCKET"
+        mc anonymous set download "local/$$MINIO_BUCKET"
+        mc mb --ignore-existing "local/$$MINIO_PRIVATE_BUCKET"
+
 volumes:
   mysql_data:
   redis_data:

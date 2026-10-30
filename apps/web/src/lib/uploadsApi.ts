@@ -24,12 +24,14 @@ export type UploadScope =
   | 'hackathon-banner'
   | 'hackathon-judge-avatar'
   | 'hackathon-sponsor-logo'
+  | 'hackathon-application-file'
+  | 'submission-attachment'
   | 'submission-video'
   | 'user-avatar';
 
 export interface SignResult {
   uploadUrl: string;
-  publicUrl: string;
+  publicUrl?: string;
   key: string;
   expiresIn: number;
   scope: UploadScope;
@@ -51,8 +53,12 @@ export interface UploadOptions {
 }
 
 export interface UploadResult {
-  publicUrl: string;
+  publicUrl?: string;
   key: string;
+  name: string;
+  size: number;
+  mimeType: string;
+  writtenBack: boolean;
 }
 
 export const uploadsApi = {
@@ -74,18 +80,19 @@ export const uploadsApi = {
   /**
    * 确认上传完成, 后端把 publicUrl 写到目标 entity
    */
-  async complete(scope: UploadScope, key: string, refId?: string): Promise<UploadResult> {
+  async complete(scope: UploadScope, key: string, refId?: string, filename?: string): Promise<UploadResult> {
     const { data } = await api.post<UploadResult>('/api/v1/uploads/complete', {
       scope,
       key,
       refId,
+      filename,
     });
     return data;
   },
 
   /**
    * 一步上传: sign → PUT → complete (refId 存在时 complete 写库)
-   * 返 { publicUrl, key }
+   * 返完整元数据；私有附件 scope 的 refId 始终为 hackathonId，无 publicUrl
    *
    * 错误细分 (用 err.code 区分):
    *   - 'SIGN_FAILED' / 'UPLOAD_FAILED' / 'COMPLETE_FAILED'
@@ -135,8 +142,8 @@ export const uploadsApi = {
 
     // 3) complete — refId 存在时后端写库, 不存在只 confirm object 存在
     try {
-      const r = await uploadsApi.complete(scope, signed.key, refId);
-      return { publicUrl: r.publicUrl, key: r.key };
+      const r = await uploadsApi.complete(scope, signed.key, refId, file.name);
+      return r;
     } catch (e: any) {
       const err = new Error(`complete failed: ${e?.response?.data?.message ?? e?.message}`) as any;
       err.code = 'COMPLETE_FAILED';

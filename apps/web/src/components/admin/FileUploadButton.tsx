@@ -20,7 +20,7 @@
  */
 import { useRef, useState } from 'react';
 import { Upload, X, Check } from 'lucide-react';
-import { uploadsApi, UploadScope } from '../../lib/uploadsApi';
+import { uploadsApi, UploadScope, UploadResult } from '../../lib/uploadsApi';
 
 interface Props {
   scope: UploadScope;
@@ -32,8 +32,8 @@ interface Props {
   refId?: string;
   label?: string;
   accept?: string;
-  /** 上传成功后回调 (parent 一般 setVideoUrl/setThumbnail/...) */
-  onUploaded: (publicUrl: string) => void;
+  /** 私有附件通过第二个参数接收 { key, name, size, mimeType }，publicUrl 为空 */
+  onUploaded: (publicUrl: string, result: UploadResult) => void;
   /** 已有的 URL (用于显示"已上传"状态 + 删除按钮) */
   existingUrl?: string | null;
   /** 已有 URL 时显示 "替换" / "清除" 按钮 */
@@ -72,7 +72,7 @@ export function FileUploadButton({
         file,
         onProgress: (p) => setProgress(p.percent),
       });
-      onUploaded(r.publicUrl);
+      onUploaded(r.publicUrl ?? '', r);
       setProgress(100);
     } catch (err: any) {
       setError(err?.message ?? '上传失败');

@@ -96,6 +96,7 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
       MINIO_BUCKET: ${MINIO_BUCKET:-ai-academy}
+      MINIO_PRIVATE_BUCKET: ${MINIO_PRIVATE_BUCKET:-ai-academy-private}
     entrypoint:
       - /bin/sh
       - -ec
@@ -103,6 +104,7 @@ services:
         mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
         mc mb --ignore-existing "local/$$MINIO_BUCKET"
         mc anonymous set download "local/$$MINIO_BUCKET"
+        mc mb --ignore-existing "local/$$MINIO_PRIVATE_BUCKET"
 
   migration:
     image: ${API_IMAGE:-secondplanet-api:local}
@@ -161,6 +163,7 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD}
       MINIO_BUCKET: ${MINIO_BUCKET:-ai-academy}
+      MINIO_PRIVATE_BUCKET: ${MINIO_PRIVATE_BUCKET:-ai-academy-private}
       MINIO_PUBLIC_URL_BASE: ${PUBLIC_URL:?set PUBLIC_URL}/${MINIO_BUCKET:-ai-academy}
       CORS_ORIGIN: ${PUBLIC_URL:?set PUBLIC_URL}
       PUBLIC_URL: ${PUBLIC_URL:?set PUBLIC_URL}

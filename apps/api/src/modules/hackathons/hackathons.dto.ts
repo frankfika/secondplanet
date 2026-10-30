@@ -6,13 +6,57 @@ import {
   IsDateString,
   Min,
   Max,
+  MaxLength,
+  IsArray,
+  ArrayMaxSize,
+  IsBoolean,
+  IsIn,
+  IsObject,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   HackathonStatus,
+  RegistrationMode,
+  ReviewStatus,
   SubmissionStatus,
 } from '@prisma/client';
 import { SafeUrl } from '../../common/validators/safe-url.decorator';
+
+export class HackathonFormFieldDto {
+  @IsString()
+  @MaxLength(100)
+  id: string;
+
+  @IsString()
+  @MaxLength(200)
+  label: string;
+
+  @IsIn(['text', 'textarea', 'select', 'multiselect', 'number', 'url', 'file'])
+  type: 'text' | 'textarea' | 'select' | 'multiselect' | 'number' | 'url' | 'file';
+
+  @IsBoolean()
+  required: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  placeholder?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsString({ each: true })
+  @MaxLength(200, { each: true })
+  options?: string[];
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  maxLength?: number;
+}
 
 export class CreateHackathonDto {
   @ApiProperty({ description: '黑客松标题' })
@@ -94,9 +138,89 @@ export class CreateHackathonDto {
   @IsOptional()
   @IsString()
   registrationLabel?: string;
+
+  @ApiPropertyOptional({ enum: RegistrationMode, default: RegistrationMode.internal })
+  @IsOptional()
+  @IsEnum(RegistrationMode)
+  registrationMode?: RegistrationMode;
+
+  @ApiPropertyOptional({ type: [HackathonFormFieldDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => HackathonFormFieldDto)
+  registrationFields?: HackathonFormFieldDto[];
 }
 
 export class UpdateHackathonDto extends PartialType(CreateHackathonDto) {}
+
+export class RegisterHackathonDto {
+  @ApiProperty({ description: '动态报名表答案，以字段 id 为键' })
+  @IsObject()
+  answers: Record<string, unknown>;
+}
+
+export class ReviewRegistrationDto {
+  @ApiProperty({ enum: ReviewStatus })
+  @IsEnum(ReviewStatus)
+  reviewStatus: ReviewStatus;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  reviewNote?: string;
+}
+
+export class ListRegistrationsDto {
+  @IsOptional()
+  @IsEnum(ReviewStatus)
+  status?: ReviewStatus;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  search?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+export class UploadedFileMetaDto {
+  @IsString()
+  @MaxLength(1024)
+  key: string;
+
+  @IsString()
+  @MaxLength(255)
+  name: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(100 * 1024 * 1024)
+  size: number;
+
+  @IsString()
+  @MaxLength(255)
+  mimeType: string;
+
+  /** 服务端在 verify 后盖章; 客户端原样回传(编辑草稿场景), 仍以服务端核验为准 */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  uploadedBy?: string;
+}
 
 export class CreateTeamDto {
   @ApiProperty({ description: '队伍名称' })
@@ -142,6 +266,14 @@ export class CreateSubmissionDto {
   @IsOptional()
   @IsEnum(SubmissionStatus)
   status?: SubmissionStatus;
+
+  @ApiPropertyOptional({ type: [UploadedFileMetaDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => UploadedFileMetaDto)
+  attachments?: UploadedFileMetaDto[];
 }
 
 export class UpdateSubmissionDto {
@@ -174,6 +306,14 @@ export class UpdateSubmissionDto {
   @IsOptional()
   @IsEnum(SubmissionStatus)
   status?: SubmissionStatus;
+
+  @ApiPropertyOptional({ type: [UploadedFileMetaDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => UploadedFileMetaDto)
+  attachments?: UploadedFileMetaDto[];
 }
 
 export class CreateAnnouncementDto {

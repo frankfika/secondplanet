@@ -83,6 +83,7 @@ export function generateProductionEnv({
     MINIO_ROOT_USER: 'aiacademy',
     MINIO_ROOT_PASSWORD: randomHex(),
     MINIO_BUCKET: 'ai-academy',
+    MINIO_PRIVATE_BUCKET: 'ai-academy-private',
     STORAGE_PUBLIC_HOST: domain,
     STORAGE_PUBLIC_PORT: '443',
     STORAGE_PUBLIC_SSL: 'true',

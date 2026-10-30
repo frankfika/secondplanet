@@ -15,6 +15,11 @@
 export default {
   darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  // CMS enum colorClass 存在数据库里(运行时注入 className), Tailwind 扫描不到 — 白名单兜底,
+  // 否则 bg-info-100 / text-info-700 等徽章类不会生成 CSS, 徽章在暗色下文字继承页面色(对比度 ~1:1)。
+  safelist: [
+    { pattern: /^(bg|text)-(info|success|warning|danger|neutral)-(100|400|500|700)$/ },
+  ],
   theme: {
     extend: {
       screens: {
@@ -22,11 +27,11 @@ export default {
       },
       colors: {
         brand:   { 50:'rgb(var(--brand-50-rgb) / <alpha-value>)', 100:'rgb(var(--brand-100-rgb) / <alpha-value>)', 300:'rgb(var(--brand-300-rgb) / <alpha-value>)', 500:'rgb(var(--brand-500-rgb) / <alpha-value>)', 700:'rgb(var(--brand-700-rgb) / <alpha-value>)', 900:'rgb(var(--brand-900-rgb) / <alpha-value>)' },
-        neutral: { 0:'rgb(var(--neutral-0-rgb) / <alpha-value>)', 50:'rgb(var(--neutral-50-rgb) / <alpha-value>)', 100:'rgb(var(--neutral-100-rgb) / <alpha-value>)', 200:'rgb(var(--neutral-200-rgb) / <alpha-value>)', 400:'rgb(var(--neutral-400-rgb) / <alpha-value>)', 600:'rgb(var(--neutral-600-rgb) / <alpha-value>)', 800:'rgb(var(--neutral-800-rgb) / <alpha-value>)', 900:'rgb(var(--neutral-900-rgb) / <alpha-value>)', 950:'rgb(var(--neutral-950-rgb) / <alpha-value>)' },
-        success: { 500:'rgb(var(--success-500-rgb) / <alpha-value>)', 100:'rgb(var(--success-100-rgb) / <alpha-value>)' },
-        warning: { 500:'rgb(var(--warning-500-rgb) / <alpha-value>)', 100:'rgb(var(--warning-100-rgb) / <alpha-value>)' },
-        danger:  { 500:'rgb(var(--danger-500-rgb) / <alpha-value>)',  100:'rgb(var(--danger-100-rgb) / <alpha-value>)' },
-        info:    { 500:'rgb(var(--info-500-rgb) / <alpha-value>)',    100:'rgb(var(--info-100-rgb) / <alpha-value>)' },
+        neutral: { 0:'rgb(var(--neutral-0-rgb) / <alpha-value>)', 50:'rgb(var(--neutral-50-rgb) / <alpha-value>)', 100:'rgb(var(--neutral-100-rgb) / <alpha-value>)', 200:'rgb(var(--neutral-200-rgb) / <alpha-value>)', 400:'rgb(var(--neutral-400-rgb) / <alpha-value>)', 600:'rgb(var(--neutral-600-rgb) / <alpha-value>)', 700:'rgb(var(--neutral-700-rgb) / <alpha-value>)', 800:'rgb(var(--neutral-800-rgb) / <alpha-value>)', 900:'rgb(var(--neutral-900-rgb) / <alpha-value>)', 950:'rgb(var(--neutral-950-rgb) / <alpha-value>)' },
+        success: { 500:'rgb(var(--success-500-rgb) / <alpha-value>)', 100:'rgb(var(--success-100-rgb) / <alpha-value>)', 700:'rgb(var(--success-700-rgb) / <alpha-value>)' },
+        warning: { 500:'rgb(var(--warning-500-rgb) / <alpha-value>)', 100:'rgb(var(--warning-100-rgb) / <alpha-value>)', 700:'rgb(var(--warning-700-rgb) / <alpha-value>)' },
+        danger:  { 500:'rgb(var(--danger-500-rgb) / <alpha-value>)',  100:'rgb(var(--danger-100-rgb) / <alpha-value>)',  700:'rgb(var(--danger-700-rgb) / <alpha-value>)' },
+        info:    { 500:'rgb(var(--info-500-rgb) / <alpha-value>)',    100:'rgb(var(--info-100-rgb) / <alpha-value>)',    700:'rgb(var(--info-700-rgb) / <alpha-value>)' },
         xp:      { 500:'rgb(var(--xp-500-rgb) / <alpha-value>)',      100:'rgb(var(--xp-100-rgb) / <alpha-value>)' },
         cert:    { 500:'rgb(var(--cert-500-rgb) / <alpha-value>)',    100:'rgb(var(--cert-100-rgb) / <alpha-value>)' },
       },

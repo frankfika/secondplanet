@@ -34,6 +34,7 @@ model User {
   auditLogs            AuditLog[]
   teamMembers          TeamMember[]
   hackathonRegs        HackathonRegistration[]
+  reviewedHackathonRegs HackathonRegistration[] @relation("HackathonRegistrationReviewer")
   submissions          Submission[]
   practiceCompletions  PracticeCompletion[]
   userBadges           UserBadge[]
@@ -606,6 +607,8 @@ model Hackathon {
   // 外部 CTA 链接(基础信息在 tab 里, 详情页只挂 1 个外链: 报名 / 了解更多)
   registrationUrl        String?         @map("registration_url")
   registrationLabel      String?         @map("registration_label")
+  registrationMode       RegistrationMode @default(internal) @map("registration_mode")
+  registrationFields     Json?            @map("registration_fields")
   organizerId            String?         @map("organizer_id")
   createdAt              DateTime        @default(now()) @map("created_at")
   updatedAt              DateTime        @updatedAt @map("updated_at")
@@ -632,6 +635,18 @@ enum HackathonStatus {
   cancelled
 }
 
+enum RegistrationMode {
+  internal
+  external
+}
+
+enum ReviewStatus {
+  pending
+  approved
+  waitlisted
+  rejected
+}
+
 model HackathonRegistration {
   id           String             @id @default(uuid())
   hackathonId  String             @map("hackathon_id")
@@ -639,15 +654,23 @@ model HackathonRegistration {
   status       RegistrationStatus @default(registered)
   registeredAt DateTime           @default(now()) @map("registered_at")
   checkedInAt  DateTime?          @map("checked_in_at")
+  answers      Json?
+  formSnapshot Json?              @map("form_snapshot")
+  reviewStatus ReviewStatus       @default(pending) @map("review_status")
+  reviewNote   String?            @map("review_note") @db.Text
+  reviewedAt   DateTime?          @map("reviewed_at")
+  reviewedById String?            @map("reviewed_by_id")
   // 软删：用户取消报名走 deletedAt, 保留审计
   deletedAt    DateTime?          @map("deleted_at")
 
-  hackathon Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hackathon  Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy User?     @relation("HackathonRegistrationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@unique([hackathonId, userId])
   @@index([userId, status])
   @@index([hackathonId, status])
+  @@index([reviewStatus])
   @@map("hackathon_registrations")
 }
 
@@ -916,6 +939,7 @@ model Submission {
   demoUrl     String?          @map("demo_url")
   repoUrl     String?          @map("repo_url")
   videoUrl    String?          @map("video_url")
+  attachments Json?
   status      SubmissionStatus @default(draft)
   score       Decimal?         @db.Decimal(5, 2)
   feedback    String?          @db.Text

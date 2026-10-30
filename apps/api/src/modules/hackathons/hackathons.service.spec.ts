@@ -7,7 +7,9 @@ import {
 import { HackathonsService } from './hackathons.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
-import { HackathonStatus, SubmissionStatus } from '@prisma/client';
+import { HackathonStatus, Prisma, ReviewStatus, SubmissionStatus } from '@prisma/client';
+import { NotificationService } from '../notification/notification.service';
+import { UploadsService } from '../uploads/uploads.service';
 
 // Mock PrismaService. hackathons.service hits many tables; we lazy-add the
 // ones we use as we go. For $transaction (createTeam), we mirror orders.spec:
@@ -22,6 +24,9 @@ const mockPrisma: any = {
   },
   hackathonRegistration: {
     findUnique: jest.fn(),
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+    count: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
   },
@@ -29,6 +34,7 @@ const mockPrisma: any = {
     findUnique: jest.fn(),
     findFirst: jest.fn(),
     findMany: jest.fn(),
+    count: jest.fn(),
     create: jest.fn(),
     delete: jest.fn(),
   },
@@ -40,6 +46,7 @@ const mockPrisma: any = {
   submission: {
     findMany: jest.fn(),
     findFirst: jest.fn(),
+    count: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
   },
@@ -54,6 +61,16 @@ const mockAuditLog: any = {
   log: jest.fn().mockResolvedValue({ id: 'audit-1' }),
 };
 
+const mockNotifications: any = { create: jest.fn() };
+const mockUploads: any = {
+  getRegistrationAttachmentUrl: jest.fn(),
+  getSubmissionAttachmentUrl: jest.fn(),
+  verifyPrivateAttachment: jest.fn(async (_scope: string, _h: string, userId: string, meta: any) => ({
+    ...meta,
+    uploadedBy: userId,
+  })),
+};
+
 describe('HackathonsService', () => {
   let service: HackathonsService;
 
@@ -65,11 +82,15 @@ describe('HackathonsService', () => {
     mockPrisma.hackathon.update.mockReset();
     mockPrisma.hackathon.delete.mockReset();
     mockPrisma.hackathonRegistration.findUnique.mockReset();
+    mockPrisma.hackathonRegistration.findFirst.mockReset();
+    mockPrisma.hackathonRegistration.findMany.mockReset();
+    mockPrisma.hackathonRegistration.count.mockReset();
     mockPrisma.hackathonRegistration.create.mockReset();
     mockPrisma.hackathonRegistration.update.mockReset();
     mockPrisma.team.findUnique.mockReset();
     mockPrisma.team.findFirst.mockReset();
     mockPrisma.team.findMany.mockReset();
+    mockPrisma.team.count.mockReset();
     mockPrisma.team.create.mockReset();
     mockPrisma.team.delete.mockReset();
     mockPrisma.teamMember.findFirst.mockReset();
@@ -77,11 +98,20 @@ describe('HackathonsService', () => {
     mockPrisma.teamMember.delete.mockReset();
     mockPrisma.submission.findMany.mockReset();
     mockPrisma.submission.findFirst.mockReset();
+    mockPrisma.submission.count.mockReset();
     mockPrisma.submission.create.mockReset();
     mockPrisma.submission.update.mockReset();
     mockPrisma.announcement.findMany.mockReset();
     mockPrisma.announcement.create.mockReset();
     mockAuditLog.log.mockClear();
+    mockNotifications.create.mockReset();
+    mockNotifications.create.mockResolvedValue({ id: 'n1' });
+    mockUploads.getRegistrationAttachmentUrl.mockReset();
+    mockUploads.getSubmissionAttachmentUrl.mockReset();
+    mockUploads.verifyPrivateAttachment.mockReset();
+    mockUploads.verifyPrivateAttachment.mockImplementation(
+      async (_scope: string, _h: string, userId: string, meta: any) => ({ ...meta, uploadedBy: userId }),
+    );
   });
 
   async function buildService(): Promise<HackathonsService> {
@@ -90,6 +120,8 @@ describe('HackathonsService', () => {
         HackathonsService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: AuditLogService, useValue: mockAuditLog },
+        { provide: NotificationService, useValue: mockNotifications },
+        { provide: UploadsService, useValue: mockUploads },
       ],
     }).compile();
     return module.get<HackathonsService>(HackathonsService);
@@ -213,7 +245,13 @@ describe('HackathonsService', () => {
 
       expect(result).toMatchObject({ id: 'r1', status: 'registered' });
       expect(mockPrisma.hackathonRegistration.create).toHaveBeenCalledWith({
-        data: { hackathonId: 'h1', userId: 'u1', status: 'registered' },
+        data: expect.objectContaining({
+          hackathonId: 'h1',
+          userId: 'u1',
+          status: 'registered',
+          reviewStatus: ReviewStatus.pending,
+          answers: {},
+        }),
       });
     });
 
@@ -234,7 +272,7 @@ describe('HackathonsService', () => {
       expect(mockPrisma.hackathonRegistration.update).not.toHaveBeenCalled();
     });
 
-    it('已取消再报名应 update 回 registered', async () => {
+    it('已取消再报名应 update 回 registered; 内容未变时保留原审核结论', async () => {
       service = await buildService();
       mockPrisma.hackathon.findUnique.mockResolvedValue({
         id: 'h1',
@@ -244,6 +282,9 @@ describe('HackathonsService', () => {
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         id: 'r-old',
         status: 'cancelled',
+        answers: {},
+        formSnapshot: [],
+        reviewStatus: ReviewStatus.approved,
       });
       mockPrisma.hackathonRegistration.update.mockResolvedValue({
         id: 'r-old',
@@ -253,12 +294,148 @@ describe('HackathonsService', () => {
       const result = await service.register('u1', 'h1');
 
       expect(result).toMatchObject({ id: 'r-old', status: 'registered' });
+      const updateArg = mockPrisma.hackathonRegistration.update.mock.calls[0][0];
+      expect(updateArg.data.status).toBe('registered');
+      expect(updateArg.data.reviewStatus).toBeUndefined();
+      expect(updateArg.data.deletedAt).toBeNull();
+    });
+
+    it('内容变化的重报应重置审核状态为 pending', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.upcoming,
+        registerDeadline: null,
+        registrationFields: [
+          { id: 'f1', label: '介绍', type: 'text', required: true },
+        ],
+      });
+      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
+        id: 'r-old',
+        status: 'registered',
+        answers: { f1: '旧答案' },
+        formSnapshot: [{ id: 'f1', label: '介绍', type: 'text', required: true }],
+        reviewStatus: ReviewStatus.approved,
+      });
+      mockPrisma.hackathonRegistration.update.mockResolvedValue({
+        id: 'r-old',
+        status: 'registered',
+        reviewStatus: ReviewStatus.pending,
+      });
+
+      const result = await service.register('u1', 'h1', { f1: '新答案' });
+
+      expect(result).toMatchObject({ reviewStatus: ReviewStatus.pending });
       expect(mockPrisma.hackathonRegistration.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { hackathonId_userId: { hackathonId: 'h1', userId: 'u1' } },
-          data: { status: 'registered' },
+          data: expect.objectContaining({
+            reviewStatus: ReviewStatus.pending,
+            reviewNote: null,
+            reviewedAt: null,
+            reviewedById: null,
+          }),
         }),
       );
+    });
+
+    it('内容未变的并发重报不应覆盖审核结论 (返回原记录, 不触发 update)', async () => {
+      service = await buildService();
+      const answers = { f1: '同一份答案' };
+      const snapshot = [{ id: 'f1', label: '介绍', type: 'text', required: true }];
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.upcoming,
+        registerDeadline: null,
+        registrationFields: snapshot,
+      });
+      const existing = {
+        id: 'r-reviewed',
+        status: 'registered',
+        answers,
+        formSnapshot: snapshot,
+        reviewStatus: ReviewStatus.approved,
+      };
+      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue(existing);
+
+      const result = await service.register('u1', 'h1', answers);
+
+      expect(result).toEqual(existing);
+      expect(mockPrisma.hackathonRegistration.update).not.toHaveBeenCalled();
+      expect(mockPrisma.hackathonRegistration.create).not.toHaveBeenCalled();
+    });
+
+    it('键序不同的相同答案应视为未变, 不重置审核', async () => {
+      service = await buildService();
+      const snapshot = [
+        { id: 'f1', label: 'A', type: 'text', required: true },
+        { id: 'f2', label: 'B', type: 'text', required: true },
+      ];
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.upcoming,
+        registerDeadline: null,
+        registrationFields: snapshot,
+      });
+      const existing = {
+        id: 'r-ordered',
+        status: 'registered',
+        answers: { f1: '1', f2: '2' },
+        formSnapshot: snapshot,
+        reviewStatus: ReviewStatus.approved,
+      };
+      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue(existing);
+
+      const result = await service.register('u1', 'h1', { f2: '2', f1: '1' });
+
+      expect(result).toEqual(existing);
+      expect(mockPrisma.hackathonRegistration.update).not.toHaveBeenCalled();
+    });
+
+    it('已盖章 uploadedBy 的历史答案与客户端未盖章答案视为等价, 且不触碰存储校验', async () => {
+      service = await buildService();
+      const snapshot = [{ id: 'f_cv', label: '简历', type: 'file', required: true }];
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.upcoming,
+        registerDeadline: null,
+        registrationFields: snapshot,
+      });
+      const file = { key: 'hackathons/applications/files/h1/u1/x.pdf', name: 'x.pdf', size: 1, mimeType: 'application/pdf' };
+      const existing = {
+        id: 'r-stamped',
+        status: 'registered',
+        answers: { f_cv: { ...file, uploadedBy: 'u1' } },
+        formSnapshot: snapshot,
+        reviewStatus: ReviewStatus.approved,
+      };
+      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue(existing);
+      mockUploads.verifyPrivateAttachment.mockImplementation(() => {
+        throw new Error('storage unavailable');
+      });
+
+      const result = await service.register('u1', 'h1', { f_cv: file });
+
+      expect(result).toEqual(existing);
+      expect(mockPrisma.hackathonRegistration.update).not.toHaveBeenCalled();
+    });
+
+    it('并发首次报名撞 P2002 时返回已存在记录', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.upcoming,
+        registerDeadline: null,
+      });
+      mockPrisma.hackathonRegistration.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: 'r-raced', status: 'registered' });
+      mockPrisma.hackathonRegistration.create.mockRejectedValue(
+        Object.assign(Object.create(Prisma.PrismaClientKnownRequestError.prototype), { code: 'P2002' }),
+      );
+
+      const result = await service.register('u1', 'h1');
+
+      expect(result).toMatchObject({ id: 'r-raced' });
     });
 
     it('已取消的 hackathon 应抛 ForbiddenException', async () => {
@@ -373,6 +550,77 @@ describe('HackathonsService', () => {
   });
 
   // ============================================================
+  // reviewRegistration
+  // ============================================================
+  describe('reviewRegistration', () => {
+    it('更新审核状态/备注并写审计 + 通知', async () => {
+      service = await buildService();
+      mockPrisma.hackathonRegistration.findFirst.mockResolvedValue({
+        id: 'r1',
+        hackathonId: 'h1',
+        userId: 'u1',
+      });
+      mockPrisma.hackathonRegistration.update.mockResolvedValue({
+        id: 'r1',
+        userId: 'u1',
+        reviewStatus: ReviewStatus.rejected,
+      });
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ title: 'T' });
+
+      const result = await service.reviewRegistration('h1', 'r1', {
+        reviewStatus: ReviewStatus.rejected,
+        reviewNote: '名额已满',
+      } as any, 'admin-1');
+
+      expect(result).toMatchObject({ reviewStatus: ReviewStatus.rejected });
+      expect(mockPrisma.hackathonRegistration.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            reviewStatus: ReviewStatus.rejected,
+            reviewNote: '名额已满',
+            reviewedById: 'admin-1',
+          }),
+        }),
+      );
+      expect(mockAuditLog.log).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'HACKATHON_REGISTRATION_REVIEW' }),
+      );
+      expect(mockNotifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: 'u1', type: 'hackathon' }),
+      );
+    });
+
+    it('不带备注审核时应清空旧备注, 避免旧备注挂在新结论上', async () => {
+      service = await buildService();
+      mockPrisma.hackathonRegistration.findFirst.mockResolvedValue({
+        id: 'r1',
+        hackathonId: 'h1',
+        userId: 'u1',
+      });
+      mockPrisma.hackathonRegistration.update.mockResolvedValue({ id: 'r1' });
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ title: 'T' });
+
+      await service.reviewRegistration('h1', 'r1', {
+        reviewStatus: ReviewStatus.approved,
+      } as any, 'admin-1');
+
+      const updateArg = mockPrisma.hackathonRegistration.update.mock.calls[0][0];
+      expect(updateArg.data.reviewNote).toBeNull();
+    });
+
+    it('跨活动 registrationId 应抛 NotFoundException', async () => {
+      service = await buildService();
+      mockPrisma.hackathonRegistration.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.reviewRegistration('h1', 'r-other', {
+          reviewStatus: ReviewStatus.approved,
+        } as any, 'admin-1'),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ============================================================
   // createTeam
   // ============================================================
   describe('createTeam', () => {
@@ -385,6 +633,7 @@ describe('HackathonsService', () => {
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         id: 'r1',
         status: 'registered',
+        reviewStatus: ReviewStatus.approved,
       });
       mockPrisma.team.findFirst.mockResolvedValue(null); // 无重名
       mockPrisma.teamMember.findFirst.mockResolvedValue(null); // 未加入其他队
@@ -450,6 +699,7 @@ describe('HackathonsService', () => {
       });
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         status: 'registered',
+        reviewStatus: ReviewStatus.approved,
       });
       mockPrisma.team.findFirst.mockResolvedValue({ id: 't-other' });
 
@@ -472,6 +722,7 @@ describe('HackathonsService', () => {
       });
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         status: 'registered',
+        reviewStatus: ReviewStatus.approved,
       });
       mockPrisma.team.findUnique.mockResolvedValue({
         id: 't1',
@@ -503,6 +754,7 @@ describe('HackathonsService', () => {
       });
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         status: 'registered',
+        reviewStatus: ReviewStatus.approved,
       });
       // 队里 2 人 + hackathon maxTeamSize=2 → 满
       mockPrisma.team.findUnique.mockResolvedValue({
@@ -527,6 +779,7 @@ describe('HackathonsService', () => {
       });
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         status: 'registered',
+        reviewStatus: ReviewStatus.approved,
       });
       mockPrisma.team.findUnique.mockResolvedValue({
         id: 't1',
@@ -549,6 +802,7 @@ describe('HackathonsService', () => {
       });
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         status: 'registered',
+        reviewStatus: ReviewStatus.approved,
       });
       mockPrisma.team.findUnique.mockResolvedValue({
         id: 't1',

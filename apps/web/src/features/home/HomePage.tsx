@@ -277,14 +277,24 @@ function CoursesSection() {
                   className="group block bg-[#F5F4F0] border border-[#171717] hover:bg-[#EEEDE9] transition overflow-hidden"
                 >
                   <div
-                    className={`aspect-video ${getCourseCoverBg(course.tags)} relative flex items-end p-4`}
+                    className={`aspect-video ${getCourseCoverBg(course.tags)} relative flex items-end p-4 overflow-hidden`}
                   >
+                    {/* P0-fix (2026-10-15): 渲染课程封面图,与 /courses 列表保持一致。
+                        CSP img-src 已放行 picsum.photos + fastly.picsum.photos */}
+                    {course.thumbnail && (
+                      <img
+                        src={course.thumbnail}
+                        alt={`${course.title} 封面`}
+                        loading="lazy"
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                    )}
                     {firstCourseTag(course.tags) && (
-                      <span className="absolute top-3 left-3 text-xs px-2 py-0.5 bg-white/90 font-medium text-[#171717]">
+                      <span className="absolute top-3 left-3 z-[2] text-xs px-2 py-0.5 bg-white/90 font-medium text-[#171717]">
                         {firstCourseTag(course.tags)}
                       </span>
                     )}
-                    <span className="absolute top-3 right-3 text-xs px-2 py-0.5 bg-cert-500 text-white font-medium">
+                    <span className="absolute top-3 right-3 z-[2] text-xs px-2 py-0.5 bg-cert-500 text-white font-medium">
                       {course.level}
                     </span>
                   </div>
