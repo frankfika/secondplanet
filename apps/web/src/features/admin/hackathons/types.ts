@@ -56,7 +56,7 @@ interface AdminApi {
   reviewRegistration: (
     hackathonId: string,
     registrationId: string,
-    payload: { reviewStatus: string; reviewNote?: string },
+    payload: { reviewStatus: string; reviewNote?: string; force?: boolean },
   ) => Promise<AdminRegistration>;
   getRegistrationAttachmentUrl: (
     hackathonId: string,

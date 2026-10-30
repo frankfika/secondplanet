@@ -40,6 +40,7 @@ import { useMemo } from 'react';
 import api from '../../lib/api';
 import { instructorsApi } from '../../lib/instructorsApi';
 import { hackathonsApi } from '../../lib/hackathonsApi';
+import { participantApi, isActiveRegistration } from '../hackathons/participantApi';
 import { useAuthStore } from '../../stores/authStore';
 import { buttonClassName } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -486,8 +487,21 @@ function DegreesSection() {
 // =============================================================
 // 6 段:黑客松
 // =============================================================
+function useMyRegistration(hackathonId: string) {
+  const user = useAuthStore((s) => s.user);
+  return useQuery({
+    queryKey: ['hackathon-registration', hackathonId],
+    queryFn: () => participantApi.getMyRegistration(hackathonId),
+    enabled: !!user,
+    staleTime: 60_000,
+    retry: 0,
+  });
+}
+
 function HackathonCard({ h }: { h: Hackathon }) {
   const countdown = useCountdown(h.startDate, h.endDate, h.registerDeadline);
+  const { data: registration } = useMyRegistration(h.id);
+  const registered = isActiveRegistration(registration);
   const startDate = new Date(h.startDate);
   const isActive = h.status === 'active';
   const dateLabel = startDate.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
@@ -525,7 +539,7 @@ function HackathonCard({ h }: { h: Hackathon }) {
             {h._count?.registrations ?? 0} 人报名
           </span>
           <span className="text-[#171717] underline underline-offset-2 font-medium inline-flex items-center gap-1">
-            {countdown.phase === 'ended' ? '查看详情' : '前往报名'} <ArrowUpRight className="w-3 h-3" />
+            {registered ? '我的参赛' : countdown.phase === 'ended' ? '查看详情' : '前往报名'} <ArrowUpRight className="w-3 h-3" />
           </span>
         </div>
       </div>
@@ -562,6 +576,8 @@ function HackathonsSection() {
     main?.endDate,
     main?.registerDeadline,
   );
+  const { data: mainRegistration } = useMyRegistration(main?.id ?? '');
+  const mainRegistered = isActiveRegistration(mainRegistration);
 
   return (
     <section className="py-16 md:py-24 bg-[#F5F4F0]">
@@ -638,7 +654,7 @@ function HackathonsSection() {
                   )}
                 </div>
                 <span className="text-sm px-4 py-2 bg-[#171717] text-white font-medium group-hover:bg-[#262626] transition">
-                  {mainCountdown.phase === 'ended' ? '查看详情' : '前往报名'}
+                  {mainRegistered ? '我的参赛' : mainCountdown.phase === 'ended' ? '查看详情' : '前往报名'}
                 </span>
               </div>
             </Link>

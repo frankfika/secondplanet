@@ -89,8 +89,8 @@ function RegistrationDrawer({ hackathonId, registration, onClose, onUpdated }: {
   const [downloading, setDownloading] = useState<string | null>(null);
   const { showToast } = useToast();
   const reviewMutation = useApiMutation({
-    mutationFn: (reviewStatus: string) => adminHackathonsApi.reviewRegistration(hackathonId, registration.id, {
-      reviewStatus,
+    mutationFn: (payload: { reviewStatus: string; force?: boolean }) => adminHackathonsApi.reviewRegistration(hackathonId, registration.id, {
+      ...payload,
       reviewNote: note.trim(),
     }),
     successMessage: '报名审核已更新',
@@ -112,6 +112,16 @@ function RegistrationDrawer({ hackathonId, registration, onClose, onUpdated }: {
 
   const fields = snapshotFields(registration.formSnapshot);
   const answers = answerEntries(registration.answers);
+  // 已通过/已拒绝为终态: 当前态按钮禁用, 改态需二次确认(后端另有 force 状态机保护)
+  const terminal = registration.reviewStatus === 'approved' || registration.reviewStatus === 'rejected';
+  const review = (reviewStatus: string) => {
+    if (terminal && reviewStatus !== registration.reviewStatus) {
+      if (!window.confirm(`该报名当前为「${STATUS_LABELS[registration.reviewStatus as keyof typeof STATUS_LABELS] ?? registration.reviewStatus}」, 确认要变更审核结论？`)) return;
+      reviewMutation.mutate({ reviewStatus, force: true });
+      return;
+    }
+    reviewMutation.mutate({ reviewStatus });
+  };
 
   return (
     <Drawer open onClose={onClose} title="报名详情" width={620}>
@@ -129,7 +139,17 @@ function RegistrationDrawer({ hackathonId, registration, onClose, onUpdated }: {
         </section>
         <section className="border-t border-[#DAD8D0] pt-5">
           <label className="block text-xs font-black mb-2">审核备注<textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} placeholder="仅用于审核记录" className={`${inputClass} mt-2 font-normal`} /></label>
-          <div className="grid sm:grid-cols-3 gap-2 mt-3">{REVIEW_OPTIONS.map((option) => <button key={option.value} type="button" disabled={reviewMutation.isPending} onClick={() => reviewMutation.mutate(option.value)} className={option.value === 'rejected' ? dangerButtonClass : option.value === 'approved' ? actionButtonClass : outlineButtonClass}>{option.action}</button>)}</div>
+          <div className="grid sm:grid-cols-3 gap-2 mt-3">{REVIEW_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              disabled={reviewMutation.isPending || option.value === registration.reviewStatus}
+              onClick={() => review(option.value)}
+              className={option.value === 'rejected' ? dangerButtonClass : option.value === 'approved' ? actionButtonClass : outlineButtonClass}
+            >
+              {option.value === registration.reviewStatus ? `当前：${STATUS_LABELS[option.value]}` : option.action}
+            </button>
+          ))}</div>
         </section>
       </div>
     </Drawer>

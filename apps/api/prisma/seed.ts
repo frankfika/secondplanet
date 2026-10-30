@@ -488,6 +488,37 @@ export async function seed() {
     courses.push(course);
   }
 
+  // 同步把 Course.instructor 字符串落为 Instructor 记录 + 主讲师 link,
+  // 否则 /instructors 公开页为空库而课程却挂着讲师名(报告 D04)
+  {
+    const { createHash } = await import('crypto');
+    const slugify = (name: string) => {
+      const ascii = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      return ascii ? ascii.slice(0, 40) : `i-${createHash('sha1').update(name).digest('hex').slice(0, 4)}`;
+    };
+    const seenSlugs = new Set<string>();
+    for (const course of courses) {
+      const name = (course.instructor ?? '').trim();
+      if (!name) continue;
+      let instructor = await prisma.instructor.findFirst({ where: { name: { equals: name } } });
+      if (!instructor) {
+        let slug = slugify(name);
+        let suffix = 0;
+        while (seenSlugs.has(slug) || await prisma.instructor.findUnique({ where: { slug } })) {
+          suffix += 1;
+          slug = `${slugify(name)}-${suffix}`;
+        }
+        seenSlugs.add(slug);
+        instructor = await prisma.instructor.create({
+          data: { slug, name, publishedAt: new Date(), orderIndex: 0 },
+        });
+      }
+      await prisma.courseInstructorLink.create({
+        data: { courseId: course.id, instructorId: instructor.id, role: 'instructor', isPrimary: true, orderIndex: 0 },
+      });
+    }
+  }
+
   // Create sample nano degrees
   const degreeInputs = [
     {
