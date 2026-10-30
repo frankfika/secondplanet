@@ -403,6 +403,8 @@ export class HackathonsService {
             OR: [
               { user: { name: { contains: query.search } } },
               { user: { email: { contains: query.search } } },
+              // 报名昵称等自定义答案存在 answers JSON 里, 一并搜索(Round5 B12: 搜「QA验收学员」miss)
+              { answers: { string_contains: query.search } },
             ],
           }
         : {}),

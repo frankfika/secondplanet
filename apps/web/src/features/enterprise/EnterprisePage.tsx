@@ -92,6 +92,7 @@ export function EnterprisePage() {
   const [form, setForm] = useState<InquiryForm>(() => buildInquiryPrefill(searchParams, user));
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const { showToast } = useToast();
 
   // 公开站点统计(后端 GET /api/v1/site/stats 已就绪)
@@ -208,11 +209,21 @@ export function EnterprisePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // 中文行内校验(报告 Round6: 空提交/非法邮箱原本直接打后端)
+    const nextErrors: Record<string, string> = {};
+    if (!form.name.trim()) nextErrors.name = '请填写联系人姓名';
+    if (!form.email.trim()) nextErrors.email = '请填写工作邮箱';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) nextErrors.email = '请输入有效邮箱';
+    if (!form.company.trim()) nextErrors.company = '请填写公司名称';
+    if (!form.topic.trim()) nextErrors.topic = '请填写咨询主题';
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
     setSubmitting(true);
     try {
       await api.post('/api/v1/enterprise/inquiries', form);
       setSuccess(true);
       setForm(initialForm);
+      setErrors({});
       showToast(t('company.contact.success', '已收到您的咨询,我们会尽快联系您'), 'success', 4000);
     } catch (err: any) {
       const msg = err?.response?.data?.message ?? t('company.contact.error', '提交失败，请稍后再试');
@@ -463,7 +474,7 @@ export function EnterprisePage() {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form onSubmit={handleSubmit} noValidate className="space-y-5">
                 <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#666666] mb-6">
                   {formEyebrow}
                 </div>
@@ -474,23 +485,26 @@ export function EnterprisePage() {
                     label={labelName}
                     icon={UserIcon}
                     value={form.name}
-                    onChange={(v) => setForm({ ...form, name: v })}
+                    onChange={(v) => { setForm({ ...form, name: v }); setErrors((er) => ({ ...er, name: '' })); }}
                     required
+                    error={errors.name}
                   />
                   <Field
                     label={labelEmail}
                     icon={Mail}
                     type="email"
                     value={form.email}
-                    onChange={(v) => setForm({ ...form, email: v })}
+                    onChange={(v) => { setForm({ ...form, email: v }); setErrors((er) => ({ ...er, email: '' })); }}
                     required
+                    error={errors.email}
                   />
                   <Field
                     label={labelCompany}
                     icon={Building}
                     value={form.company}
-                    onChange={(v) => setForm({ ...form, company: v })}
+                    onChange={(v) => { setForm({ ...form, company: v }); setErrors((er) => ({ ...er, company: '' })); }}
                     required
+                    error={errors.company}
                   />
                   <Field
                     label={labelPhone}
@@ -526,9 +540,10 @@ export function EnterprisePage() {
                   label={labelTopic}
                   icon={Zap}
                   value={form.topic}
-                  onChange={(v) => setForm({ ...form, topic: v })}
+                  onChange={(v) => { setForm({ ...form, topic: v }); setErrors((er) => ({ ...er, topic: '' })); }}
                   placeholder={placeholderTopic}
                   required
+                  error={errors.topic}
                 />
 
                 <div>
@@ -574,6 +589,7 @@ function Field({
   type = 'text',
   placeholder,
   required,
+  error,
 }: {
   label: string;
   icon: React.ElementType;
@@ -582,6 +598,7 @@ function Field({
   type?: string;
   placeholder?: string;
   required?: boolean;
+  error?: string;
 }) {
   return (
     <div>
@@ -595,8 +612,10 @@ function Field({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         required={required}
-        className="w-full px-4 py-3 bg-white border border-[#171717] text-sm focus:outline-none focus:bg-[#EEEDE9] focus:ring-2 focus:ring-[#171717] transition-colors"
+        aria-invalid={!!error}
+        className="w-full px-4 py-3 bg-white border border-[#171717] text-sm focus:outline-none focus:bg-[#EEEDE9] focus:ring-2 focus:ring-[#171717] transition-colors aria-[invalid=true]:border-red-700"
       />
+      {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
     </div>
   );
 }

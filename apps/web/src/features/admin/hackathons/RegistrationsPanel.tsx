@@ -8,9 +8,9 @@ import { useToast } from '../../../components/auth/Toast';
 import { Panel, actionButtonClass, dangerButtonClass, inputClass, outlineButtonClass } from './ui';
 
 const REVIEW_OPTIONS = [
-  { value: 'approved', label: '通过', action: '通过报名' },
+  { value: 'approved', label: '已通过', action: '通过报名' },
   { value: 'waitlisted', label: '候补', action: '设为候补' },
-  { value: 'rejected', label: '拒绝', action: '拒绝报名' },
+  { value: 'rejected', label: '已拒绝', action: '拒绝报名' },
 ] as const;
 
 const STATUS_LABELS: Record<string, string> = {
@@ -43,7 +43,7 @@ export function RegistrationsPanel({ hackathonId }: { hackathonId: string }) {
           {REVIEW_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
         <form className="flex flex-1 gap-2" onSubmit={(event) => { event.preventDefault(); setSearch(searchInput.trim()); }}>
-          <input aria-label="搜索报名人" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="搜索姓名或邮箱" className={inputClass} />
+          <input aria-label="搜索报名人" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="搜索姓名、邮箱或报名昵称" className={inputClass} />
           <button type="submit" className={outlineButtonClass}><Search className="w-4 h-4" /> 搜索</button>
         </form>
       </div>
