@@ -37,6 +37,18 @@ export function TeamSection({ hackathonId, maxTeamSize }: { hackathonId: string;
   const myTeam = teams.find((team) => team.captainId === user?.id || team.members?.some((member) => member.userId === user?.id));
   const otherTeams = teams.filter((team) => team.id !== myTeam?.id);
 
+  const copyInvite = async () => {
+    if (!myTeam) return;
+    // 邀请链接: 队友打开后详情页读取 joinTeam 参数自动调用加入 API(无需新增后端)
+    const link = `${window.location.origin}/hackathons/${hackathonId}?joinTeam=${myTeam.id}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      window.alert('邀请链接已复制，发送给队友即可加入');
+    } catch {
+      window.prompt('复制以下邀请链接发送给队友：', link);
+    }
+  };
+
   const create = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -63,7 +75,12 @@ export function TeamSection({ hackathonId, maxTeamSize }: { hackathonId: string;
                 <h3 className="mt-1 text-lg font-black">{myTeam.name}</h3>
                 {myTeam.slogan && <p className="mt-1 text-xs text-[#525252] dark:text-[#A8A6A0]">{myTeam.slogan}</p>}
               </div>
-              <Button size="sm" variant="secondary" onClick={() => setLeaving(myTeam)}>退出队伍</Button>
+              <div className="flex flex-wrap gap-2">
+                {myTeam.captainId === user?.id && (
+                  <Button size="sm" variant="secondary" onClick={copyInvite}>邀请成员</Button>
+                )}
+                <Button size="sm" variant="secondary" onClick={() => setLeaving(myTeam)}>退出队伍</Button>
+              </div>
             </div>
             <TeamMembers team={myTeam} maxTeamSize={maxTeamSize} />
           </div>

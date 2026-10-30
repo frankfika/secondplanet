@@ -14,6 +14,7 @@
  */
 
 import api from './api';
+import { firstCourseTag } from './courseTags';
 import { hackathonsApi } from './hackathonsApi';
 import { instructorsApi, type InstructorSummary } from './instructorsApi';
 
@@ -75,7 +76,7 @@ function mapCourse(c: CourseSearchRaw): SearchResult {
     title: c.title,
     subtitle: c.description,
     href: `/courses/${c.id}`,
-    meta: c.tags ? c.tags.split(/[,，]/)[0] : undefined,
+    meta: c.tags ? firstCourseTag(c.tags) : undefined,
     badge,
     thumbnail: c.thumbnail,
   };
@@ -102,6 +103,7 @@ function mapHackathon(h: { id: string; title: string; description?: string; stat
   if (h.status === 'active') badge = '进行中';
   else if (h.status === 'judging') badge = '评审中';
   else if (h.status === 'finished') badge = '已结束';
+  else if (h.status === 'cancelled') badge = '已取消';
   return {
     type: 'hackathon',
     id: h.id,

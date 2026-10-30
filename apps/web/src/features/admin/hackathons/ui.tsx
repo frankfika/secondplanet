@@ -13,6 +13,8 @@ export function Field({
   placeholder,
   min,
   max,
+  step,
+  error,
 }: {
   label: string;
   value: string;
@@ -23,6 +25,8 @@ export function Field({
   placeholder?: string;
   min?: number;
   max?: number;
+  step?: number;
+  error?: string;
 }) {
   return (
     <label className="block">
@@ -48,9 +52,12 @@ export function Field({
           placeholder={placeholder}
           min={min}
           max={max}
+          step={step}
+          aria-invalid={!!error}
           className={inputClass}
         />
       )}
+      {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
     </label>
   );
 }

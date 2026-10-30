@@ -130,7 +130,7 @@ export async function seed() {
       instructor: 'Alice 博士',
       level: CourseLevel.Beginner,
       duration: '45 分钟',
-      thumbnail: 'https://picsum.photos/seed/sec/800/400',
+      thumbnail: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20SEC%3C/text%3E%3C/svg%3E',
       tags: JSON.stringify(['安全', '适合所有人']),
       costType: CostType.free,
       price: 0,
@@ -151,8 +151,7 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: '安全检查清单', url: '#', type: 'pdf' as const },
-                    ],
+                      ],
                   },
                 },
               ],
@@ -165,10 +164,10 @@ export async function seed() {
       title: '全民 AI',
       description: '揭开人工智能的神秘面纱。',
       learningPoints: JSON.stringify(['大型语言模型 (LLM) 的基本原理', '提示词工程 (Prompt Engineering) 入门', 'AI 在创意写作与图像生成中的应用', '人工智能的局限性与偏见']),
-      instructor: 'Sarah C.',
+      instructor: '陈思远',
       level: CourseLevel.Beginner,
       duration: '60 分钟',
-      thumbnail: 'https://picsum.photos/seed/ai-easy/800/400',
+      thumbnail: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23262626%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20AI-EASY%3C/text%3E%3C/svg%3E',
       tags: JSON.stringify(['AI', '概念', '未来']),
       costType: CostType.free,
       price: 0,
@@ -190,8 +189,8 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: '推荐阅读：AI 简史', url: 'https://example.com/ai-history.pdf', type: 'pdf' as const },
-                      { title: '相关论文集合', url: 'https://example.com/papers', type: 'link' as const },
+                      { title: '推荐阅读：AI 简史', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
+                      { title: '相关论文集合', url: 'https://github.com/SecondPlanet/community', type: 'link' as const },
                     ],
                   },
                 },
@@ -204,7 +203,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: 'Transformer 架构图解', url: 'https://example.com/transformer.pdf', type: 'pdf' as const },
+                      { title: 'Transformer 架构图解', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -226,8 +225,8 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '提示词模板库', url: 'https://example.com/prompts.pdf', type: 'pdf' as const },
-                      { title: '示例代码仓库', url: 'https://github.com/example/ai-prompts', type: 'code' as const },
+                      { title: '提示词模板库', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
+                      { title: '示例代码仓库', url: 'https://github.com/SecondPlanet/community', type: 'code' as const },
                     ],
                   },
                 },
@@ -241,10 +240,10 @@ export async function seed() {
       title: '构建你的第一个网站',
       description: '在互联网上创造属于你的一角。',
       learningPoints: JSON.stringify(['HTML5 语义化标签结构', 'CSS3 布局与 Flexbox', '响应式设计基础 (Mobile First)', '使用 Git 进行版本控制与部署']),
-      instructor: 'Neo',
+      instructor: '李奕辰',
       level: CourseLevel.Beginner,
       duration: '45 分钟',
-      thumbnail: 'https://picsum.photos/seed/web/800/400',
+      thumbnail: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20WEB%3C/text%3E%3C/svg%3E',
       tags: JSON.stringify(['创意', '设计', 'Web']),
       costType: CostType.paid,
       price: 49.99,
@@ -265,7 +264,7 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: 'HTML 速查表', url: 'https://example.com/html-cheatsheet.pdf', type: 'pdf' as const },
+                      { title: 'HTML 速查表', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -285,7 +284,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '示例 CSS 代码', url: 'https://github.com/example/css-samples', type: 'code' as const },
+                      { title: '示例 CSS 代码', url: 'https://github.com/SecondPlanet/community', type: 'code' as const },
                     ],
                   },
                 },
@@ -299,10 +298,10 @@ export async function seed() {
       title: 'Python：友好的编程语言',
       description: '用 Python 开启你的编程之旅。',
       learningPoints: JSON.stringify(['Python 基础语法与变量', '控制流：循环与条件判断', '函数式编程初步', '使用第三方库处理文件与网络请求']),
-      instructor: 'Guido',
+      instructor: '周子墨',
       level: CourseLevel.Beginner,
       duration: '90 分钟',
-      thumbnail: 'https://picsum.photos/seed/python/800/400',
+      thumbnail: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%232C2A26%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20PYTHON%3C/text%3E%3C/svg%3E',
       tags: JSON.stringify(['编程', 'Python', '逻辑']),
       costType: CostType.paid,
       price: 59.99,
@@ -322,8 +321,8 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: 'Python 语法速查', url: 'https://example.com/python-cheatsheet.pdf', type: 'pdf' as const },
-                      { title: '示例代码', url: 'https://github.com/example/python-basics', type: 'code' as const },
+                      { title: 'Python 语法速查', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
+                      { title: '示例代码', url: 'https://github.com/SecondPlanet/community', type: 'code' as const },
                     ],
                   },
                 },
@@ -335,7 +334,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '课后习题', url: 'https://example.com/exercises.pdf', type: 'pdf' as const },
+                      { title: '课后习题', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -355,7 +354,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '函数练习集', url: 'https://github.com/example/python-functions', type: 'code' as const },
+                      { title: '函数练习集', url: 'https://github.com/SecondPlanet/community', type: 'code' as const },
                     ],
                   },
                 },
@@ -369,10 +368,10 @@ export async function seed() {
       title: '白帽黑客：数字防御',
       description: '通过了解黑客的思维方式来保护自己。',
       learningPoints: JSON.stringify(['Linux 命令行基础', '常见 Web 漏洞 (SQL 注入, XSS)', '网络嗅探与分析', '道德黑客的法律边界']),
-      instructor: 'Mr. Robot',
+      instructor: '赵启航',
       level: CourseLevel.Intermediate,
       duration: '55 分钟',
-      thumbnail: 'https://picsum.photos/seed/hack/800/400',
+      thumbnail: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20HACK%3C/text%3E%3C/svg%3E',
       tags: JSON.stringify(['安全', '防御']),
       costType: CostType.paid,
       price: 79.99,
@@ -392,7 +391,7 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: '常用命令速查', url: 'https://example.com/linux-commands.pdf', type: 'pdf' as const },
+                      { title: '常用命令速查', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -412,7 +411,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '漏洞演示代码', url: 'https://github.com/example/sqli-demo', type: 'code' as const },
+                      { title: '漏洞演示代码', url: 'https://github.com/SecondPlanet/community', type: 'code' as const },
                       { title: 'OWASP 漏洞清单', url: 'https://owasp.org/www-project-top-ten/', type: 'link' as const },
                     ],
                   },
@@ -427,10 +426,10 @@ export async function seed() {
       title: '云图：理解云计算',
       description: '你的照片到底存哪儿了？了解驱动现代世界的全球计算机网络。',
       learningPoints: JSON.stringify(['IaaS, PaaS, SaaS 的区别', '虚拟化与容器技术 (Docker 简介)', '无服务器架构 (Serverless)', '云端数据库与存储']),
-      instructor: 'Sky Walker',
+      instructor: '林晓峰',
       level: CourseLevel.Beginner,
       duration: '30 分钟',
-      thumbnail: 'https://picsum.photos/seed/cloud/800/400',
+      thumbnail: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23262626%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20CLOUD%3C/text%3E%3C/svg%3E',
       tags: JSON.stringify(['基础设施', '概念']),
       costType: CostType.free,
       price: 0,
@@ -450,7 +449,7 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: '云服务对比表', url: 'https://example.com/cloud-comparison.pdf', type: 'pdf' as const },
+                      { title: '云服务对比表', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -470,8 +469,8 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: 'Docker 命令清单', url: 'https://example.com/docker-commands.pdf', type: 'pdf' as const },
-                      { title: '示例 Dockerfile', url: 'https://github.com/example/docker-samples', type: 'code' as const },
+                      { title: 'Docker 命令清单', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
+                      { title: '示例 Dockerfile', url: 'https://github.com/SecondPlanet/community', type: 'code' as const },
                     ],
                   },
                 },
@@ -538,8 +537,8 @@ export async function seed() {
     {
       title: 'AI Agent 创意马拉松',
       description: '在 48 小时内，基于大模型能力构建一个能解决实际问题的 AI Agent。\n\n赛道包括：个人效率助手、企业流程自动化、创意内容生成。',
-      bannerUrl: 'https://picsum.photos/seed/agent-hack/800/400',
-      registrationUrl: 'https://example.com/register/ai-agent-marathon',
+      bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20AGENT-HACK%3C/text%3E%3C/svg%3E',
+      registrationUrl: 'https://github.com/SecondPlanet',
       registrationLabel: '立即报名',
       status: HackathonStatus.upcoming,
       startDate: addDays(7),
@@ -556,8 +555,8 @@ export async function seed() {
     {
       title: 'LLM 应用开发大赛',
       description: '从 0 到 1 打造基于大语言模型的创新应用，展示你的工程与产品能力。',
-      bannerUrl: 'https://picsum.photos/seed/llm-app/800/400',
-      registrationUrl: 'https://example.com/register/llm-app',
+      bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23262626%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20LLM-APP%3C/text%3E%3C/svg%3E',
+      registrationUrl: 'https://github.com/SecondPlanet',
       registrationLabel: '前往参赛页',
       status: HackathonStatus.active,
       startDate: addDays(-1),
@@ -574,8 +573,8 @@ export async function seed() {
     {
       title: '多模态 Hackathon',
       description: '探索文本、图像、音频与视频的跨模态 AI 能力，创造下一代多模态体验。',
-      bannerUrl: 'https://picsum.photos/seed/multimodal/800/400',
-      registrationUrl: 'https://example.com/register/multimodal',
+      bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20MULTIMODAL%3C/text%3E%3C/svg%3E',
+      registrationUrl: 'https://github.com/SecondPlanet',
       status: HackathonStatus.judging,
       startDate: addDays(-5),
       endDate: addDays(-2),
@@ -591,8 +590,8 @@ export async function seed() {
     {
       title: '开源模型微调挑战',
       description: '使用公开数据集对开源大模型进行微调，在指定评测任务上取得最好效果。',
-      bannerUrl: 'https://picsum.photos/seed/finetune/800/400',
-      registrationUrl: 'https://example.com/register/finetune',
+      bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20FINETUNE%3C/text%3E%3C/svg%3E',
+      registrationUrl: 'https://github.com/SecondPlanet',
       status: HackathonStatus.finished,
       startDate: addDays(-45),
       endDate: addDays(-30),
@@ -608,8 +607,8 @@ export async function seed() {
     {
       title: 'RAG 系统构建赛',
       description: '为企业知识库场景构建高效、准确的 RAG（检索增强生成）系统。',
-      bannerUrl: 'https://picsum.photos/seed/rag/800/400',
-      registrationUrl: 'https://example.com/register/rag',
+      bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20RAG%3C/text%3E%3C/svg%3E',
+      registrationUrl: 'https://github.com/SecondPlanet',
       status: HackathonStatus.upcoming,
       startDate: addDays(14),
       endDate: addDays(16),
@@ -625,8 +624,8 @@ export async function seed() {
     {
       title: 'AI 教育工具创新赛',
       description: '设计面向 K12 或职场学习的 AI 教育工具，让知识传递更高效。',
-      bannerUrl: 'https://picsum.photos/seed/edu-ai/800/400',
-      registrationUrl: 'https://example.com/register/edu-ai',
+      bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20EDU-AI%3C/text%3E%3C/svg%3E',
+      registrationUrl: 'https://github.com/SecondPlanet',
       status: HackathonStatus.cancelled,
       startDate: addDays(21),
       endDate: addDays(23),
@@ -685,8 +684,8 @@ export async function seed() {
           userId: student.id,
           title: `${h.title} 作品示例`,
           description: '这是一个示例作品，用于展示提交格式。',
-          demoUrl: 'https://example.com/demo',
-          repoUrl: 'https://github.com/example/project',
+          demoUrl: 'https://github.com/SecondPlanet',
+          repoUrl: 'https://github.com/SecondPlanet/community',
           status: h.status === HackathonStatus.finished ? SubmissionStatus.winner : SubmissionStatus.submitted,
           submittedAt: h.endDate,
           score: h.status === HackathonStatus.finished ? 92.5 : null,

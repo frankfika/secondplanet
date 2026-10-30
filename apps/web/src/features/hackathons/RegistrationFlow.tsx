@@ -45,6 +45,8 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
 
   const activeRegistration = isActiveRegistration(registration) ? registration : null;
   const closed = !!hackathon.registerDeadline && new Date(hackathon.registerDeadline).getTime() < Date.now();
+  // 已取消/已结束/评审中的活动不再开放任何报名入口(避免外部 CTA 把用户带去失效页面)
+  const openForRegistration = hackathon.status !== 'cancelled' && hackathon.status !== 'finished' && hackathon.status !== 'judging';
   const loginHref = `/auth/login?from=${encodeURIComponent(`/hackathons/${hackathon.id}`)}`;
 
   return (
@@ -57,20 +59,20 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
         ) : user ? (
           <button
             type="button"
-            disabled={closed}
+            disabled={closed || !openForRegistration}
             onClick={() => onOpenChange(true)}
             className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9] dark:hover:bg-[#2C2A26] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <span>{closed ? '报名已截止' : registration?.status === 'cancelled' ? '重新报名' : '立即报名'}</span>
+            <span>{!openForRegistration ? '报名未开放' : closed ? '报名已截止' : registration?.status === 'cancelled' ? '重新报名' : '立即报名'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         ) : (
           <a href={loginHref} className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9] dark:hover:bg-[#2C2A26]">
-            <span>{closed ? '报名已截止' : '登录后报名'}</span><ArrowRight className="w-4 h-4" />
+            <span>{!openForRegistration ? '报名未开放' : closed ? '报名已截止' : '登录后报名'}</span><ArrowRight className="w-4 h-4" />
           </a>
         )}
 
-        {hackathon.registrationUrl && (
+        {openForRegistration && hackathon.registrationUrl && (
           <a href={hackathon.registrationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-between border border-white/30 px-4 py-3 text-xs font-bold text-white/80 hover:bg-white/10">
             <span>{hackathon.registrationLabel || '访问活动外部页面'}</span><ArrowUpRight className="w-3.5 h-3.5" />
           </a>

@@ -60,6 +60,8 @@ function SubmissionDrawer({ hackathonId, submission, onClose, onUpdated }: {
   const [feedback, setFeedback] = useState(submission.feedback ?? '');
   const [status, setStatus] = useState<SubmissionStatus>(submission.status === 'draft' ? 'submitted' : submission.status);
   const [downloading, setDownloading] = useState<number | null>(null);
+  const [scoreError, setScoreError] = useState('');
+  const dirty = score !== (submission.score?.toString() ?? '') || feedback !== (submission.feedback ?? '');
   const { showToast } = useToast();
   const judgeMutation = useApiMutation({
     mutationFn: () => adminHackathonsApi.judgeSubmission(hackathonId, submission.id, {
@@ -71,6 +73,22 @@ function SubmissionDrawer({ hackathonId, submission, onClose, onUpdated }: {
     invalidateKeys: [['admin-hackathon-submissions', hackathonId]],
     onSuccess: onUpdated,
   });
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const value = Number(score);
+    if (score === '' || !Number.isInteger(value) || value < 0 || value > 100) {
+      setScoreError('评分必须是 0-100 的整数');
+      return;
+    }
+    setScoreError('');
+    judgeMutation.mutate();
+  };
+
+  const requestClose = () => {
+    if (dirty && !window.confirm('评分尚未保存，关闭将丢失修改。确定关闭？')) return;
+    onClose();
+  };
 
   const download = async (index: number) => {
     setDownloading(index);
@@ -85,7 +103,7 @@ function SubmissionDrawer({ hackathonId, submission, onClose, onUpdated }: {
   };
 
   return (
-    <Drawer open onClose={onClose} title="作品详情与评审" width={620}>
+    <Drawer open onClose={requestClose} title="作品详情与评审" width={620}>
       <div className="p-5 space-y-6">
         <div><div className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0] mb-2">{submission.team?.name || submission.user?.name || '参赛作品'}</div><h4 className="text-2xl font-black tracking-tight">{submission.title}</h4></div>
         <p className="text-sm whitespace-pre-wrap">{submission.description}</p>
@@ -95,8 +113,8 @@ function SubmissionDrawer({ hackathonId, submission, onClose, onUpdated }: {
           {submission.videoUrl && <a href={submission.videoUrl} target="_blank" rel="noopener noreferrer" className={outlineButtonClass}>演示视频 <ExternalLink className="w-3.5 h-3.5" /></a>}
         </div>
         {!!submission.attachments?.length && <section><h5 className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0] mb-3">/ 附件</h5><div className="space-y-2">{submission.attachments.map((attachment, index) => <button key={attachment.key} type="button" disabled={downloading === index} onClick={() => download(index)} className={`${outlineButtonClass} w-full justify-between`}><span className="truncate">{attachment.name || attachment.key}</span><Download className="w-4 h-4" /></button>)}</div></section>}
-        <form className="border-t border-[#DAD8D0] pt-5 space-y-4" onSubmit={(event) => { event.preventDefault(); judgeMutation.mutate(); }}>
-          <Field label="评分（0-100 整数）" type="number" min={0} max={100} value={score} onChange={setScore} required />
+        <form className="border-t border-[#DAD8D0] pt-5 space-y-4" onSubmit={submit}>
+          <Field label="评分（0-100 整数）" type="number" min={0} max={100} step={1} value={score} onChange={(value) => { setScore(value); setScoreError(''); }} required error={scoreError} />
           <Select label="评审状态" value={status} onChange={(value) => setStatus(value as SubmissionStatus)} options={(['under_review', 'shortlisted', 'winner', 'rejected'] as const).map((value) => ({ value, label: STATUS_LABELS[value] }))} />
           <label className="block text-xs font-black">评语<textarea value={feedback} onChange={(event) => setFeedback(event.target.value)} rows={5} placeholder="给参赛团队的评审反馈" className={`${inputClass} mt-2 font-normal`} /></label>
           <button type="submit" disabled={judgeMutation.isPending || score === ''} className={actionButtonClass}>{judgeMutation.isPending ? '保存中...' : '保存评审结果'}</button>

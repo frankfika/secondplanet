@@ -142,7 +142,9 @@ export function SearchPage() {
           <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-600">
             {isLoading
               ? '搜索中...'
-              : `共找到 ${totalCount} 条结果`}
+              : urlQ
+                ? `共找到 ${totalCount} 条结果`
+                : '输入关键词开始搜索'}
             {data?.hasFailures && (
               <span className="ml-2 text-warning-500">(部分服务暂不可用)</span>
             )}

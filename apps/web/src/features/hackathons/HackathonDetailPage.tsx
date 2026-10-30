@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -24,6 +24,9 @@ import { Seo } from '../../components/Seo';
 import { Tabs, TabPanel } from '../../components/ui/Tabs';
 import { LazyImage } from '../../components/ui/LazyImage';
 import { QueryErrorState } from '../../components/QueryErrorState';
+import { useAuthStore } from '../../stores/authStore';
+import { useToast } from '../../components/auth/Toast';
+import { extractErrorMessage } from '../../lib/apiError';
 import { RegistrationFlow } from './RegistrationFlow';
 import { ParticipantHub } from './ParticipantHub';
 
@@ -52,6 +55,23 @@ export function HackathonDetailPage() {
     queryFn: () => hackathonsApi.getAnnouncements(id!),
     enabled: !!id,
   });
+
+  // 邀请链接: /hackathons/:id?joinTeam=<teamId> → 自动加入并切换到参赛 tab
+  const user = useAuthStore((state) => state.user);
+  const { showToast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const joinTeamId = searchParams.get('joinTeam');
+    if (!joinTeamId || !id || !user) return;
+    setSearchParams({}, { replace: true });
+    hackathonsApi.joinTeam(id, joinTeamId)
+      .then(() => {
+        showToast('已加入队伍', 'success');
+        setActiveTab('participation');
+      })
+      .catch((err: unknown) => showToast(extractErrorMessage(err, '加入队伍失败'), 'error'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, id, user]);
 
   // CMS-driven copy (P1-fix 2026-10-16: hooks 必须无条件执行,所有 early return 移到 hooks 之后)
   const { t } = useI18n();
@@ -307,7 +327,7 @@ export function HackathonDetailPage() {
                     <p className="text-[#171717] dark:text-[#F5F4F0] whitespace-pre-line leading-relaxed">{hackathon.rules}</p>
                   </BrutalPanel>
                 )}
-                {hackathon.registrationMode !== 'internal' && hackathon.registrationUrl && (
+                {hackathon.registrationMode !== 'internal' && hackathon.registrationUrl && hackathon.status !== 'cancelled' && hackathon.status !== 'finished' && hackathon.status !== 'judging' && (
                   <div className="border-2 border-[#171717] dark:border-[#3a3a38] bg-[#171717] text-white p-6 flex items-center justify-between gap-4">
                     <div>
                       <div className="text-[10px] font-black uppercase tracking-[0.25em] text-white/50 mb-1">Ready to build?</div>

@@ -15,7 +15,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '../../lib/zodResolver';
 import { Seo } from '../../components/Seo';
-import { Mail, Lock, Eye, EyeOff, LogIn } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, LogIn, AlertCircle } from 'lucide-react';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -29,7 +29,8 @@ import { useWebAssistantStore } from '../../stores/webAssistantStore';
 
 const loginSchema = z.object({
   email: z.string().email('请输入有效邮箱'),
-  password: z.string().min(6, '密码至少 6 位'),
+  // 登录不预检长度(注册要求 12 位, 但旧账号可能更短, 实际校验交给服务端)
+  password: z.string().min(1, '请输入密码'),
 });
 type LoginFormValues = z.infer<typeof loginSchema>;
 
@@ -52,6 +53,7 @@ export function LoginPage() {
   const hasThirdPartyProviders = providers.some((provider) => provider.type !== 'email_password');
 
   const [showPassword, setShowPassword] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const {
     register,
@@ -75,6 +77,7 @@ export function LoginPage() {
   }, [isAuthenticating, user, from, navigate]);
 
   const onSubmit = handleSubmit(async (values) => {
+    setSubmitError(null);
     try {
       const session = await signIn({
         kind: 'local',
@@ -95,6 +98,7 @@ export function LoginPage() {
       navigate(target, { replace: true });
     } catch (err: unknown) {
       const msg = extractErrorMessage(err, '登录失败,请检查邮箱或密码');
+      setSubmitError(msg);
       showToast(msg, 'error', 4000);
     }
   });
@@ -153,6 +157,11 @@ export function LoginPage() {
 
       {/* 邮箱密码表单 */}
       <form className="space-y-4" onSubmit={onSubmit} noValidate>
+        {submitError && (
+          <p role="alert" className="flex items-center gap-2 border border-red-700 bg-red-50 px-3 py-2.5 text-sm text-red-700">
+            <AlertCircle className="h-4 w-4 shrink-0" /> {submitError}
+          </p>
+        )}
         <Input
           label="邮箱"
           type="email"

@@ -130,6 +130,7 @@ export const router = createBrowserRouter([
           { path: 'users', element: <PublicSuspense><AdminUsersPage /></PublicSuspense> },
           { path: 'badges', element: <PublicSuspense><AdminBadgesPage /></PublicSuspense> },
           { path: 'hackathons', element: <PublicSuspense><AdminHackathonsPage /></PublicSuspense> },
+          { path: 'hackathons/:id', element: <PublicSuspense><AdminHackathonsPage /></PublicSuspense> },
           { path: 'enterprise', element: <PublicSuspense><AdminEnterprisePage /></PublicSuspense> },
           { path: 'reviews', element: <PublicSuspense><AdminReviewsPage /></PublicSuspense> },
           { path: 'audit', element: <PublicSuspense><AdminAuditLogsPage /></PublicSuspense> },

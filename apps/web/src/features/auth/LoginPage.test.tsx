@@ -126,18 +126,17 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '登录' }));
 
     expect(await screen.findByText('请输入有效邮箱')).toBeInTheDocument();
-    expect(screen.getByText('密码至少 6 位')).toBeInTheDocument();
+    expect(screen.getByText('请输入密码')).toBeInTheDocument();
     expect(signIn).not.toHaveBeenCalled();
   });
 
-  it('非法邮箱 + 短密码被拦截', async () => {
+  it('非法邮箱 + 空密码被拦截', async () => {
     renderLogin(makeAuthValue());
     fireEvent.change(screen.getByPlaceholderText('you@company.com'), { target: { value: 'not-an-email' } });
-    fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: '123' } });
     fireEvent.click(screen.getByRole('button', { name: '登录' }));
 
     expect(await screen.findByText('请输入有效邮箱')).toBeInTheDocument();
-    expect(screen.getByText('密码至少 6 位')).toBeInTheDocument();
+    expect(screen.getByText('请输入密码')).toBeInTheDocument();
     expect(signIn).not.toHaveBeenCalled();
   });
 
@@ -198,14 +197,14 @@ describe('LoginPage', () => {
     expect(mockOpenDrawer).not.toHaveBeenCalled();
   });
 
-  it('登录失败 → 展示后端错误 message toast', async () => {
+  it('登录失败 → 展示后端错误 message(行内 + toast)', async () => {
     signIn.mockRejectedValue({ response: { data: { message: '账号被禁用' } } });
     renderLogin(makeAuthValue());
     fireEvent.change(screen.getByPlaceholderText('you@company.com'), { target: { value: 'a@b.com' } });
     fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'secret1' } });
     fireEvent.click(screen.getByRole('button', { name: '登录' }));
 
-    expect(await screen.findByText('账号被禁用')).toBeInTheDocument();
+    expect((await screen.findAllByText('账号被禁用')).length).toBeGreaterThan(0);
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 

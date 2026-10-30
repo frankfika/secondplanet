@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, Edit2, FileText, ListChecks, Plus, Rocket, Save, Trophy, Users, X } from 'lucide-react';
 import type { HackathonStatus } from '@secondplanet/shared-types';
@@ -63,7 +63,7 @@ export function AdminHackathonsPage() {
   const [workspace, setWorkspace] = useState<Workspace>('basic');
   const [form, setForm] = useState(emptyForm);
   const [pendingCancel, setPendingCancel] = useState<AdminHackathon | null>(null);
-  const editId = searchParams.get('edit');
+  const editId = searchParams.get('edit') ?? useParams<{ id: string }>().id ?? null;
 
   const { data: hackathons, isLoading } = useQuery({
     queryKey: ['admin-hackathons'],

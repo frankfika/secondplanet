@@ -58,7 +58,7 @@ export function AdminReviewsPage() {
         </div>
         <h2 className="text-3xl md:text-4xl font-black tracking-tighter uppercase">评价管理</h2>
         <p className="text-xs text-[#666666] mt-1">
-          软删：content 置「[已删除]」+ 保留 userId 用于审计追溯 · 后端 guard admin
+          审核课程评价，删除操作仅管理员可执行，删除记录将保留审计信息。
         </p>
       </div>
 

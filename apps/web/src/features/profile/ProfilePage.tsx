@@ -14,6 +14,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  Trophy,
   User as UserIcon,
   X,
 } from 'lucide-react';
@@ -41,6 +42,7 @@ type CourseProgress = {
 
 const personalLinks = [
   { to: '/dashboard', label: '学习中心', description: '继续课程与学习进度', icon: GraduationCap },
+  { to: '/hackathons', label: '我的参赛', description: '黑客松报名、组队与作品提交', icon: Trophy },
   { to: '/dashboard/notifications', label: '通知中心', description: '查看课程与系统消息', icon: Bell },
   { to: '/dashboard/orders', label: '我的订单', description: '查看购买与支付记录', icon: ShoppingBag },
   { to: '/dashboard/certificates', label: '我的证书', description: '管理已获得的学习证书', icon: Award },

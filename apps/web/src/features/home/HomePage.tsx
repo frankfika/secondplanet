@@ -788,14 +788,7 @@ function InstructorsSection() {
   }
 
   if (instructors.length === 0) {
-    return (
-      <section className="py-16 md:py-24 bg-[#F5F4F0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-[#171717]">{t('section.instructors.title', '来自一线的讲师')}</h2>
-          <p className="mt-2 text-[#666666] text-sm md:text-base">{t('section.instructors.empty.sub', '讲师信息将在课程上线后展示')}</p>
-        </div>
-      </section>
-    );
+    return null;
   }
 
   return (

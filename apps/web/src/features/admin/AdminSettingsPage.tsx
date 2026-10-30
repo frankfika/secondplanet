@@ -91,7 +91,7 @@ function PageHeader({ activeTab, onChange }: { activeTab: TabKey; onChange: (k: 
       </div>
       <h2 className="text-3xl md:text-4xl font-black tracking-tighter uppercase">系统设置</h2>
       <p className="mt-2 text-sm text-[#666666] dark:text-neutral-400 max-w-2xl">
-        统一管理 13 张 CMS 表。编辑保存后,前端 useEnum / useSetting / useSiteSettings 会通过 React Query 自动刷新。
+        统一管理站点文案、导航、页脚与枚举配置。编辑保存后，前台页面会自动生效。
       </p>
       <div className="mt-6 border-b-2 border-[#171717] dark:border-neutral-50 -mx-4 sm:mx-0">
         <div className="flex items-center gap-0 overflow-x-auto px-4 sm:px-0 scrollbar-hide">
