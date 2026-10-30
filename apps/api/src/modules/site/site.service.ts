@@ -52,11 +52,18 @@ export class SiteService {
       }),
       // 4) 学位总数
       this.prisma.nanoDegree.count(),
-      // 5) 进行中 + 即将开始的黑客松
-      this.prisma.hackathon.count({
-        where: { status: { in: ['active', 'upcoming'] } },
-      }),
-      // 6) 推荐课程:已发布 + 报名数最多,fallback 到最新发布
+      // 5) 进行中的黑客松(按 effectiveStatus 计算, 与列表页对齐, 避免把 judging 算进"进行中")
+      this.prisma.hackathon
+        .findMany({ select: { status: true, startDate: true, endDate: true } })
+        .then((rows) =>
+          rows.filter(
+            (h) =>
+              h.status !== 'cancelled' &&
+              h.status !== 'finished' &&
+              h.status !== 'judging' &&
+              new Date() <= h.endDate,
+          ).length,
+        ),      // 6) 推荐课程:已发布 + 报名数最多,fallback 到最新发布
       this.prisma.course
         .findFirst({
           where: PUBLIC_COURSE_WHERE,

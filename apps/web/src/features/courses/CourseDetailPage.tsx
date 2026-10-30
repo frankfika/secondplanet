@@ -447,9 +447,12 @@ export function CourseDetailPage() {
               ) : null}
 
               {enrolled ? (
-                <div className="inline-flex items-center justify-between gap-3 border border-white px-6 py-4 font-black uppercase tracking-widest text-sm">
+                <Link
+                  to={`/learning/${id}`}
+                  className="inline-flex items-center justify-between gap-3 border border-white px-6 py-4 font-black uppercase tracking-widest text-sm hover:bg-white/10 transition-colors"
+                >
                   <CheckIcon className="w-4 h-4" /> 已报名，立即学习
-                </div>
+                </Link>
               ) : course.courseType === 'third_party' && course.externalUrl ? (
                 <a
                   href={course.externalUrl}

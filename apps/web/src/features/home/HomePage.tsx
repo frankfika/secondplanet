@@ -89,6 +89,7 @@ interface Hackathon {
   status: 'upcoming' | 'active' | 'judging' | 'finished' | 'cancelled';
   startDate: string | Date;
   endDate: string | Date;
+  registerDeadline?: string | Date | null;
   location?: string | null;
   maxTeamSize: number;
   minTeamSize: number;
@@ -158,10 +159,13 @@ interface CountdownState {
 function useCountdown(
   startDate: string | Date,
   endDate?: string | Date,
+  deadline?: string | Date | null,
 ): CountdownState {
   return useMemo(() => {
     const start = new Date(startDate).getTime();
     const end = endDate ? new Date(endDate).getTime() : start + 7 * 24 * 3600 * 1000;
+    // ponytail: 若有报名截止,倒计时锚定报名截止(比活动结束更贴近用户决策)
+    const registerEnd = deadline ? new Date(deadline).getTime() : undefined;
     const now = Date.now();
 
     let target: number;
@@ -171,6 +175,10 @@ function useCountdown(
       target = start;
       phase = 'upcoming';
       label = '距开始';
+    } else if (registerEnd !== undefined && now < registerEnd) {
+      target = registerEnd;
+      phase = 'active';
+      label = '距报名截止';
     } else if (now < end) {
       target = end;
       phase = 'active';
@@ -185,7 +193,7 @@ function useCountdown(
     const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
     const minutes = Math.floor((diff / (1000 * 60)) % 60);
     return { days, hours, minutes, phase, label };
-  }, [startDate, endDate]);
+  }, [startDate, endDate, deadline]);
 }
 
 // =============================================================
@@ -479,7 +487,7 @@ function DegreesSection() {
 // 6 段:黑客松
 // =============================================================
 function HackathonCard({ h }: { h: Hackathon }) {
-  const countdown = useCountdown(h.startDate, h.endDate);
+  const countdown = useCountdown(h.startDate, h.endDate, h.registerDeadline);
   const startDate = new Date(h.startDate);
   const isActive = h.status === 'active';
   const dateLabel = startDate.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
@@ -517,7 +525,7 @@ function HackathonCard({ h }: { h: Hackathon }) {
             {h._count?.registrations ?? 0} 人报名
           </span>
           <span className="text-[#171717] underline underline-offset-2 font-medium inline-flex items-center gap-1">
-            立即报名 <ArrowUpRight className="w-3 h-3" />
+            {countdown.phase === 'ended' ? '查看详情' : '前往报名'} <ArrowUpRight className="w-3 h-3" />
           </span>
         </div>
       </div>
@@ -529,11 +537,12 @@ function HackathonsSection() {
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['home', 'hackathons'],
     queryFn: async () => {
-      // 取进行中 + 即将开始各 1-2 个
-      const [active, upcoming] = await Promise.all([
-        hackathonsApi.getAll({ status: 'active' }),
-        hackathonsApi.getAll({ status: 'upcoming' }),
-      ]);
+      const now = Date.now();
+      const upcoming = await hackathonsApi.getAll({ status: 'upcoming' });
+      // 服务端 filtering 以 status=active 为准,可能漏掉数据里标 active 但已过期的场; 这里统一按结束时间再滤一次
+      const active = (await hackathonsApi.getAll({ status: 'active' }))
+        .filter((h) => now <= new Date(h.endDate).getTime())
+        .sort((a, b) => new Date(a.registerDeadline ?? a.startDate).getTime() - new Date(b.registerDeadline ?? b.startDate).getTime());
       return [...active, ...upcoming].slice(0, 3) as Hackathon[];
     },
     retry: 1,
@@ -551,6 +560,7 @@ function HackathonsSection() {
   const mainCountdown = useCountdown(
     main?.startDate ?? new Date(),
     main?.endDate,
+    main?.registerDeadline,
   );
 
   return (
@@ -628,7 +638,7 @@ function HackathonsSection() {
                   )}
                 </div>
                 <span className="text-sm px-4 py-2 bg-[#171717] text-white font-medium group-hover:bg-[#262626] transition">
-                  立即报名
+                  {mainCountdown.phase === 'ended' ? '查看详情' : '前往报名'}
                 </span>
               </div>
             </Link>

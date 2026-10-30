@@ -133,7 +133,7 @@ describe('RegistrationForm', () => {
           bio: 'build things',
           track: 'AI',
           skills: ['JS'],
-          age: '3',
+          age: 3,
           repo: 'https://example.com',
         },
       }),

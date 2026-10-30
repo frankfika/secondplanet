@@ -35,6 +35,7 @@ export function TeamSection({ hackathonId, maxTeamSize }: { hackathonId: string;
   });
 
   const myTeam = teams.find((team) => team.captainId === user?.id || team.members?.some((member) => member.userId === user?.id));
+  const otherTeams = teams.filter((team) => team.id !== myTeam?.id);
 
   const create = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -83,13 +84,12 @@ export function TeamSection({ hackathonId, maxTeamSize }: { hackathonId: string;
           </form>
         )}
 
-        <h3 className="mb-3 text-xs font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0]">全部队伍 · {teams.length}</h3>
-        {isLoading ? <p className="text-sm text-[#525252] dark:text-[#A8A6A0]">加载队伍中…</p> : teams.length === 0 ? (
-          <div className="border border-dashed border-[#A9A79F] p-6 text-center text-sm text-[#525252] dark:text-[#A8A6A0]">还没有队伍，创建第一支队伍吧。</div>
+        <h3 className="mb-3 text-xs font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0]">全部队伍 · {otherTeams.length}</h3>
+        {isLoading ? <p className="text-sm text-[#525252] dark:text-[#A8A6A0]">加载队伍中…</p> : otherTeams.length === 0 ? (
+          <div className="border border-dashed border-[#A9A79F] p-6 text-center text-sm text-[#525252] dark:text-[#A8A6A0]">{myTeam ? '暂无其他队伍。' : '还没有队伍，创建第一支队伍吧。'}</div>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
-            {teams.map((team) => {
-              const isMine = team.id === myTeam?.id;
+            {otherTeams.map((team) => {
               const count = team.memberCount ?? team.members?.length ?? 0;
               return (
                 <article key={team.id} className="border border-[#D8D6CF] p-4">
@@ -104,7 +104,7 @@ export function TeamSection({ hackathonId, maxTeamSize }: { hackathonId: string;
                       </Button>
                     )}
                   </div>
-                  <TeamMembers team={team} maxTeamSize={maxTeamSize} compact={!isMine} />
+                  <TeamMembers team={team} maxTeamSize={maxTeamSize} compact />
                 </article>
               );
             })}

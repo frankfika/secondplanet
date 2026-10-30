@@ -12,7 +12,7 @@ describe('SiteService public statistics', () => {
       practiceCompletion: { count: jest.fn().mockResolvedValue(7) },
       nanoDegree: { count: jest.fn().mockResolvedValue(0) },
       hackathon: {
-        count: jest.fn().mockResolvedValue(0),
+        findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn().mockResolvedValue(null),
       },
     };

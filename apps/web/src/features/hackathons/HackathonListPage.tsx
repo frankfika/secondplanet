@@ -55,7 +55,7 @@ export function HackathonListPage() {
   const eyebrow = pickPage(pageData, 'list.eyebrow', 'zh-CN', t('hackathon.eyebrow.list', '/ Hackathons'));
   const headline = pickPage(pageData, 'list.headline', 'zh-CN', t('hackathon.headline.list', 'BUILD.\nSHIP.\nWIN.'));
   const sub = pickPage(pageData, 'list.sub', 'zh-CN', t('hackathon.sub.list', '加入开放式创新挑战赛，与社区一起构建 AI 与大模型应用，在限定时间内交付可演示的解决方案。'));
-  const emptyEyebrow = pickPage(pageData, 'list.empty_eyebrow', 'zh-CN', t('hackathon.empty.eyebrow', '/ 404'));
+  const emptyEyebrow = pickPage(pageData, 'list.empty_eyebrow', 'zh-CN', t('hackathon.empty.eyebrow', '/ EMPTY'));
   const emptyTitle = pickPage(pageData, 'list.empty_title', 'zh-CN', t('hackathon.list.empty_title', '没有找到符合条件的黑客松'));
   const headlineLines = headline.split('\n');
 

@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  ConflictException,
   Logger,
 } from '@nestjs/common';
 import { Prisma, RegistrationMode, ReviewStatus } from '@prisma/client';
@@ -430,6 +431,15 @@ export class HackathonsService {
       include: { user: { select: { id: true, name: true, email: true } } },
     });
     if (!existing) throw new NotFoundException('Registration not found');
+
+    // 状态机保护: 已通过/已拒绝是终态, 不允许静默覆盖(防止误点「拒绝」拉掉已通过学员); 需显式 force
+    if (!dto.force && existing.reviewStatus !== dto.reviewStatus) {
+      if (existing.reviewStatus === 'approved' || existing.reviewStatus === 'rejected') {
+        throw new ConflictException(
+          `该报名当前为「${existing.reviewStatus === 'approved' ? '已通过' : '已拒绝'}」, 如需变更请使用强制改态并二次确认`,
+        );
+      }
+    }
 
     const registration = await this.prisma.hackathonRegistration.update({
       where: { id: registrationId },

@@ -152,7 +152,7 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
       demoUrl: demoUrl.trim() || undefined,
       repoUrl: repoUrl.trim() || undefined,
       videoUrl: videoUrl.trim() || undefined,
-      teamId,
+      ...(submission?.id ? {} : { teamId }),
       attachments,
     });
   };
@@ -177,8 +177,8 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
         onRemove={(key) => setAttachments((current) => current.filter((file) => file.key !== key))}
         onDownload={submission ? (_, index) => onDownload(submission.id, index) : undefined}
       />
-      <Button type="submit" size="lg" fullWidth isLoading={saving}>保存草稿</Button>
-      <p className="text-center text-xs text-[#525252] dark:text-[#A8A6A0]">保存后，在作品卡片点击“提交作品”完成正式提交。</p>
+      <Button type="submit" size="lg" fullWidth isLoading={saving}>{submission?.status === 'submitted' ? '保存修改' : '保存草稿'}</Button>
+      {submission?.status !== 'submitted' && <p className="text-center text-xs text-[#525252] dark:text-[#A8A6A0]">保存后，在作品卡片点击“提交作品”完成正式提交。</p>}
     </form>
   );
 }

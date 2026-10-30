@@ -7,7 +7,7 @@ import type {
 } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 
-export type RegistrationAnswer = string | string[] | UploadedFileMeta | null;
+export type RegistrationAnswer = string | number | string[] | UploadedFileMeta | null;
 export type RegistrationAnswers = Record<string, RegistrationAnswer>;
 
 export type ParticipantRegistration = Omit<HackathonRegistration, 'answers'> & {

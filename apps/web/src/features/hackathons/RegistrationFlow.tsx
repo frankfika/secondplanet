@@ -107,7 +107,7 @@ function RegistrationStatus({ registration, onOpenParticipation }: { registratio
   const review = registration.reviewStatus;
   const label = review ? REVIEW_LABELS[review] : '报名成功';
   return (
-    <div className="border border-white/30 bg-white dark:bg-[#1A1916]/5 p-4">
+    <div className="border border-white/30 bg-white/10 p-4">
       <div className="flex items-center gap-2 font-black text-sm">
         <CheckCircle2 className="w-4 h-4" /> 报名状态 · {label}
       </div>
@@ -147,7 +147,7 @@ export function RegistrationForm({ hackathonId, fields, onSuccess, onCancel }: {
     const nextErrors: Record<string, string> = {};
     fields.forEach((field) => {
       const value = answers[field.id];
-      const empty = value == null || (typeof value === 'string' ? !value.trim() : Array.isArray(value) ? value.length === 0 : !value.key);
+      const empty = value == null || (typeof value === 'string' ? !value.trim() : typeof value === 'number' ? false : Array.isArray(value) ? value.length === 0 : !value.key);
       if (field.required && empty) nextErrors[field.id] = `请填写${field.label}`;
       if (typeof value === 'string' && field.maxLength && value.length > field.maxLength) nextErrors[field.id] = `最多输入 ${field.maxLength} 个字符`;
     });
@@ -204,7 +204,7 @@ function RegistrationField({ hackathonId, field, value, error, onChange }: {
   const label = <label htmlFor={field.id} className="block mb-2 text-xs font-black uppercase tracking-wider">{field.label}{field.required && <span className="ml-1" aria-hidden="true">*</span>}</label>;
 
   if (field.type === 'file') {
-    const files = value && !Array.isArray(value) && typeof value !== 'string' ? [value] : [];
+    const files = value && !Array.isArray(value) && typeof value !== 'string' && typeof value !== 'number' ? [value] : [];
     return (
       <AttachmentUpload
         hackathonId={hackathonId}
@@ -260,8 +260,8 @@ function RegistrationField({ hackathonId, field, value, error, onChange }: {
           className={inputClass}
           placeholder={field.placeholder}
           maxLength={field.maxLength}
-          value={typeof value === 'string' ? value : ''}
-          onChange={(event) => onChange(event.target.value)}
+          value={typeof value === 'number' ? String(value) : typeof value === 'string' ? value : ''}
+          onChange={(event) => onChange(field.type === 'number' ? (event.target.value === '' ? null : Number(event.target.value)) : event.target.value)}
         />
       )}
       {error && <p id={describedBy} role="alert" className="mt-1 text-xs text-red-700">{error}</p>}

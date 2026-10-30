@@ -171,6 +171,11 @@ export class ReviewRegistrationDto {
   @IsString()
   @MaxLength(5000)
   reviewNote?: string;
+
+  @ApiPropertyOptional({ description: '强制改态(跳过已通过/已拒绝的状态机保护), 用于管理员明确纠错' })
+  @IsOptional()
+  @IsBoolean()
+  force?: boolean;
 }
 
 export class ListRegistrationsDto {
