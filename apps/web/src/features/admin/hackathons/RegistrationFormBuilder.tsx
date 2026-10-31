@@ -129,7 +129,7 @@ export function RegistrationFormBuilder({
                       <div className="flex gap-1">
                         <button type="button" aria-label={`上移 ${field.label || index + 1}`} title="上移" disabled={index === 0} onClick={() => moveField(index, -1)} className="p-2 border disabled:opacity-30"><ArrowUp className="w-3.5 h-3.5" /></button>
                         <button type="button" aria-label={`下移 ${field.label || index + 1}`} title="下移" disabled={index === fields.length - 1} onClick={() => moveField(index, 1)} className="p-2 border disabled:opacity-30"><ArrowDown className="w-3.5 h-3.5" /></button>
-                        <button type="button" aria-label={`删除 ${field.label || index + 1}`} title="删除字段" onClick={() => onFieldsChange(fields.filter((item) => item.id !== field.id))} className="p-2 border text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
+                        <button type="button" aria-label={`删除 ${field.label || index + 1}`} title="删除字段" onClick={() => { if (window.confirm(`确定删除字段「${field.label || index + 1}」吗？`)) onFieldsChange(fields.filter((item) => item.id !== field.id)); }} className="p-2 border text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
                       </div>
                     </div>
                     <div className="grid md:grid-cols-2 gap-3">

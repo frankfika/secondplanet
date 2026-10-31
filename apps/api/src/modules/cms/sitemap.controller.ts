@@ -43,7 +43,7 @@ export class SitemapController {
         take: 500,
       }),
       this.prisma.hackathon.findMany({
-        where: { status: { in: ['upcoming', 'active', 'finished'] } },
+        where: { status: { in: ['upcoming', 'active', 'judging', 'finished'] } },
         select: { id: true, updatedAt: true },
         orderBy: { updatedAt: 'desc' },
         take: 200,

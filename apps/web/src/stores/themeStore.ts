@@ -54,6 +54,7 @@ export function initThemeFromStorage(): Theme {
     const saved = localStorage.getItem('theme') as Theme | null;
     if (saved === 'light' || saved === 'dark') {
       applyTheme(saved);
+      useThemeStore.setState({ theme: saved });
       return saved;
     }
   } catch {
@@ -63,6 +64,7 @@ export function initThemeFromStorage(): Theme {
     window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   const initial: Theme = prefersDark ? 'dark' : 'light';
   applyTheme(initial);
+  useThemeStore.setState({ theme: initial });
   return initial;
 }
 
