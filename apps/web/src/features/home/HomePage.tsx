@@ -492,7 +492,7 @@ function useMyRegistration(hackathonId: string) {
   return useQuery({
     queryKey: ['hackathon-registration', hackathonId],
     queryFn: () => participantApi.getMyRegistration(hackathonId),
-    enabled: !!user,
+    enabled: !!user && !!hackathonId,
     staleTime: 60_000,
     retry: 0,
   });
@@ -1078,7 +1078,7 @@ export function HomePage() {
   const { ref: heroRef, isCollapsed } = useCollapsibleHero<HTMLElement>({ threshold: 120 });
 
   return (
-    <div className="bg-[#F5F4F0] text-[#171717] transition-colors">
+    <div className="min-h-screen bg-[#F5F4F0] text-[#171717] transition-colors">
       <Seo
         title={pickSite(heroSite, 'brand.hero.headline', 'zh-CN', 'SecondPlanet — AI 时代的能力可被看见').replace(/\n/g, ' ')}
         description={subheadline.replace(/\n/g, ' ')}

@@ -32,7 +32,7 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
   const { data: registration, isLoading } = useQuery({
     queryKey: ['hackathon-registration', hackathon.id],
     queryFn: () => participantApi.getMyRegistration(hackathon.id),
-    enabled: !!user,
+    enabled: !!user && !!hackathon.id,
   });
   const cancelMutation = useApiMutation({
     mutationFn: () => hackathonsApi.cancelRegistration(hackathon.id),

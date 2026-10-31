@@ -66,7 +66,7 @@ export function RegistrationsPanel({ hackathonId }: { hackathonId: string }) {
           ))}
         </div>
       ) : <div className="py-12 text-center text-sm text-[#525252] dark:text-[#A8A6A0]">
-          {status || search ? '没有符合筛选条件的报名' : '暂无报名 — 在「报名表」里配置题目后, 学员即可在站内提交报名'}
+          {status || search ? '没有符合筛选条件的报名' : '暂无报名 — 在「报名表」里配置题目后, 参赛者即可在站内提交报名'}
         </div>}
 
       {selected && <RegistrationDrawer key={selected.id} hackathonId={hackathonId} registration={selected} onClose={() => setSelected(null)} onUpdated={setSelected} />}

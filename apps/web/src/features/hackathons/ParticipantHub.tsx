@@ -17,7 +17,7 @@ export function ParticipantHub({ hackathon, onRegister }: { hackathon: Hackathon
   const { data: registration, isLoading } = useQuery({
     queryKey: ['hackathon-registration', hackathon.id],
     queryFn: () => participantApi.getMyRegistration(hackathon.id),
-    enabled: !!user && internal,
+    enabled: !!user && internal && !!hackathon.id,
   });
   const active = isActiveRegistration(registration) ? registration : null;
 
