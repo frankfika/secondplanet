@@ -104,9 +104,9 @@ export function HackathonListPage() {
             onChange={setActiveTab}
             ariaLabel="黑客松状态筛选"
             items={TABS.map((tab) => ({ key: tab.key, label: tab.label }))}
-            className="flex flex-wrap items-stretch border border-[#171717] dark:border-[#3a3a38] divide-x divide-[#171717]"
+            className="flex flex-nowrap md:flex-wrap items-stretch border border-[#171717] dark:border-[#3a3a38] divide-x divide-[#171717] overflow-x-auto md:overflow-visible scrollbar-hide"
             itemClassName={(_, active) =>
-              `px-4 py-2 text-xs font-black uppercase tracking-widest transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717] ${
+              `px-4 py-2 whitespace-nowrap text-xs font-black uppercase tracking-widest transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717] ${
                 active ? 'bg-[#171717] text-white' : 'bg-white text-[#171717] hover:bg-[#EEEDE9] dark:hover:bg-[#2C2A26]'
               }`
             }

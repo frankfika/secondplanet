@@ -172,7 +172,7 @@ export function InstructorListPage() {
             {/* 排序 */}
             <div>
               <h2 className="text-xs font-black uppercase tracking-widest text-neutral-500">排序</h2>
-              <div className="mt-3 flex flex-col gap-1">
+              <div className="mt-3 flex flex-wrap gap-1">
                 {SORT_OPTIONS.map((o) => (
                   <button
                     key={o.key}

@@ -216,7 +216,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <span className="whitespace-nowrap text-[15px] uppercase text-neutral-900 dark:text-neutral-900 sm:text-lg">SecondPlanet</span>
           </Link>
 
-          <nav className="hidden xl:flex items-center gap-1 text-sm font-bold">
+          <nav className="hidden lg:flex items-center gap-1 text-sm font-bold">
             {navItems.map((item) => (
               <Link
                 key={item.path}
@@ -324,7 +324,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
             <IconButton
               variant="default"
-              className="xl:hidden"
+              className="lg:hidden"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label="菜单"
               aria-expanded={isMobileMenuOpen}
@@ -336,7 +336,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
 
         {isMobileMenuOpen && (
-          <div id="mobile-primary-menu" className="xl:hidden border-t border-neutral-200 bg-neutral-50 dark:bg-neutral-950">
+          <div id="mobile-primary-menu" className="lg:hidden border-t border-neutral-200 bg-neutral-50 dark:bg-neutral-950">
             {navItems.map((item) => (
               <Link
                 key={item.path}

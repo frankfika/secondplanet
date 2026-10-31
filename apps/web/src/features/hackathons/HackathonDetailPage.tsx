@@ -162,7 +162,7 @@ export function HackathonDetailPage() {
       <section className="border-b border-[#171717] dark:border-[#3a3a38]">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           {/* Banner */}
-          <div className="lg:col-span-7 aspect-[16/10] lg:aspect-auto border-b lg:border-b-0 lg:border-r border-[#171717] bg-[#EEEDE9] dark:bg-[#2C2A26] overflow-hidden">
+          <div className="lg:col-span-7 aspect-[2/1] sm:aspect-[16/10] max-h-[60vh] lg:aspect-auto lg:max-h-none border-b lg:border-b-0 lg:border-r border-[#171717] bg-[#EEEDE9] dark:bg-[#2C2A26] overflow-hidden">
             {hackathon.bannerUrl ? (
               <LazyImage
                 src={hackathon.bannerUrl}
@@ -172,7 +172,7 @@ export function HackathonDetailPage() {
                 className="object-cover"
               />
             ) : (
-              <div className="relative w-full h-full min-h-[280px] overflow-hidden bg-[#DAD8D0] p-8 flex flex-col justify-end text-[#171717]">
+              <div className="relative w-full h-full overflow-hidden bg-[#DAD8D0] p-8 flex flex-col justify-end text-[#171717]">
                 <div className="absolute -right-8 -top-8 w-64 h-64 rounded-full border-[32px] border-[#171717]/10" />
                 <div className="absolute right-24 top-16 w-24 h-24 rounded-full bg-[#171717]" />
                 <div className="relative text-[10px] font-black uppercase tracking-[0.35em] text-[#525252]">SecondPlanet · Hackathon</div>
@@ -182,7 +182,7 @@ export function HackathonDetailPage() {
           </div>
 
           {/* Content */}
-          <div className="lg:col-span-5 p-8 md:p-12 lg:p-16 flex flex-col justify-center bg-[#171717] text-white">
+          <div className="lg:col-span-5 p-6 md:p-12 lg:p-16 flex flex-col justify-center bg-[#171717] text-white">
             <div className="flex items-center gap-2 mb-6 flex-wrap">
               <HackathonStatusBadge status={hackathon.status} className="border-white bg-white text-[#171717]" />
             </div>
@@ -191,7 +191,7 @@ export function HackathonDetailPage() {
             </h1>
 
             {/* 基础信息 (banner + 这些字段都是 admin 提前填好的) */}
-            <div className="grid grid-cols-2 gap-0 border border-white/20 mb-8">
+            <div className="grid grid-cols-2 gap-0 border border-white/20 mb-6">
               <div className="p-4 border-r border-b border-white/20">
                 <div className="text-[10px] font-black uppercase tracking-widest text-white/50 mb-1 flex items-center gap-1">
                   <Calendar className="w-3 h-3" /> {t('hackathon.stat.start', 'Start')}

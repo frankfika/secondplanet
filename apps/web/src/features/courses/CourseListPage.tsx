@@ -302,13 +302,13 @@ export function CourseListPage() {
               size="lg"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={pickPage(pageData, 'list.search_placeholder', 'zh-CN', t('courses.list.search_placeholder', '搜索课程 / 讲师 / 技能,如 LangChain / RAG / Agent'))}
+              placeholder={pickPage(pageData, 'list.search_placeholder', 'zh-CN', t('courses.list.search_placeholder', '搜索课程 / 讲师 / 技能'))}
               rightAddon={
                 <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono border border-[#171717] text-[#171717]">
                   ⌘K
                 </kbd>
               }
-              ariaLabel={t('courses.list.search_placeholder', '搜索课程 / 讲师 / 技能,如 LangChain / RAG / Agent')}
+              ariaLabel={t('courses.list.search_placeholder', '搜索课程 / 讲师 / 技能')}
               fullWidth
             />
           </form>

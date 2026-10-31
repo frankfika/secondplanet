@@ -31,6 +31,14 @@
     background-color: var(--neutral-950);
     color: var(--neutral-900);
   }
+
+  /* Round8 R8-01: mobile fixed bottom tab (~4.5rem + safe-area) 遮住 scrollIntoView 目标;
+     给滚动容器加 scroll-padding,锚点/程序滚动落点避开 tab bar */
+  @media (max-width: 767.5px) {
+    html {
+      scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+  }
 }
 
 /* Minimalist Scrollbar */
