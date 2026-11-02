@@ -4,7 +4,7 @@
   "edition": "enterprise",
   "releaseVersion": "1.10.0",
   "communityRepository": "https://github.com/SecondPlanet/community",
-  "communityCoreVersion": null,
-  "communityCommit": null,
-  "compatibilityStatus": "extraction_pending"
+  "communityCoreVersion": "1.10.0",
+  "communityCommit": "10343f1",
+  "compatibilityStatus": "synced"
 }
