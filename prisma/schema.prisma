@@ -36,6 +36,7 @@ model User {
   hackathonRegs        HackathonRegistration[]
   reviewedHackathonRegs HackathonRegistration[] @relation("HackathonRegistrationReviewer")
   submissions          Submission[]
+  scoredSubmissions    Submission[]          @relation("SubmissionScorer")
   practiceCompletions  PracticeCompletion[]
   userBadges           UserBadge[]
   pointTransactions    PointTransaction[]
@@ -943,6 +944,8 @@ model Submission {
   status      SubmissionStatus @default(draft)
   score       Decimal?         @db.Decimal(5, 2)
   feedback    String?          @db.Text
+  scoredById  String?          @map("scored_by_id")
+  scoredAt    DateTime?        @map("scored_at")
   submittedAt DateTime?        @map("submitted_at")
   createdAt   DateTime         @default(now()) @map("created_at")
   updatedAt   DateTime         @updatedAt @map("updated_at")
@@ -950,6 +953,7 @@ model Submission {
   hackathon Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
   team      Team?     @relation(fields: [teamId], references: [id], onDelete: SetNull)
   user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  scoredBy  User?     @relation("SubmissionScorer", fields: [scoredById], references: [id], onDelete: SetNull)
 
   // 软删:作品删除走 deletedAt (评审后归档 / 选手撤回)
   deletedAt DateTime? @map("deleted_at")
@@ -957,6 +961,7 @@ model Submission {
   @@index([hackathonId, status])
   @@index([userId])
   @@index([teamId])
+  @@index([scoredById])
   @@index([status, submittedAt])
   @@map("submissions")
 }

@@ -648,6 +648,7 @@ export class HackathonsService {
       include: {
         team: { select: { id: true, name: true } },
         user: { select: this.userSelect },
+        scoredBy: { select: this.userSelect },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -755,6 +756,7 @@ export class HackathonsService {
       include: {
         team: { select: { id: true, name: true } },
         user: { select: this.userSelect },
+        scoredBy: { select: this.userSelect },
       },
       orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
     });
@@ -778,10 +780,13 @@ export class HackathonsService {
         score: dto.score,
         feedback: dto.feedback,
         status: dto.status ?? SubmissionStatus.under_review,
+        scoredById: judgeUserId,
+        scoredAt: new Date(),
       },
       include: {
         team: { select: { id: true, name: true } },
         user: { select: this.userSelect },
+        scoredBy: { select: this.userSelect },
       },
     });
     await this.auditLog.log({

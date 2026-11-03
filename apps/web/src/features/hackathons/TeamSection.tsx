@@ -147,7 +147,7 @@ function TeamMembers({ team, maxTeamSize, compact = false }: { team: Participant
       <div className="flex items-center gap-1.5 text-xs font-bold text-[#525252] dark:text-[#A8A6A0]"><Users className="w-3.5 h-3.5" /> {count} / {maxTeamSize} 人</div>
       {!compact && !!team.members?.length && (
         <ul className="mt-2 flex flex-wrap gap-2">
-          {team.members.map((member) => <li key={member.id} className="border border-[#D8D6CF] bg-white dark:bg-[#1A1916] px-2 py-1 text-xs">{member.userName || '参赛成员'}{member.role === 'captain' ? ' · 队长' : ''}</li>)}
+          {team.members.map((member) => <li key={member.id} className="border border-[#D8D6CF] bg-white dark:bg-[#1A1916] px-2 py-1 text-xs">{member.user?.name || '参赛成员'}{member.role === 'captain' ? ' · 队长' : ''}</li>)}
         </ul>
       )}
     </div>

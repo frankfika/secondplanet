@@ -95,7 +95,7 @@ export function SubmissionSection({ hackathonId, deadline }: { hackathonId: stri
                     ))}
                   </ul>
                 )}
-                {submission.feedback && <p className="mt-4 border-l-2 border-[#171717] pl-3 text-xs text-[#525252] dark:text-[#A8A6A0]">评审反馈：{submission.feedback}</p>}
+                {submission.feedback && <p className="mt-4 border-l-2 border-[#171717] pl-3 text-xs text-[#525252] dark:text-[#A8A6A0]">评审反馈{submission.scoredBy?.name ? `（${submission.scoredBy.name}）` : ''}：{submission.feedback}</p>}
               </article>
             ))}
           </div>

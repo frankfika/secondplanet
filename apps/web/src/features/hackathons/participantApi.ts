@@ -16,7 +16,7 @@ export type ParticipantRegistration = Omit<HackathonRegistration, 'answers'> & {
 
 export interface ParticipantTeam extends Team {
   memberCount?: number;
-  members?: Array<TeamMember & { userName?: string | null; userAvatar?: string | null }>;
+  members?: Array<TeamMember & { user?: { id: string; name: string; avatarUrl?: string | null } | null }>;
 }
 
 export interface ParticipantSubmission extends Omit<Submission, 'attachments'> {
