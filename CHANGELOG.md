@@ -6,6 +6,34 @@
 
 ---
 
+## v1.11.0 (2026-11-06)
+
+> **黑客松作品评分记录评分人，学员端评审反馈带署名；同时修掉「队伍成员名一直显示占位符」这个从 v1.10.0 上线就存在的老 bug。**
+>
+> 线上地址：https://www.secondplanet.cc/hackathons
+>
+> 累计:163 行新增 / 23 行删除（17 文件）,零回退。门禁：deploy 19/19 / API 666 过（9 skip）/ Web 64 文件过（1 skip）/ eslint 0 error / 双端 build 全绿。迁移纯增量，存量报名与作品数据零改动。
+
+### Major — 评分人留痕
+
+- **新增字段**：`submissions` 表加 `scored_by_id` / `scored_at` 两列（均可空，FK 指向 `users.id`，`ON DELETE SET NULL`），迁移 `20261103000000_add_submission_scorer`。
+- **写入**：管理员评分时落 `scoredById` + `scoredAt`；作品列表与详情返回 `scoredBy` 关系（id / name / avatarUrl）。
+- **展示**：后台作品评分明细显示「上次评分人：姓名 · 时间」；学员端评审反馈带评分人署名。
+- **类型收口**：`packages/shared-types` 的 `Submission` 补齐三个字段，同时补提交了长期落后的 `dist` 产物 —— 此前 `dist` 落后于 `src`，每次 `pnpm build` 都会把工作区弄脏。
+
+### Fix — 队伍成员名一直显示占位
+
+- 参赛队伍卡片此前读 `member.userName`，而后端 `members` 返回的是 `user` 关系 → 学员端从上线起就一直显示「参赛成员」占位，从不显示真实姓名。改读 `member.user?.name`，类型同步收口到 `participantApi.ts`。
+
+### Infra
+
+- **本地 compose 换存储实现**：MinIO 开源版镜像已于 2025 年从 Docker Hub / quay.io / dl.min.io 全部下架，改用 Apache-2.0 的 RustFS（S3 API 兼容，`MINIO_*` 环境变量保持不变，应用侧零改动）。生产 `docker-compose.production.yml` 未改。
+- **`edition-manifest.json` 锚错 commit**：`communityCommit` 原写成短 SHA `0fa9fe8`，既过不了 `deploy/edition-manifest.test.mjs` 的 40 位 SHA 守卫，指的也不是社区版 v1.10.0（那实际是 v1.10.0 之后的一条 CI 提交）。现锁定 `f99c3f20e30a1067154108603013598f314d8781`（`refs/tags/v1.10.0`），并恢复被短 SHA 弄挂的 `pnpm test` deploy 门禁。
+
+### 文档
+
+- 新增 `docs/TEST-GUIDE-v1.10.zh-CN.md`：黑客松平台测试验收指南（专用测试账号 + 专用测试活动，不影响正式数据；**文档内含测试账号明文口令，仅限内部测试人员使用**）。
+
 ## v1.10.0 (2026-10-30)
 
 > **黑客松从"纯外链展示"升级为站内对外报名与筛选平台：报名表单自定义、报名审核、私有附件、组队、作品提交与评分完整闭环。**
