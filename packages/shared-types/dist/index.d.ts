@@ -324,6 +324,13 @@ export interface Submission {
     status: SubmissionStatus;
     score?: number | null;
     feedback?: string | null;
+    scoredById?: string | null;
+    scoredAt?: Date | string | null;
+    scoredBy?: {
+        id: string;
+        name: string;
+        avatarUrl?: string | null;
+    } | null;
     submittedAt?: Date | string | null;
     createdAt: Date | string;
     updatedAt: Date | string;
