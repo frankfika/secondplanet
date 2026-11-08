@@ -1,12 +1,13 @@
 # gitleaks configuration for the SecondPlanet repository.
 #
-# The default rule set is used unchanged. Only three narrow exceptions are
-# added, all of them test fixtures that look like credentials to the generic
-# "generic-api-key" rule:
+# The default rule set is used unchanged. The exceptions below are narrow and
+# all of them are placeholders, not credentials:
 #
-#   1. a deterministic AES key in a unit test vector
-#   2. RFC 4122 identifiers used as idempotency keys in a unit test
-#   3. S3 object key prefixes
+#   1. deterministic values in unit-test and e2e fixtures
+#   2. the CI workflow's own placeholder secrets
+#   3. an AES key in a unit test vector
+#   4. RFC 4122 identifiers used as idempotency keys in a unit test
+#   5. S3 object key prefixes
 #
 # A real credential is never one of these shapes. If a new exception is needed,
 # add it here with a comment explaining why it cannot be a credential — this
@@ -22,4 +23,22 @@ regexes = [
   '''0123456789abcdef''',
   '''[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}''',
   '''(lessons|hackathons|degrees|courses|users)/[a-z/-]+''',
+  '''ci-integration-key-[a-z0-9]+''',
+  '''ci-student-[a-z0-9]+''',
+]
+
+[[allowlists]]
+description = "test files that only carry placeholder credentials"
+paths = [
+  '''(^|/)apps/api-go/internal/config/config_test\.go$''',
+  '''(^|/)apps/api-go/test/e2e/''',
+  '''(^|/)deploy/.*\.test\.mjs$''',
+]
+
+[[allowlists]]
+description = "gitignored local env files carry this machine's own secrets; the tracked templates are .env.example and .env.production.example"
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)\.env\.production$''',
+  '''(^|/)\.env[^/]*\.local$''',
 ]

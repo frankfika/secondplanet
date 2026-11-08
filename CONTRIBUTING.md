@@ -27,3 +27,7 @@ SecondPlanet 平台（第二星球）是 SecondPlanet 团队的私有仓库，�
 pnpm test              # 仓库级门禁（含 deploy 冒烟测试）
 bash scripts/scan.sh   # 密钥与依赖协议扫描（需要 node_modules）
 ```
+
+## 自动合并
+
+给 PR 打上 `automerge` 标签后，`.github/workflows/auto-merge.yml` 会在该 PR 提交上的所有工作流（CI、Go API）全部转绿时，自动用 merge commit 合并。没有这个标签的 PR 不会被自动合并。
