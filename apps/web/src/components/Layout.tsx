@@ -110,7 +110,7 @@ function useFooterColumns(aiCoursesEnabled: boolean): Array<{ title: string; lin
     {
       title: '公司',
       links: [
-        { label: 'GitHub 开源仓库', path: 'https://github.com/SecondPlanet/community' },
+        { label: 'GitHub 主页', path: 'https://github.com/SecondPlanet' },
         { label: '关于我们', path: '/about' },
         { label: '企业培训', path: '/enterprise' },
       ],

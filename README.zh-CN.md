@@ -5,7 +5,7 @@
 > 第二星球企业版是一套 AI 原生学习与知识探索平台 —— 平台课程 / AI 自建课程 / 学位 / 黑客松 / 实践项目 / 证书 / AI 助教，端到端可上线。
 > pnpm monorepo，React 19 SPA + NestJS 主 API + 独立 BullMQ AI Worker + MySQL/Redis/MinIO；Go API 仍是实验性迁移目标。
 
-> **发行版说明**：本仓库是私有、专有授权的 Enterprise Edition。公开的 [SecondPlanet Community Edition](https://github.com/SecondPlanet/community) 使用 AGPL-3.0。两个版本共享明确的核心版本与兼容合同，企业版额外提供组织治理、高级身份、AI 成本控制、高可用运维、企业白标和商业支持。详细规则见 [Open Core 策略](./docs/OPEN_CORE_STRATEGY.md)。
+> **单仓单产品**：本仓库包含第二星球平台的全部能力 —— 组织治理、高级身份、AI 成本控制、高可用运维、企业白标和商业支持。不再单独发布 Community Edition；原公开的 AGPL-3.0 仓库已归档，历史已合并入本仓库。详细规则见 [产品策略](./docs/PRODUCT_STRATEGY.md)。
 
 | 指标 | 数字 |
 | --- | --- |
@@ -262,8 +262,8 @@ erDiagram
 ### 一气呵成(推荐)
 
 ```bash
-git clone <repo>
-cd enterprise
+git clone git@github.com:SecondPlanet/enterprise.git secondplanet
+cd secondplanet
 bash scripts/setup-demo.sh     # 自动: .env + docker up + pnpm install + migrate + 灌完整 demo
 pnpm dev                        # api :8080 + web :5500
 ```
@@ -278,8 +278,8 @@ pnpm dev                        # api :8080 + web :5500
 ### 手动版(想自己看每一步的)
 
 ```bash
-git clone <repo>
-cd enterprise
+git clone git@github.com:SecondPlanet/enterprise.git secondplanet
+cd secondplanet
 pnpm install
 cp .env.example .env            # 已含 dev 默认值, 改 JWT_SECRET 即可
 docker compose up -d            # 启动 mysql :3307 + redis :6380 + minio :9010

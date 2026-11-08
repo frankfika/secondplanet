@@ -52,7 +52,7 @@ import { useCollapsibleHero } from '../../hooks/useCollapsibleHero';
 import { cn } from '../../lib/cn';
 import { firstCourseTag } from '../../lib/courseTags';
 
-const OPEN_SOURCE_REPOSITORY_URL = 'https://github.com/SecondPlanet/community';
+const GITHUB_ORGANIZATION_URL = 'https://github.com/SecondPlanet';
 
 // =============================================================
 // 公共类型(贴近后端 schema,但不引 shared-types 避免循环依赖)
@@ -1125,14 +1125,14 @@ export function HomePage() {
                   <ArrowUpRight className="w-5 h-5" aria-hidden="true" />
                 </Link>
                 <a
-                  href={OPEN_SOURCE_REPOSITORY_URL}
+                  href={GITHUB_ORGANIZATION_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={buttonClassName({ variant: 'secondary', size: 'lg' })}
-                  aria-label="在 GitHub 查看 SecondPlanet 开源仓库（新窗口打开）"
+                  aria-label="在 GitHub 查看 SecondPlanet 组织主页（新窗口打开）"
                 >
                   <Github className="h-5 w-5" aria-hidden="true" />
-                  <span>GitHub 开源仓库</span>
+                  <span>GitHub 主页</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </a>
               </div>

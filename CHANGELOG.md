@@ -6,6 +6,20 @@
 
 ---
 
+## Unreleased
+
+> **单仓单产品：不再有独立的 Community 仓库。公开的 AGPL 社区版归档，其历史合并回本仓库，文档与前台统一到单一口径。**
+
+### Changed — 仓库单仓化
+
+- **历史合并**：`SecondPlanet/community`（v1.10.0 技术预览，AGPL-3.0）的 14 条提交以 merge commit 形式并入 `main`，代码基线仍以 Enterprise 为准；保留 `community/v1.10.0` 标签指向原 SHA。
+- **并入社区治理文件**：`CONTRIBUTING.md`、`SECURITY.md`、`TRADEMARKS.md`、`.github/pull_request_template.md`，以及密钥与依赖协议扫描 `scripts/scan.sh` + `scripts/gitleaks.toml` + `scripts/scan-license-allow.txt`。扫描规则按私有仓口径裁剪：去掉公开仓专用的 PII / 生产域名 / 企业标识规则，依赖白名单不再放行 AGPL。
+- **拆除发行版拆分机制**：删除 `COMMUNITY_SYNC.md`、`edition-manifest.json`、`deploy/edition-manifest.test.mjs`；`docs/OPEN_CORE_STRATEGY.md` 重写为 `docs/PRODUCT_STRATEGY.md`；README 中英文版的发行版说明改为单仓说明；移除 `community` remote。
+- **前台与 seed 链接**：首页 hero 与页脚的「GitHub 开源仓库」入口改指组织主页 `github.com/SecondPlanet`（源码仓已私有化，旧链接会 404）；`apps/api/prisma/seed.ts` / `seed-cms.ts` 的占位 URL 同步更新。
+- **安全**：`apps/api-go/docs/phase-1-milestone-report.md` 里误留的 refresh_token 改为 `<redacted>`（由新增的 `scripts/scan.sh` 扫出）。
+
+---
+
 ## v1.11.0 (2026-11-06)
 
 > **黑客松作品评分记录评分人，学员端评审反馈带署名；同时修掉「队伍成员名一直显示占位符」这个从 v1.10.0 上线就存在的老 bug。**

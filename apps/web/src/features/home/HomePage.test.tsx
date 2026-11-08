@@ -152,8 +152,8 @@ describe('HomePage', () => {
     expect(cta).toHaveAttribute('href', '/courses');
     expect(screen.getByRole('link', { name: /了解学位路径/ })).toHaveAttribute('href', '/degrees');
     expect(
-      screen.getByRole('link', { name: /在 GitHub 查看 SecondPlanet 开源仓库/ }),
-    ).toHaveAttribute('href', 'https://github.com/SecondPlanet/community');
+      screen.getByRole('link', { name: /在 GitHub 查看 SecondPlanet 组织主页/ }),
+    ).toHaveAttribute('href', 'https://github.com/SecondPlanet');
   });
 
   it('未登录:右侧预览卡展示 featured course(产品示例)', async () => {

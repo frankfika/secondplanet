@@ -4,7 +4,7 @@
 
 SecondPlanet Enterprise（第二星球企业版）is the private commercial distribution of an AI-native learning platform for personal AI-generated curricula, courses, nano-degrees, hackathons, certificates, and enterprise training. The current production application uses a React/Vite frontend, a NestJS API, and an independent BullMQ AI Worker. A Go API exists only as an experimental migration target and must not receive production traffic yet.
 
-> **Edition notice:** this repository is private proprietary software. The public [SecondPlanet Community Edition](https://github.com/SecondPlanet/community) is maintained in a separate AGPL-3.0 repository. Community and Enterprise share a versioned core contract; Enterprise adds organization governance, advanced identity, AI cost controls, high-availability operations, white-label delivery, and commercial support. See [Open Core Strategy](./docs/OPEN_CORE_STRATEGY.md).
+> **Single-product repository:** this repository holds the full SecondPlanet platform — organization governance, advanced identity, AI cost controls, high-availability operations, white-label delivery, and commercial support. There is no separate Community Edition any more; the former public AGPL-3.0 repository was archived and its history merged here. See [Product Strategy](./docs/PRODUCT_STRATEGY.md).
 
 ## Release status
 

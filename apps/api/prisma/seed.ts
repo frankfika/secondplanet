@@ -189,8 +189,8 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: '推荐阅读：AI 简史', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
-                      { title: '相关论文集合', url: 'https://github.com/SecondPlanet/community', type: 'link' as const },
+                      { title: '推荐阅读：AI 简史', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
+                      { title: '相关论文集合', url: 'https://github.com/SecondPlanet', type: 'link' as const },
                     ],
                   },
                 },
@@ -203,7 +203,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: 'Transformer 架构图解', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
+                      { title: 'Transformer 架构图解', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -225,8 +225,8 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '提示词模板库', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
-                      { title: '示例代码仓库', url: 'https://github.com/SecondPlanet/community', type: 'code' as const },
+                      { title: '提示词模板库', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
+                      { title: '示例代码仓库', url: 'https://github.com/SecondPlanet', type: 'code' as const },
                     ],
                   },
                 },
@@ -264,7 +264,7 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: 'HTML 速查表', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
+                      { title: 'HTML 速查表', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -284,7 +284,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '示例 CSS 代码', url: 'https://github.com/SecondPlanet/community', type: 'code' as const },
+                      { title: '示例 CSS 代码', url: 'https://github.com/SecondPlanet', type: 'code' as const },
                     ],
                   },
                 },
@@ -321,8 +321,8 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: 'Python 语法速查', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
-                      { title: '示例代码', url: 'https://github.com/SecondPlanet/community', type: 'code' as const },
+                      { title: 'Python 语法速查', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
+                      { title: '示例代码', url: 'https://github.com/SecondPlanet', type: 'code' as const },
                     ],
                   },
                 },
@@ -334,7 +334,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '课后习题', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
+                      { title: '课后习题', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -354,7 +354,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '函数练习集', url: 'https://github.com/SecondPlanet/community', type: 'code' as const },
+                      { title: '函数练习集', url: 'https://github.com/SecondPlanet', type: 'code' as const },
                     ],
                   },
                 },
@@ -391,7 +391,7 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: '常用命令速查', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
+                      { title: '常用命令速查', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -411,7 +411,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '漏洞演示代码', url: 'https://github.com/SecondPlanet/community', type: 'code' as const },
+                      { title: '漏洞演示代码', url: 'https://github.com/SecondPlanet', type: 'code' as const },
                       { title: 'OWASP 漏洞清单', url: 'https://owasp.org/www-project-top-ten/', type: 'link' as const },
                     ],
                   },
@@ -449,7 +449,7 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: '云服务对比表', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
+                      { title: '云服务对比表', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -469,8 +469,8 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: 'Docker 命令清单', url: 'https://github.com/SecondPlanet/community', type: 'pdf' as const },
-                      { title: '示例 Dockerfile', url: 'https://github.com/SecondPlanet/community', type: 'code' as const },
+                      { title: 'Docker 命令清单', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
+                      { title: '示例 Dockerfile', url: 'https://github.com/SecondPlanet', type: 'code' as const },
                     ],
                   },
                 },
@@ -716,7 +716,7 @@ export async function seed() {
           title: `${h.title} 作品示例`,
           description: '这是一个示例作品，用于展示提交格式。',
           demoUrl: 'https://github.com/SecondPlanet',
-          repoUrl: 'https://github.com/SecondPlanet/community',
+          repoUrl: 'https://github.com/SecondPlanet',
           status: h.status === HackathonStatus.finished ? SubmissionStatus.winner : SubmissionStatus.submitted,
           submittedAt: h.endDate,
           score: h.status === HackathonStatus.finished ? 92.5 : null,

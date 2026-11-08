@@ -252,7 +252,7 @@ const siteSettings: Array<{
     value: {
       columns: [
         { title: '学习', links: [{ label: '全部课程', path: '/courses' }, { label: '纳米学位', path: '/degrees' }, { label: '黑客松', path: '/hackathons' }] },
-        { title: '公司', links: [{ label: 'GitHub 开源仓库', path: 'https://github.com/SecondPlanet/community' }, { label: '关于我们', path: '/about' }, { label: '企业培训', path: '/enterprise' }, { label: '浏览课程', path: '/courses' }] },
+        { title: '公司', links: [{ label: 'GitHub 主页', path: 'https://github.com/SecondPlanet' }, { label: '关于我们', path: '/about' }, { label: '企业培训', path: '/enterprise' }, { label: '浏览课程', path: '/courses' }] },
         { title: '法律', links: [{ label: '服务条款', path: '/terms' }, { label: '隐私政策', path: '/privacy' }, { label: 'Cookie 政策', path: '/cookies' }, { label: '退款政策', path: '/refund' }] },
       ],
     },
@@ -555,7 +555,7 @@ const footerColumns: Array<{
     { label: '黑客松', path: '/hackathons' },
   ] },
   { title: '公司', links: [
-    { label: 'GitHub 开源仓库', path: 'https://github.com/SecondPlanet/community' },
+    { label: 'GitHub 主页', path: 'https://github.com/SecondPlanet' },
     { label: '关于我们', path: '/about' },
     { label: '企业培训', path: '/enterprise' },
     { label: '浏览课程', path: '/courses' },
