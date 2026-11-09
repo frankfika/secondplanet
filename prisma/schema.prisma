@@ -193,7 +193,7 @@ model Course {
   instructor     String
   level          CourseLevel
   duration       String
-  thumbnail      String
+  thumbnail      String           @db.Text
   tags           String           @db.Text
   costType       CostType         @map("cost_type")
   price          Decimal          @default(0) @db.Decimal(10, 2)
@@ -593,7 +593,7 @@ model Hackathon {
   id                     String          @id @default(uuid())
   title                  String
   description            String          @db.Text
-  bannerUrl              String?         @map("banner_url")
+  bannerUrl              String?         @map("banner_url") @db.Text
   status                 HackathonStatus @default(upcoming)
   startDate              DateTime        @map("start_date")
   endDate                DateTime        @map("end_date")

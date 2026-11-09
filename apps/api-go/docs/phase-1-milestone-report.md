@@ -103,8 +103,8 @@ $ curl -X POST http://127.0.0.1:8080/api/v1/auth/register \
     -d '{"email":"smoke@example.com","password":"GoodPass!1234","name":"Smoke"}' \
     -c /tmp/cookies.txt -i
 HTTP/1.1 201 Created
-Set-Cookie: refresh_token=kmGoNSM9bdo13k-RO3zfMXjPvBrq5H-NIplcL6yzinQ; max-age=604800; path=/api/v1/auth; HttpOnly; SameSite=Lax
-{"accessToken":"eyJhbGciOiJIUzI1NiI...","user":{"id":"9b7be419-...","email":"smoke@example.com","name":"Smoke","role":"student"}}
+Set-Cookie: refresh_token=<redacted>; max-age=604800; path=/api/v1/auth; HttpOnly; SameSite=Lax
+{"accessToken":"<redacted>","user":{"id":"9b7be419-...","email":"smoke@example.com","name":"Smoke","role":"student"}}
 
 $ curl -X POST http://127.0.0.1:8080/api/v1/auth/login \
     -d '{"email":"smoke@example.com","password":"GoodPass!1234"}'

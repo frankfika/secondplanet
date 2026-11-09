@@ -1,0 +1,37 @@
+# SPDX license ids that are accepted for dependencies in this repository.
+#
+# The product ships proprietary code, so dependencies must stay permissive:
+# MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC, MPL-2.0, Unlicense.
+#
+# The second block lists additional permissive licenses that are reviewed and
+# accepted for the current dependency tree (each one is OSI-approved or
+# equivalent and imposes no source-disclosure obligation):
+#   0BSD          - same terms as MIT, no advertising clause
+#   BlueOak-1.0.0 - permissive, OSI-approved
+#   Python-2.0    - permissive, OSI-approved
+#   CC0-1.0       - public-domain dedication (used in "MIT OR CC0-1.0" expressions)
+#   CC-BY-4.0     - OSI-approved attribution license (caniuse-lite data files)
+#
+# Copyleft licenses (GPL/LGPL/AGPL/CDDL/EPL/...) are NOT allowed: they would
+# require releasing the derived product under the same terms.
+#
+# Anything not listed here is reported by scripts/scan.sh as a failure.
+MIT
+Apache-2.0
+ISC
+BSD-2-Clause
+BSD-3-Clause
+MPL-2.0
+Unlicense
+0BSD
+BlueOak-1.0.0
+Python-2.0
+CC0-1.0
+CC-BY-4.0
+
+# --- reviewed package exceptions (package@version) ---
+# pause@0.0.1 ships no license field and no LICENSE file. It is a 6-line
+# transitive dependency of passport@0.7.0 (runtime dependency of the API).
+# Upstream publishes the same code under MIT; tracked here so the exception is
+# visible and can be revisited when passport drops the dependency.
+pause@0.0.1
