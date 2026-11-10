@@ -1,17 +1,29 @@
-# SecondPlanet Enterprise
+# SecondPlanet
 
-**English** | [简体中文](./README.zh-CN.md)
+**第二星球** · **English** | [简体中文](./README.zh-CN.md)
 
-SecondPlanet Enterprise（第二星球企业版）is the private commercial distribution of an AI-native learning platform for personal AI-generated curricula, courses, nano-degrees, hackathons, certificates, and enterprise training. The current production application uses a React/Vite frontend, a NestJS API, and an independent BullMQ AI Worker. A Go API exists only as an experimental migration target and must not receive production traffic yet.
+SecondPlanet is an AI-native learning and knowledge-exploration platform: personal AI-generated curricula, courses, nano-degrees, hackathons, practice projects, certificates, and an AI tutor. The production application is a React/Vite frontend, a NestJS API, and an independent BullMQ AI Worker. A Go API exists only as an experimental migration target and must not receive production traffic yet.
 
 > **Single-product repository:** this repository holds the full SecondPlanet platform — organization governance, advanced identity, AI cost controls, high-availability operations, white-label delivery, and commercial support. There is no separate Community Edition any more; the former public AGPL-3.0 repository was archived and its history merged here. See [Product Strategy](./docs/PRODUCT_STRATEGY.md).
 
+## Repository
+
+| Item | Value |
+| --- | --- |
+| Git | `git@github.com:SecondPlanet/enterprise.git` (private) |
+| Branching | `main` is the only long-lived branch; releases are immutable tags `vX.Y.Z` |
+| License | Proprietary — all rights reserved, see [LICENSE](./LICENSE) |
+| Strategy | [Product Strategy](./docs/PRODUCT_STRATEGY.md) · [Contributing](./CONTRIBUTING.md) · [Security](./SECURITY.md) · [Trademarks](./TRADEMARKS.md) |
+
 ## Release status
+
+Current version: **v1.11.0**.
 
 | Check | Current result |
 | --- | --- |
-| NestJS API tests | **72 suites / 541 tests passed** |
-| Web unit tests | **45 files / 197 tests passed** |
+| NestJS API tests | **81 suites / 666 tests passed** (9 skipped) |
+| Web unit tests | **64 files / 339 tests passed** (9 skipped) |
+| Deploy validation tests | **17/17 passed** |
 | AI browser release gate | **5/5 passed; Axe serious/critical = 0** |
 | Real MySQL/Redis AI recovery | **9/9 passed** |
 | TypeScript and production builds | **Passed** |
@@ -90,15 +102,16 @@ Health endpoints:
 ```text
 .
 ├── apps/
-│   ├── api/                 NestJS production API
+│   ├── api/                 NestJS production API (37 domain modules)
 │   ├── api-go/              experimental Go migration target
 │   └── web/                 React/Vite web application
 ├── packages/
 │   └── shared-types/        shared TypeScript contracts
 ├── prisma/                  canonical schema and migrations
 ├── deploy/                  production validation and entrypoints
-├── scripts/                 setup and real-flow E2E scripts
-├── docs/                    architecture and roadmap documents
+├── scripts/                 setup, release gates, secret and license scan
+├── docs/                    architecture, product, and roadmap documents
+├── .github/workflows/       CI, Go API, deploy, and the automerge bot
 ├── docker-compose.yml       local dependencies
 └── docker-compose.production.yml
 ```
@@ -114,6 +127,8 @@ Health endpoints:
 ### Automated demo setup
 
 ```bash
+git clone git@github.com:SecondPlanet/enterprise.git secondplanet
+cd secondplanet
 pnpm install
 pnpm setup:demo
 ```
@@ -140,6 +155,7 @@ Do not reuse `.env.example` credentials in production. Production configuration 
 pnpm dev                 # start all workspace development servers
 pnpm dev:web             # start the web application only
 pnpm dev:api             # start the NestJS API only
+pnpm setup:demo          # one-shot local environment: dependencies, schema, demo data
 pnpm lint                # TypeScript and lint checks
 pnpm test                # deployment, API, and web unit tests
 pnpm build               # production builds
@@ -152,6 +168,7 @@ pnpm e2e:ai-course      # AI course browser release gate
 pnpm test:queue-recovery # real queue and recovery evidence
 pnpm deploy:ai-course:preflight # production AI configuration/contracts
 pnpm deploy:validate     # validate production environment configuration
+bash scripts/scan.sh     # secret and dependency-license scan (release gate)
 ```
 
 The Go Docker E2E suite is intentionally excluded from `check:go`: it currently starts many MySQL containers and is not yet a stable release gate. Go production routing remains blocked until that suite and the missing provider/storage capabilities are complete.
@@ -212,8 +229,9 @@ The production workflow expects configured GitHub environments and deployment se
 - Versions follow `vMAJOR.MINOR.PATCH`.
 - The root package, API, web app, shared types, and displayed footer version must stay aligned.
 - Release notes and commit messages are written in English first.
-- A release requires green TypeScript checks, unit tests, browser E2E, production builds, and the real dependency flow when the required local services are available.
+- A release requires green TypeScript checks, unit tests, browser E2E, production builds, `bash scripts/scan.sh`, and the real dependency flow when the required local services are available.
 - The Go API cannot be promoted by version number alone; its explicit migration gates still apply.
+- Pull requests carrying the `automerge` label are merged by `.github/workflows/auto-merge.yml` once every workflow on that commit is green.
 
 See [CHANGELOG.md](./CHANGELOG.md) for release history.
 
@@ -222,6 +240,9 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history.
 | Document | Audience |
 | --- | --- |
 | [Chinese README](./README.zh-CN.md) | Chinese-language setup and product guide |
+| [Product strategy](./docs/PRODUCT_STRATEGY.md) | repository role, licensing boundary, release model |
+| [Contributing](./CONTRIBUTING.md) | branch, test, and merge conventions |
+| [Security](./SECURITY.md) | private disclosure process |
 | [Product Feature Catalog](./docs/FEATURES.md) | complete per-domain feature list (name / audience / purpose / capabilities / rules / entry points) |
 | [产品功能书（中文）](./docs/FEATURES.zh-CN.md) | the same catalog in Chinese |
 | [Changelog](./CHANGELOG.md) | release history and verification notes |
@@ -235,6 +256,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history.
 | [Go migration assessment](./docs/go-migration-assessment-2026-08-10.md) | migration risks and current readiness |
 | [Go migration plan](./docs/go-migration-execution-plan.md) | implementation and cutover gates |
 | [Roadmap](./docs/ROADMAP-1.6.md) | planned work and migration gates |
+| [Deployment runbook](./deploy/README.md) | container orchestration, Nginx, TLS, backup, rollback |
 
 ## Contributing
 
@@ -244,8 +266,8 @@ pnpm check
 pnpm e2e
 ```
 
-Keep changes scoped, add regression coverage for behavior changes, and never replace unavailable integrations with fabricated success responses or placeholder data.
+Keep changes scoped, add regression coverage for behavior changes, and never replace unavailable integrations with fabricated success responses or placeholder data. See [CONTRIBUTING.md](./CONTRIBUTING.md) for branch and merge conventions.
 
 ## License
 
-This repository does not currently declare an open-source license. All rights are reserved unless the repository owner states otherwise.
+This repository is proprietary and closed source. All rights are reserved. See [LICENSE](./LICENSE) and [TRADEMARKS.md](./TRADEMARKS.md).

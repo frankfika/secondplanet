@@ -16,6 +16,7 @@
 - **并入社区治理文件**：`CONTRIBUTING.md`、`SECURITY.md`、`TRADEMARKS.md`、`.github/pull_request_template.md`，以及密钥与依赖协议扫描 `scripts/scan.sh` + `scripts/gitleaks.toml` + `scripts/scan-license-allow.txt`。扫描规则按私有仓口径裁剪：去掉公开仓专用的 PII / 生产域名 / 企业标识规则，依赖白名单不再放行 AGPL。
 - **拆除发行版拆分机制**：删除 `COMMUNITY_SYNC.md`、`edition-manifest.json`、`deploy/edition-manifest.test.mjs`；`docs/OPEN_CORE_STRATEGY.md` 重写为 `docs/PRODUCT_STRATEGY.md`；README 中英文版的发行版说明改为单仓说明；移除 `community` remote。
 - **前台与 seed 链接**：首页 hero 与页脚的「GitHub 开源仓库」入口改指组织主页 `github.com/SecondPlanet`（源码仓已私有化，旧链接会 404）；`apps/api/prisma/seed.ts` / `seed-cms.ts` 的占位 URL 同步更新。
+- **README 中英文版同步单仓口径**：标题与简介去掉「企业版 / Community」分版表述，补仓库信息表（Git 地址、分支策略、许可证、治理文件）、`scripts/` 与 `.github/workflows/` 代码地图、`pnpm setup:demo` 与 `bash scripts/scan.sh` 门禁命令，并按实测回填指标（API 81 suites / 666 tests、Web 64 files / 339 tests、deploy 17/17、Prisma 索引 121、迁移 29、API domain 37）。
 - **安全**：`apps/api-go/docs/phase-1-milestone-report.md` 里误留的 refresh_token 改为 `<redacted>`（由新增的 `scripts/scan.sh` 扫出）。
 
 ---

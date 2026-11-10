@@ -1,19 +1,27 @@
-# SecondPlanet Enterprise｜第二星球企业版
+# 第二星球 SecondPlanet
 
 [English](./README.md) | **简体中文**
 
-> 第二星球企业版是一套 AI 原生学习与知识探索平台 —— 平台课程 / AI 自建课程 / 学位 / 黑客松 / 实践项目 / 证书 / AI 助教，端到端可上线。
+> 第二星球是一套 AI 原生学习与知识探索平台 —— 平台课程 / AI 自建课程 / 学位 / 黑客松 / 实践项目 / 证书 / AI 助教，端到端可上线。
 > pnpm monorepo，React 19 SPA + NestJS 主 API + 独立 BullMQ AI Worker + MySQL/Redis/MinIO；Go API 仍是实验性迁移目标。
 
 > **单仓单产品**：本仓库包含第二星球平台的全部能力 —— 组织治理、高级身份、AI 成本控制、高可用运维、企业白标和商业支持。不再单独发布 Community Edition；原公开的 AGPL-3.0 仓库已归档，历史已合并入本仓库。详细规则见 [产品策略](./docs/PRODUCT_STRATEGY.md)。
 
+| 仓库信息 | 值 |
+| --- | --- |
+| Git | `git@github.com:SecondPlanet/enterprise.git`（私有） |
+| 分支 | `main` 是唯一长期分支；发布走不可变 tag `vX.Y.Z` |
+| 许可证 | 专有授权，保留所有权利，见 [LICENSE](./LICENSE) |
+| 治理 | [产品策略](./docs/PRODUCT_STRATEGY.md) · [贡献指南](./CONTRIBUTING.md) · [安全策略](./SECURITY.md) · [商标声明](./TRADEMARKS.md) |
+
 | 指标 | 数字 |
 | --- | --- |
-| API 测试 | **72 suites / 541 tests** 全过 |
-| Web 测试 | **45 files / 197 tests** 全过 |
+| API 测试 | **81 suites / 666 tests** 全过（9 skip） |
+| Web 测试 | **64 files / 339 tests** 全过（9 skip） |
+| Deploy 校验 | **17/17** 全过 |
 | AI 课程浏览器门禁 | **5/5 通过**，Axe serious/critical = 0 |
 | API modules | **37 个域**（auth / courses / ai-jobs / learning-projects / tutor / ...） |
-| Prisma models | **70** / 索引 **119** |
+| Prisma models | **70** / 索引 **121** |
 | 真实 AI 故障恢复 | **9/9 通过**（MySQL + Redis + Worker crash/retry/checkpoint） |
 | Go API 迁移 | **实验性迁移实现，禁止生产切流**：仍有 AI/URL 导入占位实现、生产上传未接通，完整 Docker E2E 尚未形成稳定门禁 |
 
@@ -98,7 +106,7 @@ flowchart LR
 ## 2. 代码地图
 
 ```text
-enterprise/                                pnpm monorepo
+secondplanet/                              pnpm monorepo（仓库根目录）
 ├── apps/
 │   ├── api/                                NestJS 11 REST API (port 8080)
 │   │   ├── src/main.ts                     入口 + helmet CSP + 全局 ValidationPipe
@@ -117,7 +125,7 @@ enterprise/                                pnpm monorepo
 │   │
 │   └── web/                                React 19 SPA (port 5500)
 │       ├── src/router.tsx                  React Router 7 路由树 + lazy split
-│       ├── src/features/                   14 个业务域: home / courses / degrees / hackathons / auth / admin / ...
+│       ├── src/features/                   15 个业务域: home / courses / degrees / hackathons / auth / admin / ...
 │       ├── src/components/                 共享 UI: Layout / WebAssistant / 错误页 / 卡片
 │       ├── src/stores/                     Zustand: auth / theme / webAssistant
 │       ├── src/lib/                        api 客户端 / 各域 api wrapper / auth 适配器
@@ -127,8 +135,8 @@ enterprise/                                pnpm monorepo
 │   └── shared-types/                       前后端共享 TS 类型 (zero deps)
 │
 ├── prisma/
-│   ├── schema.prisma                       70 models / 119 索引
-│   └── migrations/                         22 已提交迁移
+│   ├── schema.prisma                       70 models / 121 索引
+│   └── migrations/                         29 已提交迁移
 │
 ├── deploy/                                 生产部署工具集
 │   ├── api-entrypoint.sh                   API 容器启动（不执行 migration）
@@ -138,7 +146,16 @@ enterprise/                                pnpm monorepo
 │   ├── nginx.conf                          反向代理 + SPA fallback + 静态资源
 │   └── README.md                           完整发布 / 回滚 / 备份 SOP
 │
-├── docs/                                   用户 / 管理员 / 术语表 / 路线图
+├── scripts/                                本地装配、发布门禁与扫描
+│   ├── setup-demo.sh                       一键本地环境（docker + install + migrate + seed）
+│   ├── scan.sh                             密钥 + 依赖协议扫描（发布门禁）
+│   ├── gitleaks.toml                       gitleaks 规则与白名单
+│   ├── scan-license-allow.txt              允许的宽松依赖协议白名单
+│   ├── e2e-real-flow.mjs                   真实依赖业务流 E2E
+│   └── ai-course/                          AI 课程门禁脚本
+│
+├── .github/workflows/                      CI / Go API / 生产部署 / automerge 机器人
+├── docs/                                   用户 / 管理员 / 术语表 / 产品策略 / 路线图
 ├── docker-compose.yml                      dev: mysql + redis + minio
 ├── docker-compose.production.yml           prod: MySQL / Redis / MinIO / migration / API / AI Worker / Web
 ├── .env.example                            dev 模板
@@ -167,7 +184,7 @@ enterprise/                                pnpm monorepo
 
 ---
 
-## 4. API 模块地图(26 个 domain)
+## 4. API 模块地图(37 个 domain)
 
 API 前缀 `/api/v1`,Swagger 在 `/api/docs`。
 
@@ -256,7 +273,7 @@ erDiagram
 ### 前置
 
 - Node.js 20+
-- pnpm 11.12+ (`corepack enable`)
+- pnpm 11.18.0 (`corepack enable`)
 - Docker Desktop / Compose
 
 ### 一气呵成(推荐)
@@ -445,6 +462,7 @@ pnpm e2e:real       # 真实依赖 E2E 业务流 (需先起 MySQL+Redis+MinIO+AP
 | `pnpm db:seed` | dev 种子数据(6 课程 / 2 学位 / 6 黑客松) |
 | `pnpm db:seed:demo` | 完整 demo 数据(6 步: 用户 / CMS / 16 讲师 / 学员 / 选课 / 订单 / 徽章) |
 | `pnpm setup:demo` | **新同事开箱** — `bash scripts/setup-demo.sh` 一键(docker + install + migrate + seed) |
+| `bash scripts/scan.sh` | 密钥 + 依赖协议扫描(发布门禁) |
 | `pnpm db:studio` | Prisma Studio |
 | `pnpm deploy:generate-env` | 生成 `.env.production`(random secrets + image SHA) |
 | `pnpm deploy:validate` | 校验生产 env 配置(无占位符 / 必填项) |
@@ -538,8 +556,9 @@ pnpm deploy:validate   # 生产 env 校验
 
 | 维度 | 当前 | 触发条件 |
 | --- | --- | --- |
-| API Jest | 72 suites / 541 tests 全过 | `apps/api` 改 controller / service / dto |
-| Web Vitest | 45 files / 197 tests 全过 | `apps/web` 改组件 / hook / lib |
+| API Jest | 81 suites / 666 tests 全过 | `apps/api` 改 controller / service / dto |
+| Web Vitest | 64 files / 339 tests 全过 | `apps/web` 改组件 / hook / lib |
+| deploy 校验 | 17/17 全过 | `deploy/` 改校验 / 入口 / 生成脚本 |
 | AI 课程 Playwright | 5/5，无 Axe serious/critical 豁免 | AI Hub / 学习工作台 / 鉴权 / capability 改动 |
 | 真实业务流 E2E | 9/9 全过 | API / DB / Redis / MinIO 业务链路改动 |
 | Go API | build / vet / 非 Docker race + 串行 dockertest 验证通过 | `apps/api-go` 改动；完整 e2e 禁止并发跑 |
@@ -547,6 +566,7 @@ pnpm deploy:validate   # 生产 env 校验
 | Vite build | 0 错(主 bundle 不暴露 dev-only 路由) | `apps/web` 任何改动 |
 | Nest build | 0 错 | `apps/api` 任何改动 |
 | deploy validate | 0 占位符 | 改 `.env.production` 后必跑 |
+| 密钥与协议扫描 | `bash scripts/scan.sh` 0 泄漏 | 任何引入依赖或配置文件的改动 |
 
 ---
 
@@ -554,6 +574,10 @@ pnpm deploy:validate   # 生产 env 校验
 
 | 文档 | 适用 | 内容 |
 | --- | --- | --- |
+| [产品与仓库策略](./docs/PRODUCT_STRATEGY.md) | 全员 | 仓库角色 / 单仓口径 / 许可证边界 / 版本与发布 |
+| [贡献指南](./CONTRIBUTING.md) | 开发者 | 分支、测试、合并约定 |
+| [安全策略](./SECURITY.md) | 开发者 / 报告者 | 漏洞私下披露流程 |
+| [商标声明](./TRADEMARKS.md) | 商务 | SecondPlanet / 第二星球 商标使用边界 |
 | [用户手册](./docs/USER_MANUAL.md) | 学员 | 注册 / 选课 / 学习 / 笔记 / 证书 / 黑客松报名 |
 | [管理员手册](./docs/ADMIN_MANUAL.md) | admin | 课程上架 / 审核 / 黑客松编排 / CMS / 审计 |
 | [术语表](./docs/GLOSSARY.md) | 全员 | 模块 / 课时 / 学位 / NanoDegree / 实践项目 |
@@ -566,7 +590,8 @@ pnpm deploy:validate   # 生产 env 校验
 | [AI 自建课程研发计划](./docs/AI_SELF_COURSE_DEVELOPMENT_PLAN.md) | 产品 / 研发 / 运维 | 产品范围、架构、API、预算与发布门禁 |
 | [AI 自建课程前端规格](./docs/AI_SELF_COURSE_FRONTEND_SPEC.md) | Web | 路由、组件、状态、响应式与无障碍规范 |
 | [AI 自建课程测试策略](./docs/AI_SELF_COURSE_TEST_STRATEGY.md) | QA / 发布 | 权限矩阵、故障注入、CI 与证据规范 |
-| [Prisma Schema](./prisma/schema.prisma) | 开发 | 70 model + 119 index 完整定义 |
+| [Prisma Schema](./prisma/schema.prisma) | 开发 | 70 model + 121 index 完整定义 |
+| [v1.10 测试指南](./docs/TEST-GUIDE-v1.10.zh-CN.md) | QA | v1.10 版本的测试范围与用例约定 |
 | [产品功能书（中文）](./docs/FEATURES.zh-CN.md) | 产品/研发/QA/销售 | 完整功能清单：功能名 / 角色 / 用途 / 功能点 / 业务规则 / 入口，按 19 个产品域组织 |
 | [Product Feature Catalog（English）](./docs/FEATURES.md) | product/eng/QA/sales | The same feature catalog, organized by 19 product domains |
 | Swagger | 开发 | 启动 API 后看 `/api/docs`(在 `/api/docs-json` 拿 JSON) |
@@ -574,12 +599,6 @@ pnpm deploy:validate   # 生产 env 校验
 ---
 
 ## 13. 贡献
-
-## AI 自建课程后端
-
-该功能采用 API + 独立 BullMQ Worker + DB outbox：创建项目返回 `202`，固定 jobId 入队，Worker 以 lease/CAS、用户并发信号量和预算 reservation 驱动 course plan、讲义、3 题测评、评分和内容变体。生产默认 `AI_PERSONAL_COURSES_ENABLED=false`；开启前必须部署 migration service 与 `ai-worker`，配置平台日预算和 Provider timeout。
-
-Swagger `/api/docs` 包含学习项目和管理员运维接口。管理员可从规范路径 `/api/v1/admin/ai-course-metrics` 读取聚合指标，并从 `/api/v1/admin/ai-operations/dlq` 安全重放最终失败执行；Worker 健康使用独立 `/api/v1/health/ai-worker`，不会污染主站 readiness。完整上线、kill switch 与故障处理见 [管理员手册](./docs/ADMIN_MANUAL.md) 和 [生产部署手册](./deploy/README.md)。
 
 ```bash
 git checkout -b feature/your-change
@@ -595,10 +614,18 @@ PR 必须说明:
 - 环境变量变化(更新 `.env.example` / `.env.production.example`)
 - 验证结果(`pnpm check` + `pnpm e2e` 输出)
 
-详细 release notes 模板见 [`CHANGELOG.md`](./CHANGELOG.md)。
+打上 `automerge` 标签的 PR,会在该 commit 上的所有工作流转绿后由 `.github/workflows/auto-merge.yml` 自动合并。详细 release notes 模板见 [`CHANGELOG.md`](./CHANGELOG.md)。
+
+---
+
+## 14. AI 自建课程后端（贡献者参考）
+
+该功能采用 API + 独立 BullMQ Worker + DB outbox：创建项目返回 `202`，固定 jobId 入队，Worker 以 lease/CAS、用户并发信号量和预算 reservation 驱动 course plan、讲义、3 题测评、评分和内容变体。生产默认 `AI_PERSONAL_COURSES_ENABLED=false`；开启前必须部署 migration service 与 `ai-worker`，配置平台日预算和 Provider timeout。
+
+Swagger `/api/docs` 包含学习项目和管理员运维接口。管理员可从规范路径 `/api/v1/admin/ai-course-metrics` 读取聚合指标，并从 `/api/v1/admin/ai-operations/dlq` 安全重放最终失败执行；Worker 健康使用独立 `/api/v1/health/ai-worker`，不会污染主站 readiness。完整上线、kill switch 与故障处理见 [管理员手册](./docs/ADMIN_MANUAL.md) 和 [生产部署手册](./deploy/README.md)。
 
 ---
 
 ## License
 
-[`LICENSE`](./LICENSE)
+专有授权，保留所有权利：[`LICENSE`](./LICENSE)。SecondPlanet / 第二星球 商标不随源码许可证授权，见 [`TRADEMARKS.md`](./TRADEMARKS.md)。
