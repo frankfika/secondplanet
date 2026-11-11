@@ -189,8 +189,8 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: '推荐阅读：AI 简史', url: 'https://github.com/frankfika', type: 'pdf' as const },
-                      { title: '相关论文集合', url: 'https://github.com/frankfika', type: 'link' as const },
+                      { title: '推荐阅读：AI 简史', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
+                      { title: '相关论文集合', url: 'https://github.com/SecondPlanet', type: 'link' as const },
                     ],
                   },
                 },
@@ -203,7 +203,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: 'Transformer 架构图解', url: 'https://github.com/frankfika', type: 'pdf' as const },
+                      { title: 'Transformer 架构图解', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -225,8 +225,8 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '提示词模板库', url: 'https://github.com/frankfika', type: 'pdf' as const },
-                      { title: '示例代码仓库', url: 'https://github.com/frankfika', type: 'code' as const },
+                      { title: '提示词模板库', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
+                      { title: '示例代码仓库', url: 'https://github.com/SecondPlanet', type: 'code' as const },
                     ],
                   },
                 },
@@ -264,7 +264,7 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: 'HTML 速查表', url: 'https://github.com/frankfika', type: 'pdf' as const },
+                      { title: 'HTML 速查表', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -284,7 +284,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '示例 CSS 代码', url: 'https://github.com/frankfika', type: 'code' as const },
+                      { title: '示例 CSS 代码', url: 'https://github.com/SecondPlanet', type: 'code' as const },
                     ],
                   },
                 },
@@ -321,8 +321,8 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: 'Python 语法速查', url: 'https://github.com/frankfika', type: 'pdf' as const },
-                      { title: '示例代码', url: 'https://github.com/frankfika', type: 'code' as const },
+                      { title: 'Python 语法速查', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
+                      { title: '示例代码', url: 'https://github.com/SecondPlanet', type: 'code' as const },
                     ],
                   },
                 },
@@ -334,7 +334,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '课后习题', url: 'https://github.com/frankfika', type: 'pdf' as const },
+                      { title: '课后习题', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -354,7 +354,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '函数练习集', url: 'https://github.com/frankfika', type: 'code' as const },
+                      { title: '函数练习集', url: 'https://github.com/SecondPlanet', type: 'code' as const },
                     ],
                   },
                 },
@@ -391,7 +391,7 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: '常用命令速查', url: 'https://github.com/frankfika', type: 'pdf' as const },
+                      { title: '常用命令速查', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -411,7 +411,7 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: '漏洞演示代码', url: 'https://github.com/frankfika', type: 'code' as const },
+                      { title: '漏洞演示代码', url: 'https://github.com/SecondPlanet', type: 'code' as const },
                       { title: 'OWASP 漏洞清单', url: 'https://owasp.org/www-project-top-ten/', type: 'link' as const },
                     ],
                   },
@@ -449,7 +449,7 @@ export async function seed() {
                   isPreview: true,
                   resources: {
                     create: [
-                      { title: '云服务对比表', url: 'https://github.com/frankfika', type: 'pdf' as const },
+                      { title: '云服务对比表', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
                     ],
                   },
                 },
@@ -469,8 +469,8 @@ export async function seed() {
                   isPreview: false,
                   resources: {
                     create: [
-                      { title: 'Docker 命令清单', url: 'https://github.com/frankfika', type: 'pdf' as const },
-                      { title: '示例 Dockerfile', url: 'https://github.com/frankfika', type: 'code' as const },
+                      { title: 'Docker 命令清单', url: 'https://github.com/SecondPlanet', type: 'pdf' as const },
+                      { title: '示例 Dockerfile', url: 'https://github.com/SecondPlanet', type: 'code' as const },
                     ],
                   },
                 },
@@ -569,7 +569,7 @@ export async function seed() {
       title: 'AI Agent 创意马拉松',
       description: '在 48 小时内，基于大模型能力构建一个能解决实际问题的 AI Agent。\n\n赛道包括：个人效率助手、企业流程自动化、创意内容生成。',
       bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20AGENT-HACK%3C/text%3E%3C/svg%3E',
-      registrationUrl: 'https://github.com/frankfika',
+      registrationUrl: 'https://github.com/SecondPlanet',
       registrationLabel: '立即报名',
       status: HackathonStatus.upcoming,
       startDate: addDays(7),
@@ -587,7 +587,7 @@ export async function seed() {
       title: 'LLM 应用开发大赛',
       description: '从 0 到 1 打造基于大语言模型的创新应用，展示你的工程与产品能力。',
       bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23262626%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20LLM-APP%3C/text%3E%3C/svg%3E',
-      registrationUrl: 'https://github.com/frankfika',
+      registrationUrl: 'https://github.com/SecondPlanet',
       registrationLabel: '前往参赛页',
       status: HackathonStatus.active,
       startDate: addDays(-1),
@@ -605,7 +605,7 @@ export async function seed() {
       title: '多模态 Hackathon',
       description: '探索文本、图像、音频与视频的跨模态 AI 能力，创造下一代多模态体验。',
       bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20MULTIMODAL%3C/text%3E%3C/svg%3E',
-      registrationUrl: 'https://github.com/frankfika',
+      registrationUrl: 'https://github.com/SecondPlanet',
       status: HackathonStatus.judging,
       startDate: addDays(-5),
       endDate: addDays(-2),
@@ -622,7 +622,7 @@ export async function seed() {
       title: '开源模型微调挑战',
       description: '使用公开数据集对开源大模型进行微调，在指定评测任务上取得最好效果。',
       bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20FINETUNE%3C/text%3E%3C/svg%3E',
-      registrationUrl: 'https://github.com/frankfika',
+      registrationUrl: 'https://github.com/SecondPlanet',
       status: HackathonStatus.finished,
       startDate: addDays(-45),
       endDate: addDays(-30),
@@ -639,7 +639,7 @@ export async function seed() {
       title: 'RAG 系统构建赛',
       description: '为企业知识库场景构建高效、准确的 RAG（检索增强生成）系统。',
       bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20RAG%3C/text%3E%3C/svg%3E',
-      registrationUrl: 'https://github.com/frankfika',
+      registrationUrl: 'https://github.com/SecondPlanet',
       status: HackathonStatus.upcoming,
       startDate: addDays(14),
       endDate: addDays(16),
@@ -656,7 +656,7 @@ export async function seed() {
       title: 'AI 教育工具创新赛',
       description: '设计面向 K12 或职场学习的 AI 教育工具，让知识传递更高效。',
       bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20EDU-AI%3C/text%3E%3C/svg%3E',
-      registrationUrl: 'https://github.com/frankfika',
+      registrationUrl: 'https://github.com/SecondPlanet',
       status: HackathonStatus.cancelled,
       startDate: addDays(21),
       endDate: addDays(23),
@@ -715,8 +715,8 @@ export async function seed() {
           userId: student.id,
           title: `${h.title} 作品示例`,
           description: '这是一个示例作品，用于展示提交格式。',
-          demoUrl: 'https://github.com/frankfika',
-          repoUrl: 'https://github.com/frankfika',
+          demoUrl: 'https://github.com/SecondPlanet',
+          repoUrl: 'https://github.com/SecondPlanet',
           status: h.status === HackathonStatus.finished ? SubmissionStatus.winner : SubmissionStatus.submitted,
           submittedAt: h.endDate,
           score: h.status === HackathonStatus.finished ? 92.5 : null,
