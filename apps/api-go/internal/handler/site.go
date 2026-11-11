@@ -6,7 +6,7 @@
 package handler
 
 import (
-	"github.com/SecondPlanet/enterprise/api-go/internal/site"
+	"github.com/frankfika/secondplanet/api-go/internal/site"
 	"github.com/gofiber/fiber/v2"
 )
 

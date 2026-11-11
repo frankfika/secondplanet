@@ -10,11 +10,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
-	"github.com/SecondPlanet/enterprise/api-go/internal/courses"
-	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
-	"github.com/SecondPlanet/enterprise/api-go/internal/middleware"
-	"github.com/SecondPlanet/enterprise/api-go/internal/repo/db"
+	"github.com/frankfika/secondplanet/api-go/internal/auth"
+	"github.com/frankfika/secondplanet/api-go/internal/courses"
+	"github.com/frankfika/secondplanet/api-go/internal/errs"
+	"github.com/frankfika/secondplanet/api-go/internal/middleware"
+	"github.com/frankfika/secondplanet/api-go/internal/repo/db"
 	"github.com/gofiber/fiber/v2"
 	"go.uber.org/zap"
 )

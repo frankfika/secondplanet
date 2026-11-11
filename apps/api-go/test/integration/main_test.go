@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SecondPlanet/enterprise/api-go/internal/config"
-	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
-	"github.com/SecondPlanet/enterprise/api-go/internal/logger"
+	"github.com/frankfika/secondplanet/api-go/internal/config"
+	"github.com/frankfika/secondplanet/api-go/internal/errs"
+	"github.com/frankfika/secondplanet/api-go/internal/logger"
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/requestid"

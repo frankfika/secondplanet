@@ -22,7 +22,7 @@
 //     even when the client cannot keep a client_secret (e.g. native app,
 //     single-page app). Modern best-practice for any public client and
 //     increasingly also recommended for confidential clients.
-//   - github.com/SecondPlanet/enterprise runs a single-page app on the same
+//   - github.com/frankfika/secondplanet runs a single-page app on the same
 //     origin as the API; PKCE is the right default.
 package auth
 

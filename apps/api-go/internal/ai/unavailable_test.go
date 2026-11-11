@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/frankfika/secondplanet/api-go/internal/errs"
 	"github.com/stretchr/testify/require"
 )
 

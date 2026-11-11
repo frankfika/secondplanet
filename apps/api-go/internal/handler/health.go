@@ -13,8 +13,8 @@
 package handler
 
 import (
-	"github.com/SecondPlanet/enterprise/api-go/api/gen"
-	"github.com/SecondPlanet/enterprise/api-go/internal/config"
+	"github.com/frankfika/secondplanet/api-go/api/gen"
+	"github.com/frankfika/secondplanet/api-go/internal/config"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )

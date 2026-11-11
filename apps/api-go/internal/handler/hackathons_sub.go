@@ -8,9 +8,9 @@
 package handler
 
 import (
-	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
-	"github.com/SecondPlanet/enterprise/api-go/internal/hackathons"
-	"github.com/SecondPlanet/enterprise/api-go/internal/middleware"
+	"github.com/frankfika/secondplanet/api-go/internal/errs"
+	"github.com/frankfika/secondplanet/api-go/internal/hackathons"
+	"github.com/frankfika/secondplanet/api-go/internal/middleware"
 	"github.com/gofiber/fiber/v2"
 )
 

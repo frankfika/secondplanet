@@ -15,10 +15,10 @@ import (
 	"net/mail"
 	"strings"
 
-	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
-	"github.com/SecondPlanet/enterprise/api-go/internal/enterprise"
-	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
-	"github.com/SecondPlanet/enterprise/api-go/internal/middleware"
+	"github.com/frankfika/secondplanet/api-go/internal/auth"
+	"github.com/frankfika/secondplanet/api-go/internal/enterprise"
+	"github.com/frankfika/secondplanet/api-go/internal/errs"
+	"github.com/frankfika/secondplanet/api-go/internal/middleware"
 	"github.com/gofiber/fiber/v2"
 	"go.uber.org/zap"
 )

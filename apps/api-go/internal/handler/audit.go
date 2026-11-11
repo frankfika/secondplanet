@@ -11,9 +11,9 @@ package handler
 import (
 	"strconv"
 
-	"github.com/SecondPlanet/enterprise/api-go/internal/audit"
-	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
-	"github.com/SecondPlanet/enterprise/api-go/internal/middleware"
+	"github.com/frankfika/secondplanet/api-go/internal/audit"
+	"github.com/frankfika/secondplanet/api-go/internal/auth"
+	"github.com/frankfika/secondplanet/api-go/internal/middleware"
 	"github.com/gofiber/fiber/v2"
 	"go.uber.org/zap"
 )

@@ -26,7 +26,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/frankfika/secondplanet/api-go/internal/errs"
 )
 
 // Stats is the public JSON shape returned by GET /api/v1/site/stats.

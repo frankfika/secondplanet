@@ -10,7 +10,7 @@ SecondPlanet is an AI-native learning and knowledge-exploration platform: person
 
 | Item | Value |
 | --- | --- |
-| Git | `git@github.com:SecondPlanet/enterprise.git` (private) |
+| Git | `git@github.com:frankfika/secondplanet.git` (private) |
 | Branching | `main` is the only long-lived branch; releases are immutable tags `vX.Y.Z` |
 | License | Proprietary — all rights reserved, see [LICENSE](./LICENSE) |
 | Strategy | [Product Strategy](./docs/PRODUCT_STRATEGY.md) · [Contributing](./CONTRIBUTING.md) · [Security](./SECURITY.md) · [Trademarks](./TRADEMARKS.md) |
@@ -127,7 +127,7 @@ Health endpoints:
 ### Automated demo setup
 
 ```bash
-git clone git@github.com:SecondPlanet/enterprise.git secondplanet
+git clone git@github.com:frankfika/secondplanet.git secondplanet
 cd secondplanet
 pnpm install
 pnpm setup:demo

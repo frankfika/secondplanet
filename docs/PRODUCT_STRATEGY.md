@@ -4,7 +4,7 @@
 
 | 仓库 | 可见性 | 许可证 | 职责 |
 | --- | --- | --- | --- |
-| `SecondPlanet/enterprise` | Private | Proprietary | 第二星球平台全量代码：产品、开发、CI、镜像与 Release |
+| `frankfika/secondplanet` | Private | Proprietary | 第二星球平台全量代码：产品、开发、CI、镜像与 Release |
 | `SecondPlanet/website` | Private | Proprietary | 官方网站与 Demo；当前仅保留仓库边界，暂不开发 |
 
 单仓单产品：不再区分 Community / Enterprise 发行版。

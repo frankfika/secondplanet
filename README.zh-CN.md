@@ -9,7 +9,7 @@
 
 | 仓库信息 | 值 |
 | --- | --- |
-| Git | `git@github.com:SecondPlanet/enterprise.git`（私有） |
+| Git | `git@github.com:frankfika/secondplanet.git`（私有） |
 | 分支 | `main` 是唯一长期分支；发布走不可变 tag `vX.Y.Z` |
 | 许可证 | 专有授权，保留所有权利，见 [LICENSE](./LICENSE) |
 | 治理 | [产品策略](./docs/PRODUCT_STRATEGY.md) · [贡献指南](./CONTRIBUTING.md) · [安全策略](./SECURITY.md) · [商标声明](./TRADEMARKS.md) |
@@ -279,7 +279,7 @@ erDiagram
 ### 一气呵成(推荐)
 
 ```bash
-git clone git@github.com:SecondPlanet/enterprise.git secondplanet
+git clone git@github.com:frankfika/secondplanet.git secondplanet
 cd secondplanet
 bash scripts/setup-demo.sh     # 自动: .env + docker up + pnpm install + migrate + 灌完整 demo
 pnpm dev                        # api :8080 + web :5500
@@ -295,7 +295,7 @@ pnpm dev                        # api :8080 + web :5500
 ### 手动版(想自己看每一步的)
 
 ```bash
-git clone git@github.com:SecondPlanet/enterprise.git secondplanet
+git clone git@github.com:frankfika/secondplanet.git secondplanet
 cd secondplanet
 pnpm install
 cp .env.example .env            # 已含 dev 默认值, 改 JWT_SECRET 即可

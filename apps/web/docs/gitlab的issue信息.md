@@ -6,7 +6,7 @@
 
 ## 仓库信息
 
-- **仓库地址**：https://github.com/SecondPlanet/enterprise
+- **仓库地址**：https://github.com/frankfika/secondplanet
 - **技术栈**：React 19 + TypeScript + Vite + Supabase (PostgreSQL)
 - **默认管理员**：admin\@ai-academy.local / admin123
 

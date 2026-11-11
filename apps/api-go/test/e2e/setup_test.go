@@ -12,9 +12,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/SecondPlanet/enterprise/api-go/internal/config"
-	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
-	"github.com/SecondPlanet/enterprise/api-go/internal/logger"
+	"github.com/frankfika/secondplanet/api-go/internal/config"
+	"github.com/frankfika/secondplanet/api-go/internal/errs"
+	"github.com/frankfika/secondplanet/api-go/internal/logger"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/recover"

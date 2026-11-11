@@ -9,9 +9,9 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
-	apimiddleware "github.com/SecondPlanet/enterprise/api-go/internal/middleware"
-	"github.com/SecondPlanet/enterprise/api-go/internal/uploads"
+	"github.com/frankfika/secondplanet/api-go/internal/errs"
+	apimiddleware "github.com/frankfika/secondplanet/api-go/internal/middleware"
+	"github.com/frankfika/secondplanet/api-go/internal/uploads"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
 	"github.com/stretchr/testify/assert"

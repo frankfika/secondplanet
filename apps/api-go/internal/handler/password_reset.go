@@ -3,8 +3,8 @@ package handler
 import (
 	"strings"
 
-	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
-	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/frankfika/secondplanet/api-go/internal/auth"
+	"github.com/frankfika/secondplanet/api-go/internal/errs"
 	"github.com/gofiber/fiber/v2"
 )
 

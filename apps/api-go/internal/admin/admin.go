@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
+	"github.com/frankfika/secondplanet/api-go/internal/errs"
 )
 
 // Stats is the admin dashboard JSON shape. Field names mirror the

@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
-	"github.com/SecondPlanet/enterprise/api-go/internal/errs"
-	"github.com/SecondPlanet/enterprise/api-go/internal/handler"
+	"github.com/frankfika/secondplanet/api-go/internal/auth"
+	"github.com/frankfika/secondplanet/api-go/internal/errs"
+	"github.com/frankfika/secondplanet/api-go/internal/handler"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
 	"github.com/google/uuid"

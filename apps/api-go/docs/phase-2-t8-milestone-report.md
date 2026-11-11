@@ -82,7 +82,7 @@ NestJS source.
 
 ```
 $ go test -timeout 5m -count=1 -run "TestOAuth_" ./test/e2e/
-ok  	github.com/SecondPlanet/enterprise/api-go/test/e2e	77.322s
+ok  	github.com/frankfika/secondplanet/api-go/test/e2e	77.322s
 
 # Tests (9):
 #   TestOAuth_ListProviders

@@ -9,9 +9,9 @@
 package handler
 
 import (
-	"github.com/SecondPlanet/enterprise/api-go/internal/admin"
-	"github.com/SecondPlanet/enterprise/api-go/internal/auth"
-	"github.com/SecondPlanet/enterprise/api-go/internal/middleware"
+	"github.com/frankfika/secondplanet/api-go/internal/admin"
+	"github.com/frankfika/secondplanet/api-go/internal/auth"
+	"github.com/frankfika/secondplanet/api-go/internal/middleware"
 	"github.com/gofiber/fiber/v2"
 	"go.uber.org/zap"
 )

@@ -1,4 +1,4 @@
-module github.com/SecondPlanet/enterprise/api-go
+module github.com/frankfika/secondplanet/api-go
 
 go 1.26.5
 

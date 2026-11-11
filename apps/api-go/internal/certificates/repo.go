@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/SecondPlanet/enterprise/api-go/internal/repo/db"
+	"github.com/frankfika/secondplanet/api-go/internal/repo/db"
 )
 
 // ErrNotFound is returned when a sqlc query yields sql.ErrNoRows.
