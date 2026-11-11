@@ -95,7 +95,7 @@ Format: `[date] [topic] decision → rationale → consequences`
 
 **Consequences**:
 - CI uses Go 1.23 (LTS-ish). The local 1.26.5 may emit some Go 1.24+ specific warnings that don't break the build but could mask issues. CI is the source of truth.
-- Go module path: `github.com/frankfika/secondplanet/api-go` — chosen to match the existing GitHub org and the `apps/api-go/` directory name.
+- Go module path: `github.com/frankfika/secondplanet/api-go` — chosen to match the GitHub repository path and the `apps/api-go/` directory name.
 
 ### OpenAPI 3.0 source of truth
 
