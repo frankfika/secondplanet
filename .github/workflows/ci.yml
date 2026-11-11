@@ -329,7 +329,12 @@ jobs:
           retention-days: 14
 
   ai-e2e:
-    runs-on: ubuntu-latest
+    # ubuntu-latest is migrating to Ubuntu 26.04 (codename resolute), whose
+    # runner image has a broken DNS resolver: apt cannot resolve any
+    # archive host, so `playwright install --with-deps` always fails with
+    # "Failed to install browsers" / exit code 100. Pin the 24.04 image until
+    # the runner image is fixed upstream.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: [ai-integration-real]
     steps:
@@ -475,7 +480,12 @@ jobs:
   # Real dependency flow. This complements browser smoke coverage by exercising
   # the API, MySQL, Redis, MinIO, and the complete learning/certificate path.
   e2e-real-flow:
-    runs-on: ubuntu-latest
+    # ubuntu-latest is migrating to Ubuntu 26.04 (codename resolute), whose
+    # runner image has a broken DNS resolver: apt cannot resolve any
+    # archive host, so `playwright install --with-deps` always fails with
+    # "Failed to install browsers" / exit code 100. Pin the 24.04 image until
+    # the runner image is fixed upstream.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: [api-integration]
     permissions:
