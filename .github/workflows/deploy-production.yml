@@ -48,8 +48,8 @@ jobs:
           else
             {
               echo "DEPLOY_REGISTRY=ghcr.io"
-              echo "API_IMAGE=ghcr.io/secondplanet/enterprise-api:$GITHUB_SHA"
-              echo "WEB_IMAGE=ghcr.io/secondplanet/enterprise-web:$GITHUB_SHA"
+              echo "API_IMAGE=ghcr.io/frankfika/aicourse-api:$GITHUB_SHA"
+              echo "WEB_IMAGE=ghcr.io/frankfika/aicourse-web:$GITHUB_SHA"
             } >> "$GITHUB_ENV"
           fi
       - name: Require deployment secrets

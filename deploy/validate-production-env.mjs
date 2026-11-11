@@ -196,8 +196,8 @@ export function validateProductionEnv(env) {
     errors.push('DEPLOYMENT_REGION must be global or cn-tencent');
   }
   const globalPatterns = {
-    API_IMAGE: /^ghcr\.io\/secondplanet\/enterprise-api:([a-f0-9]{40})$/i,
-    WEB_IMAGE: /^ghcr\.io\/secondplanet\/enterprise-web:([a-f0-9]{40})$/i,
+    API_IMAGE: /^ghcr\.io\/frankfika\/aicourse-api:([a-f0-9]{40})$/i,
+    WEB_IMAGE: /^ghcr\.io\/frankfika\/aicourse-web:([a-f0-9]{40})$/i,
   };
   const tencentRegistry = '(?:ccr\\.ccs\\.tencentyun\\.com|[a-z0-9.-]+\\.tencentcloudcr\\.com)';
   const imagePatterns = env.DEPLOYMENT_REGION === 'cn-tencent'
@@ -224,10 +224,10 @@ export function validateProductionEnv(env) {
         MINIO_MC_IMAGE: 'docker.m.daocloud.io/minio/mc:RELEASE.2025-08-13T08-35-41Z@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727',
       }
     : {
-        MYSQL_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:mysql-8.0-7dcddc01',
-        REDIS_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:redis-7-alpine-6ab0b6e7',
-        MINIO_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:minio-2025-09-07-14cea493',
-        MINIO_MC_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:mc-2025-08-13-a7fe349e',
+        MYSQL_IMAGE: 'ghcr.io/frankfika/aicourse-runtime:mysql-8.0-7dcddc01',
+        REDIS_IMAGE: 'ghcr.io/frankfika/aicourse-runtime:redis-7-alpine-6ab0b6e7',
+        MINIO_IMAGE: 'ghcr.io/frankfika/aicourse-runtime:minio-2025-09-07-14cea493',
+        MINIO_MC_IMAGE: 'ghcr.io/frankfika/aicourse-runtime:mc-2025-08-13-a7fe349e',
       };
   for (const [key, expected] of Object.entries(expectedRuntimeImages)) {
     if (env[key] && env[key] !== expected) errors.push(`${key} must match the pinned ${env.DEPLOYMENT_REGION} runtime image`);

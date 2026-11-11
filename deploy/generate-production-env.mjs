@@ -11,10 +11,10 @@ function initialPassword() {
 }
 
 const GLOBAL_RUNTIME_IMAGES = {
-  MYSQL_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:mysql-8.0-7dcddc01',
-  REDIS_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:redis-7-alpine-6ab0b6e7',
-  MINIO_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:minio-2025-09-07-14cea493',
-  MINIO_MC_IMAGE: 'ghcr.io/secondplanet/enterprise-runtime:mc-2025-08-13-a7fe349e',
+  MYSQL_IMAGE: 'ghcr.io/frankfika/aicourse-runtime:mysql-8.0-7dcddc01',
+  REDIS_IMAGE: 'ghcr.io/frankfika/aicourse-runtime:redis-7-alpine-6ab0b6e7',
+  MINIO_IMAGE: 'ghcr.io/frankfika/aicourse-runtime:minio-2025-09-07-14cea493',
+  MINIO_MC_IMAGE: 'ghcr.io/frankfika/aicourse-runtime:mc-2025-08-13-a7fe349e',
 };
 
 const TENCENT_RUNTIME_IMAGES = {
@@ -55,7 +55,13 @@ export function generateProductionEnv({
   const mysqlPassword = randomHex();
   const applicationPrefix = deploymentRegion === 'cn-tencent'
     ? registryPrefix
-    : 'ghcr.io/secondplanet';
+    : 'ghcr.io/frankfika';
+  // The TCR namespace keeps the `enterprise-*` image names the production
+  // release pipeline publishes; the global GHCR path uses the `aicourse-*`
+  // packages that already live under the owner's registry namespace.
+  const applicationImages = deploymentRegion === 'cn-tencent'
+    ? { api: 'enterprise-api', web: 'enterprise-web' }
+    : { api: 'aicourse-api', web: 'aicourse-web' };
   const runtimeImages = deploymentRegion === 'cn-tencent'
     ? TENCENT_RUNTIME_IMAGES
     : GLOBAL_RUNTIME_IMAGES;
@@ -71,8 +77,8 @@ export function generateProductionEnv({
     MIGRATION_MEMORY_LIMIT: '512m',
     API_MEMORY_LIMIT: '768m',
     WEB_MEMORY_LIMIT: '128m',
-    API_IMAGE: `${applicationPrefix}/enterprise-api:${imageSha}`,
-    WEB_IMAGE: `${applicationPrefix}/enterprise-web:${imageSha}`,
+    API_IMAGE: `${applicationPrefix}/${applicationImages.api}:${imageSha}`,
+    WEB_IMAGE: `${applicationPrefix}/${applicationImages.web}:${imageSha}`,
     ...runtimeImages,
     MYSQL_ROOT_PASSWORD: randomHex(),
     MYSQL_DATABASE: 'ai_academy',
