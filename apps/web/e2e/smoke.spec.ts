@@ -172,13 +172,17 @@ test.describe('Smoke', () => {
       ? page.locator('button[aria-label="打开搜索"][title*="搜索"]')
       : page.locator('button[aria-label="打开搜索(⌘K)"]');
     await expect(searchBtn).toBeVisible();
+    // CI 上首页 API 较慢,按钮 DOM 已渲染但 React 可能尚未 hydrate 完成,
+    // 此时点击静默失效 —— onClick 还没绑定,既不会开弹层也没有 pending 请求。
+    // 等首屏请求收敛,给 hydration 留出时间再点。
+    await page.waitForLoadState('networkidle').catch(() => {});
     // CommandPalette 是懒加载 chunk；冷启动 CI 上 vite 依赖优化器可能触发整页
     // reload，把点击写入的 isSearchOpen 状态清掉。弹层没出现就重新点击。
     try {
       await expect(async () => {
         await searchBtn.click();
         await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
-      }).toPass({ timeout: 20_000 });
+      }).toPass({ timeout: 30_000 });
     } catch (err) {
       console.log(`⌘K dialog never opened. ${dumpPending()}`);
       throw err;
