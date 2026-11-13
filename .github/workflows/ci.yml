@@ -64,6 +64,7 @@ jobs:
         run: pnpm scan:ai-course:evidence coverage/ai-course/ai-course-unit.json coverage/ai-course/junit-ai-unit.xml
       - if: always() && steps.scan.outcome == 'success'
         uses: actions/upload-artifact@v6
+        continue-on-error: true
         with:
           name: ai-course-unit-evidence
           path: coverage/ai-course/*ai-unit*
@@ -88,6 +89,7 @@ jobs:
         run: pnpm scan:ai-course:evidence coverage/ai-course/contract-report.json coverage/ai-course/junit-ai-contracts.xml
       - if: always() && steps.scan.outcome == 'success'
         uses: actions/upload-artifact@v6
+        continue-on-error: true
         with:
           name: ai-course-contract-evidence
           path: |
@@ -126,6 +128,7 @@ jobs:
         run: pnpm scan:ai-course:evidence coverage/ai-course/migration-snapshot.json coverage/ai-course/junit-ai-migration.xml
       - if: always() && steps.scan.outcome == 'success'
         uses: actions/upload-artifact@v6
+        continue-on-error: true
         with:
           name: ai-course-migration-evidence
           path: coverage/ai-course/*migration*
@@ -156,6 +159,7 @@ jobs:
       - name: Upload AI course integration evidence
         if: always() && steps.integration_privacy_scan.outcome == 'success'
         uses: actions/upload-artifact@v6
+        continue-on-error: true
         with:
           name: ai-course-integration-evidence
           path: |
@@ -212,6 +216,7 @@ jobs:
       - name: Upload queue recovery evidence
         if: always() && steps.queue_privacy_scan.outcome == 'success'
         uses: actions/upload-artifact@v6
+        continue-on-error: true
         with:
           name: ai-queue-recovery-evidence
           path: coverage/ai-course/queue-recovery.json
@@ -270,6 +275,7 @@ jobs:
       - name: Upload real integration evidence
         if: always() && steps.real_integration_privacy_scan.outcome == 'success'
         uses: actions/upload-artifact@v6
+        continue-on-error: true
         with:
           name: ai-course-real-integration-evidence
           path: |
@@ -320,6 +326,7 @@ jobs:
         run: pnpm scan:ai-course:evidence coverage/ai-course/ai-course-load.json coverage/ai-course/ai-course-hub-load.json coverage/ai-course/junit-ai-load.xml
       - if: always() && steps.scan.outcome == 'success'
         uses: actions/upload-artifact@v6
+        continue-on-error: true
         with:
           name: ai-course-load-evidence
           path: |
@@ -360,6 +367,7 @@ jobs:
         run: pnpm scan:ai-course:evidence coverage/ai-course/ai-course-e2e.json coverage/ai-course/junit-ai-e2e.xml
       - if: always() && steps.scan.outcome == 'success'
         uses: actions/upload-artifact@v6
+        continue-on-error: true
         with:
           name: ai-course-e2e-evidence
           path: |
@@ -633,6 +641,7 @@ jobs:
       - name: Upload Playwright failure artifacts
         if: failure()
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: playwright-failures
           path: apps/web/test-results/
