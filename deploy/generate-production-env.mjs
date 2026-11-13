@@ -61,7 +61,7 @@ export function generateProductionEnv({
   // packages that already live under the owner's registry namespace.
   const applicationImages = deploymentRegion === 'cn-tencent'
     ? { api: 'enterprise-api', web: 'enterprise-web' }
-    : { api: 'aicourse-api', web: 'aicourse-web' };
+    : { api: 'secondplanet-api', web: 'secondplanet-web' };
   const runtimeImages = deploymentRegion === 'cn-tencent'
     ? TENCENT_RUNTIME_IMAGES
     : GLOBAL_RUNTIME_IMAGES;

@@ -196,8 +196,8 @@ export function validateProductionEnv(env) {
     errors.push('DEPLOYMENT_REGION must be global or cn-tencent');
   }
   const globalPatterns = {
-    API_IMAGE: /^ghcr\.io\/frankfika\/aicourse-api:([a-f0-9]{40})$/i,
-    WEB_IMAGE: /^ghcr\.io\/frankfika\/aicourse-web:([a-f0-9]{40})$/i,
+    API_IMAGE: /^ghcr\.io\/frankfika\/secondplanet-api:([a-f0-9]{40})$/i,
+    WEB_IMAGE: /^ghcr\.io\/frankfika\/secondplanet-web:([a-f0-9]{40})$/i,
   };
   const tencentRegistry = '(?:ccr\\.ccs\\.tencentyun\\.com|[a-z0-9.-]+\\.tencentcloudcr\\.com)';
   const imagePatterns = env.DEPLOYMENT_REGION === 'cn-tencent'

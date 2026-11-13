@@ -9,8 +9,8 @@ function validEnv() {
     DEPLOYMENT_REGION: 'global',
     WEB_BIND_ADDRESS: '127.0.0.1',
     WEB_PORT: '8088',
-    API_IMAGE: 'ghcr.io/frankfika/aicourse-api:e81b58ea75038b4ca42fcaf2a4c62424bea5644a',
-    WEB_IMAGE: 'ghcr.io/frankfika/aicourse-web:e81b58ea75038b4ca42fcaf2a4c62424bea5644a',
+    API_IMAGE: 'ghcr.io/frankfika/secondplanet-api:e81b58ea75038b4ca42fcaf2a4c62424bea5644a',
+    WEB_IMAGE: 'ghcr.io/frankfika/secondplanet-web:e81b58ea75038b4ca42fcaf2a4c62424bea5644a',
     MYSQL_IMAGE: 'ghcr.io/frankfika/aicourse-runtime:mysql-8.0-7dcddc01',
     REDIS_IMAGE: 'ghcr.io/frankfika/aicourse-runtime:redis-7-alpine-6ab0b6e7',
     MINIO_IMAGE: 'ghcr.io/frankfika/aicourse-runtime:minio-2025-09-07-14cea493',
@@ -134,11 +134,11 @@ test('rejects weak bootstrap passwords and reused infrastructure secrets', () =>
 
 test('rejects mutable or mismatched application image tags', () => {
   const mutable = validEnv();
-  mutable.API_IMAGE = 'ghcr.io/frankfika/aicourse-api:main';
+  mutable.API_IMAGE = 'ghcr.io/frankfika/secondplanet-api:main';
   assert.ok(validateProductionEnv(mutable).some((error) => error.startsWith('API_IMAGE must reference')));
 
   const mismatched = validEnv();
-  mismatched.WEB_IMAGE = 'ghcr.io/frankfika/aicourse-web:174f269000000000000000000000000000000000';
+  mismatched.WEB_IMAGE = 'ghcr.io/frankfika/secondplanet-web:174f269000000000000000000000000000000000';
   assert.ok(validateProductionEnv(mismatched).includes('API_IMAGE and WEB_IMAGE must use the same Git revision'));
 });
 
@@ -178,6 +178,6 @@ test('generates a Tencent deployment that rejects overseas application images', 
   assert.match(env.API_IMAGE, /^ccr\.ccs\.tencentyun\.com\//);
   assert.match(env.MYSQL_IMAGE, /^docker\.m\.daocloud\.io\//);
 
-  env.API_IMAGE = 'ghcr.io/frankfika/aicourse-api:e81b58ea75038b4ca42fcaf2a4c62424bea5644a';
+  env.API_IMAGE = 'ghcr.io/frankfika/secondplanet-api:e81b58ea75038b4ca42fcaf2a4c62424bea5644a';
   assert.ok(validateProductionEnv(env).some((error) => error.startsWith('API_IMAGE must reference')));
 });
