@@ -329,11 +329,9 @@ jobs:
           retention-days: 14
 
   ai-e2e:
-    # ubuntu-latest is migrating to Ubuntu 26.04 (codename resolute), whose
-    # runner image has a broken DNS resolver: apt cannot resolve any
-    # archive host, so `playwright install --with-deps` always fails with
-    # "Failed to install browsers" / exit code 100. Pin the 24.04 image until
-    # the runner image is fixed upstream.
+    # Pinned to 24.04 for now: ubuntu-latest is mid-migration to Ubuntu 26.04
+    # and the Playwright jobs are the ones that break when the runner image
+    # changes. The actual blocker is the apt mirror, fixed in the step below.
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: [ai-integration-real]
@@ -343,6 +341,18 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - name: Use the default Ubuntu mirrors
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The runner image points apt at azure.archive.ubuntu.com, which does
+          # not resolve from every runner host. `apt-get update` then prints
+          # warnings but still exits 0, leaving the package indexes empty, so
+          # the later Playwright dependency install dies with
+          # "Failed to install browsers" / exit code 100.
+          sudo sh -c 'sed -i "s|azure-security\.archive\.ubuntu\.com|security.ubuntu.com|g; s|azure\.archive\.ubuntu\.com|archive.ubuntu.com|g" \
+            /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources' 2>/dev/null || true
+          sudo apt-get update
       - run: pnpm --filter @secondplanet/web exec playwright install --with-deps chromium
       - run: pnpm e2e:ai-course
       - id: scan
@@ -480,11 +490,9 @@ jobs:
   # Real dependency flow. This complements browser smoke coverage by exercising
   # the API, MySQL, Redis, MinIO, and the complete learning/certificate path.
   e2e-real-flow:
-    # ubuntu-latest is migrating to Ubuntu 26.04 (codename resolute), whose
-    # runner image has a broken DNS resolver: apt cannot resolve any
-    # archive host, so `playwright install --with-deps` always fails with
-    # "Failed to install browsers" / exit code 100. Pin the 24.04 image until
-    # the runner image is fixed upstream.
+    # Pinned to 24.04 for now: ubuntu-latest is mid-migration to Ubuntu 26.04
+    # and the Playwright jobs are the ones that break when the runner image
+    # changes. The actual blocker is the apt mirror, fixed in the step below.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     needs: [api-integration]
@@ -592,6 +600,18 @@ jobs:
           done
           cat "$RUNNER_TEMP/api.log"
           exit 1
+      - name: Use the default Ubuntu mirrors
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The runner image points apt at azure.archive.ubuntu.com, which does
+          # not resolve from every runner host. `apt-get update` then prints
+          # warnings but still exits 0, leaving the package indexes empty, so
+          # the later Playwright dependency install dies with
+          # "Failed to install browsers" / exit code 100.
+          sudo sh -c 'sed -i "s|azure-security\.archive\.ubuntu\.com|security.ubuntu.com|g; s|azure\.archive\.ubuntu\.com|archive.ubuntu.com|g" \
+            /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources' 2>/dev/null || true
+          sudo apt-get update
       - name: Install Playwright Chromium
         run: pnpm --filter @secondplanet/web exec playwright install --with-deps chromium
       - name: Run browser E2E against the live API
