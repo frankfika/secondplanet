@@ -48,17 +48,17 @@ type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 //   - warning / info:   白底黑边(语义"需关注/中性")
 //   - neutral:          灰色
 const TONE_DOT: Record<Tone, string> = {
-  success: 'bg-neutral-900',
+  success: 'bg-neutral-950',
   warning: 'bg-neutral-0 border border-neutral-900',
-  danger: 'bg-neutral-900',
+  danger: 'bg-neutral-950',
   info: 'bg-neutral-600',
   neutral: 'bg-neutral-400',
 };
 
 const TONE_CHIP: Record<Tone, string> = {
-  success: 'bg-neutral-900 text-white',
+  success: 'bg-neutral-950 text-white',
   warning: 'border border-neutral-900 text-neutral-900 bg-neutral-0',
-  danger: 'bg-neutral-900 text-white',
+  danger: 'bg-neutral-950 text-white',
   info: 'border border-neutral-900 text-neutral-900 bg-neutral-0',
   neutral: 'border border-neutral-400 text-neutral-600 bg-neutral-0',
 };
@@ -171,7 +171,7 @@ export function AdminDashboardPage() {
             <h3 className="text-xs font-bold uppercase tracking-widest">待办事项</h3>
             <Link
               to="/admin/enterprise"
-              className="text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-white px-1"
+              className="text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-white px-1"
             >
               查看企业咨询 →
             </Link>
@@ -261,7 +261,7 @@ export function AdminDashboardPage() {
                 <span>审计日志:</span>
                 <Link
                   to="/admin/audit"
-                  className="text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-white px-1"
+                  className="text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-white px-1"
                 >
                   查看 →
                 </Link>
@@ -270,7 +270,7 @@ export function AdminDashboardPage() {
           )}
           <Link
             to="/admin/courses"
-            className="mt-4 block text-center text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-white py-2 border border-neutral-900"
+            className="mt-4 block text-center text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-white py-2 border border-neutral-900"
           >
             查看课程管理 →
           </Link>
@@ -414,7 +414,7 @@ function RevenueChart({ totalGmv }: { totalGmv: number }) {
         </div>
         <div className="flex flex-col items-end justify-center gap-1.5 text-[10px] font-bold uppercase tracking-widest">
           <div className="flex items-center gap-2 text-neutral-900">
-            <span className="w-2 h-2 bg-neutral-900" />
+            <span className="w-2 h-2 bg-neutral-950" />
             <span>已支付</span>
           </div>
           <div className="flex items-center gap-2 text-neutral-600">
@@ -491,7 +491,7 @@ function FunnelChart({ active, completed }: { active: number; completed: number 
           <span className="font-mono text-neutral-900 font-bold">{formatNumber(active)}</span>
         </div>
         <div className="h-3 bg-neutral-100 overflow-hidden flex border border-neutral-900">
-          <div className="h-full bg-neutral-900" style={{ width: `${rate}%` }} />
+          <div className="h-full bg-neutral-950" style={{ width: `${rate}%` }} />
           <div className="h-full bg-neutral-0" style={{ width: `${100 - rate}%` }} />
         </div>
         <div className="flex justify-between text-sm">
@@ -543,7 +543,7 @@ function DegreePieChart({
             <div key={c.id} className="flex items-center gap-2">
               <div className="flex-1 min-w-0 truncate text-neutral-900">{c.title}</div>
               <div className="w-20 h-1.5 bg-neutral-100 overflow-hidden border border-neutral-900">
-                <div className="h-full bg-neutral-900" style={{ width: `${pct}%` }} />
+                <div className="h-full bg-neutral-950" style={{ width: `${pct}%` }} />
               </div>
               <div className="w-12 text-right font-mono text-neutral-600 font-bold">
                 {c.enrollmentCount}

@@ -43,9 +43,9 @@ const ICON: Record<CertificateType, ReactNode> = {
 
 // v1:3 种证书都用 brutalist 纯黑底,跟 brand 保持一致
 const GRADIENT_CLASS: Record<CertificateType, string> = {
-  course: 'bg-neutral-900',
-  degree: 'bg-neutral-900',
-  hackathon: 'bg-neutral-900',
+  course: 'bg-neutral-950',
+  degree: 'bg-neutral-950',
+  hackathon: 'bg-neutral-950',
 };
 
 export function getCertificateTypeMeta(type: CertificateType | string): CertificateTypeMeta {

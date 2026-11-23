@@ -161,7 +161,7 @@ export function CertificatesPage() {
             action={
               <Link
                 to="/courses"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-900 text-white rounded-md hover:bg-neutral-800 transition-colors text-sm font-medium"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-white rounded-md hover:bg-neutral-950/85 transition-colors text-sm font-medium"
               >
                 去完成课程
               </Link>
@@ -273,7 +273,7 @@ function CertificateCard({
         <div className="mt-3 flex items-center gap-1.5">
           <Link
             to={`/dashboard/certificates/${cert.id}`}
-            className="flex-1 inline-flex items-center justify-center gap-1 h-8 px-2 text-xs font-medium rounded-md bg-neutral-900 text-white hover:bg-neutral-800 transition-colors"
+            className="flex-1 inline-flex items-center justify-center gap-1 h-8 px-2 text-xs font-medium rounded-md bg-neutral-950 text-white hover:bg-neutral-950/85 transition-colors"
           >
             <Eye className="w-3.5 h-3.5" />
             查看

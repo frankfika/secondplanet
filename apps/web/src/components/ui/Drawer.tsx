@@ -65,7 +65,7 @@ export function Drawer({
         type="button"
         aria-label="关闭"
         onClick={onClose}
-        className="flex-1 bg-neutral-900/50 dark:bg-neutral-950/70 backdrop-blur-sm animate-in fade-in"
+        className="flex-1 bg-neutral-950/50 dark:bg-neutral-950/70 backdrop-blur-sm animate-in fade-in"
       />
       <div
         ref={drawerRef}

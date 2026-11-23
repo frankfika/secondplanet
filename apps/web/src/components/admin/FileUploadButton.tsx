@@ -97,7 +97,7 @@ export function FileUploadButton({
           type="button"
           onClick={handlePick}
           disabled={uploading}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest bg-neutral-900 text-white hover:bg-neutral-800 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest bg-neutral-950 text-white hover:bg-neutral-950/85 disabled:opacity-50"
         >
           <Upload className="w-3.5 h-3.5" />
           {uploading ? `上传中 ${progress}%` : label}
@@ -117,7 +117,7 @@ export function FileUploadButton({
       {uploading && (
         <div className="h-1 bg-neutral-100">
           <div
-            className="h-full bg-neutral-900 transition-[width]"
+            className="h-full bg-neutral-950 transition-[width]"
             style={{ width: `${progress}%` }}
           />
         </div>

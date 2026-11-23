@@ -38,7 +38,8 @@ const baseClass =
 const variantClass: Record<ButtonVariant, string> = {
   // 主 CTA:全站唯一强调色落点
   primary:
-    'bg-brand-700 text-white hover:bg-brand-900 active:bg-brand-700 ' +
+    // 暗色 brand-700/900 翻成浅青,白字只有 2.63:1,文字随主题翻深
+    'bg-brand-700 text-white dark:text-neutral-950 hover:bg-brand-900 active:bg-brand-700 ' +
     'disabled:bg-neutral-100 disabled:text-neutral-400',
   // 次 CTA:中性描边,不抢主行动
   secondary:

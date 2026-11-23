@@ -71,7 +71,7 @@ export function SubmissionSection({ hackathonId, deadline }: { hackathonId: stri
               <article key={submission.id} className="border border-neutral-900 dark:border-neutral-700 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <span className={`inline-block px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${submission.status === 'draft' ? 'bg-neutral-100 text-neutral-600' : 'bg-neutral-900 text-white'}`}>
+                    <span className={`inline-block px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${submission.status === 'draft' ? 'bg-neutral-100 text-neutral-600' : 'bg-neutral-950 text-white'}`}>
                       {submission.status === 'draft' ? '草稿' : '已提交'}
                     </span>
                     <h3 className="mt-3 text-xl font-bold tracking-tight">{submission.title}</h3>

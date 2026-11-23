@@ -61,7 +61,7 @@ export function AboutPage() {
         <div className="mt-10 flex flex-wrap gap-3">
           <Link
             to="/courses"
-            className="inline-flex min-h-12 items-center gap-2 bg-neutral-900 text-white px-5 py-3 text-sm font-bold"
+            className="inline-flex min-h-12 items-center gap-2 bg-neutral-950 text-white px-5 py-3 text-sm font-bold"
           >
             浏览课程 <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>

@@ -190,7 +190,7 @@ export function SearchPage() {
                   className={cn(
                     'px-3 py-1.5 text-xs font-bold uppercase tracking-widest transition-colors rounded-md',
                     active
-                      ? 'bg-neutral-900 text-white'
+                      ? 'bg-neutral-950 text-white'
                       : 'bg-transparent text-neutral-600 dark:text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-100',
                   )}
                 >
@@ -471,7 +471,7 @@ function InstructorResultCard({ item }: { item: SearchResult }) {
       to={item.href}
       className="group rounded-lg bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 hover:border-neutral-900 hover:shadow-md transition p-5 flex items-start gap-4"
     >
-      <div className="w-14 h-14 rounded-sm bg-neutral-900 flex items-center justify-center text-white text-xl font-bold shrink-0">
+      <div className="w-14 h-14 rounded-sm bg-neutral-950 flex items-center justify-center text-white text-xl font-bold shrink-0">
         {initial}
       </div>
       <div className="flex-1 min-w-0">

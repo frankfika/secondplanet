@@ -95,7 +95,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <header className="border-b border-neutral-200 dark:border-neutral-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-md bg-neutral-900 flex items-center justify-center text-white font-bold text-sm">
+            <div className="w-8 h-8 rounded-md bg-neutral-950 flex items-center justify-center text-white font-bold text-sm">
               <GraduationCap className="w-4 h-4" />
             </div>
             <span className="font-semibold text-lg">SecondPlanet</span>
@@ -127,7 +127,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       {/* 主体:左右分屏 */}
       <main className="min-h-[calc(100vh-4rem)] grid lg:grid-cols-2">
         {/* 左侧:品牌宣言 + 数据 */}
-        <section className="hidden lg:flex flex-col justify-between p-12 bg-neutral-900 text-white relative overflow-hidden">
+        <section className="hidden lg:flex flex-col justify-between p-12 bg-neutral-950 text-white relative overflow-hidden">
           <div className="relative">
             <Link to="/" className="inline-flex items-center gap-2 mb-12">
               <div className="w-10 h-10 rounded-md bg-neutral-0 flex items-center justify-center text-neutral-900 font-bold">

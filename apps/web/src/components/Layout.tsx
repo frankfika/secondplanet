@@ -209,7 +209,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-50 bg-neutral-50/95 backdrop-blur-md border-b border-neutral-200 dark:bg-neutral-950/95 dark:border-neutral-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex shrink-0 items-center gap-2 font-bold text-lg tracking-tighter">
-            <span className="w-7 h-7 bg-neutral-900 flex items-center justify-center text-white rounded-md">
+            <span className="w-7 h-7 bg-neutral-950 flex items-center justify-center text-white rounded-md">
               <GraduationCap className="w-4 h-4" />
             </span>
             <span className="whitespace-nowrap text-[15px] uppercase text-neutral-900 dark:text-neutral-900 sm:text-lg">SecondPlanet</span>
@@ -259,7 +259,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   className="flex items-center gap-2 text-sm font-bold px-2 sm:px-3 py-2 min-h-[44px] hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors"
                   aria-label={`个人中心:${user.name}`}
                 >
-                  <div className="w-7 h-7 bg-neutral-900 flex items-center justify-center text-white text-xs font-bold rounded-md">
+                  <div className="w-7 h-7 bg-neutral-950 flex items-center justify-center text-white text-xs font-bold rounded-md">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
                   <span className="hidden sm:inline text-neutral-900 dark:text-neutral-900">
@@ -289,7 +289,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             ) : (
               <Link
                 to="/login"
-                className="flex items-center gap-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider bg-neutral-900 text-white px-3 sm:px-4 py-2 min-h-[44px] hover:bg-neutral-800 transition-colors rounded-md"
+                className="flex items-center gap-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider bg-neutral-950 text-white px-3 sm:px-4 py-2 min-h-[44px] hover:bg-neutral-950/85 transition-colors rounded-md"
                 aria-label="登录"
               >
                 <UserIcon className="w-4 h-4" /> <span className="hidden xs:inline sm:hidden">登</span><span className="hidden sm:inline">登录</span>
@@ -397,7 +397,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <button
         type="button"
         onClick={handleOpenWebAssistant}
-        className="fixed right-6 bottom-6 hidden h-14 w-14 items-center justify-center rounded-md bg-neutral-900 text-white transition-colors hover:bg-neutral-800 md:flex z-40"
+        className="fixed right-6 bottom-6 hidden h-14 w-14 items-center justify-center rounded-md bg-neutral-950 text-white transition-colors hover:bg-neutral-950/85 md:flex z-40"
         aria-label="打开 AI 网页助手"
         title="AI 网页助手"
         data-testid="web-assistant-fab"
@@ -562,7 +562,7 @@ function SiteFooter({ aiCoursesEnabled }: { aiCoursesEnabled: boolean }) {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           <div className="col-span-2">
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-md bg-neutral-900 flex items-center justify-center text-white font-bold text-sm">
+              <div className="w-8 h-8 rounded-md bg-neutral-950 flex items-center justify-center text-white font-bold text-sm">
                 S
               </div>
               <span className="font-semibold text-neutral-900">SecondPlanet</span>

@@ -104,7 +104,7 @@ export function AdminReviewsPage() {
           }}
           className={`px-3 py-2 border border-neutral-900 text-xs font-bold uppercase tracking-widest inline-flex items-center gap-2 transition-colors ${
             showDeleted
-              ? 'bg-neutral-900 text-white'
+              ? 'bg-neutral-950 text-white'
               : 'bg-neutral-0 text-neutral-900 hover:bg-neutral-100'
           }`}
         >
@@ -180,7 +180,7 @@ export function AdminReviewsPage() {
                   <button
                     onClick={() => setConfirming(r)}
                     disabled={isDeleted || removeMutation.isPending}
-                    className="p-2 hover:bg-neutral-900 hover:text-white transition-colors disabled:opacity-30"
+                    className="p-2 hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-30"
                     title={isDeleted ? '已删除' : '软删'}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -204,14 +204,14 @@ export function AdminReviewsPage() {
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="px-3 py-2 border border-neutral-900 font-bold uppercase tracking-widest text-[10px] hover:bg-neutral-900 hover:text-white transition-colors disabled:opacity-30"
+              className="px-3 py-2 border border-neutral-900 font-bold uppercase tracking-widest text-[10px] hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-30"
             >
               上一页
             </button>
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages}
-              className="px-3 py-2 border border-neutral-900 font-bold uppercase tracking-widest text-[10px] hover:bg-neutral-900 hover:text-white transition-colors disabled:opacity-30"
+              className="px-3 py-2 border border-neutral-900 font-bold uppercase tracking-widest text-[10px] hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-30"
             >
               下一页
             </button>
@@ -244,7 +244,7 @@ export function AdminReviewsPage() {
               <button
                 onClick={() => removeMutation.mutate(confirming.id)}
                 disabled={removeMutation.isPending}
-                className="px-4 py-2 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors disabled:opacity-50"
+                className="px-4 py-2 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
               >
                 {removeMutation.isPending ? '处理中…' : '确认软删'}
               </button>

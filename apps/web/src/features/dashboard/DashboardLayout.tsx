@@ -155,7 +155,7 @@ export function DashboardLayout() {
             {/* 进度条只在 sm+ 显示 */}
             <div className="hidden sm:block mt-1 h-1 rounded-full bg-neutral-200 dark:bg-neutral-200 overflow-hidden">
               <div
-                className="h-full bg-neutral-900 transition-[width]"
+                className="h-full bg-neutral-950 transition-[width]"
                 style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
               />
             </div>

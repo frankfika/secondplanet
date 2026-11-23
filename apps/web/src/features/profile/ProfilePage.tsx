@@ -150,7 +150,7 @@ export function ProfilePage() {
 
   return (
     <div className="min-h-[70dvh] bg-neutral-50 pb-24 text-neutral-900 md:pb-0">
-      <section className="border-b border-neutral-900 bg-neutral-900 text-white">
+      <section className="border-b border-neutral-900 bg-neutral-950 text-white">
         <div className="mx-auto max-w-7xl px-6 py-12 md:py-16">
           <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.3em] text-white/50">
             / 我的个人中心
@@ -274,7 +274,7 @@ export function ProfilePage() {
                 to={to}
                 className={`group flex min-h-[112px] items-start gap-4 p-5 transition-colors hover:bg-neutral-50 ${index < 3 ? 'lg:border-b' : ''} ${index < 4 ? 'sm:border-b lg:border-b-0' : ''} ${index % 2 === 0 ? 'sm:border-r' : ''} ${index % 3 !== 2 ? 'lg:border-r' : 'lg:border-r-0'} border-neutral-100`}
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-neutral-900 text-white">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-neutral-950 text-white">
                   <Icon className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -333,7 +333,7 @@ export function ProfilePage() {
                 )) : (
                   <div className="p-10 text-center">
                     <p className="mb-4 text-sm text-neutral-600">还没有报名课程</p>
-                    <Link to="/courses" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-neutral-900 px-4 py-2 text-xs font-bold uppercase tracking-widest text-white">
+                    <Link to="/courses" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-neutral-950 px-4 py-2 text-xs font-bold uppercase tracking-widest text-white">
                       浏览课程 <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
@@ -385,7 +385,7 @@ function LevelPanel({ points }: { points: UserPoints }) {
           <span>{points.currentLevelPoints} pts</span><span>{points.nextLevelPoints} pts</span>
         </div>
         <div className="h-3 overflow-hidden bg-neutral-100">
-          <div className="h-full bg-neutral-900 transition-[width] duration-700" style={{ width: `${percent}%` }} />
+          <div className="h-full bg-neutral-950 transition-[width] duration-700" style={{ width: `${percent}%` }} />
         </div>
         <p className="mt-3 text-[10px] font-bold uppercase tracking-widest">距升级还需 {points.pointsToNextLevel} 积分</p>
       </div>
@@ -405,9 +405,9 @@ function ActivityGrid({ data }: { data: Array<{ date: string; count: number }> }
   });
   const level = (count: number) => {
     if (count === 0) return 'bg-neutral-100';
-    if (count <= maxCount * 0.33) return 'bg-neutral-900/35';
-    if (count <= maxCount * 0.66) return 'bg-neutral-900/65';
-    return 'bg-neutral-900';
+    if (count <= maxCount * 0.33) return 'bg-neutral-950/35';
+    if (count <= maxCount * 0.66) return 'bg-neutral-950/65';
+    return 'bg-neutral-950';
   };
 
   return (
@@ -418,7 +418,7 @@ function ActivityGrid({ data }: { data: Array<{ date: string; count: number }> }
         ))}
       </div>
       <div className="mt-3 flex items-center justify-end gap-1.5 text-[10px] text-neutral-600">
-        <span>少</span><span className="h-3 w-3 bg-neutral-100" /><span className="h-3 w-3 bg-neutral-900/35" /><span className="h-3 w-3 bg-neutral-900/65" /><span className="h-3 w-3 bg-neutral-900" /><span>多</span>
+        <span>少</span><span className="h-3 w-3 bg-neutral-100" /><span className="h-3 w-3 bg-neutral-950/35" /><span className="h-3 w-3 bg-neutral-950/65" /><span className="h-3 w-3 bg-neutral-950" /><span>多</span>
       </div>
     </div>
   );
@@ -433,7 +433,7 @@ function BadgeItem({ badge }: { badge: BadgeWithStatus }) {
       className={`relative border-2 border-neutral-900 p-2.5 ${badge.unlocked ? 'bg-white' : achieved ? 'bg-amber-50' : 'bg-neutral-50 opacity-65'}`}
       title={achieved ? `${badge.description}（条件已达成，等待系统发放）` : badge.description}
     >
-      <div className={`mb-2 flex h-8 w-8 items-center justify-center ${badge.unlocked ? 'bg-neutral-900 text-white' : 'bg-neutral-100 grayscale'}`}>
+      <div className={`mb-2 flex h-8 w-8 items-center justify-center ${badge.unlocked ? 'bg-neutral-950 text-white' : 'bg-neutral-100 grayscale'}`}>
         <Award className="h-4 w-4" aria-hidden="true" />
       </div>
       <div className="line-clamp-1 text-[10px] font-bold leading-tight">{badge.name}</div>

@@ -122,7 +122,7 @@ export function ActionButton({
     'transition-colors min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2';
   const styles =
     variant === 'primary'
-      ? 'bg-brand-700 text-white hover:bg-brand-900'
+      ? 'bg-brand-700 text-white dark:text-neutral-950 hover:bg-brand-900'
       : 'border border-neutral-300 text-neutral-900 hover:bg-neutral-100';
 
   return (

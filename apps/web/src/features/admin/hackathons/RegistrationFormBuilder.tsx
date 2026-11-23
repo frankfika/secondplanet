@@ -80,7 +80,7 @@ export function RegistrationFormBuilder({
               onClick={() => onModeChange(value)}
               aria-pressed={mode === value}
               className={`p-4 text-left border-2 transition-colors ${
-                mode === value ? 'border-neutral-900 dark:border-neutral-700 bg-neutral-900 text-white' : 'border-neutral-200 hover:border-neutral-900 dark:hover:border-neutral-700'
+                mode === value ? 'border-neutral-900 dark:border-neutral-700 bg-neutral-950 text-white' : 'border-neutral-200 hover:border-neutral-900 dark:hover:border-neutral-700'
               }`}
             >
               <span className="block text-sm font-bold">{value === 'internal' ? '站内报名' : '外部链接'}</span>
@@ -192,7 +192,7 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
                 <span className="block mb-2">
                   {field.label || '未命名字段'}{field.required && <span className="text-red-600"> *</span>}
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 text-white text-[10px] font-bold uppercase tracking-widest">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-950 text-white text-[10px] font-bold uppercase tracking-widest">
                   <Upload className="w-3.5 h-3.5" /> 上传文件
                 </span>
               </div>

@@ -103,7 +103,7 @@ export function ConfirmDialog({
         type="button"
         aria-label="关闭"
         onClick={() => !isLoading && onClose()}
-        className="absolute inset-0 bg-neutral-900/50 dark:bg-neutral-950/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-neutral-950/50 dark:bg-neutral-950/70 backdrop-blur-sm"
       />
       <div
         ref={dialogRef}

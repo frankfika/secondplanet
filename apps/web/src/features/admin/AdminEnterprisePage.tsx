@@ -68,7 +68,7 @@ export function AdminEnterprisePage() {
               key={s}
               onClick={() => setFilter(s)}
               className={`px-3 py-2 text-[10px] font-bold uppercase tracking-widest ${
-                filter === s ? 'bg-neutral-900 text-white' : 'bg-neutral-0 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                filter === s ? 'bg-neutral-950 text-white' : 'bg-neutral-0 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800'
               } ${i < STATUS_OPTIONS.length ? 'border-r border-neutral-900 dark:border-neutral-800' : ''}`}
             >
               {s === 'all' ? '全部' : getInquiryLabel(s)}
@@ -132,7 +132,7 @@ export function AdminEnterprisePage() {
               <div className="col-span-12 md:col-span-1 flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                 <button
                   onClick={() => setPendingDelete(inq)}
-                  className="p-2 hover:bg-neutral-900 hover:text-white transition-colors"
+                  className="p-2 hover:bg-neutral-950 hover:text-white transition-colors"
                   title="删除"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

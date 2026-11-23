@@ -233,7 +233,7 @@ export function PurchaseModal({
                 <button
                   type="button"
                   onClick={handleConsult}
-                  className="flex-1 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors"
+                  className="flex-1 py-3 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
                 >
                   联系顾问购买
                 </button>
@@ -242,7 +242,7 @@ export function PurchaseModal({
                   type="button"
                   onClick={handleConfirm}
                   disabled={!user || !checkoutAvailable || createMutation.isPending}
-                  className="flex-1 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors disabled:opacity-50"
+                  className="flex-1 py-3 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
                 >
                   {createMutation.isPending ? (
                     <>
@@ -292,7 +292,7 @@ export function PurchaseModal({
 
         {step === 'success' && (
           <div className="text-center py-6">
-            <div className="w-16 h-16 mx-auto bg-neutral-900 text-white flex items-center justify-center mb-4">
+            <div className="w-16 h-16 mx-auto bg-neutral-950 text-white flex items-center justify-center mb-4">
               <CheckCircle2 className="w-8 h-8" strokeWidth={3} aria-hidden="true" />
             </div>
             <h2
@@ -317,7 +317,7 @@ export function PurchaseModal({
               <button
                 type="button"
                 onClick={handleGoLearn}
-                className="flex-1 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors"
+                className="flex-1 py-3 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
               >
                 {goLearn}
               </button>

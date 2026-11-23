@@ -180,7 +180,7 @@ export function OrdersPage() {
             action={
               <Link
                 to="/courses"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-900 text-white rounded-md hover:bg-neutral-800 transition-colors text-sm font-medium"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-white rounded-md hover:bg-neutral-950/85 transition-colors text-sm font-medium"
               >
                 <Search className="w-4 h-4" />
                 浏览课程
@@ -453,7 +453,7 @@ function OrderActions({
               disabled={isAnyPending}
               className={cn(
                 baseBtn,
-                'bg-neutral-900 text-white hover:bg-neutral-800',
+                'bg-neutral-950 text-white hover:bg-neutral-950/85',
                 'disabled:opacity-50 disabled:cursor-not-allowed',
               )}
               title="去支付"
@@ -464,7 +464,7 @@ function OrderActions({
           ) : (
             <Link
               to={supportPath('payment')}
-              className={cn(baseBtn, 'bg-neutral-900 text-white hover:bg-neutral-800')}
+              className={cn(baseBtn, 'bg-neutral-950 text-white hover:bg-neutral-950/85')}
               title="联系平台协助付款"
             >
               <CreditCard className="w-3.5 h-3.5" />

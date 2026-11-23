@@ -51,7 +51,7 @@ export function WebAssistantMessage({ message, sources, pending }: WebAssistantM
           className={cn(
             'px-3 py-2 text-sm leading-relaxed break-words',
             isUser
-              ? 'bg-neutral-900 text-white rounded-md rounded-br-sm'
+              ? 'bg-neutral-950 text-white rounded-md rounded-br-sm'
               : 'bg-neutral-100 text-neutral-900 dark:bg-neutral-200 dark:text-neutral-900 rounded-md rounded-bl-sm',
           )}
         >

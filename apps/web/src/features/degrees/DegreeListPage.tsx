@@ -34,7 +34,7 @@ export function DegreeListPage() {
         path="/degrees"
       />
       {/* Header banner */}
-      <section className="border-b border-neutral-900 bg-neutral-900 text-white">
+      <section className="border-b border-neutral-900 bg-neutral-950 text-white">
         <div className="max-w-7xl mx-auto px-6 py-16 md:py-24">
           <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/50 mb-4">
             {eyebrow}
@@ -95,7 +95,7 @@ export function DegreeListPage() {
                     {/* Content column */}
                     <div className="lg:col-span-7 p-8 border-b lg:border-b-0 lg:border-r border-neutral-900">
                       <div className="flex items-center gap-2 mb-4">
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-neutral-900 text-white text-[10px] font-bold uppercase tracking-widest">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-neutral-950 text-white text-[10px] font-bold uppercase tracking-widest">
                           <Sparkles className="w-3 h-3" /> {t('degree.badge', 'Nano Degree')}
                         </span>
                         {isFree ? (
@@ -119,7 +119,7 @@ export function DegreeListPage() {
                       <div className="flex items-center flex-wrap gap-2">
                         {degree.courses.slice(0, 4).map((c, i) => (
                           <div key={c.id} className="flex items-center gap-2">
-                            <span className="text-xs font-bold w-6 h-6 bg-neutral-900 text-white flex items-center justify-center shrink-0">
+                            <span className="text-xs font-bold w-6 h-6 bg-neutral-950 text-white flex items-center justify-center shrink-0">
                               {c.stepNumber}
                             </span>
                             <span className="text-sm font-bold truncate max-w-[200px]">{c.title}</span>

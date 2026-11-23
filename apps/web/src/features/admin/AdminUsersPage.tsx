@@ -120,7 +120,7 @@ const ROLE_META: Record<string, { label: string; color: string; icon: typeof Shi
   },
   admin: {
     label: '管理员',
-    color: 'bg-neutral-900 text-white',
+    color: 'bg-neutral-950 text-white',
     icon: ShieldCheck,
   },
 };
@@ -128,7 +128,7 @@ const ROLE_META: Record<string, { label: string; color: string; icon: typeof Shi
 // Fallback: order_status 颜色硬编码(API 失败时),AdminUsersPage 在订单列里用
 const FALLBACK_STATUS_COLOR: Record<string, string> = {
   pending: 'border border-neutral-900 text-neutral-900',
-  paid: 'bg-neutral-900 text-white',
+  paid: 'bg-neutral-950 text-white',
   failed: 'border border-neutral-900 text-neutral-900 bg-neutral-50',
   refunded: 'border border-neutral-900 text-neutral-900 bg-neutral-100',
   cancelled: 'border border-neutral-900 text-neutral-600',
@@ -314,7 +314,7 @@ export function AdminUsersPage() {
                   {String(i + 1).padStart(2, '0')}
                 </div>
                 <div className="col-span-12 md:col-span-4 flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 bg-neutral-900 text-white text-sm font-bold flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 bg-neutral-950 text-white text-sm font-bold flex items-center justify-center shrink-0">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
                   <span className="font-bold tracking-tight truncate">{user.name}</span>
@@ -341,7 +341,7 @@ export function AdminUsersPage() {
                 <div className="col-span-12 md:col-span-1 text-right">
                   <button
                     onClick={() => setSelectedUserId(user.id)}
-                    className="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 hover:bg-neutral-900 hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 hover:bg-neutral-950 hover:text-white transition-colors"
                   >
                     <Eye className="w-3 h-3" /> <I18nText k="admin.users.action.detail" default="详情" />
                   </button>
@@ -468,7 +468,7 @@ function UserDetailContent({
           />
           <Field label={t('admin.users.field.password_reset', '需重置密码')}>
             {detail.passwordResetRequired ? (
-              <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-neutral-900 text-white">
+              <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-neutral-950 text-white">
                 <I18nText k="admin.users.flag.yes" default="是" />
               </span>
             ) : (
@@ -552,7 +552,7 @@ function UserDetailContent({
                         <span
                           className={`text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 ${
                             isDone
-                              ? 'bg-neutral-900 text-white'
+                              ? 'bg-neutral-950 text-white'
                               : pct > 0
                                 ? 'border border-neutral-900 text-neutral-900'
                                 : 'text-neutral-400'
@@ -568,7 +568,7 @@ function UserDetailContent({
                     {e.course && total > 0 && !isDone && pct > 0 && (
                       <div className="mt-1 h-1 bg-neutral-100">
                         <div
-                          className="h-full bg-neutral-900 transition-[width]"
+                          className="h-full bg-neutral-950 transition-[width]"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -877,9 +877,9 @@ function BrutalButton({
     'inline-flex items-center justify-center font-bold uppercase tracking-widest transition-colors disabled:opacity-50';
   const sizeCls = size === 'sm' ? 'px-4 py-2 text-[10px]' : 'px-6 py-3 text-xs';
   const variantCls = {
-    primary: 'bg-neutral-900 text-white hover:bg-neutral-800',
+    primary: 'bg-neutral-950 text-white hover:bg-neutral-950/85',
     secondary: 'border border-neutral-900 text-neutral-900 hover:bg-neutral-100',
-    danger: 'border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white',
+    danger: 'border border-neutral-900 text-neutral-900 hover:bg-neutral-950 hover:text-white',
   }[variant];
   return (
     <button

@@ -185,7 +185,7 @@ export function HackathonDetailPage() {
             ) : (
               <div className="relative w-full h-full overflow-hidden bg-neutral-200 p-6 sm:p-8 flex flex-col justify-end text-neutral-900">
                 <div className="absolute -right-8 -top-8 w-64 h-64 rounded-full border-[32px] border-neutral-900/10 hidden sm:block" />
-                <div className="absolute right-24 top-16 w-24 h-24 rounded-full bg-neutral-900 hidden sm:block" />
+                <div className="absolute right-24 top-16 w-24 h-24 rounded-full bg-neutral-950 hidden sm:block" />
                 <div className="relative text-[10px] font-bold uppercase tracking-[0.35em] text-neutral-700">SecondPlanet · Hackathon</div>
                 <div className="relative mt-2 max-w-md text-2xl sm:text-3xl md:text-5xl font-bold tracking-tighter leading-none uppercase">Build what matters.</div>
               </div>
@@ -193,7 +193,7 @@ export function HackathonDetailPage() {
           </div>
 
           {/* Content */}
-          <div className="lg:col-span-5 p-6 md:p-12 lg:p-16 flex flex-col justify-center bg-neutral-900 text-white">
+          <div className="lg:col-span-5 p-6 md:p-12 lg:p-16 flex flex-col justify-center bg-neutral-950 text-white">
             <div className="flex items-center gap-2 mb-6 flex-wrap">
               <HackathonStatusBadge status={hackathon.status} className="border-white bg-neutral-0 text-neutral-900" />
             </div>
@@ -339,7 +339,7 @@ export function HackathonDetailPage() {
                   </BrutalPanel>
                 )}
                 {hackathon.registrationMode !== 'internal' && hackathon.registrationUrl && hackathon.status !== 'cancelled' && hackathon.status !== 'finished' && hackathon.status !== 'judging' && (
-                  <div className="border-2 border-neutral-900 dark:border-neutral-700 bg-neutral-900 text-white p-6 flex items-center justify-between gap-4">
+                  <div className="border-2 border-neutral-900 dark:border-neutral-700 bg-neutral-950 text-white p-6 flex items-center justify-between gap-4">
                     <div>
                       <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-white/70 mb-1">Ready to build?</div>
                       <div className="font-bold">报名后，按外部页面完成参赛登记</div>
@@ -353,7 +353,7 @@ export function HackathonDetailPage() {
               <div className="space-y-6">
                 {hackathon.prizes && (
                   <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100">
-                    <div className="bg-neutral-900 text-white p-4 flex items-center gap-2">
+                    <div className="bg-neutral-950 text-white p-4 flex items-center gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-widest">{t('hackathon.prizes.label', 'Prizes')}</span>
                     </div>
                     <div className="p-5">
@@ -362,7 +362,7 @@ export function HackathonDetailPage() {
                   </div>
                 )}
                 <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100">
-                  <div className="bg-neutral-900 text-white p-4">
+                  <div className="bg-neutral-950 text-white p-4">
                     <span className="text-[10px] font-bold uppercase tracking-widest">{t('hackathon.judges.label', 'Judges')}</span>
                   </div>
                   <div className="p-5">
@@ -419,7 +419,7 @@ function CountStat({ label, value, icon }: { label: string; value: number; icon?
 function BrutalPanel({ label, title, children }: { label: string; title: string; children: React.ReactNode }) {
   return (
     <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100">
-      <div className="bg-neutral-900 text-white p-4 flex items-center justify-between">
+      <div className="bg-neutral-950 text-white p-4 flex items-center justify-between">
         <span className="text-[10px] font-bold uppercase tracking-widest">{label}</span>
         <span className="text-[10px] font-bold uppercase tracking-widest text-white/70">{title}</span>
       </div>

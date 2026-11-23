@@ -210,7 +210,7 @@ export function NotificationsPage() {
                         <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
                           {meta.label}
                         </span>
-                        {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-neutral-900" aria-label="未读" />}
+                        {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-neutral-950" aria-label="未读" />}
                       </div>
                       <span className="text-xs text-neutral-600 whitespace-nowrap shrink-0">
                         {relativeTime(n.createdAt)}

@@ -306,7 +306,7 @@ let runningIdx = matchedCommands.length;
     >
       {/* backdrop */}
       <div
-        className="absolute inset-0 bg-neutral-900/40 dark:bg-neutral-950/70 animate-[fadeIn_200ms_ease-out]"
+        className="absolute inset-0 bg-neutral-950/40 dark:bg-neutral-950/70 animate-[fadeIn_200ms_ease-out]"
         aria-hidden="true"
       />
 
@@ -480,7 +480,7 @@ let runningIdx = matchedCommands.length;
                       'w-full text-left px-5 py-2 flex items-center justify-between gap-2',
                       'transition-colors',
                       selected
-                        ? 'bg-neutral-900 text-white'
+                        ? 'bg-neutral-950 text-white'
                         : 'text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-200',
                     )}
                   >

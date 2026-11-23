@@ -91,7 +91,7 @@ export default function DesignSystemPage() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-md bg-neutral-900 flex items-center justify-center text-white font-bold text-sm">
+            <div className="w-8 h-8 rounded-md bg-neutral-950 flex items-center justify-center text-white font-bold text-sm">
               D
             </div>
             <span className="font-semibold text-lg">

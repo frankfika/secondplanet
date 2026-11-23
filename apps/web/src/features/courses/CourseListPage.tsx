@@ -320,7 +320,7 @@ export function CourseListPage() {
               <button
                 key={kw}
                 onClick={() => setInput(kw)}
-                className="px-2.5 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-900 hover:bg-neutral-900 hover:text-white transition-colors"
+                className="px-2.5 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-900 hover:bg-neutral-950 hover:text-white transition-colors"
               >
                 {kw}
               </button>
@@ -420,8 +420,8 @@ export function CourseListPage() {
                       className={cn(
                         'px-3 py-1.5 text-xs transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900',
                         active
-                          ? 'bg-neutral-900 text-white'
-                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-900 hover:text-white',
+                          ? 'bg-neutral-950 text-white'
+                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-950 hover:text-white',
                       )}
                     >
                       {levelLabel(lv)}
@@ -551,7 +551,7 @@ export function CourseListPage() {
 
             <button
               onClick={clearAll}
-              className="w-full px-3 py-2 text-sm border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+              className="w-full px-3 py-2 text-sm border border-neutral-900 text-neutral-900 hover:bg-neutral-950 hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
             >
               {t('courses.list.clear_all', '清除全部筛选')}
             </button>
@@ -575,7 +575,7 @@ export function CourseListPage() {
               type="button"
               aria-label="关闭筛选"
               onClick={() => setMobileFiltersOpen(false)}
-              className="lg:hidden fixed inset-0 z-[140] bg-neutral-900/50/70 backdrop-blur-sm -m-4 sm:-m-6 lg:m-0"
+              className="lg:hidden fixed inset-0 z-[140] bg-neutral-950/50/70 backdrop-blur-sm -m-4 sm:-m-6 lg:m-0"
             />
           )}
 
@@ -610,8 +610,8 @@ export function CourseListPage() {
                       className={cn(
                         'px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900',
                         active
-                          ? 'bg-neutral-900 text-white'
-                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-900 hover:text-white',
+                          ? 'bg-neutral-950 text-white'
+                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-950 hover:text-white',
                       )}
                     >
                       {opt.label}
@@ -737,7 +737,7 @@ function CourseCardLink({ course }: { course: Course }) {
         />
       )}
       <div
-        className="aspect-video bg-neutral-800 relative overflow-hidden"
+        className="aspect-video bg-neutral-950/85 relative overflow-hidden"
       >
         {/* P0-fix (2026-10-15): 渲染课程封面图。thumbnail 来自后端,默认 https://picsum.photos/seed/<slug>/800/400
             CSP img-src 已放行 picsum.photos(见 apps/web/index.html) */}
@@ -805,7 +805,7 @@ function CourseCardLink({ course }: { course: Course }) {
                   />
                 );
               }
-              return <div className="w-5 h-5 rounded-full bg-neutral-900 shrink-0" />;
+              return <div className="w-5 h-5 rounded-full bg-neutral-950 shrink-0" />;
             })()}
             {(() => {
               // 2026-08-04: 讲师名字 Link 到 /instructors/:slug (courseLinks 优先)
@@ -878,7 +878,7 @@ function PaginationControl({
           onClick={onPrev}
           disabled={currentPage <= 1}
           aria-label="上一页"
-          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 border border-neutral-900 text-neutral-900 hover:bg-neutral-950 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
         >
           <ChevronLeft className="w-3.5 h-3.5" /> 上一页
         </button>
@@ -900,7 +900,7 @@ function PaginationControl({
           onClick={onNext}
           disabled={currentPage >= totalPages}
           aria-label="下一页"
-          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 border border-neutral-900 text-neutral-900 hover:bg-neutral-950 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
         >
           下一页 <ChevronRight className="w-3.5 h-3.5" />
         </button>

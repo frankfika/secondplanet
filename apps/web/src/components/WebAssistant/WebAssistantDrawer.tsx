@@ -342,7 +342,7 @@ export function WebAssistantDrawer() {
         type="button"
         aria-label="关闭"
         onClick={closeDrawer}
-        className="flex-1 bg-neutral-900/50 dark:bg-neutral-950/70 backdrop-blur-sm"
+        className="flex-1 bg-neutral-950/50 dark:bg-neutral-950/70 backdrop-blur-sm"
       />
 
       {/* drawer body */}
@@ -365,7 +365,7 @@ export function WebAssistantDrawer() {
         {/* Header */}
         <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-neutral-200 bg-neutral-0 dark:bg-neutral-100">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 bg-neutral-900 flex items-center justify-center text-white rounded-md shrink-0">
+            <div className="w-7 h-7 bg-neutral-950 flex items-center justify-center text-white rounded-md shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
             <h2 className="text-sm font-bold truncate">AI 网页助手</h2>

@@ -70,7 +70,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                   to={path}
                   className={`flex items-center gap-3 px-4 py-3 text-xs font-bold uppercase tracking-widest transition-colors ${
                     active
-                      ? 'bg-neutral-900 text-white'
+                      ? 'bg-neutral-950 text-white'
                       : 'text-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-50 hover:text-neutral-900'
                   } ${i < navItems.length - 1 ? 'border-b border-neutral-200' : ''}`}
                 >

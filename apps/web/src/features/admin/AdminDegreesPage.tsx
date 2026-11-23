@@ -228,7 +228,7 @@ export function AdminDegreesPage() {
             if (isFormOpen) resetForm();
             else setIsCreating(true);
           }}
-          className="inline-flex items-center gap-2 px-5 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors"
+          className="inline-flex items-center gap-2 px-5 py-3 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
         >
           <Plus className="w-4 h-4" /> {isFormOpen ? '取消' : '新增学位'}
         </button>
@@ -354,7 +354,7 @@ export function AdminDegreesPage() {
                       <button
                         type="button"
                         onClick={() => toggleCourse(cid)}
-                        className="p-1 hover:bg-neutral-900 hover:text-white"
+                        className="p-1 hover:bg-neutral-950 hover:text-white"
                         title="移除"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -386,7 +386,7 @@ export function AdminDegreesPage() {
                       onClick={() => toggleCourse(c.id)}
                       className={`w-full flex items-center gap-2 px-3 py-2 text-left text-sm border-b last:border-b-0 border-neutral-100 dark:border-neutral-800 transition-colors ${
                         selected
-                          ? 'bg-neutral-900 text-white'
+                          ? 'bg-neutral-950 text-white'
                           : 'bg-neutral-0 dark:bg-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-800'
                       }`}
                     >
@@ -445,7 +445,7 @@ export function AdminDegreesPage() {
               <span
                 className={`inline-flex px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
                   degree.costType === 'free'
-                    ? 'bg-neutral-900 text-white'
+                    ? 'bg-neutral-950 text-white'
                     : 'border border-neutral-900 dark:border-neutral-800'
                 }`}
               >
@@ -460,14 +460,14 @@ export function AdminDegreesPage() {
               <button
                 onClick={() => startEdit(degree)}
                 disabled={isFormOpen && editingId === degree.id}
-                className="p-2 hover:bg-neutral-900 hover:text-white transition-colors disabled:opacity-30"
+                className="p-2 hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-30"
                 title="编辑"
               >
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setPendingDelete(degree)}
-                className="p-2 hover:bg-neutral-900 hover:text-white transition-colors"
+                className="p-2 hover:bg-neutral-950 hover:text-white transition-colors"
                 title="删除"
               >
                 <Trash2 className="w-3.5 h-3.5" />

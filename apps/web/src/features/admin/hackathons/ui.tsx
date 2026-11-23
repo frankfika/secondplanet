@@ -102,7 +102,7 @@ export function Panel({ title, children, action }: { title: string; children: Re
 }
 
 export const actionButtonClass =
-  'inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-neutral-900 text-white dark:bg-neutral-50 dark:text-neutral-900 text-[10px] font-bold uppercase tracking-widest whitespace-nowrap hover:bg-neutral-800 dark:hover:bg-neutral-200 transition-colors disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-neutral-950 text-white dark:bg-neutral-50 dark:text-neutral-900 text-[10px] font-bold uppercase tracking-widest whitespace-nowrap hover:bg-neutral-950/85 dark:hover:bg-neutral-200 transition-colors disabled:opacity-50';
 
 export const outlineButtonClass =
   'inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-neutral-900 dark:border-neutral-400 text-[10px] font-bold uppercase tracking-widest whitespace-nowrap hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors disabled:opacity-50';

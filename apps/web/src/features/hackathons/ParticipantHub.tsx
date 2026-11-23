@@ -39,7 +39,7 @@ export function ParticipantHub({ hackathon, onRegister }: { hackathon: Hackathon
   if (!user) {
     return (
       <EmptyParticipant title="登录后管理参赛事项" description="报名审核、组队和作品提交都会集中在这里。">
-        <Link to={`/auth/login?from=${encodeURIComponent(location.pathname + location.search)}`} className="inline-flex items-center gap-2 bg-neutral-900 px-5 py-3 text-xs font-bold text-white">登录并返回 <ArrowRight className="w-4 h-4" /></Link>
+        <Link to={`/auth/login?from=${encodeURIComponent(location.pathname + location.search)}`} className="inline-flex items-center gap-2 bg-neutral-950 px-5 py-3 text-xs font-bold text-white">登录并返回 <ArrowRight className="w-4 h-4" /></Link>
       </EmptyParticipant>
     );
   }
@@ -91,7 +91,7 @@ function RegistrationSummary({ registration, onDownload }: { registration: Parti
             <h2 id="registration-summary-title" className="font-bold">我的报名</h2>
           </div>
         </div>
-        <span className="bg-neutral-900 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white">{review ? REVIEW_LABELS[review] : '报名成功'}</span>
+        <span className="bg-neutral-950 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white">{review ? REVIEW_LABELS[review] : '报名成功'}</span>
       </div>
       <div className="p-5">
         {registration.reviewNote && <p className="mb-4 border-l-2 border-neutral-900 bg-neutral-100 dark:bg-neutral-100 p-3 text-sm">审核备注：{registration.reviewNote}</p>}
