@@ -39,13 +39,13 @@ export function HackathonCard({ hackathon, isOrganizer }: HackathonCardProps) {
     >
       {/* Date stamp */}
       <div className="col-span-3 md:col-span-2 flex flex-col border border-neutral-900 p-3 text-center bg-neutral-50 dark:bg-neutral-950">
-        <span className="text-[9px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
+        <span className="text-[9px] font-bold uppercase tracking-widest text-neutral-600">
           {new Date(hackathon.startDate).toLocaleDateString(locale, { month: 'short' })}
         </span>
         <span className="text-2xl font-bold tracking-tighter leading-none mt-0.5">
           {new Date(hackathon.startDate).getDate()}
         </span>
-        <span className="text-[9px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mt-0.5">
+        <span className="text-[9px] font-bold uppercase tracking-widest text-neutral-600 mt-0.5">
           {new Date(hackathon.endDate).getDate()}
         </span>
       </div>
@@ -69,11 +69,11 @@ export function HackathonCard({ hackathon, isOrganizer }: HackathonCardProps) {
         <h3 className="text-lg md:text-xl font-bold tracking-tight leading-tight truncate mb-1 group-hover:underline decoration-2 underline-offset-4">
           {hackathon.title}
         </h3>
-        <p className="text-sm text-neutral-600 dark:text-neutral-400 line-clamp-1 mb-2 leading-relaxed">
+        <p className="text-sm text-neutral-600 line-clamp-1 mb-2 leading-relaxed">
           {hackathon.description}
         </p>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
           <span className="flex items-center gap-1">
             <Calendar className="w-3 h-3" />
             {formatRange(hackathon.startDate)} - {formatRange(hackathon.endDate)}
@@ -98,7 +98,7 @@ export function HackathonCard({ hackathon, isOrganizer }: HackathonCardProps) {
 
       {/* Arrow */}
       <div className="col-span-1 flex items-center justify-end">
-        <ArrowUpRight className="w-5 h-5 text-neutral-600 dark:text-neutral-400 group-hover:text-neutral-900 dark:group-hover:text-neutral-50 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+        <ArrowUpRight className="w-5 h-5 text-neutral-600 group-hover:text-neutral-900 dark:group-hover:text-neutral-50 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
       </div>
     </Link>
   );

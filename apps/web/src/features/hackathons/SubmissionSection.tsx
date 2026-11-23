@@ -53,17 +53,17 @@ export function SubmissionSection({ hackathonId, deadline }: { hackathonId: stri
     <section className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900" aria-labelledby="submission-section-title">
       <div className="flex items-center justify-between gap-4 border-b-2 border-neutral-900 dark:border-neutral-700 p-5">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600 dark:text-neutral-400">/ Submission</div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600">/ Submission</div>
           <h2 id="submission-section-title" className="mt-1 text-xl font-bold tracking-tight">我的作品</h2>
         </div>
         {canEdit && <Button size="sm" onClick={() => setEditor('new')}><Plus className="w-4 h-4" /> 新建草稿</Button>}
       </div>
       <div className="p-5">
-        <p className="mb-4 text-xs text-neutral-600 dark:text-neutral-400">{canEdit ? '截止前可保存草稿、编辑并提交；附件仅你和组织者可下载。' : '提交已截止，作品现为只读状态。'}</p>
-        {isLoading ? <p className="text-sm text-neutral-600 dark:text-neutral-400">加载作品中…</p> : submissions.length === 0 ? (
+        <p className="mb-4 text-xs text-neutral-600">{canEdit ? '截止前可保存草稿、编辑并提交；附件仅你和组织者可下载。' : '提交已截止，作品现为只读状态。'}</p>
+        {isLoading ? <p className="text-sm text-neutral-600">加载作品中…</p> : submissions.length === 0 ? (
           <div className="border border-dashed border-neutral-400 p-8 text-center">
-            <FileCheck2 className="mx-auto mb-3 w-6 h-6 text-neutral-600 dark:text-neutral-400" />
-            <p className="text-sm text-neutral-600 dark:text-neutral-400">还没有作品草稿。</p>
+            <FileCheck2 className="mx-auto mb-3 w-6 h-6 text-neutral-600" />
+            <p className="text-sm text-neutral-600">还没有作品草稿。</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -71,7 +71,7 @@ export function SubmissionSection({ hackathonId, deadline }: { hackathonId: stri
               <article key={submission.id} className="border border-neutral-900 dark:border-neutral-700 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <span className={`inline-block px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${submission.status === 'draft' ? 'bg-neutral-100 text-neutral-600 dark:text-neutral-400' : 'bg-neutral-900 text-white'}`}>
+                    <span className={`inline-block px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${submission.status === 'draft' ? 'bg-neutral-100 text-neutral-600' : 'bg-neutral-900 text-white'}`}>
                       {submission.status === 'draft' ? '草稿' : '已提交'}
                     </span>
                     <h3 className="mt-3 text-xl font-bold tracking-tight">{submission.title}</h3>
@@ -95,7 +95,7 @@ export function SubmissionSection({ hackathonId, deadline }: { hackathonId: stri
                     ))}
                   </ul>
                 )}
-                {submission.feedback && <p className="mt-4 border-l-2 border-neutral-900 pl-3 text-xs text-neutral-600 dark:text-neutral-400">评审反馈{submission.scoredBy?.name ? `（${submission.scoredBy.name}）` : ''}：{submission.feedback}</p>}
+                {submission.feedback && <p className="mt-4 border-l-2 border-neutral-900 pl-3 text-xs text-neutral-600">评审反馈{submission.scoredBy?.name ? `（${submission.scoredBy.name}）` : ''}：{submission.feedback}</p>}
               </article>
             ))}
           </div>
@@ -178,7 +178,7 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
         onDownload={submission ? (_, index) => onDownload(submission.id, index) : undefined}
       />
       <Button type="submit" size="lg" fullWidth isLoading={saving}>{submission?.status === 'submitted' ? '保存修改' : '保存草稿'}</Button>
-      {submission?.status !== 'submitted' && <p className="text-center text-xs text-neutral-600 dark:text-neutral-400">保存后，在作品卡片点击“提交作品”完成正式提交。</p>}
+      {submission?.status !== 'submitted' && <p className="text-center text-xs text-neutral-600">保存后，在作品卡片点击“提交作品”完成正式提交。</p>}
     </form>
   );
 }

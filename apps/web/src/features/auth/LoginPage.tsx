@@ -146,11 +146,11 @@ export function LoginPage() {
               providers={providers}
               onProviderClick={handleProviderClick}
             />
-            <p className="mt-2 text-[10px] text-center text-neutral-400">
+            <p className="mt-2 text-[10px] text-center text-neutral-600">
               {t('auth.merged_hint', '已登录过此平台?系统会自动合并到你的账号')}
             </p>
           </section>
-          <div className="my-6 flex items-center gap-3 text-xs text-neutral-400">
+          <div className="my-6 flex items-center gap-3 text-xs text-neutral-600">
             <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-200" />
             <span>或使用邮箱</span>
             <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-200" />
@@ -243,7 +243,7 @@ export function LoginPage() {
       </p>
 
       {/* 法律 */}
-      <p className="mt-4 text-center text-[10px] text-neutral-400">
+      <p className="mt-4 text-center text-[10px] text-neutral-600">
         {t('auth.legal_prefix', '继续即表示你同意我们的')}{' '}
         <a href="/terms" className="underline hover:text-neutral-600">
           {t('auth.legal.terms', '服务条款')}

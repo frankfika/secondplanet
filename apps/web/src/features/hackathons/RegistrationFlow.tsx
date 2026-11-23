@@ -67,7 +67,7 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
     <>
       <div className="flex flex-col gap-3">
         {isLoading ? (
-          <div className="border border-neutral-0/20 px-4 py-3 text-xs text-neutral-0/60">正在读取报名状态…</div>
+          <div className="border border-neutral-0/20 px-4 py-3 text-xs text-neutral-0/75">正在读取报名状态…</div>
         ) : activeRegistration ? (
           <RegistrationStatus registration={activeRegistration} onOpenParticipation={onOpenParticipation} />
         ) : user ? (
@@ -127,7 +127,7 @@ function RegistrationStatus({ registration, onOpenParticipation }: { registratio
       <div className="flex items-center gap-2 font-bold text-sm">
         <CheckCircle2 className="w-4 h-4" /> 报名状态 · {label}
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-neutral-0/60">
+      <p className="mt-2 text-xs leading-relaxed text-neutral-0/75">
         {approved ? '你已获得参赛资格，可以组队并提交作品。' : review === 'rejected' ? '本次报名未通过审核。' : review === 'waitlisted' ? '你目前在候补名单中，请留意审核通知。' : '报名已提交，审核结果将在这里更新。'}
       </p>
       {registration.reviewNote && <p className="mt-3 border-l-2 border-neutral-0/40 pl-3 text-xs text-neutral-0/80">审核备注：{registration.reviewNote}</p>}
@@ -178,7 +178,7 @@ export function RegistrationForm({ hackathonId, fields, onSuccess, onCancel }: {
   return (
     // noValidate: 关闭浏览器原生校验提示(英文气泡), 统一走下方中文行内错误 + aria-invalid
     <form onSubmit={submit} noValidate className="p-5 space-y-5">
-      <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">带 * 为必填项。提交后可在本页查看审核状态。</p>
+      <p className="text-xs leading-relaxed text-neutral-600">带 * 为必填项。提交后可在本页查看审核状态。</p>
       {fields.length === 0 && <p className="border border-neutral-200 bg-neutral-50 dark:bg-neutral-950 p-4 text-sm">组织者未设置附加问题，确认提交即可完成报名。</p>}
       {fields.map((field) => (
         <RegistrationField
@@ -192,7 +192,7 @@ export function RegistrationForm({ hackathonId, fields, onSuccess, onCancel }: {
       ))}
       <Button type="submit" fullWidth size="lg" isLoading={mutation.isPending}>提交报名</Button>
       {onCancel && (
-        <button type="button" onClick={onCancel} className="w-full py-2.5 text-xs font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-50 transition-colors">
+        <button type="button" onClick={onCancel} className="w-full py-2.5 text-xs font-bold uppercase tracking-widest text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-50 transition-colors">
           取消
         </button>
       )}

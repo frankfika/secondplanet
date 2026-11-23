@@ -48,7 +48,7 @@ export function ParticipantHub({ hackathon, onRegister }: { hackathon: Hackathon
     return <EmptyParticipant title="本活动使用外部报名" description="请通过活动页面提供的外部链接完成登记；站内无需组队或提交作品。" />;
   }
 
-  if (isLoading) return <p className="py-16 text-center text-sm text-neutral-600 dark:text-neutral-400">加载参赛信息…</p>;
+  if (isLoading) return <p className="py-16 text-center text-sm text-neutral-600">加载参赛信息…</p>;
 
   if (!active) {
     const deadlinePassed = !!hackathon.registerDeadline && new Date(hackathon.registerDeadline).getTime() < Date.now();
@@ -87,7 +87,7 @@ function RegistrationSummary({ registration, onDownload }: { registration: Parti
         <div className="flex items-center gap-3">
           <UserCheck className="w-5 h-5" />
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400">/ Registration</div>
+            <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">/ Registration</div>
             <h2 id="registration-summary-title" className="font-bold">我的报名</h2>
           </div>
         </div>
@@ -103,7 +103,7 @@ function RegistrationSummary({ registration, onDownload }: { registration: Parti
               const file = !Array.isArray(answer) && typeof answer !== 'string' ? answer as UploadedFileMeta : null;
               return (
                 <div key={field.id}>
-                  <dt className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400">{field.label}</dt>
+                  <dt className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">{field.label}</dt>
                   <dd className="mt-1 text-sm whitespace-pre-line">
                     {file ? (
                       <button type="button" onClick={() => onDownload(field.id)} className="inline-flex items-center gap-2 font-bold underline underline-offset-2"><Download className="w-3.5 h-3.5" />{file.name}</button>
@@ -123,7 +123,7 @@ function EmptyParticipant({ title, description, children }: { title: string; des
   return (
     <div className="border-2 border-dashed border-neutral-400 bg-neutral-0 dark:bg-neutral-900 px-6 py-16 text-center">
       <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
-      <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">{description}</p>
+      <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-neutral-600">{description}</p>
       {children && <div className="mt-6">{children}</div>}
     </div>
   );

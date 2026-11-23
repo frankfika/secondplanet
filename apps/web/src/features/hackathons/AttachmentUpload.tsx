@@ -109,7 +109,7 @@ export function AttachmentUpload({
           {files.map((file, index) => (
             <li key={file.key} className="flex items-center gap-3 px-3 py-2 text-xs">
               <span className="flex-1 min-w-0 truncate font-medium">{file.name}</span>
-              <span className="text-neutral-600 dark:text-neutral-400 shrink-0">{formatBytes(file.size)}</span>
+              <span className="text-neutral-600 shrink-0">{formatBytes(file.size)}</span>
               {onDownload && (
                 <button type="button" className="font-bold underline underline-offset-2" onClick={() => onDownload(file, index)}>下载</button>
               )}

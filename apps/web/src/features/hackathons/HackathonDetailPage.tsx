@@ -112,14 +112,14 @@ export function HackathonDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="text-center py-32 text-neutral-600 dark:text-neutral-400">{t('common.loading', '加载中...')}</div>
+      <div className="text-center py-32 text-neutral-600">{t('common.loading', '加载中...')}</div>
     );
   }
 
   if (!hackathon) {
     return (
       <div className="text-center py-32">
-        <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 dark:text-neutral-400 mb-3">
+        <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-3">
           / 404
         </div>
         <p className="text-2xl font-bold tracking-tighter">{t('hackathon.not_found', '黑客松不存在')}</p>
@@ -162,7 +162,7 @@ export function HackathonDetailPage() {
         <div className="max-w-7xl mx-auto px-6 py-4">
           <Link
             to="/hackathons"
-            className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-50"
+            className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-50"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> {back}
           </Link>
@@ -186,7 +186,7 @@ export function HackathonDetailPage() {
               <div className="relative w-full h-full overflow-hidden bg-neutral-200 p-6 sm:p-8 flex flex-col justify-end text-neutral-900">
                 <div className="absolute -right-8 -top-8 w-64 h-64 rounded-full border-[32px] border-neutral-900/10 hidden sm:block" />
                 <div className="absolute right-24 top-16 w-24 h-24 rounded-full bg-neutral-900 hidden sm:block" />
-                <div className="relative text-[10px] font-bold uppercase tracking-[0.35em] text-neutral-600">SecondPlanet · Hackathon</div>
+                <div className="relative text-[10px] font-bold uppercase tracking-[0.35em] text-neutral-700">SecondPlanet · Hackathon</div>
                 <div className="relative mt-2 max-w-md text-2xl sm:text-3xl md:text-5xl font-bold tracking-tighter leading-none uppercase">Build what matters.</div>
               </div>
             )}
@@ -204,27 +204,27 @@ export function HackathonDetailPage() {
             {/* 基础信息 (banner + 这些字段都是 admin 提前填好的) */}
             <div className="grid grid-cols-2 gap-0 border border-neutral-0/20 mb-6">
               <div className="p-4 border-r border-b border-neutral-0/20">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/50 mb-1 flex items-center gap-1">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/70 mb-1 flex items-center gap-1">
                   <Calendar className="w-3 h-3" /> {t('hackathon.stat.start', 'Start')}
                 </div>
                 <div className="text-sm font-bold tracking-tight">{formatDate(startDate)}</div>
               </div>
               <div className="p-4 border-b border-neutral-0/20">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/50 mb-1 flex items-center gap-1">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/70 mb-1 flex items-center gap-1">
                   <Calendar className="w-3 h-3" /> {t('hackathon.stat.end', 'End')}
                 </div>
                 <div className="text-sm font-bold tracking-tight">{formatDate(endDate)}</div>
               </div>
               {hackathon.location && (
                 <div className="p-4 border-r border-neutral-0/20">
-                  <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/50 mb-1 flex items-center gap-1">
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/70 mb-1 flex items-center gap-1">
                     <MapPin className="w-3 h-3" /> {t('hackathon.stat.location', 'Location')}
                   </div>
                   <div className="text-sm font-bold tracking-tight truncate">{hackathon.location}</div>
                 </div>
               )}
               <div className="p-4">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/50 mb-1 flex items-center gap-1">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/70 mb-1 flex items-center gap-1">
                   <Users className="w-3 h-3" /> {t('hackathon.stat.team_size', 'Team Size')}
                 </div>
                 <div className="text-sm font-bold tracking-tight">
@@ -253,7 +253,7 @@ export function HackathonDetailPage() {
                     <ArrowUpRight className="w-4 h-4" />
                   </a>
                 ) : (
-                  <div className="border border-dashed border-neutral-0/30 px-4 py-3 text-xs leading-relaxed text-neutral-0/60">
+                  <div className="border border-dashed border-neutral-0/30 px-4 py-3 text-xs leading-relaxed text-neutral-0/75">
                     {t('hackathon.cta.empty', '组织者暂未配置报名外链，请关注下方公告。')}
                   </div>
                 )}
@@ -282,7 +282,7 @@ export function HackathonDetailPage() {
               `py-4 px-5 text-xs font-bold uppercase tracking-widest transition-colors flex items-center gap-2 shrink-0 focus:outline-none focus:ring-2 focus:ring-neutral-900 ${
                 active
                   ? 'text-neutral-900 dark:text-neutral-50 border-b-2 border-neutral-900 dark:border-neutral-700 -mb-px'
-                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-50'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-50'
               }`
             }
           />
@@ -297,7 +297,7 @@ export function HackathonDetailPage() {
               <div className="lg:col-span-2 border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900 p-6">
                 <div className="flex items-center justify-between gap-4 mb-5">
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600 dark:text-neutral-400">/ Schedule</div>
+                    <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600">/ Schedule</div>
                     <h2 className="text-xl font-bold tracking-tight mt-1">关键时间</h2>
                   </div>
                   <Clock3 className="w-5 h-5" />
@@ -307,7 +307,7 @@ export function HackathonDetailPage() {
                   <TimelineItem label="比赛开始" value={formatDateTime(hackathon.startDate, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} />
                   <TimelineItem label="作品提交截止" value={hackathon.submissionDeadline ? formatDateTime(hackathon.submissionDeadline, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : formatDateTime(hackathon.endDate, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} />
                 </div>
-                <div className="mt-3 pt-3 border-t border-neutral-100 text-xs text-neutral-600 dark:text-neutral-400">
+                <div className="mt-3 pt-3 border-t border-neutral-100 text-xs text-neutral-600">
                   活动结束：{formatDateTime(hackathon.endDate, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · 具体评审与结果发布时间请以公告为准
                 </div>
               </div>
@@ -324,7 +324,7 @@ export function HackathonDetailPage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">作品要求待组织者补充，请先查看比赛规则与公告。</p>
+                  <p className="text-sm text-neutral-600 leading-relaxed">作品要求待组织者补充，请先查看比赛规则与公告。</p>
                 )}
               </div>
             </div>
@@ -341,7 +341,7 @@ export function HackathonDetailPage() {
                 {hackathon.registrationMode !== 'internal' && hackathon.registrationUrl && hackathon.status !== 'cancelled' && hackathon.status !== 'finished' && hackathon.status !== 'judging' && (
                   <div className="border-2 border-neutral-900 dark:border-neutral-700 bg-neutral-900 text-neutral-0 p-6 flex items-center justify-between gap-4">
                     <div>
-                      <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-0/50 mb-1">Ready to build?</div>
+                      <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-0/70 mb-1">Ready to build?</div>
                       <div className="font-bold">报名后，按外部页面完成参赛登记</div>
                     </div>
                     <a href={hackathon.registrationUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 inline-flex items-center gap-2 bg-neutral-0 text-neutral-900 px-4 py-3 text-xs font-bold uppercase tracking-wider hover:bg-neutral-100 dark:hover:bg-neutral-800">
@@ -371,13 +371,13 @@ export function HackathonDetailPage() {
                         {hackathon.judges.map((j) => (
                           <div key={j.id} className="py-3 first:pt-0 last:pb-0">
                             <div className="text-sm font-bold tracking-tight">{j.name}</div>
-                            {j.title && <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mt-0.5">{j.title}</div>}
-                            {j.bio && <div className="text-xs text-neutral-600 dark:text-neutral-400 mt-1 leading-relaxed">{j.bio}</div>}
+                            {j.title && <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mt-0.5">{j.title}</div>}
+                            {j.bio && <div className="text-xs text-neutral-600 mt-1 leading-relaxed">{j.bio}</div>}
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-neutral-600 dark:text-neutral-400">{emptyJudges}</p>
+                      <p className="text-xs text-neutral-600">{emptyJudges}</p>
                     )}
                   </div>
                 </div>
@@ -401,7 +401,7 @@ export function HackathonDetailPage() {
 function TimelineItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="border border-neutral-900 dark:border-neutral-700 p-4 min-h-[88px]">
-      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-2">{label}</div>
+      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">{label}</div>
       <div className="text-sm font-bold leading-snug">{value}</div>
     </div>
   );
@@ -410,7 +410,7 @@ function TimelineItem({ label, value }: { label: string; value: string }) {
 function CountStat({ label, value, icon }: { label: string; value: number; icon?: React.ReactNode }) {
   return (
     <div className="border-r last:border-r-0 border-neutral-0/20 px-3 first:pl-0">
-      <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-neutral-0/50">{icon}{label}</div>
+      <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-neutral-0/70">{icon}{label}</div>
       <div className="mt-1 text-2xl font-bold tracking-tighter leading-none">{value}</div>
     </div>
   );
@@ -421,7 +421,7 @@ function BrutalPanel({ label, title, children }: { label: string; title: string;
     <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900">
       <div className="bg-neutral-900 text-neutral-0 p-4 flex items-center justify-between">
         <span className="text-[10px] font-bold uppercase tracking-widest">{label}</span>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/50">{title}</span>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/70">{title}</span>
       </div>
       <div className="p-6">{children}</div>
     </div>

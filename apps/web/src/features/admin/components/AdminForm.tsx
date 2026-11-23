@@ -45,7 +45,7 @@ export function AdminField({
 }) {
   return (
     <div>
-      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-2 flex items-center gap-1">
+      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 flex items-center gap-1">
         {label}
         {required && <span className="text-red-600">*</span>}
       </label>
@@ -94,7 +94,7 @@ export function AdminSelect({
 }) {
   return (
     <div>
-      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-2 flex items-center gap-1">
+      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 flex items-center gap-1">
         {label}
         {required && <span className="text-red-600">*</span>}
       </label>
@@ -162,7 +162,7 @@ export function AdminButton({
 // =============================================================
 export function AdminLabel({ children }: { children: ReactNode }) {
   return (
-    <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-2 block">
+    <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 block">
       {children}
     </label>
   );

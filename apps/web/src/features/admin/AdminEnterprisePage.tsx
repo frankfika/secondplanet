@@ -55,7 +55,7 @@ export function AdminEnterprisePage() {
     <div>
       <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 dark:text-neutral-400 mb-2">
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
             / Admin · Enterprise
           </div>
           <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">企业咨询</h2>
@@ -78,7 +78,7 @@ export function AdminEnterprisePage() {
       </div>
 
       <div className="border-2 border-neutral-900 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
+        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
           <div className="col-span-12 md:col-span-1">#</div>
           <div className="col-span-12 md:col-span-3">Company</div>
           <div className="col-span-12 md:col-span-2">Contact</div>
@@ -106,9 +106,9 @@ export function AdminEnterprisePage() {
               </div>
               <div className="col-span-12 md:col-span-2 text-xs">
                 <div className="font-bold">{inq.name}</div>
-                <div className="text-neutral-600 dark:text-neutral-400">{inq.email}</div>
+                <div className="text-neutral-600">{inq.email}</div>
               </div>
-              <div className="col-span-12 md:col-span-2 text-xs text-neutral-600 dark:text-neutral-400 truncate">{inq.topic}</div>
+              <div className="col-span-12 md:col-span-2 text-xs text-neutral-600 truncate">{inq.topic}</div>
               <div className="col-span-12 md:col-span-1 text-[10px] font-bold uppercase tracking-widest">
                 {inq.teamSize}
               </div>
@@ -145,49 +145,49 @@ export function AdminEnterprisePage() {
               <div className="px-6 pb-6 border-t border-neutral-100">
                 <div className="grid md:grid-cols-2 gap-6 mt-4 text-sm">
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-2">
+                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
                       / Contact
                     </div>
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-2">
-                        <span className="text-neutral-600 dark:text-neutral-400 w-16 text-[10px] font-bold uppercase tracking-widest">姓名</span>
+                        <span className="text-neutral-600 w-16 text-[10px] font-bold uppercase tracking-widest">姓名</span>
                         <span className="font-bold">{inq.name}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-neutral-600 dark:text-neutral-400 w-16 text-[10px] font-bold uppercase tracking-widest">邮箱</span>
+                        <span className="text-neutral-600 w-16 text-[10px] font-bold uppercase tracking-widest">邮箱</span>
                         <a href={`mailto:${inq.email}`} className="font-medium hover:underline flex items-center gap-1">
                           <Mail className="w-3 h-3" /> {inq.email}
                         </a>
                       </div>
                       {inq.phone && (
                         <div className="flex items-center gap-2">
-                          <span className="text-neutral-600 dark:text-neutral-400 w-16 text-[10px] font-bold uppercase tracking-widest">电话</span>
+                          <span className="text-neutral-600 w-16 text-[10px] font-bold uppercase tracking-widest">电话</span>
                           <a href={`tel:${inq.phone}`} className="font-medium hover:underline flex items-center gap-1">
                             <Phone className="w-3 h-3" /> {inq.phone}
                           </a>
                         </div>
                       )}
                       <div className="flex items-center gap-2">
-                        <span className="text-neutral-600 dark:text-neutral-400 w-16 text-[10px] font-bold uppercase tracking-widest">公司</span>
+                        <span className="text-neutral-600 w-16 text-[10px] font-bold uppercase tracking-widest">公司</span>
                         <span className="font-bold">{inq.company}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-neutral-600 dark:text-neutral-400 w-16 text-[10px] font-bold uppercase tracking-widest">团队</span>
+                        <span className="text-neutral-600 w-16 text-[10px] font-bold uppercase tracking-widest">团队</span>
                         <span className="font-bold">{inq.teamSize} 人</span>
                       </div>
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-2">
+                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
                       / Topic
                     </div>
                     <div className="font-bold mb-3">{inq.topic}</div>
                     {inq.description && (
                       <>
-                        <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-2">
+                        <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
                           / Description
                         </div>
-                        <p className="text-neutral-600 dark:text-neutral-400 leading-relaxed whitespace-pre-wrap">{inq.description}</p>
+                        <p className="text-neutral-600 leading-relaxed whitespace-pre-wrap">{inq.description}</p>
                       </>
                     )}
                   </div>
@@ -200,7 +200,7 @@ export function AdminEnterprisePage() {
           </div>
         ))}
         {(!filtered || filtered.length === 0) && (
-          <div className="p-16 text-center text-sm text-neutral-600 dark:text-neutral-400">暂无企业咨询</div>
+          <div className="p-16 text-center text-sm text-neutral-600">暂无企业咨询</div>
         )}
       </div>
 

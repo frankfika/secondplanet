@@ -86,11 +86,11 @@ const TABS: TabDef[] = [
 function PageHeader({ activeTab, onChange }: { activeTab: TabKey; onChange: (k: TabKey) => void }) {
   return (
     <div className="mb-6">
-      <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 dark:text-neutral-400 mb-2">
+      <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
         / Admin · CMS
       </div>
       <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">系统设置</h2>
-      <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400 max-w-2xl">
+      <p className="mt-2 text-sm text-neutral-600 max-w-2xl">
         统一管理站点文案、导航、页脚与枚举配置。编辑保存后，前台页面会自动生效。
       </p>
       <div className="mt-6 border-b-2 border-neutral-900 dark:border-neutral-50 -mx-4 sm:mx-0">
@@ -106,7 +106,7 @@ function PageHeader({ activeTab, onChange }: { activeTab: TabKey; onChange: (k: 
                   'flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold uppercase tracking-widest border-b-4 -mb-[2px] transition-colors whitespace-nowrap',
                   active
                     ? 'border-neutral-900 text-neutral-900 dark:border-neutral-50 dark:text-neutral-50 bg-neutral-0 dark:bg-neutral-100'
-                    : 'border-transparent text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-50',
+                    : 'border-transparent text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-50',
                 )}
               >
                 <Icon className="w-3.5 h-3.5" /> {t.label}
@@ -326,7 +326,7 @@ function GlobalSettingsTab() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h3 className="text-xl font-bold tracking-tighter uppercase">Site & App Settings</h3>
-          <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+          <p className="text-xs text-neutral-600 mt-1">
             品牌文案(key-value)放 site_settings,业务规则(key-value)放 app_settings。逐行小保存 → PATCH 单条;保存草稿 → 批量 POST 新 key / PATCH 已有 key。
           </p>
         </div>
@@ -572,7 +572,7 @@ function PageSettingsTab() {
       <div className="flex items-end justify-between flex-wrap gap-3">
         <div>
           <h3 className="text-xl font-bold tracking-tighter uppercase">Page Settings</h3>
-          <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">按 page 路由分组,key 形如 <code className="bg-neutral-100 dark:bg-neutral-800 px-1">home.hero.headline</code></p>
+          <p className="text-xs text-neutral-600 mt-1">按 page 路由分组,key 形如 <code className="bg-neutral-100 dark:bg-neutral-800 px-1">home.hero.headline</code></p>
         </div>
         <select
           value={page}
@@ -809,7 +809,7 @@ function EnumsTab() {
       <div className="flex items-end justify-between flex-wrap gap-3">
         <div>
           <h3 className="text-xl font-bold tracking-tighter uppercase">Enum Translations</h3>
-          <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+          <p className="text-xs text-neutral-600 mt-1">
             枚举的 i18n label + color + icon。共 {ENUM_TYPES.length} 种。修改后前端 useEnum 立即刷新。
           </p>
         </div>
@@ -840,7 +840,7 @@ function EnumsTab() {
         <Skeleton variant="rectangle" className="h-48 w-full" />
       ) : (
         <div className="border-2 border-neutral-900 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100">
-          <div className="grid grid-cols-12 gap-3 p-3 border-b-2 border-neutral-900 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
+          <div className="grid grid-cols-12 gap-3 p-3 border-b-2 border-neutral-900 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
             <div className="col-span-2">value</div>
             <div className="col-span-3">label (zh-CN)</div>
             <div className="col-span-4">colorClass</div>
@@ -969,13 +969,13 @@ function EnumsTab() {
                     ) : (
                       <>
                         <div className="col-span-3">{it.label}</div>
-                        <div className="col-span-4 font-mono text-[10px] text-neutral-600 dark:text-neutral-400 break-all">
+                        <div className="col-span-4 font-mono text-[10px] text-neutral-600 break-all">
                           {it.colorClass ?? '—'}
                         </div>
-                        <div className="col-span-1 text-xs text-neutral-600 dark:text-neutral-400">
+                        <div className="col-span-1 text-xs text-neutral-600">
                           {it.icon ?? '—'}
                         </div>
-                        <div className="col-span-1 text-xs text-neutral-600 dark:text-neutral-400">
+                        <div className="col-span-1 text-xs text-neutral-600">
                           {it.sortOrder ?? 0}
                         </div>
                         <div className="col-span-1 flex items-center justify-end gap-1">
@@ -1161,7 +1161,7 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h3 className="text-xl font-bold tracking-tighter uppercase">{displayName}</h3>
-          <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
+          <p className="text-xs text-neutral-600 mt-1">
             CRUD: GET / POST / PATCH / DELETE /api/v1/admin/cms/{resource}
           </p>
         </div>

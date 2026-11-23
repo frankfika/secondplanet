@@ -80,8 +80,8 @@ export function HackathonListPage() {
       >
         <div className="max-w-7xl mx-auto px-6 py-10 md:py-24">
           <div className="flex items-center gap-2 mb-4">
-            <Rocket className="w-4 h-4 text-neutral-0/60" />
-            <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-0/50">
+            <Rocket className="w-4 h-4 text-neutral-0/75" />
+            <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-0/70">
               {eyebrow}
             </div>
           </div>
@@ -90,7 +90,7 @@ export function HackathonListPage() {
             <br />{headlineLines[1] ?? ''}
             <br />{headlineLines[2] ?? ''}
           </h1>
-          <p className="text-neutral-0/60 text-base md:text-lg leading-relaxed max-w-2xl">
+          <p className="text-neutral-0/75 text-base md:text-lg leading-relaxed max-w-2xl">
             {sub}
           </p>
         </div>
@@ -127,7 +127,7 @@ export function HackathonListPage() {
       <section className="border-b border-neutral-900 dark:border-neutral-700">
         <div className="max-w-7xl mx-auto">
           {isLoading ? (
-            <div className="py-24 text-center text-neutral-600 dark:text-neutral-400 font-medium">{t('common.loading', '加载中...')}</div>
+            <div className="py-24 text-center text-neutral-600 font-medium">{t('common.loading', '加载中...')}</div>
           ) : pagination.pageItems.length ? (
             <>
               <div>
@@ -145,7 +145,7 @@ export function HackathonListPage() {
               </div>
               {pagination.totalPages > 1 && (
                 <div className="px-6 py-6 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-900 dark:border-neutral-700">
-                  <div className="text-sm text-neutral-600 dark:text-neutral-400">
+                  <div className="text-sm text-neutral-600">
                     第 <span className="font-mono font-medium text-neutral-900 dark:text-neutral-50">{pagination.currentPage}</span> / {pagination.totalPages} 页
                     <span className="ml-2 font-mono">· 共 {pagination.total} 条</span>
                   </div>
@@ -172,13 +172,13 @@ export function HackathonListPage() {
             </>
           ) : (
             <div className="py-24 text-center">
-              <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 dark:text-neutral-400 mb-3">
+              <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-3">
                 {emptyEyebrow}
               </div>
-              <p className="text-2xl font-bold tracking-tighter">{emptyTitle}</p>
+              <p className="text-2xl font-bold tracking-tighter text-neutral-900">{emptyTitle}</p>
               <Link
                 to="/hackathons"
-                className="inline-flex items-center gap-2 mt-6 text-xs font-bold uppercase tracking-widest text-neutral-900 dark:text-neutral-50 hover:underline"
+                className="inline-flex items-center gap-2 mt-6 text-xs font-bold uppercase tracking-widest text-neutral-900 hover:underline"
               >
                 {t('common.clear_filter', '清除筛选')} <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>

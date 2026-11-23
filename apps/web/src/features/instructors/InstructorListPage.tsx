@@ -119,7 +119,7 @@ export function InstructorListPage() {
           <h1 className="mt-3 text-4xl font-bold tracking-tighter md:text-6xl">
             来自一线的讲师
           </h1>
-          <p className="mt-4 max-w-2xl text-base text-neutral-600 dark:text-neutral-400">
+          <p className="mt-4 max-w-2xl text-base text-neutral-600">
             不是 PPT 复读机, 是正在写代码、正在做产品的人。<br />
             按专长筛选, 找到你下一段学习的引路人。
           </p>
@@ -300,7 +300,7 @@ function InstructorCard({ instructor }: { instructor: InstructorSummary }) {
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-lg font-bold group-hover:underline">{instructor.name}</h3>
           {instructor.title && (
-            <p className="truncate text-sm text-neutral-600 dark:text-neutral-400">
+            <p className="truncate text-sm text-neutral-600">
               {[instructor.title, instructor.company].filter(Boolean).join(' · ')}
             </p>
           )}

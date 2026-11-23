@@ -174,7 +174,7 @@ export function AdminBadgesPage() {
     <div>
       <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-2">
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
             / Admin · Badges
           </div>
           <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">徽章管理</h2>
@@ -195,7 +195,7 @@ export function AdminBadgesPage() {
           onSubmit={handleSubmit}
           className="border-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6 mb-8"
         >
-          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-4">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-4">
             {editingId ? `/ Edit Badge · ${form.code}` : '/ New Badge'}
           </div>
 
@@ -233,7 +233,7 @@ export function AdminBadgesPage() {
                 <div className="text-xs font-bold uppercase tracking-widest">
                   高级 · 嵌套条件 DSL
                 </div>
-                <div className="text-[10px] text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mt-0.5">
+                <div className="text-[10px] text-neutral-600 mt-0.5">
                   AND / OR / NOT 组合多条件 · 提交时自动覆盖单条件
                 </div>
               </div>
@@ -295,7 +295,7 @@ export function AdminBadgesPage() {
             </div>
           ) : (
             <div className="mt-4">
-              <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-2 block">
+              <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 block">
                 嵌套规则
               </label>
               <RuleBuilder
@@ -358,7 +358,7 @@ export function AdminBadgesPage() {
       )}
 
       <div className="border-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">
+        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
           <div className="col-span-12 md:col-span-1">#</div>
           <div className="col-span-12 md:col-span-4">Badge</div>
           <div className="col-span-12 md:col-span-2">Condition</div>
@@ -382,7 +382,7 @@ export function AdminBadgesPage() {
               </div>
               <div className="min-w-0">
                 <div className="font-bold tracking-tight truncate">{badge.name}</div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
                   {badge.code}
                 </div>
               </div>
@@ -421,7 +421,7 @@ export function AdminBadgesPage() {
           </div>
         ))}
         {(!badges || badges.length === 0) && (
-          <div className="p-16 text-center text-sm text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">暂无徽章</div>
+          <div className="p-16 text-center text-sm text-neutral-600">暂无徽章</div>
         )}
       </div>
 
@@ -468,7 +468,7 @@ function BrutalField({
 }) {
   return (
     <div>
-      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-2 flex items-center gap-1">
+      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 flex items-center gap-1">
         {label}
         {required && <span className="text-red-600">*</span>}
       </label>
@@ -510,7 +510,7 @@ function BrutalSelect({
 }) {
   return (
     <div>
-      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-2 block">
+      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 block">
         {label}
       </label>
       <select
@@ -597,7 +597,7 @@ function RuleBuilder({
               </option>
             ))}
           </select>
-          <span className="text-[10px] text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 font-mono">
+          <span className="text-[10px] text-neutral-600 font-mono">
             {rule.rules.length} 子规则
           </span>
           <div className="ml-auto flex items-center gap-1">
@@ -675,7 +675,7 @@ function RuleBuilder({
       className="border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-2 flex items-center gap-2"
       style={{ marginLeft: depth * 12 }}
     >
-      <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">
+      <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
         叶子
       </span>
       <select
@@ -706,7 +706,7 @@ function RuleBuilder({
         </select>
       ) : (
         <>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
             阈值
           </span>
           <input

@@ -236,7 +236,7 @@ function CourseListView({
       {/* Header */}
       <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-2">
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
             <I18nText k="admin.courses.eyebrow" default="/ Admin · Courses" />
           </div>
           <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">
@@ -259,10 +259,10 @@ function CourseListView({
 
       {isImporting && (
         <div className="border-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6 mb-8">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-2">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
             / Import Course From URL
           </div>
-          <p className="text-xs text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-4 leading-relaxed">
+          <p className="text-xs text-neutral-600 mb-4 leading-relaxed">
             支持 YouTube（youtube.com / youtu.be）和 Bilibili（bilibili.com）公开视频。
             系统会自动抓取标题、封面、作者，并通过 AI 生成描述、学习要点、难度和标签，作为草稿保存，需审核后发布。
           </p>
@@ -302,7 +302,7 @@ function CourseListView({
           )}
 
           <div className="mt-6 pt-6 border-t border-neutral-100">
-            <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-2">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
               / Batch Import（一次最多 20 条）
             </div>
             <textarea
@@ -341,7 +341,7 @@ function CourseListView({
 
       {isCreating && (
         <form onSubmit={handleSubmit} className="border-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6 mb-8">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-4">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-4">
             / New Course
           </div>
 
@@ -494,7 +494,7 @@ function CourseListView({
 
       {/* Course list */}
       <div className="border-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">
+        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
           <div className="col-span-12 md:col-span-1">#</div>
           <div className="col-span-12 md:col-span-4">{t('admin.courses.col.title', 'Title')}</div>
           <div className="col-span-12 md:col-span-2">{t('admin.courses.col.instructor', 'Instructor')}</div>
@@ -523,7 +523,7 @@ function CourseListView({
                 {course.title}
               </button>
             </div>
-            <div className="col-span-12 md:col-span-2 text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 text-xs">{course.instructor}</div>
+            <div className="col-span-12 md:col-span-2 text-neutral-600 text-xs">{course.instructor}</div>
             <div className="col-span-12 md:col-span-1 text-xs">
               <span
                 className={`inline-flex px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
@@ -568,7 +568,7 @@ function CourseListView({
         {(!courses || courses.length === 0) && (
           <div className="p-16 text-center">
             <Sparkles className="w-6 h-6 mx-auto mb-3 text-neutral-400" />
-            <p className="text-sm text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">
+            <p className="text-sm text-neutral-600">
               <I18nText k="admin.courses.empty" default='暂无课程，点击"新增课程"或使用 AI 智能填充快速创建' />
             </p>
           </div>
@@ -737,7 +737,7 @@ function InfoTab({ courseId }: { courseId: string }) {
   }, [course?.id, course?.title, course?.description, course?.level, course?.duration, course?.thumbnail, course?.industryId, course?.categoryId]);
 
   if (courseQuery.isLoading) {
-    return <div className="p-8 text-center text-sm text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">
+    return <div className="p-8 text-center text-sm text-neutral-600">
       {t('common.loading', '加载中…')}
     </div>;
   }
@@ -912,7 +912,7 @@ function DegreeMembershipSection({ courseId }: { courseId: string }) {
       <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50 mb-1">
         所属学位
       </h3>
-      <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-4">
+      <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-4">
         / Degree Membership · {linkedDegrees.length} 个学位含此课
       </p>
 
@@ -933,7 +933,7 @@ function DegreeMembershipSection({ courseId }: { courseId: string }) {
               <span className="flex-1 truncate text-neutral-900 dark:text-neutral-50">
                 {lc.degree.title}
               </span>
-              <span className="text-[10px] uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
+              <span className="text-[10px] uppercase tracking-widest text-neutral-600">
                 {lc.degree.status}
               </span>
               <button
@@ -986,7 +986,7 @@ function DegreeMembershipSection({ courseId }: { courseId: string }) {
             ))
           )}
         </div>
-        <p className="mt-2 text-[10px] text-neutral-600 dark:text-neutral-400">
+        <p className="mt-2 text-[10px] text-neutral-600">
           点击 + 把此课程追加到学位末尾(append 语义)。如需精确排序, 请到「学位管理」编辑。
         </p>
       </div>
@@ -1042,7 +1042,7 @@ function ChaptersTab({ courseId }: { courseId: string }) {
   });
 
   if (chaptersQuery.isLoading) {
-    return <div className="p-8 text-center text-sm text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">加载课程模块中…</div>;
+    return <div className="p-8 text-center text-sm text-neutral-600">加载课程模块中…</div>;
   }
   if (chaptersQuery.isError) {
     return (
@@ -1093,13 +1093,13 @@ function ChaptersTab({ courseId }: { courseId: string }) {
                   >
                     {isOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                   </button>
-                  <span className="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center bg-neutral-200 text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 shrink-0">
+                  <span className="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center bg-neutral-200 text-neutral-600 shrink-0">
                     {idx + 1}
                   </span>
                   <span className="flex-1 font-medium text-sm text-neutral-900 dark:text-neutral-50 dark:text-neutral-50 truncate" title={c.title}>
                     {c.title}
                   </span>
-                  <span className="text-[10px] text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 font-mono">{c.lessons.length}</span>
+                  <span className="text-[10px] text-neutral-600 font-mono">{c.lessons.length}</span>
                   <button
                     onClick={() => {
                       if (confirm(`删除模块「${c.title}」？将级联软删其下 ${c.lessons.length} 个课时`)) {
@@ -1127,7 +1127,7 @@ function ChaptersTab({ courseId }: { courseId: string }) {
                           setMobileChaptersOpen(false);
                         }}
                       >
-                        <VideoIcon className="w-3.5 h-3.5 text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 shrink-0" />
+                        <VideoIcon className="w-3.5 h-3.5 text-neutral-600 shrink-0" />
                         <span className="flex-1 truncate" title={l.title}>{l.title}</span>
                         {l.isPreview && (
                           <span className="text-[9px] font-bold uppercase tracking-widest text-neutral-900 dark:text-neutral-50 dark:text-neutral-50 bg-neutral-100 dark:bg-neutral-800 dark:bg-neutral-800 px-1 py-0.5">
@@ -1143,7 +1143,7 @@ function ChaptersTab({ courseId }: { courseId: string }) {
             );
           })}
         </div>
-        <div className="p-3 border-t border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-xs text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">
+        <div className="p-3 border-t border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-xs text-neutral-600">
           共 {chapters.length} 个模块 · {totalLessons} 个课时
         </div>
       </aside>
@@ -1160,7 +1160,7 @@ function ChaptersTab({ courseId }: { courseId: string }) {
             {mobileChaptersOpen ? '收起模块' : `模块(${chapters.length})`}
           </button>
           {activeLesson && (
-            <span className="text-xs text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 truncate">
+            <span className="text-xs text-neutral-600 truncate">
               当前编辑:{activeLesson.lesson.title}
             </span>
           )}
@@ -1178,7 +1178,7 @@ function ChaptersTab({ courseId }: { courseId: string }) {
             }}
           />
         ) : (
-          <div className="h-full flex items-center justify-center text-sm text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">
+          <div className="h-full flex items-center justify-center text-sm text-neutral-600">
             <div className="text-center">
               <VideoIcon className="w-10 h-10 mx-auto mb-2 text-neutral-400" />
               点击左侧课时查看 / 编辑元数据
@@ -1198,7 +1198,7 @@ function NewLessonRow({ chapterId: _chapterId, onAdd }: { chapterId: string; onA
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="w-full text-left p-1.5 text-xs text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 hover:text-neutral-0 hover:bg-neutral-900 transition-colors"
+        className="w-full text-left p-1.5 text-xs text-neutral-600 hover:text-neutral-0 hover:bg-neutral-900 transition-colors"
       >
         + 添加课时
       </button>
@@ -1448,7 +1448,7 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
         )}
 
         {resources.length === 0 && !addingResource ? (
-          <div className="border border-dashed border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 rounded p-6 text-center text-xs text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">
+          <div className="border border-dashed border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 rounded p-6 text-center text-xs text-neutral-600">
             暂无资源 · 点击「添加资源」挂 PDF / 代码 / 链接
           </div>
         ) : (
@@ -1468,13 +1468,13 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
                   <div className="text-sm font-medium text-neutral-900 dark:text-neutral-50 dark:text-neutral-50 truncate" title={r.title}>
                     {r.title}
                   </div>
-                  <div className="text-[10px] font-mono text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 truncate" title={r.url}>
+                  <div className="text-[10px] font-mono text-neutral-600 truncate" title={r.url}>
                     {r.url}
                   </div>
                 </div>
                 {r.isLocked ? (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-neutral-600 dark:text-neutral-400 dark:text-neutral-400"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-neutral-600"
                     title="报名后解锁"
                   >
                     <Lock className="w-3 h-3" /> 锁
@@ -1491,7 +1491,7 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
                   href={r.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-1.5 text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-50"
+                  className="p-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-50"
                   title="在新窗口打开"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -1502,7 +1502,7 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
                       deleteResource.mutate(r.id);
                     }
                   }}
-                  className="p-1.5 text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 hover:bg-neutral-100 hover:text-red-600"
+                  className="p-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-red-600"
                   title="删除"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1607,7 +1607,7 @@ function PracticesTab({ courseId }: { courseId: string }) {
         <div className="flex items-center justify-between gap-4">
           <div>
             <h3 className="text-base font-bold">{editingId ? '编辑实践项目' : '新增实践项目'}</h3>
-            <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">发布后，已报名学员可在课程详情页开始并完成项目。</p>
+            <p className="text-xs text-neutral-600 mt-1">发布后，已报名学员可在课程详情页开始并完成项目。</p>
           </div>
           {editingId && (
             <BrutalButton
@@ -1727,7 +1727,7 @@ function PricingTab({ courseId }: { courseId: string }) {
     }
   }, [course?.id, course?.costType, course?.price]);
 
-  if (courseQuery.isLoading) return <div className="p-8 text-center text-sm text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">加载中…</div>;
+  if (courseQuery.isLoading) return <div className="p-8 text-center text-sm text-neutral-600">加载中…</div>;
 
   const save = () => {
     updateCourse.mutate(
@@ -1746,7 +1746,7 @@ function PricingTab({ courseId }: { courseId: string }) {
     <div className="space-y-4">
       <div className="border-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6">
         <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50 dark:text-neutral-50 mb-1">价格模式</h3>
-        <p className="text-xs text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-4">选择主要定价方式</p>
+        <p className="text-xs text-neutral-600 mb-4">选择主要定价方式</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {plans.map((p) => {
             const active = costType === p.id;
@@ -1767,7 +1767,7 @@ function PricingTab({ courseId }: { courseId: string }) {
                   />
                   <span className="text-sm font-semibold text-neutral-900 dark:text-neutral-50 dark:text-neutral-50">{p.title}</span>
                 </div>
-                <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">{p.sub}</p>
+                <p className="mt-1 text-xs text-neutral-600">{p.sub}</p>
                 <p className="mt-2 text-base font-mono font-bold text-neutral-900 dark:text-neutral-50 dark:text-neutral-50">{p.priceHint}</p>
               </label>
             );
@@ -2028,7 +2028,7 @@ function PublishTab({ courseId }: { courseId: string }) {
     if (course) setIsPublished(course.status === 'published');
   }, [course?.id, course?.status]);
 
-  if (courseQuery.isLoading) return <div className="p-8 text-center text-sm text-neutral-600 dark:text-neutral-400 dark:text-neutral-400">加载中…</div>;
+  if (courseQuery.isLoading) return <div className="p-8 text-center text-sm text-neutral-600">加载中…</div>;
 
   const save = () => {
     updateCourse.mutate(
@@ -2043,7 +2043,7 @@ function PublishTab({ courseId }: { courseId: string }) {
         <div className="flex items-center justify-between gap-4">
           <div>
             <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-50 dark:text-neutral-50">上下架状态</h3>
-            <p className="text-xs text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mt-1">
+            <p className="text-xs text-neutral-600 mt-1">
               {isPublished ? '课程已发布，正在招生中' : '课程未发布，只有内部可见'}
             </p>
           </div>
@@ -2122,7 +2122,7 @@ function CourseEditInline({
             <button
               type="button"
               onClick={onClose}
-              className="text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:text-neutral-50 shrink-0"
+              className="text-neutral-600 hover:text-neutral-900 dark:text-neutral-50 shrink-0"
               aria-label="返回课程列表"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -2132,7 +2132,7 @@ function CourseEditInline({
               <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-50 truncate">
                 {courseQuery.isLoading ? '加载中…' : course?.title ?? '未知课程'}
               </div>
-              <div className="text-xs text-neutral-600 dark:text-neutral-400 flex items-center gap-2 flex-wrap">
+              <div className="text-xs text-neutral-600 flex items-center gap-2 flex-wrap">
                 <span>
                   课程 ID: <span className="font-mono">{courseId}</span>
                 </span>
@@ -2143,7 +2143,7 @@ function CourseEditInline({
                       className={
                         course.status === 'published'
                           ? 'bg-neutral-900 text-neutral-0 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-0.5'
-                          : 'border border-neutral-900 dark:border-neutral-50 text-neutral-600 dark:text-neutral-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-0.5'
+                          : 'border border-neutral-900 dark:border-neutral-50 text-neutral-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-0.5'
                       }
                     >
                       <span
@@ -2167,7 +2167,7 @@ function CourseEditInline({
             <button
               type="button"
               onClick={onClose}
-              className="text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:text-neutral-50"
+              className="text-neutral-600 hover:text-neutral-900 dark:text-neutral-50"
               aria-label="关闭编辑"
               title="关闭编辑"
             >
@@ -2186,11 +2186,11 @@ function CourseEditInline({
                 className={`py-3 border-b-2 whitespace-nowrap transition-colors ${
                   active
                     ? 'border-neutral-900 dark:border-neutral-50 text-neutral-900 dark:text-neutral-50 font-medium'
-                    : 'border-transparent text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:text-neutral-50'
+                    : 'border-transparent text-neutral-600 hover:text-neutral-900 dark:text-neutral-50'
                 }`}
               >
                 {t.label}
-                {t.count && <span className="ml-1 text-xs text-neutral-600 dark:text-neutral-400">· {t.count}</span>}
+                {t.count && <span className="ml-1 text-xs text-neutral-600">· {t.count}</span>}
               </button>
             );
           })}
@@ -2199,7 +2199,7 @@ function CourseEditInline({
 
       <div className="px-4 sm:px-6 py-6 pb-12">
         {courseQuery.isLoading && currentTab !== 'chapters' ? (
-          <div className="p-8 text-center text-sm text-neutral-600 dark:text-neutral-400">加载课程中…</div>
+          <div className="p-8 text-center text-sm text-neutral-600">加载课程中…</div>
         ) : courseQuery.isError ? (
           <div className="p-8 text-center text-sm text-red-600">
             加载失败：{(courseQuery.error as any)?.message ?? '未知错误'}
@@ -2275,7 +2275,7 @@ export function AdminCoursesPage() {
 // ── 列表模式用到的 Field / Label 组件(原 AdminCoursesPage 已有) ──
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-2 block">
+    <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 block">
       {children}
     </label>
   );
@@ -2347,7 +2347,7 @@ function BrutalField({
 }) {
   return (
     <div>
-      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-2 flex items-center gap-1">
+      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 flex items-center gap-1">
         {label}
         {required && <span className="text-red-600">*</span>}
       </label>
@@ -2387,7 +2387,7 @@ function BrutalSelect({
 }) {
   return (
     <div>
-      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 dark:text-neutral-400 mb-2 block">
+      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 block">
         {label}
       </label>
       <select

@@ -233,7 +233,7 @@ function DashboardFallback() {
     <div
       role="status"
       aria-label="加载中"
-      className="flex-1 flex items-center justify-center text-neutral-400 dark:text-neutral-500"
+      className="flex-1 flex items-center justify-center text-neutral-600"
     >
       <div className="flex flex-col items-center gap-3">
         <div className="w-8 h-8 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin" />

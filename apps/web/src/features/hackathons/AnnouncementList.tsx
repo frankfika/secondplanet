@@ -9,8 +9,8 @@ export function AnnouncementList({ announcements }: AnnouncementListProps) {
   if (!announcements?.length) {
     return (
       <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900 text-center py-16">
-        <Megaphone className="w-8 h-8 mx-auto mb-3 text-neutral-600 dark:text-neutral-400" />
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">暂无公告</p>
+        <Megaphone className="w-8 h-8 mx-auto mb-3 text-neutral-600" />
+        <p className="text-sm text-neutral-600">暂无公告</p>
       </div>
     );
   }
@@ -34,10 +34,10 @@ export function AnnouncementList({ announcements }: AnnouncementListProps) {
               </span>
             )}
           </div>
-          <p className={`text-sm whitespace-pre-line leading-relaxed ${a.isPinned ? 'text-neutral-0/80' : 'text-neutral-600 dark:text-neutral-400'}`}>
+          <p className={`text-sm whitespace-pre-line leading-relaxed ${a.isPinned ? 'text-neutral-0/80' : 'text-neutral-600'}`}>
             {a.content}
           </p>
-          <div className={`mt-3 pt-3 border-t text-xs font-bold uppercase tracking-widest ${a.isPinned ? 'border-neutral-0/20 text-neutral-0/40' : 'border-neutral-100 dark:border-neutral-800 text-neutral-400'}`}>
+          <div className={`mt-3 pt-3 border-t text-xs font-bold uppercase tracking-widest ${a.isPinned ? 'border-neutral-0/20 text-neutral-0/60' : 'border-neutral-100 dark:border-neutral-800 text-neutral-400'}`}>
             {new Date(a.createdAt).toLocaleString('zh-CN')}
           </div>
         </div>

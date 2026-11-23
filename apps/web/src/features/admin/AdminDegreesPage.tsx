@@ -218,7 +218,7 @@ export function AdminDegreesPage() {
       {/* Header */}
       <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 dark:text-neutral-400 mb-2">
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
             / Admin · Degrees
           </div>
           <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">学位管理</h2>
@@ -236,7 +236,7 @@ export function AdminDegreesPage() {
 
       {isFormOpen && (
         <form onSubmit={handleSubmit} className="border-2 border-neutral-900 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 p-6 mb-8">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-4">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-4">
             {editingId ? '/ Edit Degree' : '/ New Degree'}
           </div>
 
@@ -404,7 +404,7 @@ export function AdminDegreesPage() {
                 })
               )}
             </div>
-            <p className="mt-2 text-[10px] text-neutral-600 dark:text-neutral-400">
+            <p className="mt-2 text-[10px] text-neutral-600">
               提示:已选课程的顺序 = 学位学习路径的步骤顺序,提交后绑定到学位。
             </p>
           </div>
@@ -422,7 +422,7 @@ export function AdminDegreesPage() {
 
       {/* Degree list */}
       <div className="border-2 border-neutral-900 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
+        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
           <div className="col-span-12 md:col-span-1">#</div>
           <div className="col-span-12 md:col-span-5">Title</div>
           <div className="col-span-12 md:col-span-2">Type</div>

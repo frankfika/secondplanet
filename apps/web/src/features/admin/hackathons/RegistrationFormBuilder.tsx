@@ -84,7 +84,7 @@ export function RegistrationFormBuilder({
               }`}
             >
               <span className="block text-sm font-bold">{value === 'internal' ? '站内报名' : '外部链接'}</span>
-              <span className={`block mt-1 text-xs ${mode === value ? 'text-neutral-300' : 'text-neutral-600 dark:text-neutral-400'}`}>
+              <span className={`block mt-1 text-xs ${mode === value ? 'text-neutral-300' : 'text-neutral-600'}`}>
                 {value === 'internal' ? '使用下方自定义表单并在站内审核' : '跳转到第三方报名或活动页面'}
               </span>
             </button>
@@ -123,7 +123,7 @@ export function RegistrationFormBuilder({
                 {fields.map((field, index) => (
                   <div key={field.id} className="border border-neutral-200 p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
                         {String(index + 1).padStart(2, '0')} / {FIELD_TYPES.find((type) => type.value === field.type)?.label}
                       </span>
                       <div className="flex gap-1">
@@ -147,11 +147,11 @@ export function RegistrationFormBuilder({
                     </label>
                   </div>
                 ))}
-                {fields.length === 0 && <div className="py-10 text-center text-sm text-neutral-600 dark:text-neutral-400 border border-dashed">添加字段以收集报名资料；不添加则仅需账号信息。</div>}
+                {fields.length === 0 && <div className="py-10 text-center text-sm text-neutral-600 border border-dashed">添加字段以收集报名资料；不添加则仅需账号信息。</div>}
               </div>
             </>
           )}
-          <p className="mt-4 text-xs text-neutral-600 dark:text-neutral-400">保存后，新报名使用当前字段顺序；历史报名保留提交时的表单快照。</p>
+          <p className="mt-4 text-xs text-neutral-600">保存后，新报名使用当前字段顺序；历史报名保留提交时的表单快照。</p>
         </Panel>
       )}
 
@@ -165,7 +165,7 @@ export function RegistrationFormBuilder({
 function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
   return (
     <div className="max-w-2xl border border-neutral-900 p-5 bg-neutral-50 dark:bg-neutral-950">
-      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-5">/ Application Preview</div>
+      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-5">/ Application Preview</div>
       <div className="space-y-4">
         {fields.map((field) => {
           // 多选预览与学员端一致: 复选卡片(不是原生 multiple select)
@@ -214,7 +214,7 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
             </label>
           );
         })}
-        {fields.length === 0 && <p className="text-sm text-neutral-600 dark:text-neutral-400">当前仅收集登录用户的姓名和邮箱。</p>}
+        {fields.length === 0 && <p className="text-sm text-neutral-600">当前仅收集登录用户的姓名和邮箱。</p>}
       </div>
     </div>
   );

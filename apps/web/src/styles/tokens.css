@@ -42,7 +42,7 @@
   --brand-100:    #ccf3ea;   --brand-100-rgb: 204 243 234;
   --brand-300:    #83cdc1;   --brand-300-rgb: 131 205 193;
   --brand-500:    #0d9b8a;   --brand-500-rgb: 13 155 138;
-  --brand-700:    #008573;   --brand-700-rgb: 0 133 115;
+  --brand-700:    #007a68;   --brand-700-rgb: 0 122 104;
   --brand-900:    #0d3d38;   --brand-900-rgb: 13 61 56;
 
   /* === 语义色:Radix green / amber / red === */
@@ -147,7 +147,9 @@
   --neutral-700:  #b5b3ad;   --neutral-700-rgb:181 179 173;
   --neutral-800:  #d4d2cd;   --neutral-800-rgb:212 210 205;
   --neutral-900:  #eeeeec;   --neutral-900-rgb:238 238 236;
-  --neutral-950:  #ffffff;   --neutral-950-rgb:255 255 255;
+  /* 950 两主题都是「最深」不是翻转色 —— 历史 dark: 变体把它当纯黑底用(dark:bg-neutral-950),
+   * 翻成白底会让顶栏/页面底色在暗色模式变成白底白字。 */
+  --neutral-950:  #0d0c0a;   --neutral-950-rgb:13 12 10;
 
   --brand-50:     #023b37;   --brand-50-rgb: 2 59 55;
   --brand-100:    #145750;   --brand-100-rgb: 20 87 80;

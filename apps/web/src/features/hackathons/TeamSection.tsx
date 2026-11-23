@@ -61,7 +61,7 @@ export function TeamSection({ hackathonId, maxTeamSize }: { hackathonId: string;
     <section className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900" aria-labelledby="team-section-title">
       <div className="flex items-center justify-between gap-4 border-b-2 border-neutral-900 dark:border-neutral-700 p-5">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600 dark:text-neutral-400">/ Team</div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600">/ Team</div>
           <h2 id="team-section-title" className="mt-1 text-xl font-bold tracking-tight">我的队伍</h2>
         </div>
         {!myTeam && <Button size="sm" onClick={() => setCreating((value) => !value)}><Plus className="w-4 h-4" /> 创建队伍</Button>}
@@ -71,9 +71,9 @@ export function TeamSection({ hackathonId, maxTeamSize }: { hackathonId: string;
           <div className="mb-5 border-2 border-neutral-900 bg-neutral-100 dark:bg-neutral-900 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400">已加入</div>
+                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">已加入</div>
                 <h3 className="mt-1 text-lg font-bold">{myTeam.name}</h3>
-                {myTeam.slogan && <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">{myTeam.slogan}</p>}
+                {myTeam.slogan && <p className="mt-1 text-xs text-neutral-600">{myTeam.slogan}</p>}
               </div>
               <div className="flex flex-wrap gap-2">
                 {myTeam.captainId === user?.id && (
@@ -101,9 +101,9 @@ export function TeamSection({ hackathonId, maxTeamSize }: { hackathonId: string;
           </form>
         )}
 
-        <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400">全部队伍 · {otherTeams.length}</h3>
-        {isLoading ? <p className="text-sm text-neutral-600 dark:text-neutral-400">加载队伍中…</p> : otherTeams.length === 0 ? (
-          <div className="border border-dashed border-neutral-400 p-6 text-center text-sm text-neutral-600 dark:text-neutral-400">{myTeam ? '暂无其他队伍。' : '还没有队伍，创建第一支队伍吧。'}</div>
+        <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-neutral-600">全部队伍 · {otherTeams.length}</h3>
+        {isLoading ? <p className="text-sm text-neutral-600">加载队伍中…</p> : otherTeams.length === 0 ? (
+          <div className="border border-dashed border-neutral-400 p-6 text-center text-sm text-neutral-600">{myTeam ? '暂无其他队伍。' : '还没有队伍，创建第一支队伍吧。'}</div>
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {otherTeams.map((team) => {
@@ -113,7 +113,7 @@ export function TeamSection({ hackathonId, maxTeamSize }: { hackathonId: string;
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h4 className="truncate font-bold">{team.name}</h4>
-                      {team.slogan && <p className="mt-1 line-clamp-2 text-xs text-neutral-600 dark:text-neutral-400">{team.slogan}</p>}
+                      {team.slogan && <p className="mt-1 line-clamp-2 text-xs text-neutral-600">{team.slogan}</p>}
                     </div>
                     {!myTeam && (
                       <Button size="sm" variant="secondary" disabled={count >= maxTeamSize || joinMutation.isPending} onClick={() => joinMutation.mutate(team.id)}>
@@ -144,7 +144,7 @@ function TeamMembers({ team, maxTeamSize, compact = false }: { team: Participant
   const count = team.memberCount ?? team.members?.length ?? 0;
   return (
     <div className="mt-3">
-      <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-600 dark:text-neutral-400"><Users className="w-3.5 h-3.5" /> {count} / {maxTeamSize} 人</div>
+      <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-600"><Users className="w-3.5 h-3.5" /> {count} / {maxTeamSize} 人</div>
       {!compact && !!team.members?.length && (
         <ul className="mt-2 flex flex-wrap gap-2">
           {team.members.map((member) => <li key={member.id} className="border border-neutral-200 bg-neutral-0 dark:bg-neutral-900 px-2 py-1 text-xs">{member.user?.name || '参赛成员'}{member.role === 'captain' ? ' · 队长' : ''}</li>)}

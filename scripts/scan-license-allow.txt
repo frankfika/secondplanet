@@ -11,6 +11,11 @@
 #   Python-2.0    - permissive, OSI-approved
 #   CC0-1.0       - public-domain dedication (used in "MIT OR CC0-1.0" expressions)
 #   CC-BY-4.0     - OSI-approved attribution license (caniuse-lite data files)
+#   OFL-1.1       - SIL Open Font License; applies to font software only
+#                   (@fontsource/* ships OFL fonts as woff2 assets). Bundling
+#                   OFL fonts in a proprietary product is explicitly allowed;
+#                   the license file must travel with the font files, which
+#                   @fontsource packages include verbatim.
 #
 # Copyleft licenses (GPL/LGPL/AGPL/CDDL/EPL/...) are NOT allowed: they would
 # require releasing the derived product under the same terms.
@@ -28,6 +33,7 @@ BlueOak-1.0.0
 Python-2.0
 CC0-1.0
 CC-BY-4.0
+OFL-1.1
 
 # --- reviewed package exceptions (package@version) ---
 # pause@0.0.1 ships no license field and no LICENSE file. It is a 6-line
