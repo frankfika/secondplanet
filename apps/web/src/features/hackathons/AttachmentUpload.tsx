@@ -105,7 +105,7 @@ export function AttachmentUpload({
         }}
       />
       {(files.length > 0 || pending.length > 0) && (
-        <ul className="border border-neutral-200 divide-y divide-neutral-200 bg-neutral-0 dark:bg-neutral-900">
+        <ul className="border border-neutral-200 divide-y divide-neutral-200 bg-neutral-0 dark:bg-neutral-100">
           {files.map((file, index) => (
             <li key={file.key} className="flex items-center gap-3 px-3 py-2 text-xs">
               <span className="flex-1 min-w-0 truncate font-medium">{file.name}</span>

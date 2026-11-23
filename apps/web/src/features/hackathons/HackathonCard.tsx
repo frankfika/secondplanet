@@ -35,7 +35,7 @@ export function HackathonCard({ hackathon, isOrganizer }: HackathonCardProps) {
   return (
     <Link
       to={`/hackathons/${hackathon.id}`}
-      className="group grid grid-cols-12 items-center gap-4 md:gap-6 p-5 md:p-6 bg-neutral-0 dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-950 transition-colors"
+      className="group grid grid-cols-12 items-center gap-4 md:gap-6 p-5 md:p-6 bg-neutral-0 dark:bg-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-950 transition-colors"
     >
       {/* Date stamp */}
       <div className="col-span-3 md:col-span-2 flex flex-col border border-neutral-900 p-3 text-center bg-neutral-50 dark:bg-neutral-950">

@@ -58,7 +58,7 @@ export function TeamSection({ hackathonId, maxTeamSize }: { hackathonId: string;
   };
 
   return (
-    <section className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900" aria-labelledby="team-section-title">
+    <section className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100" aria-labelledby="team-section-title">
       <div className="flex items-center justify-between gap-4 border-b-2 border-neutral-900 dark:border-neutral-700 p-5">
         <div>
           <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600">/ Team</div>
@@ -68,7 +68,7 @@ export function TeamSection({ hackathonId, maxTeamSize }: { hackathonId: string;
       </div>
       <div className="p-5">
         {myTeam && (
-          <div className="mb-5 border-2 border-neutral-900 bg-neutral-100 dark:bg-neutral-900 p-4">
+          <div className="mb-5 border-2 border-neutral-900 bg-neutral-100 dark:bg-neutral-100 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">已加入</div>
@@ -89,10 +89,10 @@ export function TeamSection({ hackathonId, maxTeamSize }: { hackathonId: string;
         {creating && !myTeam && (
           <form onSubmit={create} className="mb-5 grid gap-3 border border-neutral-900 bg-neutral-50 dark:bg-neutral-950 p-4 sm:grid-cols-2">
             <label className="text-xs font-bold">队伍名称 *
-              <input name="name" required maxLength={60} className="mt-1 w-full border border-neutral-400 bg-neutral-0 dark:bg-neutral-900 px-3 py-2 text-sm" />
+              <input name="name" required maxLength={60} className="mt-1 w-full border border-neutral-400 bg-neutral-0 dark:bg-neutral-100 px-3 py-2 text-sm" />
             </label>
             <label className="text-xs font-bold">队伍口号
-              <input name="slogan" maxLength={120} className="mt-1 w-full border border-neutral-400 bg-neutral-0 dark:bg-neutral-900 px-3 py-2 text-sm" />
+              <input name="slogan" maxLength={120} className="mt-1 w-full border border-neutral-400 bg-neutral-0 dark:bg-neutral-100 px-3 py-2 text-sm" />
             </label>
             <div className="flex gap-2 sm:col-span-2">
               <Button type="submit" size="sm" isLoading={createMutation.isPending}>确认创建</Button>
@@ -147,7 +147,7 @@ function TeamMembers({ team, maxTeamSize, compact = false }: { team: Participant
       <div className="flex items-center gap-1.5 text-xs font-bold text-neutral-600"><Users className="w-3.5 h-3.5" /> {count} / {maxTeamSize} 人</div>
       {!compact && !!team.members?.length && (
         <ul className="mt-2 flex flex-wrap gap-2">
-          {team.members.map((member) => <li key={member.id} className="border border-neutral-200 bg-neutral-0 dark:bg-neutral-900 px-2 py-1 text-xs">{member.user?.name || '参赛成员'}{member.role === 'captain' ? ' · 队长' : ''}</li>)}
+          {team.members.map((member) => <li key={member.id} className="border border-neutral-200 bg-neutral-0 dark:bg-neutral-100 px-2 py-1 text-xs">{member.user?.name || '参赛成员'}{member.role === 'captain' ? ' · 队长' : ''}</li>)}
         </ul>
       )}
     </div>

@@ -187,7 +187,7 @@ export function CourseQuestionComposer({
               className={cn(
                 'min-h-11 rounded-lg border px-3 text-sm transition',
                 goalType === goal.value
-                  ? 'border-neutral-950 bg-neutral-950 text-neutral-0'
+                  ? 'border-neutral-950 bg-neutral-950 text-white'
                   : 'border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-neutral-400 dark:text-neutral-800',
               )}
             >

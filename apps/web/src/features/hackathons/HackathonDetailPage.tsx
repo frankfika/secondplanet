@@ -158,11 +158,11 @@ export function HackathonDetailPage() {
         }}
       />
       {/* Top action bar */}
-      <section className="border-b border-neutral-900 bg-neutral-0 dark:bg-neutral-900">
+      <section className="border-b border-neutral-900 bg-neutral-0 dark:bg-neutral-100">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <Link
             to="/hackathons"
-            className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-50"
+            className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-800"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> {back}
           </Link>
@@ -173,7 +173,7 @@ export function HackathonDetailPage() {
       <section className="border-b border-neutral-900 dark:border-neutral-700">
         <div className="grid grid-cols-1 lg:grid-cols-12">
           {/* Banner */}
-          <div className="lg:col-span-7 aspect-[2/1] sm:aspect-[16/10] max-h-[60vh] lg:aspect-auto lg:max-h-none border-b lg:border-b-0 lg:border-r border-neutral-900 bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
+          <div className="lg:col-span-7 aspect-[2/1] sm:aspect-[16/10] max-h-[60vh] lg:aspect-auto lg:max-h-none border-b lg:border-b-0 lg:border-r border-neutral-900 bg-neutral-100 dark:bg-neutral-200 overflow-hidden">
             {hackathon.bannerUrl ? (
               <LazyImage
                 src={hackathon.bannerUrl}
@@ -269,7 +269,7 @@ export function HackathonDetailPage() {
       </section>
 
       {/* Tabs — P1-3 用公共 Tabs,加 role/aria-selected */}
-      <section className="border-b border-neutral-900 bg-neutral-0 dark:bg-neutral-900 sticky top-16 z-30">
+      <section className="border-b border-neutral-900 bg-neutral-0 dark:bg-neutral-100 sticky top-16 z-30">
         <div className="max-w-7xl mx-auto px-6 flex overflow-x-auto">
           <Tabs<TabKey>
             value={activeTab}
@@ -282,7 +282,7 @@ export function HackathonDetailPage() {
               `py-4 px-5 text-xs font-bold uppercase tracking-widest transition-colors flex items-center gap-2 shrink-0 focus:outline-none focus:ring-2 focus:ring-neutral-900 ${
                 active
                   ? 'text-neutral-900 dark:text-neutral-50 border-b-2 border-neutral-900 dark:border-neutral-700 -mb-px'
-                  : 'text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-50'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-800'
               }`
             }
           />
@@ -294,7 +294,7 @@ export function HackathonDetailPage() {
         <div className="max-w-7xl mx-auto px-6 py-12">
           <TabPanel value={activeTab} tabKey="overview" idPrefix="hackathon-detail">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-              <div className="lg:col-span-2 border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900 p-6">
+              <div className="lg:col-span-2 border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100 p-6">
                 <div className="flex items-center justify-between gap-4 mb-5">
                   <div>
                     <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600">/ Schedule</div>
@@ -311,7 +311,7 @@ export function HackathonDetailPage() {
                   活动结束：{formatDateTime(hackathon.endDate, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · 具体评审与结果发布时间请以公告为准
                 </div>
               </div>
-              <div className="border-2 border-neutral-900 bg-neutral-100 dark:bg-neutral-900 p-6">
+              <div className="border-2 border-neutral-900 bg-neutral-100 dark:bg-neutral-100 p-6">
                 <div className="flex items-center gap-2 mb-4">
                   <ClipboardCheck className="w-4 h-4" />
                   <span className="text-[10px] font-bold uppercase tracking-[0.25em]">/ Submit</span>
@@ -352,7 +352,7 @@ export function HackathonDetailPage() {
               </div>
               <div className="space-y-6">
                 {hackathon.prizes && (
-                  <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900">
+                  <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100">
                     <div className="bg-neutral-900 text-neutral-0 p-4 flex items-center gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-widest">{t('hackathon.prizes.label', 'Prizes')}</span>
                     </div>
@@ -361,7 +361,7 @@ export function HackathonDetailPage() {
                     </div>
                   </div>
                 )}
-                <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900">
+                <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100">
                   <div className="bg-neutral-900 text-neutral-0 p-4">
                     <span className="text-[10px] font-bold uppercase tracking-widest">{t('hackathon.judges.label', 'Judges')}</span>
                   </div>
@@ -418,7 +418,7 @@ function CountStat({ label, value, icon }: { label: string; value: number; icon?
 
 function BrutalPanel({ label, title, children }: { label: string; title: string; children: React.ReactNode }) {
   return (
-    <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900">
+    <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100">
       <div className="bg-neutral-900 text-neutral-0 p-4 flex items-center justify-between">
         <span className="text-[10px] font-bold uppercase tracking-widest">{label}</span>
         <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/70">{title}</span>

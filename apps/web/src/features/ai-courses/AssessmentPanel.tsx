@@ -314,7 +314,7 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
       ? '继续下一步学习'
       : result.recommendation?.nextStep === 'reinforce' ? '开始针对性强化' : '回到讲义复习';
     return (
-      <section className="mx-auto mt-10 max-w-[760px] space-y-6 rounded-lg bg-neutral-950 p-6 text-neutral-0 md:p-8" aria-labelledby="assessment-result-title">
+      <section className="mx-auto mt-10 max-w-[760px] space-y-6 rounded-lg bg-neutral-950 p-6 text-white md:p-8" aria-labelledby="assessment-result-title">
         <header><CheckCircle2 className="h-8 w-8 text-[#B7E58A]" aria-hidden="true" /><h2 id="assessment-result-title" className="mt-5 text-sm font-normal text-neutral-300">本次理解测试</h2><p className="mt-1 text-4xl font-semibold tracking-tight">{stage}</p><p className="mt-3 text-sm leading-6 text-neutral-300">AI 已把本次作答证据计入概念掌握度；结果用于安排下一步，不锁定课程。</p></header>
         {feedback.length > 0 && <div><h3 className="text-lg font-semibold">逐题反馈</h3><ol className="mt-3 space-y-3">{feedback.map((item, index) => <li key={`${item.questionId}-${index}`} className="rounded-lg bg-neutral-0/10 p-4"><div className="flex items-start justify-between gap-3"><p className="text-sm font-medium">{questionById.get(item.questionId) ?? `第 ${index + 1} 题`}</p><span className="shrink-0 rounded-full bg-neutral-0/10 px-2.5 py-1 text-xs">{verdictLabel[item.verdict]}</span></div><p className="mt-2 text-sm leading-6 text-neutral-300">{item.explanation}</p></li>)}</ol></div>}
         {result.grading?.misconceptions && result.grading.misconceptions.length > 0 && <div className="rounded-lg border border-amber-300/30 bg-amber-300/10 p-4"><h3 className="font-semibold">值得留意的误区</h3><ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-neutral-200">{result.grading.misconceptions.map((item) => <li key={item}>{item}</li>)}</ul></div>}
@@ -365,7 +365,7 @@ export function AssessmentPanel({ projectId, lessonId }: { projectId: string; le
         <legend className="text-sm font-medium text-neutral-700 dark:text-neutral-800">你对这道题的把握</legend>
         <div className="mt-2 grid grid-cols-3 gap-2">
           {([['low', '不太确定'], ['medium', '比较确定'], ['high', '很有把握']] as const).map(([value, label]) => (
-            <label key={value} className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-neutral-200 px-2 text-center text-xs has-[:checked]:border-neutral-950 has-[:checked]:bg-neutral-950 has-[:checked]:text-neutral-0">
+            <label key={value} className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-neutral-200 px-2 text-center text-xs has-[:checked]:border-neutral-950 has-[:checked]:bg-neutral-950 has-[:checked]:text-white">
               <input className="sr-only" type="radio" name={`${currentQuestion.id}-confidence`} value={value} checked={(confidence[currentQuestion.id] ?? 'medium') === value} onChange={() => setConfidence((current) => ({ ...current, [currentQuestion.id]: value }))} />
               {label}
             </label>

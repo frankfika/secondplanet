@@ -8,7 +8,7 @@ interface AnnouncementListProps {
 export function AnnouncementList({ announcements }: AnnouncementListProps) {
   if (!announcements?.length) {
     return (
-      <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900 text-center py-16">
+      <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100 text-center py-16">
         <Megaphone className="w-8 h-8 mx-auto mb-3 text-neutral-600" />
         <p className="text-sm text-neutral-600">暂无公告</p>
       </div>
@@ -21,7 +21,7 @@ export function AnnouncementList({ announcements }: AnnouncementListProps) {
         <div
           key={a.id}
           className={`p-5 border-b border-r border-neutral-900 dark:border-neutral-700 ${
-            a.isPinned ? 'bg-neutral-900 text-neutral-0' : 'bg-neutral-0 dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-950'
+            a.isPinned ? 'bg-neutral-900 text-neutral-0' : 'bg-neutral-0 dark:bg-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-950'
           } transition-colors`}
         >
           <div className="flex items-start justify-between gap-3 mb-2">

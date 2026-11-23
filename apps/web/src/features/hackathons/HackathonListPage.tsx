@@ -97,7 +97,7 @@ export function HackathonListPage() {
       </section>
 
       {/* Toolbar */}
-      <section className="border-b border-neutral-900 bg-neutral-0 dark:bg-neutral-900">
+      <section className="border-b border-neutral-900 bg-neutral-0 dark:bg-neutral-100">
         <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
           <Tabs<HackathonStatus | 'all'>
             value={activeTab}
@@ -154,7 +154,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.prev}
                       disabled={!pagination.hasPrev}
-                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-900 border border-neutral-900 text-neutral-900 dark:text-neutral-50 hover:bg-neutral-900 hover:text-neutral-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-100 border border-neutral-900 text-neutral-900 dark:text-neutral-50 hover:bg-neutral-900 hover:text-neutral-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
                     >
                       上一页
                     </button>
@@ -162,7 +162,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.next}
                       disabled={!pagination.hasNext}
-                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-900 border border-neutral-900 text-neutral-900 dark:text-neutral-50 hover:bg-neutral-900 hover:text-neutral-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-100 border border-neutral-900 text-neutral-900 dark:text-neutral-50 hover:bg-neutral-900 hover:text-neutral-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
                     >
                       下一页
                     </button>

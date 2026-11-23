@@ -177,7 +177,7 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
                 </legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {field.options?.map((option) => (
-                    <label key={option} className="flex items-center gap-2 border border-neutral-200 bg-neutral-0 dark:bg-neutral-900 px-3 py-2 text-sm">
+                    <label key={option} className="flex items-center gap-2 border border-neutral-200 bg-neutral-0 dark:bg-neutral-100 px-3 py-2 text-sm">
                       <input type="checkbox" disabled />{option}
                     </label>
                   ))}

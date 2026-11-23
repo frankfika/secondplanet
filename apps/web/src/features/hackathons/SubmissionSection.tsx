@@ -50,7 +50,7 @@ export function SubmissionSection({ hackathonId, deadline }: { hackathonId: stri
   };
 
   return (
-    <section className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900" aria-labelledby="submission-section-title">
+    <section className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100" aria-labelledby="submission-section-title">
       <div className="flex items-center justify-between gap-4 border-b-2 border-neutral-900 dark:border-neutral-700 p-5">
         <div>
           <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600">/ Submission</div>
@@ -161,7 +161,7 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
     <form onSubmit={save} noValidate className="space-y-5 p-5">
       <EditorInput label="作品标题" required value={title} onChange={(value) => { setTitle(value); setFieldErrors((e) => ({ ...e, title: undefined })); }} maxLength={120} error={fieldErrors.title} />
       <label className="block text-xs font-bold uppercase tracking-wider">作品介绍 *
-        <textarea required aria-invalid={!!fieldErrors.description} aria-describedby={fieldErrors.description ? 'submission-desc-error' : undefined} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setFieldErrors((e) => ({ ...e, description: undefined })); }} className="mt-2 min-h-36 w-full resize-y border border-neutral-400 bg-neutral-0 dark:bg-neutral-900 px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-neutral-900 aria-[invalid=true]:border-red-700" />
+        <textarea required aria-invalid={!!fieldErrors.description} aria-describedby={fieldErrors.description ? 'submission-desc-error' : undefined} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setFieldErrors((e) => ({ ...e, description: undefined })); }} className="mt-2 min-h-36 w-full resize-y border border-neutral-400 bg-neutral-0 dark:bg-neutral-100 px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-neutral-900 aria-[invalid=true]:border-red-700" />
         {fieldErrors.description && <span id="submission-desc-error" role="alert" className="mt-1 block text-xs font-normal normal-case tracking-normal text-red-700">{fieldErrors.description}</span>}
       </label>
       <EditorInput label="演示地址" type="url" value={demoUrl} onChange={setDemoUrl} placeholder="https://…" />
@@ -187,7 +187,7 @@ function EditorInput({ label, value, onChange, error, ...props }: { label: strin
   const errorId = `${label}-error`;
   return (
     <label className="block text-xs font-bold uppercase tracking-wider">{label}{props.required && ' *'}
-      <input {...props} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!error} aria-describedby={error ? errorId : undefined} className="mt-2 w-full border border-neutral-400 bg-neutral-0 dark:bg-neutral-900 px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-neutral-900 aria-[invalid=true]:border-red-700" />
+      <input {...props} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!error} aria-describedby={error ? errorId : undefined} className="mt-2 w-full border border-neutral-400 bg-neutral-0 dark:bg-neutral-100 px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-neutral-900 aria-[invalid=true]:border-red-700" />
       {error && <span id={errorId} role="alert" className="mt-1 block text-xs font-normal normal-case tracking-normal text-red-700">{error}</span>}
     </label>
   );

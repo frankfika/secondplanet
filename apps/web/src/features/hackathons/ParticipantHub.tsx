@@ -82,7 +82,7 @@ function RegistrationSummary({ registration, onDownload }: { registration: Parti
   const review = registration.reviewStatus;
   const fields = registration.formSnapshot ?? [];
   return (
-    <section className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900" aria-labelledby="registration-summary-title">
+    <section className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100" aria-labelledby="registration-summary-title">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-900 dark:border-neutral-700 p-5">
         <div className="flex items-center gap-3">
           <UserCheck className="w-5 h-5" />
@@ -94,7 +94,7 @@ function RegistrationSummary({ registration, onDownload }: { registration: Parti
         <span className="bg-neutral-900 px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-neutral-0">{review ? REVIEW_LABELS[review] : '报名成功'}</span>
       </div>
       <div className="p-5">
-        {registration.reviewNote && <p className="mb-4 border-l-2 border-neutral-900 bg-neutral-100 dark:bg-neutral-900 p-3 text-sm">审核备注：{registration.reviewNote}</p>}
+        {registration.reviewNote && <p className="mb-4 border-l-2 border-neutral-900 bg-neutral-100 dark:bg-neutral-100 p-3 text-sm">审核备注：{registration.reviewNote}</p>}
         {!!fields.length && (
           <dl className="grid gap-4 sm:grid-cols-2">
             {fields.map((field) => {
@@ -121,7 +121,7 @@ function RegistrationSummary({ registration, onDownload }: { registration: Parti
 
 function EmptyParticipant({ title, description, children }: { title: string; description: string; children?: React.ReactNode }) {
   return (
-    <div className="border-2 border-dashed border-neutral-400 bg-neutral-0 dark:bg-neutral-900 px-6 py-16 text-center">
+    <div className="border-2 border-dashed border-neutral-400 bg-neutral-0 dark:bg-neutral-100 px-6 py-16 text-center">
       <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
       <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-neutral-600">{description}</p>
       {children && <div className="mt-6">{children}</div>}

@@ -200,7 +200,7 @@ export function RegistrationForm({ hackathonId, fields, onSuccess, onCancel }: {
   );
 }
 
-const inputClass = 'w-full border border-neutral-400 bg-neutral-0 dark:bg-neutral-900 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-neutral-900 aria-[invalid=true]:border-red-700';
+const inputClass = 'w-full border border-neutral-400 bg-neutral-0 dark:bg-neutral-100 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-neutral-900 aria-[invalid=true]:border-red-700';
 
 function RegistrationField({ hackathonId, field, value, error, onChange }: {
   hackathonId: string;
@@ -242,7 +242,7 @@ function RegistrationField({ hackathonId, field, value, error, onChange }: {
         <legend className="mb-2 text-xs font-bold uppercase tracking-wider">{field.label}{field.required && <span className="ml-1" aria-hidden="true">*</span>}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {field.options?.map((option) => (
-            <label key={option} className="flex items-center gap-2 border border-neutral-200 bg-neutral-0 dark:bg-neutral-900 px-3 py-2 text-sm cursor-pointer">
+            <label key={option} className="flex items-center gap-2 border border-neutral-200 bg-neutral-0 dark:bg-neutral-100 px-3 py-2 text-sm cursor-pointer">
               <input
                 type="checkbox"
                 name={field.id}
