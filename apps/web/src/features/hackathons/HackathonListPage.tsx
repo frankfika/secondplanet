@@ -63,7 +63,7 @@ export function HackathonListPage() {
   const { ref: heroRef, isCollapsed } = useCollapsibleHero<HTMLElement>({ threshold: 120 });
 
   return (
-    <div className="bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-50">
+    <div className="bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
       <Seo
         title={headline.replace(/\n/g, ' ')}
         description={sub}
@@ -73,15 +73,15 @@ export function HackathonListPage() {
       <section
         ref={heroRef}
         className={cn(
-          'border-b border-neutral-900 dark:border-neutral-700 bg-neutral-900 text-neutral-0 overflow-hidden transition-[max-height,opacity] duration-300 ease-out',
+          'border-b border-neutral-900 dark:border-neutral-700 bg-neutral-900 text-white overflow-hidden transition-[max-height,opacity] duration-300 ease-out',
           isCollapsed ? 'max-h-0 opacity-0' : 'max-h-[1200px] opacity-100',
         )}
         aria-hidden={isCollapsed}
       >
         <div className="max-w-7xl mx-auto px-6 py-10 md:py-24">
           <div className="flex items-center gap-2 mb-4">
-            <Rocket className="w-4 h-4 text-neutral-0/75" />
-            <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-0/70">
+            <Rocket className="w-4 h-4 text-white/75" />
+            <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/70">
               {eyebrow}
             </div>
           </div>
@@ -90,7 +90,7 @@ export function HackathonListPage() {
             <br />{headlineLines[1] ?? ''}
             <br />{headlineLines[2] ?? ''}
           </h1>
-          <p className="text-neutral-0/75 text-base md:text-lg leading-relaxed max-w-2xl">
+          <p className="text-white/75 text-base md:text-lg leading-relaxed max-w-2xl">
             {sub}
           </p>
         </div>
@@ -107,7 +107,7 @@ export function HackathonListPage() {
             className="flex flex-nowrap md:flex-wrap items-stretch border border-neutral-900 dark:border-neutral-700 divide-x divide-neutral-900 overflow-x-auto md:overflow-visible scrollbar-hide"
             itemClassName={(_, active) =>
               `px-3 sm:px-4 py-2 whitespace-nowrap text-[10px] sm:text-xs font-bold uppercase tracking-widest transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900 ${
-                active ? 'bg-neutral-900 text-neutral-0' : 'bg-neutral-0 text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                active ? 'bg-neutral-900 text-white' : 'bg-neutral-0 text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800'
               }`
             }
           />
@@ -146,7 +146,7 @@ export function HackathonListPage() {
               {pagination.totalPages > 1 && (
                 <div className="px-6 py-6 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-900 dark:border-neutral-700">
                   <div className="text-sm text-neutral-600">
-                    第 <span className="font-mono font-medium text-neutral-900 dark:text-neutral-50">{pagination.currentPage}</span> / {pagination.totalPages} 页
+                    第 <span className="font-mono font-medium text-neutral-900 dark:text-neutral-900">{pagination.currentPage}</span> / {pagination.totalPages} 页
                     <span className="ml-2 font-mono">· 共 {pagination.total} 条</span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -154,7 +154,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.prev}
                       disabled={!pagination.hasPrev}
-                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-100 border border-neutral-900 text-neutral-900 dark:text-neutral-50 hover:bg-neutral-900 hover:text-neutral-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-100 border border-neutral-900 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-900 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
                     >
                       上一页
                     </button>
@@ -162,7 +162,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.next}
                       disabled={!pagination.hasNext}
-                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-100 border border-neutral-900 text-neutral-900 dark:text-neutral-50 hover:bg-neutral-900 hover:text-neutral-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-100 border border-neutral-900 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-900 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
                     >
                       下一页
                     </button>

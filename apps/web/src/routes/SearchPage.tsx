@@ -190,12 +190,12 @@ export function SearchPage() {
                   className={cn(
                     'px-3 py-1.5 text-xs font-bold uppercase tracking-widest transition-colors rounded-md',
                     active
-                      ? 'bg-neutral-900 text-neutral-0'
+                      ? 'bg-neutral-900 text-white'
                       : 'bg-transparent text-neutral-600 dark:text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-100',
                   )}
                 >
                   {t.label}
-                  <span className={cn('ml-1.5 font-mono', active ? 'text-neutral-0/80' : 'text-neutral-400')}>
+                  <span className={cn('ml-1.5 font-mono', active ? 'text-white/80' : 'text-neutral-400')}>
                     {count}
                   </span>
                 </button>
@@ -346,10 +346,10 @@ function CourseResultCard({ item }: { item: SearchResult }) {
             className={cn(
               'absolute z-[2] top-3 right-3 text-xs px-2 py-0.5 rounded-full font-medium',
               item.badge === '免费'
-                ? 'bg-success-500 text-neutral-0'
+                ? 'bg-success-500 text-white'
                 : item.badge === '公益'
                 ? 'bg-warning-100 text-warning-500 border border-warning-500'
-                : 'bg-xp-500 text-neutral-0 font-mono',
+                : 'bg-xp-500 text-white font-mono',
             )}
           >
             {item.badge}
@@ -429,9 +429,9 @@ function HackathonResultCard({ item }: { item: SearchResult }) {
           className={cn(
             'inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded-full',
             item.badge === '进行中'
-              ? 'bg-success-500 text-neutral-0'
+              ? 'bg-success-500 text-white'
               : item.badge === '评审中'
-              ? 'bg-warning-500 text-neutral-0'
+              ? 'bg-warning-500 text-white'
               : item.badge === '已结束'
               ? 'bg-neutral-200 text-neutral-600'
               : 'bg-neutral-100 text-neutral-900',
@@ -471,7 +471,7 @@ function InstructorResultCard({ item }: { item: SearchResult }) {
       to={item.href}
       className="group rounded-lg bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 hover:border-neutral-900 hover:shadow-md transition p-5 flex items-start gap-4"
     >
-      <div className="w-14 h-14 rounded-sm bg-neutral-900 flex items-center justify-center text-neutral-0 text-xl font-bold shrink-0">
+      <div className="w-14 h-14 rounded-sm bg-neutral-900 flex items-center justify-center text-white text-xl font-bold shrink-0">
         {initial}
       </div>
       <div className="flex-1 min-w-0">

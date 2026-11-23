@@ -217,7 +217,7 @@ export function AdminHackathonsPage() {
               idPrefix="admin-hackathon"
               items={WORKSPACES.map((item) => ({ ...item, disabled: !editingId && ['registrations', 'submissions', 'people'].includes(item.key) }))}
               className="flex gap-1 overflow-x-auto border-b border-neutral-200"
-              itemClassName={(_, active) => `shrink-0 px-3 py-3 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2 border-b-2 disabled:opacity-30 ${active ? 'border-neutral-900 text-neutral-900 dark:text-neutral-50' : 'border-transparent text-neutral-600'}`}
+              itemClassName={(_, active) => `shrink-0 px-3 py-3 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2 border-b-2 disabled:opacity-30 ${active ? 'border-neutral-900 text-neutral-900 dark:text-neutral-900' : 'border-transparent text-neutral-600'}`}
             />
           </div>
           <div className="p-4 md:p-6">
@@ -265,7 +265,7 @@ export function AdminHackathonsPage() {
                 <div role="cell" className="col-span-2"><HackathonStatusBadge status={hackathon.status} /></div>
                 <div role="cell" className="col-span-2 text-[10px] font-bold text-neutral-600">{new Date(hackathon.startDate).toLocaleDateString('zh-CN')} - {new Date(hackathon.endDate).toLocaleDateString('zh-CN')}</div>
                 <div role="cell" className="col-span-2 text-[10px] font-bold text-neutral-600">{hackathon.minTeamSize}-{hackathon.maxTeamSize} 人</div>
-                <div role="cell" className="col-span-1 flex justify-end gap-1"><button type="button" onClick={() => startEdit(hackathon)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-neutral-900 hover:text-neutral-0" title="管理" aria-label={`管理 ${hackathon.title}`}><Edit2 className="w-3.5 h-3.5" /></button>{hackathon.status !== 'cancelled' && <button type="button" onClick={() => setPendingCancel(hackathon)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-red-50 text-red-600" title="取消活动" aria-label={`取消活动 ${hackathon.title}`}><Archive className="w-3.5 h-3.5" /></button>}</div>
+                <div role="cell" className="col-span-1 flex justify-end gap-1"><button type="button" onClick={() => startEdit(hackathon)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-neutral-900 hover:text-white" title="管理" aria-label={`管理 ${hackathon.title}`}><Edit2 className="w-3.5 h-3.5" /></button>{hackathon.status !== 'cancelled' && <button type="button" onClick={() => setPendingCancel(hackathon)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-red-50 text-red-600" title="取消活动" aria-label={`取消活动 ${hackathon.title}`}><Archive className="w-3.5 h-3.5" /></button>}</div>
               </div>
             ))}
           </div>

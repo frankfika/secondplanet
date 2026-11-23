@@ -135,8 +135,8 @@ const courseTypeLabel = (t: Course['courseType']) => {
 
 const courseTypeBadgeClass = (t: Course['courseType']) => {
   switch (t) {
-    case 'own': return 'bg-neutral-900 text-neutral-0';
-    case 'partner': return 'bg-[#4B5563] text-neutral-0';
+    case 'own': return 'bg-neutral-900 text-white';
+    case 'partner': return 'bg-[#4B5563] text-white';
     case 'public': return 'border border-neutral-900 text-neutral-900';
     case 'third_party': return 'bg-neutral-100 text-neutral-900 border border-neutral-900';
   }
@@ -377,7 +377,7 @@ export function CourseDetailPage() {
               <ArrowLeft className="h-3.5 w-3.5" /> 返回全部课程
             </Link>
             <div className="mb-5 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center px-2 py-0.5 bg-neutral-900 text-neutral-0 text-[10px] font-bold uppercase tracking-widest">
+              <span className="inline-flex items-center px-2 py-0.5 bg-neutral-900 text-white text-[10px] font-bold uppercase tracking-widest">
                 {course.level}
               </span>
               {isFree ? (
@@ -417,8 +417,8 @@ export function CourseDetailPage() {
           </div>
 
           {/* Right: thumbnail + CTA */}
-          <div className="flex min-h-0 flex-col bg-neutral-900 text-neutral-0">
-            <div className="relative h-64 shrink-0 overflow-hidden border-b border-neutral-0/20 bg-neutral-800 sm:h-80 lg:h-[340px]">
+          <div className="flex min-h-0 flex-col bg-neutral-900 text-white">
+            <div className="relative h-64 shrink-0 overflow-hidden border-b border-white/20 bg-neutral-800 sm:h-80 lg:h-[340px]">
               <LazyImage
                 src={course.thumbnail}
                 alt={course.title}
@@ -427,18 +427,18 @@ export function CourseDetailPage() {
                 className="object-cover"
                 fallback={
                   <div className="flex h-full w-full flex-col items-center justify-center bg-neutral-800 px-8 text-center">
-                    <BookOpen className="h-12 w-12 text-neutral-0/25" />
-                    <p className="mt-4 max-w-sm text-sm font-semibold text-neutral-0/50">{course.title}</p>
+                    <BookOpen className="h-12 w-12 text-white/25" />
+                    <p className="mt-4 max-w-sm text-sm font-semibold text-white/50">{course.title}</p>
                   </div>
                 }
               />
             </div>
             <div className="flex flex-1 flex-col gap-4 p-7 sm:p-8 lg:p-9">
               {user && courseProgress ? (
-                <div className="flex items-center gap-4 border border-neutral-0/20 p-4">
+                <div className="flex items-center gap-4 border border-white/20 p-4">
                   <ProgressRing percent={courseProgress.percent} size={64} strokeWidth={6} />
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/50">Progress</div>
+                    <div className="text-[10px] font-bold uppercase tracking-widest text-white/50">Progress</div>
                     <div className="text-lg font-bold tracking-tight">
                       {courseProgress.completedLessons}/{courseProgress.totalLessons} Lessons
                     </div>
@@ -449,7 +449,7 @@ export function CourseDetailPage() {
               {enrolled ? (
                 <Link
                   to={`/learning/${id}`}
-                  className="inline-flex items-center justify-between gap-3 border border-neutral-0 px-6 py-4 font-bold uppercase tracking-widest text-sm hover:bg-neutral-0/10 transition-colors"
+                  className="inline-flex items-center justify-between gap-3 border border-white px-6 py-4 font-bold uppercase tracking-widest text-sm hover:bg-neutral-0/10 transition-colors"
                 >
                   <CheckIcon className="w-4 h-4" /> 已报名，立即学习
                 </Link>
@@ -481,7 +481,7 @@ export function CourseDetailPage() {
                 </Link>
               )}
 
-              <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/40 pt-2 flex items-center gap-2 flex-wrap">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-white/40 pt-2 flex items-center gap-2 flex-wrap">
                 <UserIcon className="w-3.5 h-3.5" />
                 {/* 2026-08-04: 多讲师/导师挂载 (新表) — course.instructor 字符串作为 fallback */}
                 {course.courseLinks && course.courseLinks.length > 0 ? (
@@ -489,10 +489,10 @@ export function CourseDetailPage() {
                     <Link
                       key={link.id}
                       to={`/instructors/${link.instructor.slug}`}
-                      className="text-neutral-0/60 hover:text-neutral-0 underline-offset-4 hover:underline"
+                      className="text-white/60 hover:text-white underline-offset-4 hover:underline"
                     >
                       {link.instructor.name}
-                      {link.role === 'mentor' && <span className="ml-1 text-neutral-0/40">(导师)</span>}
+                      {link.role === 'mentor' && <span className="ml-1 text-white/40">(导师)</span>}
                     </Link>
                   ))
                 ) : (
@@ -560,7 +560,7 @@ export function CourseDetailPage() {
                           key={i}
                           className="flex items-start gap-3 p-4 border-b border-r border-neutral-900 hover:bg-neutral-0 transition-colors"
                         >
-                          <div className="shrink-0 w-7 h-7 bg-neutral-900 text-neutral-0 text-[10px] font-bold flex items-center justify-center">
+                          <div className="shrink-0 w-7 h-7 bg-neutral-900 text-white text-[10px] font-bold flex items-center justify-center">
                             {String(i + 1).padStart(2, '0')}
                           </div>
                           <span className="text-sm font-medium leading-relaxed pt-1">{p}</span>
@@ -583,7 +583,7 @@ export function CourseDetailPage() {
                           to={`/instructors/${link.instructor.slug}`}
                           className="group flex items-start gap-4 border border-neutral-900 p-4 transition-colors hover:bg-neutral-0"
                         >
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-900 text-xl font-bold text-neutral-0">
+                          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-900 text-xl font-bold text-white">
                             {link.instructor.avatarUrl ? (
                               <img
                                 src={link.instructor.avatarUrl}
@@ -597,7 +597,7 @@ export function CourseDetailPage() {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                               <span className="text-base font-bold group-hover:underline">{link.instructor.name}</span>
-                              <span className="rounded-sm bg-neutral-900 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-neutral-0">
+                              <span className="rounded-sm bg-neutral-900 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-white">
                                 {link.role === 'mentor' ? '导师' : link.isPrimary ? '主讲' : '讲师'}
                               </span>
                             </div>
@@ -664,11 +664,11 @@ export function CourseDetailPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2">
                 {activeLesson && !activeLesson.isPreview && !isUnlocked ? (
-                  <div className="aspect-video bg-neutral-900 flex items-center justify-center text-neutral-0">
+                  <div className="aspect-video bg-neutral-900 flex items-center justify-center text-white">
                     <div className="text-center">
                       <Lock className="w-12 h-12 mx-auto mb-4" />
                       <h3 className="text-2xl font-bold tracking-tighter uppercase mb-2">报名后解锁</h3>
-                      <p className="text-sm text-neutral-0/50 mb-6">报名后立即获得完整学习权限</p>
+                      <p className="text-sm text-white/50 mb-6">报名后立即获得完整学习权限</p>
                       {user ? (
                         <button
                           onClick={() => setPurchaseOpen(true)}
@@ -739,7 +739,7 @@ export function CourseDetailPage() {
                           <div
                             key={lesson.id}
                             className={`flex items-center gap-2 px-3 py-2.5 border-t border-neutral-100 ${
-                              active ? 'bg-neutral-900 text-neutral-0' : 'hover:bg-neutral-50'
+                              active ? 'bg-neutral-900 text-white' : 'hover:bg-neutral-50'
                             }`}
                           >
                             <button
@@ -789,8 +789,8 @@ export function CourseDetailPage() {
                 <div className="border border-neutral-900">
                   {resourcesByChapter.map(({ chapter, lessons }, ci) => (
                     <div key={chapter.id} className={ci < resourcesByChapter.length - 1 ? 'border-b border-neutral-900' : ''}>
-                      <div className="p-4 bg-neutral-900 text-neutral-0">
-                        <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/50 mb-1">
+                      <div className="p-4 bg-neutral-900 text-white">
+                        <div className="text-[10px] font-bold uppercase tracking-widest text-white/50 mb-1">
                           模块 {String(ci + 1).padStart(2, '0')}
                         </div>
                         <div className="text-base font-bold tracking-tight">{chapter.title}</div>
@@ -801,7 +801,7 @@ export function CourseDetailPage() {
                             const locked = res.isLocked && !isUnlocked;
                             const content = (
                               <>
-                              <div className="shrink-0 w-9 h-9 bg-neutral-900 text-neutral-0 flex items-center justify-center">
+                              <div className="shrink-0 w-9 h-9 bg-neutral-900 text-white flex items-center justify-center">
                                 {locked ? <Lock className="w-4 h-4" /> : resourceIcon(res.type)}
                               </div>
                               <div className="flex-1 min-w-0">
@@ -849,14 +849,14 @@ export function CourseDetailPage() {
                 {user ? (
                   <button
                     onClick={() => setPurchaseOpen(true)}
-                    className="px-6 py-3 bg-neutral-900 text-neutral-0 font-bold uppercase tracking-widest text-xs hover:bg-neutral-800"
+                    className="px-6 py-3 bg-neutral-900 text-white font-bold uppercase tracking-widest text-xs hover:bg-neutral-800"
                   >
                     {isFree ? 'Free Enroll' : `Buy ¥${course.price}`}
                   </button>
                 ) : (
                   <Link
                     to="/auth/login"
-                    className="inline-flex px-6 py-3 bg-neutral-900 text-neutral-0 font-bold uppercase tracking-widest text-xs hover:bg-neutral-800"
+                    className="inline-flex px-6 py-3 bg-neutral-900 text-white font-bold uppercase tracking-widest text-xs hover:bg-neutral-800"
                   >
                     Login
                   </Link>
@@ -879,7 +879,7 @@ export function CourseDetailPage() {
                           </div>
                           <h3 className="text-xl font-bold tracking-tight">{project.title}</h3>
                         </div>
-                        <span className={`shrink-0 px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${completed ? 'bg-neutral-900 text-neutral-0' : 'border border-neutral-900'}`}>
+                        <span className={`shrink-0 px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${completed ? 'bg-neutral-900 text-white' : 'border border-neutral-900'}`}>
                           {completed ? '已完成' : started ? '进行中' : '未开始'}
                         </span>
                       </div>
@@ -904,14 +904,14 @@ export function CourseDetailPage() {
                       </div>
                       <div className="p-4 border-t border-neutral-900 flex flex-wrap gap-2">
                         {!user ? (
-                          <Link to="/auth/login" className="px-4 py-2 bg-neutral-900 text-neutral-0 text-[10px] font-bold uppercase tracking-widest">
+                          <Link to="/auth/login" className="px-4 py-2 bg-neutral-900 text-white text-[10px] font-bold uppercase tracking-widest">
                             登录后开始
                           </Link>
                         ) : !started ? (
                           <button
                             onClick={() => startPracticeMutation.mutate(project.id)}
                             disabled={startPracticeMutation.isPending}
-                            className="px-4 py-2 bg-neutral-900 text-neutral-0 text-[10px] font-bold uppercase tracking-widest disabled:opacity-50"
+                            className="px-4 py-2 bg-neutral-900 text-white text-[10px] font-bold uppercase tracking-widest disabled:opacity-50"
                           >
                             开始实践
                           </button>
@@ -929,7 +929,7 @@ export function CourseDetailPage() {
                               <button
                                 onClick={() => completePracticeMutation.mutate(project.id)}
                                 disabled={completePracticeMutation.isPending}
-                                className="px-4 py-2 bg-neutral-900 text-neutral-0 text-[10px] font-bold uppercase tracking-widest disabled:opacity-50"
+                                className="px-4 py-2 bg-neutral-900 text-white text-[10px] font-bold uppercase tracking-widest disabled:opacity-50"
                               >
                                 标记完成
                               </button>
@@ -971,7 +971,7 @@ export function CourseDetailPage() {
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="px-3 py-1.5 border border-neutral-900 text-[10px] font-bold uppercase tracking-widest hover:bg-neutral-900 hover:text-neutral-0 transition-colors"
+                className="px-3 py-1.5 border border-neutral-900 text-[10px] font-bold uppercase tracking-widest hover:bg-neutral-900 hover:text-white transition-colors"
               >
                 {tag}
               </span>
@@ -986,7 +986,7 @@ export function CourseDetailPage() {
           <div
             key={toast.id}
             className={`flex items-center gap-2 px-4 py-3 border-2 border-neutral-900 animate-in fade-in slide-in-from-right duration-300 ${
-              toast.type === 'points' ? 'bg-neutral-900 text-neutral-0' : 'bg-neutral-0 text-neutral-900'
+              toast.type === 'points' ? 'bg-neutral-900 text-white' : 'bg-neutral-0 text-neutral-900'
             }`}
           >
             {toast.type === 'points' ? <Star className="w-4 h-4" /> : <Award className="w-4 h-4" />}
@@ -1051,7 +1051,7 @@ function ReviewsSection({
           <article key={r.id} className="border border-neutral-900 p-5 bg-neutral-0">
             <header className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-8 h-8 rounded-full bg-neutral-900 text-neutral-0 text-xs font-bold uppercase flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-full bg-neutral-900 text-white text-xs font-bold uppercase flex items-center justify-center shrink-0">
                   {r.user.name.slice(0, 1)}
                 </span>
                 <div className="min-w-0">
@@ -1072,7 +1072,7 @@ function ReviewsSection({
                 type="button"
                 disabled={helpful.isPending}
                 onClick={() => helpful.mutate(r.id)}
-                className="text-[10px] font-bold uppercase tracking-widest border border-neutral-900 px-3 py-1.5 hover:bg-neutral-900 hover:text-neutral-0 transition-colors disabled:opacity-50"
+                className="text-[10px] font-bold uppercase tracking-widest border border-neutral-900 px-3 py-1.5 hover:bg-neutral-900 hover:text-white transition-colors disabled:opacity-50"
               >
                 有用 ({r.helpful})
               </button>
@@ -1118,7 +1118,7 @@ function ReviewsSection({
               <button
                 type="submit"
                 disabled={creating.isPending || content.trim().length < 5}
-                className="w-full bg-neutral-900 text-neutral-0 text-xs font-bold uppercase tracking-widest py-3 disabled:opacity-50"
+                className="w-full bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest py-3 disabled:opacity-50"
               >
                 {creating.isPending ? '提交中…' : '提交评价'}
               </button>

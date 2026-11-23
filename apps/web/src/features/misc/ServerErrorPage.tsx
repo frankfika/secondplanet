@@ -92,7 +92,7 @@ export function ServerErrorPage({ error, onRetry }: ServerErrorPageProps) {
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center justify-between gap-6 bg-neutral-900 text-neutral-0 px-6 py-4 font-bold uppercase tracking-wider text-sm hover:bg-neutral-800 transition-colors min-h-[48px]"
+            className="inline-flex items-center justify-between gap-6 bg-neutral-900 text-white px-6 py-4 font-bold uppercase tracking-wider text-sm hover:bg-neutral-800 transition-colors min-h-[48px]"
           >
             <span className="flex items-center gap-2">
               <RefreshCw className="w-4 h-4" aria-hidden="true" />

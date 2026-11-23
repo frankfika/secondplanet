@@ -115,7 +115,7 @@ export function NotFoundPage() {
               />
               <button
                 type="submit"
-                className="px-5 bg-neutral-900 text-neutral-0 text-sm font-bold uppercase tracking-wider hover:bg-neutral-800 transition-colors"
+                className="px-5 bg-neutral-900 text-white text-sm font-bold uppercase tracking-wider hover:bg-neutral-800 transition-colors"
               >
                 <I18nText k="error.404.search.cta" default="Search" />
               </button>

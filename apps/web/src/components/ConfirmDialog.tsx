@@ -135,7 +135,7 @@ export function ConfirmDialog({
           <div className="flex-1 min-w-0">
             <h2
               id={titleId}
-              className="text-base font-bold text-neutral-900 dark:text-neutral-50 mb-1"
+              className="text-base font-bold text-neutral-900 dark:text-neutral-900 mb-1"
             >
               {title}
             </h2>

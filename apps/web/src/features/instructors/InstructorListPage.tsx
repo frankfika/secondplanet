@@ -105,7 +105,7 @@ export function InstructorListPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-0">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-white">
       <Seo
         title="讲师 · SecondPlanet"
         description="来自一线的 AI / 云 / 安全 / 产品 讲师 — 正在写代码、做产品的人，不是 PPT 复读机"
@@ -181,7 +181,7 @@ export function InstructorListPage() {
                     className={cn(
                       'flex h-9 items-center px-3 text-left text-sm transition-colors',
                       sort === o.key
-                        ? 'bg-neutral-900 text-neutral-0'
+                        ? 'bg-neutral-900 text-white'
                         : 'border border-neutral-200 text-neutral-700 hover:border-neutral-900 dark:border-neutral-800 dark:text-neutral-300',
                     )}
                   >
@@ -274,7 +274,7 @@ function Chip({ active, onClick, label }: { active: boolean; onClick: () => void
       className={cn(
         'inline-flex min-h-8 items-center px-3 py-1 text-xs font-semibold transition-colors',
         active
-          ? 'bg-neutral-900 text-neutral-0'
+          ? 'bg-neutral-900 text-white'
           : 'border border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300',
       )}
     >
@@ -290,7 +290,7 @@ function InstructorCard({ instructor }: { instructor: InstructorSummary }) {
       className="group flex h-full flex-col border border-neutral-200 bg-neutral-0 p-5 transition-colors hover:border-neutral-900 dark:border-neutral-800 dark:bg-neutral-900"
     >
       <div className="flex items-start gap-4">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-900 text-2xl font-bold text-neutral-0">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-900 text-2xl font-bold text-white">
           {instructor.avatarUrl ? (
             <img src={instructor.avatarUrl} alt={`${instructor.name} 的头像`} className="h-full w-full object-cover" />
           ) : (

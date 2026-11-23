@@ -33,7 +33,7 @@ const baseClass =
 
 const variantClass: Record<IconButtonVariant, string> = {
   default: 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900',
-  primary: 'bg-brand-700 text-neutral-0 hover:bg-brand-900',
+  primary: 'bg-brand-700 text-white hover:bg-brand-900',
   danger: 'text-danger-500 hover:bg-danger-100',
 };
 

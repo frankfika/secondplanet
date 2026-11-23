@@ -96,7 +96,7 @@ export function WebAssistantInput({
         className={cn(
           'shrink-0 w-10 h-10 rounded-md',
           'flex items-center justify-center',
-          'bg-neutral-900 text-neutral-0',
+          'bg-neutral-900 text-white',
           'hover:bg-neutral-800 active:bg-neutral-900',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           'transition-colors',

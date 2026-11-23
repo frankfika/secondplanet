@@ -61,7 +61,7 @@ export function RegistrationsPanel({ hackathonId }: { hackathonId: string }) {
               <div className="col-span-3 text-xs">{new Date(registration.registeredAt).toLocaleString('zh-CN')}</div>
               <div className="col-span-2"><ReviewBadge status={registration.reviewStatus} /></div>
               <div className="col-span-2 text-xs text-neutral-600 truncate">{registration.reviewNote || '—'}</div>
-              <div className="col-span-1 text-right"><button type="button" title="查看报名详情" aria-label="查看报名详情" onClick={() => setSelected(registration)} className="p-2 hover:bg-neutral-900 hover:text-neutral-0"><Eye className="w-4 h-4" /></button></div>
+              <div className="col-span-1 text-right"><button type="button" title="查看报名详情" aria-label="查看报名详情" onClick={() => setSelected(registration)} className="p-2 hover:bg-neutral-900 hover:text-white"><Eye className="w-4 h-4" /></button></div>
             </div>
           ))}
         </div>

@@ -67,7 +67,7 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
     <>
       <div className="flex flex-col gap-3">
         {isLoading ? (
-          <div className="border border-neutral-0/20 px-4 py-3 text-xs text-neutral-0/75">正在读取报名状态…</div>
+          <div className="border border-white/20 px-4 py-3 text-xs text-white/75">正在读取报名状态…</div>
         ) : activeRegistration ? (
           <RegistrationStatus registration={activeRegistration} onOpenParticipation={onOpenParticipation} />
         ) : user ? (
@@ -87,12 +87,12 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
         )}
 
         {openForRegistration && hackathon.registrationUrl && (
-          <a href={hackathon.registrationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-between border border-neutral-0/30 px-4 py-3 text-xs font-bold text-neutral-0/80 hover:bg-neutral-0/10">
+          <a href={hackathon.registrationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-between border border-white/30 px-4 py-3 text-xs font-bold text-white/80 hover:bg-neutral-0/10">
             <span>{hackathon.registrationLabel || '访问活动外部页面'}</span><ArrowUpRight className="w-3.5 h-3.5" />
           </a>
         )}
         {activeRegistration && activeRegistration.status !== 'cancelled' && (
-          <button type="button" onClick={() => setConfirmCancel(true)} className="self-start inline-flex items-center min-h-[32px] px-2 -ml-2 text-[10px] font-bold uppercase tracking-widest text-neutral-0/70 hover:text-neutral-0 underline underline-offset-4">
+          <button type="button" onClick={() => setConfirmCancel(true)} className="self-start inline-flex items-center min-h-[32px] px-2 -ml-2 text-[10px] font-bold uppercase tracking-widest text-white/70 hover:text-white underline underline-offset-4">
             取消报名
           </button>
         )}
@@ -123,14 +123,14 @@ function RegistrationStatus({ registration, onOpenParticipation }: { registratio
   const review = registration.reviewStatus;
   const label = review ? REVIEW_LABELS[review] : '报名成功';
   return (
-    <div className="border border-neutral-0/30 bg-neutral-0/10 p-4">
+    <div className="border border-white/30 bg-neutral-0/10 p-4">
       <div className="flex items-center gap-2 font-bold text-sm">
         <CheckCircle2 className="w-4 h-4" /> 报名状态 · {label}
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-neutral-0/75">
+      <p className="mt-2 text-xs leading-relaxed text-white/75">
         {approved ? '你已获得参赛资格，可以组队并提交作品。' : review === 'rejected' ? '本次报名未通过审核。' : review === 'waitlisted' ? '你目前在候补名单中，请留意审核通知。' : '报名已提交，审核结果将在这里更新。'}
       </p>
-      {registration.reviewNote && <p className="mt-3 border-l-2 border-neutral-0/40 pl-3 text-xs text-neutral-0/80">审核备注：{registration.reviewNote}</p>}
+      {registration.reviewNote && <p className="mt-3 border-l-2 border-white/40 pl-3 text-xs text-white/80">审核备注：{registration.reviewNote}</p>}
       {approved && (
         <button type="button" onClick={onOpenParticipation} className="mt-4 inline-flex w-full items-center justify-between bg-neutral-0 text-neutral-900 px-4 py-3 text-xs font-bold uppercase tracking-wider">
           进入参赛中心 <ArrowRight className="w-4 h-4" />

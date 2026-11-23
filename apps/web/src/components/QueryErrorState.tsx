@@ -98,7 +98,7 @@ export function QueryErrorState({
       <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-danger-100 dark:bg-danger-500/20 text-danger-500 mb-4">
         <AlertTriangle className="w-6 h-6" aria-hidden="true" />
       </div>
-      <h2 className="text-lg font-bold text-neutral-900 dark:text-neutral-50 mb-1">
+      <h2 className="text-lg font-bold text-neutral-900 dark:text-neutral-900 mb-1">
         {title ?? msg.title}
       </h2>
       <p className="text-sm text-neutral-600 dark:text-neutral-600 mb-4 max-w-sm">

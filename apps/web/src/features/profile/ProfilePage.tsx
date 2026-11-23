@@ -150,9 +150,9 @@ export function ProfilePage() {
 
   return (
     <div className="min-h-[70dvh] bg-neutral-50 pb-24 text-neutral-900 md:pb-0">
-      <section className="border-b border-neutral-900 bg-neutral-900 text-neutral-0">
+      <section className="border-b border-neutral-900 bg-neutral-900 text-white">
         <div className="mx-auto max-w-7xl px-6 py-12 md:py-16">
-          <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-0/50">
+          <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.3em] text-white/50">
             / 我的个人中心
           </div>
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
@@ -168,9 +168,9 @@ export function ProfilePage() {
                 <h1 className="truncate text-3xl font-bold leading-none tracking-tighter md:text-5xl">
                   {user?.name}
                 </h1>
-                <p className="mt-2 truncate text-sm text-neutral-0/60">{user?.email}</p>
+                <p className="mt-2 truncate text-sm text-white/60">{user?.email}</p>
                 <div className="mt-3 flex items-center gap-2">
-                  <span className="inline-flex border border-neutral-0/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest">
+                  <span className="inline-flex border border-white/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest">
                     {user?.role === 'admin' ? '管理员' : '学员'}
                   </span>
                   {points && (
@@ -189,7 +189,7 @@ export function ProfilePage() {
                   setProfileMessage(null);
                   setIsEditing((value) => !value);
                 }}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-neutral-0/30 px-4 py-2.5 text-xs font-bold uppercase tracking-widest transition-colors hover:bg-neutral-0 hover:text-neutral-900"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-white/30 px-4 py-2.5 text-xs font-bold uppercase tracking-widest transition-colors hover:bg-neutral-0 hover:text-neutral-900"
               >
                 {isEditing ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
                 {isEditing ? '取消编辑' : '编辑资料'}
@@ -197,7 +197,7 @@ export function ProfilePage() {
               {user?.role === 'admin' && (
                 <Link
                   to="/admin"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-neutral-0/30 px-4 py-2.5 text-xs font-bold uppercase tracking-widest transition-colors hover:bg-neutral-0 hover:text-neutral-900"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-white/30 px-4 py-2.5 text-xs font-bold uppercase tracking-widest transition-colors hover:bg-neutral-0 hover:text-neutral-900"
                 >
                   <Settings className="h-3.5 w-3.5" /> 管理后台
                 </Link>
@@ -212,7 +212,7 @@ export function ProfilePage() {
             </div>
           </div>
           {isEditing && (
-            <form onSubmit={handleSaveProfile} className="mt-6 grid gap-3 rounded-md border border-neutral-0/20 bg-neutral-0/10 p-4 sm:grid-cols-[1fr_auto] sm:items-end">
+            <form onSubmit={handleSaveProfile} className="mt-6 grid gap-3 rounded-md border border-white/20 bg-neutral-0/10 p-4 sm:grid-cols-[1fr_auto] sm:items-end">
               <label className="block">
                 <span className="mb-2 block text-xs font-bold">显示姓名</span>
                 <input
@@ -222,7 +222,7 @@ export function ProfilePage() {
                   required
                   className="min-h-[44px] w-full rounded-md border border-neutral-300 bg-neutral-0 px-3 text-[16px] sm:text-sm font-medium text-neutral-900 outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
                 />
-                <span className="mt-1 block text-[11px] text-neutral-0/60">登录邮箱不可在这里修改：{user?.email}</span>
+                <span className="mt-1 block text-[11px] text-white/60">登录邮箱不可在这里修改：{user?.email}</span>
               </label>
               <button
                 type="submit"
@@ -274,7 +274,7 @@ export function ProfilePage() {
                 to={to}
                 className={`group flex min-h-[112px] items-start gap-4 p-5 transition-colors hover:bg-neutral-50 ${index < 3 ? 'lg:border-b' : ''} ${index < 4 ? 'sm:border-b lg:border-b-0' : ''} ${index % 2 === 0 ? 'sm:border-r' : ''} ${index % 3 !== 2 ? 'lg:border-r' : 'lg:border-r-0'} border-neutral-100`}
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-neutral-900 text-neutral-0">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-neutral-900 text-white">
                   <Icon className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -333,7 +333,7 @@ export function ProfilePage() {
                 )) : (
                   <div className="p-10 text-center">
                     <p className="mb-4 text-sm text-neutral-600">还没有报名课程</p>
-                    <Link to="/courses" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-neutral-900 px-4 py-2 text-xs font-bold uppercase tracking-widest text-neutral-0">
+                    <Link to="/courses" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-neutral-900 px-4 py-2 text-xs font-bold uppercase tracking-widest text-white">
                       浏览课程 <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
@@ -433,7 +433,7 @@ function BadgeItem({ badge }: { badge: BadgeWithStatus }) {
       className={`relative border-2 border-neutral-900 p-2.5 ${badge.unlocked ? 'bg-white' : achieved ? 'bg-amber-50' : 'bg-neutral-50 opacity-65'}`}
       title={achieved ? `${badge.description}（条件已达成，等待系统发放）` : badge.description}
     >
-      <div className={`mb-2 flex h-8 w-8 items-center justify-center ${badge.unlocked ? 'bg-neutral-900 text-neutral-0' : 'bg-neutral-100 grayscale'}`}>
+      <div className={`mb-2 flex h-8 w-8 items-center justify-center ${badge.unlocked ? 'bg-neutral-900 text-white' : 'bg-neutral-100 grayscale'}`}>
         <Award className="h-4 w-4" aria-hidden="true" />
       </div>
       <div className="line-clamp-1 text-[10px] font-bold leading-tight">{badge.name}</div>

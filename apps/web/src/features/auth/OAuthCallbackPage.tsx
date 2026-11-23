@@ -81,7 +81,7 @@ export function OAuthCallbackPage() {
             <p className="mt-2 text-sm text-neutral-600">{error}</p>
             <Link
               to={currentUser ? '/dashboard/settings/bindings' : '/auth/login'}
-              className="mt-6 inline-flex min-h-11 items-center justify-center rounded-md bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-neutral-0"
+              className="mt-6 inline-flex min-h-11 items-center justify-center rounded-md bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white"
             >
               返回
             </Link>

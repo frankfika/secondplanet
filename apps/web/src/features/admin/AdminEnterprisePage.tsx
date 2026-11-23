@@ -62,14 +62,14 @@ export function AdminEnterprisePage() {
         </div>
 
         {/* Filter */}
-        <div className="flex border border-neutral-900 dark:border-neutral-50">
+        <div className="flex border border-neutral-900 dark:border-neutral-800">
           {(['all', ...STATUS_OPTIONS] as const).map((s, i) => (
             <button
               key={s}
               onClick={() => setFilter(s)}
               className={`px-3 py-2 text-[10px] font-bold uppercase tracking-widest ${
-                filter === s ? 'bg-neutral-900 text-neutral-0' : 'bg-neutral-0 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-50 hover:bg-neutral-100 dark:hover:bg-neutral-800'
-              } ${i < STATUS_OPTIONS.length ? 'border-r border-neutral-900 dark:border-neutral-50' : ''}`}
+                filter === s ? 'bg-neutral-900 text-white' : 'bg-neutral-0 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+              } ${i < STATUS_OPTIONS.length ? 'border-r border-neutral-900 dark:border-neutral-800' : ''}`}
             >
               {s === 'all' ? '全部' : getInquiryLabel(s)}
             </button>
@@ -77,8 +77,8 @@ export function AdminEnterprisePage() {
         </div>
       </div>
 
-      <div className="border-2 border-neutral-900 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+      <div className="border-2 border-neutral-900 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100">
+        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
           <div className="col-span-12 md:col-span-1">#</div>
           <div className="col-span-12 md:col-span-3">Company</div>
           <div className="col-span-12 md:col-span-2">Contact</div>
@@ -118,7 +118,7 @@ export function AdminEnterprisePage() {
                   onChange={(e) =>
                     updateMutation.mutate({ id: inq.id, status: e.target.value as Inquiry['status'] })
                   }
-                  className={`px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 ${
+                  className={`px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 ${
                     inq.status === 'pending' ? '' : ''
                   }`}
                 >
@@ -132,7 +132,7 @@ export function AdminEnterprisePage() {
               <div className="col-span-12 md:col-span-1 flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                 <button
                   onClick={() => setPendingDelete(inq)}
-                  className="p-2 hover:bg-neutral-900 hover:text-neutral-0 transition-colors"
+                  className="p-2 hover:bg-neutral-900 hover:text-white transition-colors"
                   title="删除"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

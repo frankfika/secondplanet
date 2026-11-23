@@ -59,7 +59,7 @@ export function InstructorDetailPage() {
             <ArrowLeft className="h-4 w-4" /> 返回课程
           </Link>
           <div className="mt-8 grid gap-8 md:grid-cols-[160px_1fr] md:items-start">
-            <div className="flex h-36 w-36 items-center justify-center overflow-hidden rounded-lg bg-neutral-900 text-5xl font-bold text-neutral-0">
+            <div className="flex h-36 w-36 items-center justify-center overflow-hidden rounded-lg bg-neutral-900 text-5xl font-bold text-white">
               {instructor.avatarUrl ? (
                 <img src={instructor.avatarUrl} alt={`${instructor.name} 的头像`} className="h-full w-full object-cover" />
               ) : (

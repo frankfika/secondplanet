@@ -120,7 +120,7 @@ const ROLE_META: Record<string, { label: string; color: string; icon: typeof Shi
   },
   admin: {
     label: '管理员',
-    color: 'bg-neutral-900 text-neutral-0',
+    color: 'bg-neutral-900 text-white',
     icon: ShieldCheck,
   },
 };
@@ -128,7 +128,7 @@ const ROLE_META: Record<string, { label: string; color: string; icon: typeof Shi
 // Fallback: order_status 颜色硬编码(API 失败时),AdminUsersPage 在订单列里用
 const FALLBACK_STATUS_COLOR: Record<string, string> = {
   pending: 'border border-neutral-900 text-neutral-900',
-  paid: 'bg-neutral-900 text-neutral-0',
+  paid: 'bg-neutral-900 text-white',
   failed: 'border border-neutral-900 text-neutral-900 bg-neutral-50',
   refunded: 'border border-neutral-900 text-neutral-900 bg-neutral-100',
   cancelled: 'border border-neutral-900 text-neutral-600',
@@ -265,7 +265,7 @@ export function AdminUsersPage() {
               placeholder={t('admin.users.search_placeholder', '搜索邮箱 / 昵称...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-neutral-0 dark:bg-neutral-100 border-2 border-neutral-900 dark:border-neutral-50 text-sm text-neutral-900 dark:text-neutral-50 focus:outline-none focus:bg-neutral-100 focus:ring-2 focus:ring-neutral-900 dark:focus:bg-neutral-800 transition-colors"
+              className="w-full pl-10 pr-4 py-2.5 bg-neutral-0 dark:bg-neutral-100 border-2 border-neutral-900 dark:border-neutral-800 text-sm text-neutral-900 dark:text-neutral-900 focus:outline-none focus:bg-neutral-100 focus:ring-2 focus:ring-neutral-900 dark:focus:bg-neutral-800 transition-colors"
             />
           </div>
         </div>
@@ -282,7 +282,7 @@ export function AdminUsersPage() {
       )}
 
       {/* 表格 */}
-      <div className="border-2 border-neutral-900 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100">
+      <div className="border-2 border-neutral-900 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100">
         <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
           <div className="md:col-span-1">#</div>
           <div className="md:col-span-4">User</div>
@@ -314,7 +314,7 @@ export function AdminUsersPage() {
                   {String(i + 1).padStart(2, '0')}
                 </div>
                 <div className="col-span-12 md:col-span-4 flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 bg-neutral-900 text-neutral-0 text-sm font-bold flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 bg-neutral-900 text-white text-sm font-bold flex items-center justify-center shrink-0">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
                   <span className="font-bold tracking-tight truncate">{user.name}</span>
@@ -341,7 +341,7 @@ export function AdminUsersPage() {
                 <div className="col-span-12 md:col-span-1 text-right">
                   <button
                     onClick={() => setSelectedUserId(user.id)}
-                    className="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 hover:bg-neutral-900 hover:text-neutral-0 transition-colors"
+                    className="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 hover:bg-neutral-900 hover:text-white transition-colors"
                   >
                     <Eye className="w-3 h-3" /> <I18nText k="admin.users.action.detail" default="详情" />
                   </button>
@@ -468,7 +468,7 @@ function UserDetailContent({
           />
           <Field label={t('admin.users.field.password_reset', '需重置密码')}>
             {detail.passwordResetRequired ? (
-              <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-neutral-900 text-neutral-0">
+              <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-neutral-900 text-white">
                 <I18nText k="admin.users.flag.yes" default="是" />
               </span>
             ) : (
@@ -488,7 +488,7 @@ function UserDetailContent({
             onChange={(e) => onChangeRole(e.target.value)}
             disabled={isUpdating || isDisabled}
             aria-label={t('admin.users.field.change_role', '修改角色')}
-            className="px-3 py-2 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 disabled:opacity-50"
+            className="px-3 py-2 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-widest focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 disabled:opacity-50"
           >
             <option value="student">student</option>
             <option value="instructor">instructor</option>
@@ -552,7 +552,7 @@ function UserDetailContent({
                         <span
                           className={`text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 ${
                             isDone
-                              ? 'bg-neutral-900 text-neutral-0'
+                              ? 'bg-neutral-900 text-white'
                               : pct > 0
                                 ? 'border border-neutral-900 text-neutral-900'
                                 : 'text-neutral-400'
@@ -840,7 +840,7 @@ function BrutalField({
           rows={3}
           required={required}
           placeholder={placeholder}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 text-sm text-neutral-900 dark:text-neutral-50 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors resize-none"
+          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 text-sm text-neutral-900 dark:text-neutral-900 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors resize-none"
         />
       ) : (
         <input
@@ -849,7 +849,7 @@ function BrutalField({
           onChange={(e) => onChange(e.target.value)}
           required={required}
           placeholder={placeholder}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 text-sm text-neutral-900 dark:text-neutral-50 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors"
+          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 text-sm text-neutral-900 dark:text-neutral-900 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors"
         />
       )}
     </div>
@@ -877,9 +877,9 @@ function BrutalButton({
     'inline-flex items-center justify-center font-bold uppercase tracking-widest transition-colors disabled:opacity-50';
   const sizeCls = size === 'sm' ? 'px-4 py-2 text-[10px]' : 'px-6 py-3 text-xs';
   const variantCls = {
-    primary: 'bg-neutral-900 text-neutral-0 hover:bg-neutral-800',
+    primary: 'bg-neutral-900 text-white hover:bg-neutral-800',
     secondary: 'border border-neutral-900 text-neutral-900 hover:bg-neutral-100',
-    danger: 'border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0',
+    danger: 'border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white',
   }[variant];
   return (
     <button

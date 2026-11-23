@@ -174,7 +174,7 @@ export function DegreeDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2">
           <div className="p-8 md:p-12 lg:p-16 bg-neutral-50 border-b lg:border-b-0 lg:border-r border-neutral-900 flex flex-col justify-center">
             <div className="flex items-center gap-2 mb-6 flex-wrap">
-              <span className="inline-flex items-center px-2 py-0.5 bg-neutral-900 text-neutral-0 text-[10px] font-bold uppercase tracking-widest">
+              <span className="inline-flex items-center px-2 py-0.5 bg-neutral-900 text-white text-[10px] font-bold uppercase tracking-widest">
                 Nano Degree
               </span>
               {isFree ? (
@@ -218,8 +218,8 @@ export function DegreeDetailPage() {
           </div>
 
           {/* Right: thumbnail + CTA */}
-          <div className="bg-neutral-900 text-neutral-0 flex flex-col">
-            <div className="aspect-[16/10] border-b border-neutral-0/20 overflow-hidden bg-neutral-800">
+          <div className="bg-neutral-900 text-white flex flex-col">
+            <div className="aspect-[16/10] border-b border-white/20 overflow-hidden bg-neutral-800">
               {degree.thumbnail ? (
                 <LazyImage
                   src={degree.thumbnail}
@@ -229,13 +229,13 @@ export function DegreeDetailPage() {
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
-                  <GraduationCap className="w-16 h-16 text-neutral-0/30" />
+                  <GraduationCap className="w-16 h-16 text-white/30" />
                 </div>
               )}
             </div>
             <div className="p-8 md:p-12 flex flex-col gap-4">
               {enrolled ? (
-                <div className="inline-flex items-center justify-between gap-3 border border-neutral-0 px-6 py-4 font-bold uppercase tracking-widest text-sm">
+                <div className="inline-flex items-center justify-between gap-3 border border-white px-6 py-4 font-bold uppercase tracking-widest text-sm">
                   <CheckCircle2 className="w-4 h-4" /> {t('degree.enrolled', '已报名,继续学习')}
                 </div>
               ) : user ? (
@@ -255,7 +255,7 @@ export function DegreeDetailPage() {
                   <ArrowUpRight className="w-4 h-4" />
                 </Link>
               )}
-              <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-0/40 pt-2">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-white/40 pt-2">
                 {degree.courses.length} 门课程 · {degree.stats?.totalLessons ?? 0} 课时
               </div>
             </div>
@@ -311,7 +311,7 @@ export function DegreeDetailPage() {
                           key={i}
                           className="flex items-start gap-3 p-4 border-b border-r border-neutral-900 hover:bg-neutral-50:bg-neutral-100 transition-colors"
                         >
-                          <div className="shrink-0 w-7 h-7 bg-neutral-900 text-neutral-0 text-[10px] font-bold flex items-center justify-center">
+                          <div className="shrink-0 w-7 h-7 bg-neutral-900 text-white text-[10px] font-bold flex items-center justify-center">
                             {String(i + 1).padStart(2, '0')}
                           </div>
                           <span className="text-sm font-medium leading-relaxed pt-1">{p}</span>
@@ -373,7 +373,7 @@ export function DegreeDetailPage() {
                         i < degree.courses.length - 1 ? 'border-b border-neutral-900' : ''
                       }`}
                     >
-                      <div className="shrink-0 w-12 h-12 bg-neutral-900 text-neutral-0 flex items-center justify-center font-bold text-sm">
+                      <div className="shrink-0 w-12 h-12 bg-neutral-900 text-white flex items-center justify-center font-bold text-sm">
                         {String(c.stepNumber).padStart(2, '0')}
                       </div>
                       <div className="flex-1 min-w-0">

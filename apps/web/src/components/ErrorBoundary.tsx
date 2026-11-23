@@ -76,7 +76,7 @@ function ErrorFallback({ error, reset }: { error: Error; reset: () => void }) {
         <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-danger-100 dark:bg-danger-500/20 text-danger-500 mb-4">
           <AlertTriangle className="w-6 h-6" aria-hidden="true" />
         </div>
-        <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 mb-2">
+        <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-900 mb-2">
           页面出了点问题
         </h1>
         <p className="text-sm text-neutral-600 dark:text-neutral-600 mb-1">
@@ -91,14 +91,14 @@ function ErrorFallback({ error, reset }: { error: Error; reset: () => void }) {
           <button
             type="button"
             onClick={reset}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-neutral-900 text-neutral-0 rounded-md hover:bg-neutral-800 transition-colors text-sm font-medium min-h-[44px]"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-neutral-900 text-white rounded-md hover:bg-neutral-800 transition-colors text-sm font-medium min-h-[44px]"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             重试
           </button>
           <Link
             to="/"
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-neutral-100 dark:bg-neutral-200 text-neutral-900 dark:text-neutral-50 rounded-md hover:bg-neutral-200 dark:hover:bg-neutral-300 transition-colors text-sm font-medium"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-neutral-100 dark:bg-neutral-200 text-neutral-900 dark:text-neutral-900 rounded-md hover:bg-neutral-200 dark:hover:bg-neutral-300 transition-colors text-sm font-medium"
           >
             <Home className="w-4 h-4" aria-hidden="true" />
             回首页

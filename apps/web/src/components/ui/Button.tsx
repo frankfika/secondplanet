@@ -38,7 +38,7 @@ const baseClass =
 const variantClass: Record<ButtonVariant, string> = {
   // 主 CTA:全站唯一强调色落点
   primary:
-    'bg-brand-700 text-neutral-0 hover:bg-brand-900 active:bg-brand-700 ' +
+    'bg-brand-700 text-white hover:bg-brand-900 active:bg-brand-700 ' +
     'disabled:bg-neutral-100 disabled:text-neutral-400',
   // 次 CTA:中性描边,不抢主行动
   secondary:
@@ -51,7 +51,7 @@ const variantClass: Record<ButtonVariant, string> = {
     'disabled:text-neutral-400 disabled:hover:bg-transparent',
   // 危险操作:实心红,hover 收到深一档
   danger:
-    'bg-danger-500 text-neutral-0 hover:bg-danger-700 active:bg-danger-500 ' +
+    'bg-danger-500 text-white hover:bg-danger-700 active:bg-danger-500 ' +
     'disabled:bg-neutral-100 disabled:text-neutral-400',
 };
 

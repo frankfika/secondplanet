@@ -184,7 +184,7 @@ export function AdminBadgesPage() {
             resetForm();
             setIsCreating(true);
           }}
-          className="inline-flex items-center gap-2 px-5 py-3 bg-neutral-900 text-neutral-0 text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors"
+          className="inline-flex items-center gap-2 px-5 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors"
         >
           <Plus className="w-4 h-4" /> 新增徽章
         </button>
@@ -193,7 +193,7 @@ export function AdminBadgesPage() {
       {isCreating && (
         <form
           onSubmit={handleSubmit}
-          className="border-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6 mb-8"
+          className="border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6 mb-8"
         >
           <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-4">
             {editingId ? `/ Edit Badge · ${form.code}` : '/ New Badge'}
@@ -226,7 +226,7 @@ export function AdminBadgesPage() {
           </div>
 
           {/* P1-3 嵌套规则切换 */}
-          <div className="mt-4 p-3 border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 bg-neutral-50 dark:bg-neutral-800 dark:bg-neutral-800 flex items-center justify-between gap-3">
+          <div className="mt-4 p-3 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800 dark:bg-neutral-800 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Layers className="w-4 h-4" />
               <div>
@@ -335,21 +335,21 @@ export function AdminBadgesPage() {
               type="checkbox"
               checked={form.isActive}
               onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-              className="w-4 h-4 border-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 accent-neutral-900"
+              className="w-4 h-4 border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 accent-neutral-900"
             />
             <span className="font-bold uppercase tracking-widest text-[10px]">启用</span>
           </label>
           <div className="flex gap-2 mt-6 pt-4 border-t border-neutral-100">
             <button
               type="submit"
-              className="px-6 py-3 bg-neutral-900 text-neutral-0 text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors"
+              className="px-6 py-3 bg-neutral-900 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors"
             >
               {editingId ? '更新' : '保存'}
             </button>
             <button
               type="button"
               onClick={resetForm}
-              className="px-6 py-3 border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-neutral-900 dark:text-neutral-50 dark:text-neutral-50 text-xs font-bold uppercase tracking-widest hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800 transition-colors"
+              className="px-6 py-3 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800 transition-colors"
             >
               取消
             </button>
@@ -357,8 +357,8 @@ export function AdminBadgesPage() {
         </form>
       )}
 
-      <div className="border-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+      <div className="border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100">
+        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
           <div className="col-span-12 md:col-span-1">#</div>
           <div className="col-span-12 md:col-span-4">Badge</div>
           <div className="col-span-12 md:col-span-2">Condition</div>
@@ -377,7 +377,7 @@ export function AdminBadgesPage() {
               {String(i + 1).padStart(2, '0')}
             </div>
             <div className="col-span-12 md:col-span-4 flex items-center gap-3 min-w-0">
-              <div className="shrink-0 w-9 h-9 bg-neutral-900 text-neutral-0 flex items-center justify-center">
+              <div className="shrink-0 w-9 h-9 bg-neutral-900 text-white flex items-center justify-center">
                 <Award className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -395,8 +395,8 @@ export function AdminBadgesPage() {
               <span
                 className={`inline-flex px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
                   badge.isActive
-                    ? 'bg-neutral-900 text-neutral-0'
-                    : 'border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-neutral-900 dark:text-neutral-50 dark:text-neutral-50'
+                    ? 'bg-neutral-900 text-white'
+                    : 'border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900'
                 }`}
               >
                 {badge.isActive ? 'Active' : 'Disabled'}
@@ -405,14 +405,14 @@ export function AdminBadgesPage() {
             <div className="col-span-12 md:col-span-2 flex items-center justify-end gap-1">
               <button
                 onClick={() => startEdit(badge)}
-                className="p-2 hover:bg-neutral-900 hover:text-neutral-0 transition-colors"
+                className="p-2 hover:bg-neutral-900 hover:text-white transition-colors"
                 title="编辑"
               >
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setPendingDelete(badge)}
-                className="p-2 hover:bg-neutral-900 hover:text-neutral-0 transition-colors"
+                className="p-2 hover:bg-neutral-900 hover:text-white transition-colors"
                 title="删除"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -480,7 +480,7 @@ function BrutalField({
           required={required}
           disabled={disabled}
           placeholder={placeholder}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors resize-none disabled:opacity-50"
+          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors resize-none disabled:opacity-50"
         />
       ) : (
         <input
@@ -490,7 +490,7 @@ function BrutalField({
           required={required}
           disabled={disabled}
           placeholder={placeholder}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors disabled:opacity-50"
+          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors disabled:opacity-50"
         />
       )}
     </div>
@@ -516,7 +516,7 @@ function BrutalSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors"
+        className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -573,10 +573,10 @@ function RuleBuilder({
     // 组合节点
     return (
       <div
-        className="border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100"
+        className="border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100"
         style={{ marginLeft: depth * 12 }}
       >
-        <div className="flex items-center gap-2 p-2 bg-neutral-50 dark:bg-neutral-800 dark:bg-neutral-800 border-b border-neutral-900 dark:border-neutral-50 dark:border-neutral-50">
+        <div className="flex items-center gap-2 p-2 bg-neutral-50 dark:bg-neutral-800 dark:bg-neutral-800 border-b border-neutral-900 dark:border-neutral-800 dark:border-neutral-800">
           <button
             type="button"
             onClick={() => setExpanded((e) => !e)}
@@ -589,7 +589,7 @@ function RuleBuilder({
             onChange={(e) =>
               onChange({ ...rule, op: e.target.value as BadgeCriteriaOp })
             }
-            className="px-2 py-1 border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-xs font-bold uppercase tracking-widest bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100"
+            className="px-2 py-1 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-xs font-bold uppercase tracking-widest bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100"
           >
             {OP_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -609,7 +609,7 @@ function RuleBuilder({
                   rules: [...rule.rules, emptyLeaf()],
                 })
               }
-              className="px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 hover:bg-neutral-900 hover:text-neutral-0 transition-colors"
+              className="px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 hover:bg-neutral-900 hover:text-white transition-colors"
               title="加叶子"
             >
               + 叶子
@@ -622,7 +622,7 @@ function RuleBuilder({
                   rules: [...rule.rules, { op: 'and', rules: [] }],
                 })
               }
-              className="px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 hover:bg-neutral-900 hover:text-neutral-0 transition-colors"
+              className="px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 hover:bg-neutral-900 hover:text-white transition-colors"
               title="加组合"
             >
               + 组合
@@ -656,7 +656,7 @@ function RuleBuilder({
                     const next = rule.rules.filter((_, i) => i !== idx);
                     onChange({ ...rule, rules: next });
                   }}
-                  className="p-1 mt-1 text-neutral-400 hover:text-neutral-900 dark:text-neutral-50 dark:hover:text-neutral-50 hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800"
+                  className="p-1 mt-1 text-neutral-400 hover:text-neutral-900 dark:text-neutral-900 dark:hover:text-neutral-50 hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800"
                   title="删除"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -672,7 +672,7 @@ function RuleBuilder({
   // 叶子节点
   return (
     <div
-      className="border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-2 flex items-center gap-2"
+      className="border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-2 flex items-center gap-2"
       style={{ marginLeft: depth * 12 }}
     >
       <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
@@ -683,7 +683,7 @@ function RuleBuilder({
         onChange={(e) =>
           onChange({ ...rule, type: e.target.value as BadgeCriteriaType })
         }
-        className="flex-1 px-2 py-1 border border-neutral-900 dark:border-neutral-50 dark:border-neutral-50 text-xs bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 dark:focus:bg-neutral-800"
+        className="flex-1 px-2 py-1 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-xs bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 dark:focus:bg-neutral-800"
       >
         {criteriaTypeOptions.map((o) => (
           <option key={o.value} value={o.value}>
@@ -695,7 +695,7 @@ function RuleBuilder({
         <select
           value={rule.courseId ?? ''}
           onChange={(e) => onChange({ ...rule, courseId: e.target.value, value: 1 })}
-          className="min-w-0 flex-1 px-2 py-1 border border-neutral-900 dark:border-neutral-50 text-xs bg-neutral-0 dark:bg-neutral-100"
+          className="min-w-0 flex-1 px-2 py-1 border border-neutral-900 dark:border-neutral-800 text-xs bg-neutral-0 dark:bg-neutral-100"
         >
           <option value="">— 选择课程 —</option>
           {courses.map((course) => (
@@ -713,7 +713,7 @@ function RuleBuilder({
             type="number"
             value={rule.value ?? 1}
             onChange={(e) => onChange({ ...rule, value: Number(e.target.value) })}
-            className="w-20 px-2 py-1 border border-neutral-900 dark:border-neutral-50 text-xs focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800"
+            className="w-20 px-2 py-1 border border-neutral-900 dark:border-neutral-800 text-xs focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800"
           />
         </>
       )}

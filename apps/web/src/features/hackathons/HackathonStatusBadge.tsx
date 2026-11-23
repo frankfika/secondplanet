@@ -4,9 +4,9 @@ import { useEnum } from '../../lib/cms';
 // Fallback(API 失败时) —— 跟 review/cms-audit-labels.md §3 hackathon_status 当前值一致
 // 白底徽章在暗色模式下保持白底 + 深色文字(brutalist 白块),不翻转文字色。
 const FALLBACK_STYLE: Record<HackathonStatus, string> = {
-  upcoming: 'bg-neutral-900 text-neutral-0 border-neutral-900 dark:border-neutral-700',
+  upcoming: 'bg-neutral-900 text-white border-neutral-900 dark:border-neutral-700',
   active: 'bg-neutral-0 text-neutral-900 border-neutral-900 dark:border-neutral-700',
-  judging: 'bg-neutral-900 text-neutral-0 border-neutral-900 dark:border-neutral-700',
+  judging: 'bg-neutral-900 text-white border-neutral-900 dark:border-neutral-700',
   finished: 'bg-neutral-0 text-neutral-600 border-neutral-600',
   cancelled: 'bg-neutral-0 text-neutral-900 border-neutral-900 dark:border-neutral-700 line-through',
 };

@@ -320,7 +320,7 @@ export function CourseListPage() {
               <button
                 key={kw}
                 onClick={() => setInput(kw)}
-                className="px-2.5 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0 transition-colors"
+                className="px-2.5 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-900 hover:bg-neutral-900 hover:text-white transition-colors"
               >
                 {kw}
               </button>
@@ -420,8 +420,8 @@ export function CourseListPage() {
                       className={cn(
                         'px-3 py-1.5 text-xs transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900',
                         active
-                          ? 'bg-neutral-900 text-neutral-0'
-                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0',
+                          ? 'bg-neutral-900 text-white'
+                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-900 hover:text-white',
                       )}
                     >
                       {levelLabel(lv)}
@@ -551,7 +551,7 @@ export function CourseListPage() {
 
             <button
               onClick={clearAll}
-              className="w-full px-3 py-2 text-sm border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0 transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+              className="w-full px-3 py-2 text-sm border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
             >
               {t('courses.list.clear_all', '清除全部筛选')}
             </button>
@@ -610,8 +610,8 @@ export function CourseListPage() {
                       className={cn(
                         'px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900',
                         active
-                          ? 'bg-neutral-900 text-neutral-0'
-                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0',
+                          ? 'bg-neutral-900 text-white'
+                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-900 hover:text-white',
                       )}
                     >
                       {opt.label}
@@ -878,7 +878,7 @@ function PaginationControl({
           onClick={onPrev}
           disabled={currentPage <= 1}
           aria-label="上一页"
-          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
         >
           <ChevronLeft className="w-3.5 h-3.5" /> 上一页
         </button>
@@ -900,7 +900,7 @@ function PaginationControl({
           onClick={onNext}
           disabled={currentPage >= totalPages}
           aria-label="下一页"
-          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
         >
           下一页 <ChevronRight className="w-3.5 h-3.5" />
         </button>

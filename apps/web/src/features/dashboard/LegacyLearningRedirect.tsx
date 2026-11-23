@@ -35,5 +35,5 @@ export function LegacyLearningRedirect() {
   }, [courseId, home.data, lessonId, navigate]);
 
   if (home.isError) return <Navigate to="/dashboard" replace />;
-  return <div role="status" className="flex min-h-[50dvh] items-center justify-center text-sm text-neutral-700 dark:text-neutral-200">正在恢复学习位置…</div>;
+  return <div role="status" className="flex min-h-[50dvh] items-center justify-center text-sm text-neutral-700 dark:text-neutral-600">正在恢复学习位置…</div>;
 }

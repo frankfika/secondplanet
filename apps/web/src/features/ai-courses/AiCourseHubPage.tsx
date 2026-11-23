@@ -173,8 +173,8 @@ export function AiCourseHubPage() {
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-8">
         {!showArchived && continueProject && (
           <Link onClick={() => trackAiCourseEvent({ eventType: 'personal_next_step_clicked', metadata: { projectId: continueProject.id, action: 'hub_continue' } })} to={continueProject.status === 'planning' || continueProject.status === 'plan_ready' || continueProject.status === 'generating_first_lesson' || continueProject.status === 'failed' ? `/ai-courses/${continueProject.id}/plan` : continueProject.continueHref} className="mb-8 block rounded-lg bg-neutral-950 p-6 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 md:p-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-400 dark:text-neutral-600">继续学习</p>
-            <div className="mt-3 flex items-end justify-between gap-4"><div><h2 className="text-2xl font-semibold md:text-3xl">{continueProject.course.title}</h2><p className="mt-2 text-sm text-neutral-300">{continueProject.activeLesson?.title ?? statusLabel[continueProject.status]}</p></div><ArrowRight className="h-6 w-6 shrink-0" aria-hidden="true" /></div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">继续学习</p>
+            <div className="mt-3 flex items-end justify-between gap-4"><div><h2 className="text-2xl font-semibold md:text-3xl">{continueProject.course.title}</h2><p className="mt-2 text-sm text-white/70">{continueProject.activeLesson?.title ?? statusLabel[continueProject.status]}</p></div><ArrowRight className="h-6 w-6 shrink-0" aria-hidden="true" /></div>
           </Link>
         )}
         {!showArchived && (

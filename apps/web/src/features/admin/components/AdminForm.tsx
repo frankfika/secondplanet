@@ -57,7 +57,7 @@ export function AdminField({
           required={required}
           disabled={disabled}
           placeholder={placeholder}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 text-sm text-neutral-900 dark:text-neutral-50 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors resize-none disabled:opacity-50"
+          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 text-sm text-neutral-900 dark:text-neutral-900 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors resize-none disabled:opacity-50"
         />
       ) : (
         <input
@@ -67,7 +67,7 @@ export function AdminField({
           required={required}
           disabled={disabled}
           placeholder={placeholder}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 text-sm text-neutral-900 dark:text-neutral-50 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors disabled:opacity-50"
+          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 text-sm text-neutral-900 dark:text-neutral-900 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors disabled:opacity-50"
         />
       )}
     </div>
@@ -103,7 +103,7 @@ export function AdminSelect({
         onChange={(e) => onChange(e.target.value)}
         required={required}
         disabled={disabled}
-        className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 text-sm text-neutral-900 dark:text-neutral-50 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors disabled:opacity-50"
+        className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 text-sm text-neutral-900 dark:text-neutral-900 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors disabled:opacity-50"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -139,11 +139,11 @@ export function AdminButton({
     'inline-flex items-center justify-center font-bold uppercase tracking-widest transition-colors disabled:opacity-50';
   const sizeCls = size === 'sm' ? 'px-4 py-2 text-[10px]' : 'px-6 py-3 text-xs';
   const variantCls = {
-    primary: 'bg-neutral-900 text-neutral-0 hover:bg-neutral-800',
+    primary: 'bg-neutral-900 text-white hover:bg-neutral-800',
     secondary:
-      'border border-neutral-900 text-neutral-900 hover:bg-neutral-100 dark:border-neutral-50 dark:text-neutral-50 dark:hover:bg-neutral-800',
+      'border border-neutral-900 text-neutral-900 hover:bg-neutral-100 dark:border-neutral-800 dark:text-neutral-900 dark:hover:bg-neutral-800',
     danger:
-      'border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0 dark:border-neutral-50 dark:text-neutral-50',
+      'border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white dark:border-neutral-800 dark:text-neutral-900',
   }[variant];
   return (
     <button

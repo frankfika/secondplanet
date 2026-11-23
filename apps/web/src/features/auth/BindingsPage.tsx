@@ -222,7 +222,7 @@ export function BindingsPage() {
         {user && (
           <Card variant="outlined" padding="md" className="mb-8">
             <div className="flex items-start gap-3 mb-5">
-              <div className="w-10 h-10 rounded-lg bg-neutral-900 text-neutral-0 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-neutral-900 text-white flex items-center justify-center">
                 <Lock className="w-5 h-5" />
               </div>
               <div>
@@ -303,7 +303,7 @@ export function BindingsPage() {
                     <div
                       className={
                         isPrimary
-                          ? 'w-10 h-10 rounded-lg bg-neutral-900 text-neutral-0 flex items-center justify-center'
+                          ? 'w-10 h-10 rounded-lg bg-neutral-900 text-white flex items-center justify-center'
                           : 'w-10 h-10 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-600'
                       }
                     >
@@ -391,7 +391,7 @@ export function BindingsPage() {
               {t('auth.identity.warning_desc', '解绑会立即吊销对应 provider 的 refresh token。')} 如发现异常登录，请
               <a
                 href="/enterprise#inquiry"
-                className="text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-neutral-0"
+                className="text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-white"
               >
                 联系支持团队
               </a>

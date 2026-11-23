@@ -39,7 +39,7 @@ export function SubmissionsPanel({ hackathonId }: { hackathonId: string }) {
               <div className="col-span-3 text-xs truncate">{submission.team?.name || submission.user?.name || submission.userId || '个人作品'}</div>
               <div className="col-span-2 text-xs font-bold">{STATUS_LABELS[submission.status]}</div>
               <div className="col-span-2 text-sm font-bold">{submission.score ?? '—'}{submission.score != null && <span className="text-[10px] font-bold text-neutral-600"> /100</span>}</div>
-              <div className="col-span-1 text-right"><button type="button" title="查看并评审" aria-label={`评审 ${submission.title}`} onClick={() => setSelected(submission)} className="p-2 hover:bg-neutral-900 hover:text-neutral-0"><Eye className="w-4 h-4" /></button></div>
+              <div className="col-span-1 text-right"><button type="button" title="查看并评审" aria-label={`评审 ${submission.title}`} onClick={() => setSelected(submission)} className="p-2 hover:bg-neutral-900 hover:text-white"><Eye className="w-4 h-4" /></button></div>
             </div>
           ))}
         </div>
