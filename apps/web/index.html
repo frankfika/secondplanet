@@ -31,9 +31,9 @@
     <meta http-equiv="Content-Security-Policy" content="
       default-src 'self';
       script-src 'self' https://www.youtube.com;
-      style-src 'self' 'unsafe-inline' https://api.fontshare.com https://fonts.googleapis.com;
+      style-src 'self' 'unsafe-inline';
       img-src 'self' data: https://coresg-normal.trae.ai https://api.dicebear.com https://picsum.photos https://fastly.picsum.photos;
-      font-src 'self' data: https://cdn.fontshare.com https://fonts.gstatic.com;
+      font-src 'self' data:;
       connect-src 'self' https://generativelanguage.googleapis.com;
       frame-src https://www.youtube.com;
       object-src 'none';
@@ -41,16 +41,13 @@
       form-action 'self';
     ">
     <!--
-      字体(见 DESIGN.md §3):
-        Satoshi        拉丁正文/标题 — Fontshare
-        Noto Sans SC   中文正文/标题 — 思源黑体
-        JetBrains Mono 数字/代码/ID — Google Fonts
+      字体(见 DESIGN.md §3)全部自托管(apps/web/src/styles/fonts.css):
+        Satoshi        拉丁正文/标题 — /fonts/satoshi/*.woff2
+        Noto Sans SC   中文正文/标题 — @fontsource(打包为同源 woff2)
+        JetBrains Mono 数字/代码/ID — @fontsource
+      不再用 Google Fonts / Fontshare CDN: 国内访问不稳 + e2e 额外请求头会触发 CORS 预检失败。
       正文字体家族上限 2 个(Satoshi + 思源黑体);mono 是功能性例外。
     -->
-    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" />
     <link rel="stylesheet" href="/index.css">
   </head>
   <body>

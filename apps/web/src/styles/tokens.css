@@ -31,7 +31,7 @@
   --neutral-300:  #dad9d6;   --neutral-300-rgb:218 217 214;
   --neutral-400:  #bcbbb5;   --neutral-400-rgb:188 187 181;
   --neutral-500:  #8d8d86;   --neutral-500-rgb:141 141 134;
-  --neutral-600:  #6f6d66;   --neutral-600-rgb:111 109 102;
+  --neutral-600:  #62605b;   --neutral-600-rgb:98 96 91;
   --neutral-700:  #63635e;   --neutral-700-rgb:99 99 94;
   --neutral-800:  #3a3a36;   --neutral-800-rgb:58 58 54;
   --neutral-900:  #21201c;   --neutral-900-rgb:33 32 28;
@@ -48,11 +48,11 @@
   /* === 语义色:Radix green / amber / red === */
   --success-500:     #30a46c;   --success-500-rgb: 48 164 108;
   --success-100:     #e6f6eb;   --success-100-rgb: 230 246 235;
-  --success-700:     #218358;   --success-700-rgb: 33 131 88;
+  --success-700:     #146c42;   --success-700-rgb: 20 108 66;
 
   --warning-500:     #ffc53d;   --warning-500-rgb: 255 197 61;
   --warning-100:     #fff7c2;   --warning-100-rgb: 255 247 194;
-  --warning-700:     #ab6400;   --warning-700-rgb: 171 100 0;
+  --warning-700:     #8a4d00;   --warning-700-rgb: 138 77 0;
 
   --danger-500:      #e5484d;   --danger-500-rgb: 229 72 77;
   --danger-100:      #feebec;   --danger-100-rgb: 254 235 236;

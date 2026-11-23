@@ -1,0 +1,35 @@
+/**
+ * 自托管字体 —— 不再依赖 fonts.googleapis.com / cdn.fontshare.com。
+ * 原因:1) 国内访问这两个 CDN 不稳定,首屏字体闪烁;
+ *      2) e2e 的 X-Forwarded-For 头会让跨域字体 CORS 预检失败。
+ * 思源黑体与 JetBrains Mono 走 @fontsource(vite 打包成同源 woff2,按 unicode-range 切片);
+ * Satoshi 的 @fontsource 包已从 npm 下架,直接从 Fontshare CDN 拉文件自托管。
+ */
+
+@import '@fontsource/noto-sans-sc/400.css';
+@import '@fontsource/noto-sans-sc/500.css';
+@import '@fontsource/noto-sans-sc/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/satoshi/satoshi-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/satoshi/satoshi-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/satoshi/satoshi-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  font-style: normal;
+}

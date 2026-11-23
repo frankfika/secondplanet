@@ -2,14 +2,16 @@
  * Apps/web 全局样式入口
  *
  * 顺序:
- *   1. tokens.css — CSS variables(:root + .dark)
- *   2. print.css
- *   3. Tailwind base/components/utilities
- *   4. base 层 — body 默认(用 token)
+ *   1. fonts.css — 自托管字体(@font-face 必须先于一切其他规则)
+ *   2. tokens.css — CSS variables(:root + .dark)
+ *   3. print.css
+ *   4. Tailwind base/components/utilities
+ *   5. base 层 — body 默认(用 token)
  *
  * 视觉规范见 apps/web/DESIGN.md;色值只在 src/styles/tokens.css。
  */
 
+@import './src/styles/fonts.css';
 @import './src/styles/tokens.css';
 @import './src/styles/print.css';
 @tailwind base;
