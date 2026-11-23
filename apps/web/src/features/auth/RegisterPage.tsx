@@ -6,7 +6,7 @@
  * 提交:POST /api/v1/auth/register → 成功后自动登录
  */
 import { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '../../lib/zodResolver';
@@ -18,6 +18,7 @@ import { ProviderButtons } from '../../components/auth/ProviderButtons';
 import { AuthShell, AuthTabSwitcher } from '../../components/auth/AuthShell';
 import { useToast } from '../../components/auth/Toast';
 import { useAuth } from '../../lib/auth/AuthContext';
+import { markOAuthLoginFrom } from '../../lib/auth/oauthCallback';
 import { extractErrorMessage } from '../../lib/apiError';
 import { api } from '../../lib/api';
 
@@ -43,6 +44,13 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // 与 LoginPage 同规则: ?from= 必须是 / 开头的同源路径
+  const requestedFrom = params.get('from');
+  const from =
+    requestedFrom?.startsWith('/') && !requestedFrom.startsWith('//')
+      ? requestedFrom
+      : '/';
   const { signIn, user, providers, isAuthenticating } = useAuth();
   const { showToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
@@ -64,9 +72,9 @@ export function RegisterPage() {
 
   useEffect(() => {
     if (!isAuthenticating && user) {
-      navigate('/', { replace: true });
+      navigate(from, { replace: true });
     }
-  }, [isAuthenticating, user, navigate]);
+  }, [isAuthenticating, user, from, navigate]);
 
   /**
    * 后端 P0-1 实现:
@@ -89,9 +97,9 @@ export function RegisterPage() {
         password: values.password,
       });
       showToast('注册成功, 欢迎加入!', 'success');
-      // C-07 方案 A: 注册成功 → 落地 onboarding 引导页(复用 /ai-courses/new),
-      // 由 CreateAiCoursePage 判定是否已有 LearningProject 来跳过 onboarding。
-      navigate('/ai-courses/new?onboarding=1', { replace: true });
+      // 有明确来路(如报名页)先送回来路; 否则按 C-07 方案 A 落地 onboarding 引导页
+      // (复用 /ai-courses/new), 由 CreateAiCoursePage 判定是否已有 LearningProject 跳过。
+      navigate(from !== '/' ? from : '/ai-courses/new?onboarding=1', { replace: true });
     } catch (err: unknown) {
       const msg = extractErrorMessage(err, '注册失败,请稍后再试');
       showToast(msg, 'error', 4000);
@@ -99,6 +107,7 @@ export function RegisterPage() {
   });
 
   const handleProviderClick = (providerId: string, label: string) => {
+    markOAuthLoginFrom(from);
     void signIn({ kind: 'oauth-redirect', provider: providerId }).catch((err) => {
       if (err instanceof Error && err.message === 'Redirecting to OAuth provider…') return;
       showToast(`${label} 注册启动失败，请稍后重试`, 'error', 4000);
@@ -122,8 +131,8 @@ export function RegisterPage() {
     <AuthShell>
       <AuthTabSwitcher
         current="register"
-        loginHref="/auth/login"
-        registerHref="/auth/register"
+        loginHref={from !== '/' ? `/auth/login?from=${encodeURIComponent(from)}` : '/auth/login'}
+        registerHref={from !== '/' ? `/auth/register?from=${encodeURIComponent(from)}` : '/auth/register'}
       />
 
       <header>

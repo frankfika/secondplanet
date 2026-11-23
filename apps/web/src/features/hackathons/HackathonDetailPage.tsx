@@ -60,6 +60,17 @@ export function HackathonDetailPage() {
   const user = useAuthStore((state) => state.user);
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  // 深链: /hackathons/:id?tab=participation 直达指定 tab (消费一次即从 URL 去掉)
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (!tab || !TABS.some((t) => t.key === tab)) return;
+    setActiveTab(tab as TabKey);
+    const next = new URLSearchParams(searchParams);
+    next.delete('tab');
+    setSearchParams(next, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     const joinTeamId = searchParams.get('joinTeam');
     if (!joinTeamId || !id || !user) return;
@@ -172,11 +183,11 @@ export function HackathonDetailPage() {
                 className="object-cover"
               />
             ) : (
-              <div className="relative w-full h-full overflow-hidden bg-neutral-200 p-8 flex flex-col justify-end text-neutral-900">
-                <div className="absolute -right-8 -top-8 w-64 h-64 rounded-full border-[32px] border-neutral-900/10" />
-                <div className="absolute right-24 top-16 w-24 h-24 rounded-full bg-neutral-900" />
+              <div className="relative w-full h-full overflow-hidden bg-neutral-200 p-6 sm:p-8 flex flex-col justify-end text-neutral-900">
+                <div className="absolute -right-8 -top-8 w-64 h-64 rounded-full border-[32px] border-neutral-900/10 hidden sm:block" />
+                <div className="absolute right-24 top-16 w-24 h-24 rounded-full bg-neutral-900 hidden sm:block" />
                 <div className="relative text-[10px] font-bold uppercase tracking-[0.35em] text-neutral-600">SecondPlanet · Hackathon</div>
-                <div className="relative mt-2 max-w-md text-3xl md:text-5xl font-bold tracking-tighter leading-none uppercase">Build what matters.</div>
+                <div className="relative mt-2 max-w-md text-2xl sm:text-3xl md:text-5xl font-bold tracking-tighter leading-none uppercase">Build what matters.</div>
               </div>
             )}
           </div>

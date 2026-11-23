@@ -305,6 +305,14 @@ export class HackathonsService {
     if (hackathon.status === HackathonStatus.cancelled) {
       throw new ForbiddenException('该黑客松已取消');
     }
+    // 评审中/已结束不再接受报名 —— 只拦 cancelled 会让评审中的活动继续进人。
+    // 前端 ParticipantHub 另有入口守卫, 这里是最终防线(直接调 API 也能拦住)。
+    if (hackathon.status === HackathonStatus.judging) {
+      throw new ForbiddenException('该黑客松正在评审中，报名已关闭');
+    }
+    if (hackathon.status === HackathonStatus.finished) {
+      throw new ForbiddenException('该黑客松已结束，报名已关闭');
+    }
 
     if (
       hackathon.registerDeadline &&

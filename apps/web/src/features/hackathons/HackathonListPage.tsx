@@ -78,19 +78,19 @@ export function HackathonListPage() {
         )}
         aria-hidden={isCollapsed}
       >
-        <div className="max-w-7xl mx-auto px-6 py-16 md:py-24">
+        <div className="max-w-7xl mx-auto px-6 py-10 md:py-24">
           <div className="flex items-center gap-2 mb-4">
             <Rocket className="w-4 h-4 text-neutral-0/60" />
             <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-0/50">
               {eyebrow}
             </div>
           </div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter uppercase leading-[0.9] mb-6">
+          <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold tracking-tighter uppercase leading-[0.9] mb-4 md:mb-6">
             {headlineLines[0] ?? headline}
             <br />{headlineLines[1] ?? ''}
             <br />{headlineLines[2] ?? ''}
           </h1>
-          <p className="text-neutral-0/60 text-lg leading-relaxed max-w-2xl">
+          <p className="text-neutral-0/60 text-base md:text-lg leading-relaxed max-w-2xl">
             {sub}
           </p>
         </div>
@@ -106,7 +106,7 @@ export function HackathonListPage() {
             items={TABS.map((tab) => ({ key: tab.key, label: tab.label }))}
             className="flex flex-nowrap md:flex-wrap items-stretch border border-neutral-900 dark:border-neutral-700 divide-x divide-neutral-900 overflow-x-auto md:overflow-visible scrollbar-hide"
             itemClassName={(_, active) =>
-              `px-4 py-2 whitespace-nowrap text-xs font-bold uppercase tracking-widest transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900 ${
+              `px-3 sm:px-4 py-2 whitespace-nowrap text-[10px] sm:text-xs font-bold uppercase tracking-widest transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900 ${
                 active ? 'bg-neutral-900 text-neutral-0' : 'bg-neutral-0 text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800'
               }`
             }

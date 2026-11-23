@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, Download, UserCheck } from 'lucide-react';
 import type { HackathonWithDetails, UploadedFileMeta } from '@secondplanet/shared-types';
 import { useAuthStore } from '../../stores/authStore';
@@ -35,10 +35,11 @@ export function ParticipantHub({ hackathon, onRegister }: { hackathon: Hackathon
     }
   };
 
+  const location = useLocation();
   if (!user) {
     return (
       <EmptyParticipant title="登录后管理参赛事项" description="报名审核、组队和作品提交都会集中在这里。">
-        <Link to={`/auth/login?from=${encodeURIComponent(`/hackathons/${hackathon.id}`)}`} className="inline-flex items-center gap-2 bg-neutral-900 px-5 py-3 text-xs font-bold text-neutral-0">登录并返回 <ArrowRight className="w-4 h-4" /></Link>
+        <Link to={`/auth/login?from=${encodeURIComponent(location.pathname + location.search)}`} className="inline-flex items-center gap-2 bg-neutral-900 px-5 py-3 text-xs font-bold text-neutral-0">登录并返回 <ArrowRight className="w-4 h-4" /></Link>
       </EmptyParticipant>
     );
   }
@@ -50,9 +51,15 @@ export function ParticipantHub({ hackathon, onRegister }: { hackathon: Hackathon
   if (isLoading) return <p className="py-16 text-center text-sm text-neutral-600 dark:text-neutral-400">加载参赛信息…</p>;
 
   if (!active) {
-    const closed = !!hackathon.registerDeadline && new Date(hackathon.registerDeadline).getTime() < Date.now();
+    const deadlinePassed = !!hackathon.registerDeadline && new Date(hackathon.registerDeadline).getTime() < Date.now();
+    // 与 RegistrationFlow / 后端 register() 对齐: 评审中/已结束/已取消一律关闭报名入口
+    const statusClosed = hackathon.status === 'judging' || hackathon.status === 'finished' || hackathon.status === 'cancelled';
+    const closed = deadlinePassed || statusClosed;
+    const closedTitle = statusClosed
+      ? hackathon.status === 'judging' ? '评审中，报名已关闭' : hackathon.status === 'finished' ? '活动已结束' : '活动已取消'
+      : '报名已截止';
     return (
-      <EmptyParticipant title={closed ? '报名已截止' : '先完成报名，再开始构建'} description="提交报名后，可在这里查看审核结果。审核通过即可组队和提交作品。">
+      <EmptyParticipant title={closed ? closedTitle : '先完成报名，再开始构建'} description="提交报名后，可在这里查看审核结果。审核通过即可组队和提交作品。">
         {!closed && <Button onClick={onRegister}>填写报名信息 <ArrowRight className="w-4 h-4" /></Button>}
       </EmptyParticipant>
     );

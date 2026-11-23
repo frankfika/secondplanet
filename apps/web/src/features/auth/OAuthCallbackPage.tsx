@@ -5,6 +5,7 @@ import { AuthShell } from '../../components/auth/AuthShell';
 import { api } from '../../lib/api';
 import {
   consumeOAuthLink,
+  consumeOAuthLoginFrom,
   isOAuthLinkState,
   providerFromOAuthState,
 } from '../../lib/auth/oauthCallback';
@@ -57,9 +58,10 @@ export function OAuthCallbackPage() {
         }
         const loginData = data as OAuthCallbackResponse;
         useAuthStore.getState().setAuth(loginData.user, loginData.accessToken);
+        const from = consumeOAuthLoginFrom();
         const target = loginData.user.passwordResetRequired
           ? '/dashboard/settings/bindings?change-password=required'
-          : loginData.user.role === 'admin' ? '/admin' : '/';
+          : loginData.user.role === 'admin' && !from ? '/admin' : from ?? '/';
         navigate(target, { replace: true });
       })
       .catch((err: unknown) => {

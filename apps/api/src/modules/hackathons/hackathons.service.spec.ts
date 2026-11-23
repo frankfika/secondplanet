@@ -452,6 +452,34 @@ describe('HackathonsService', () => {
       expect(mockPrisma.hackathonRegistration.create).not.toHaveBeenCalled();
     });
 
+    it('评审中 (judging) 的 hackathon 应抛 ForbiddenException', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.judging,
+        registerDeadline: null,
+      });
+
+      await expect(service.register('u1', 'h1')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockPrisma.hackathonRegistration.create).not.toHaveBeenCalled();
+    });
+
+    it('已结束 (finished) 的 hackathon 应抛 ForbiddenException', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.finished,
+        registerDeadline: null,
+      });
+
+      await expect(service.register('u1', 'h1')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockPrisma.hackathonRegistration.create).not.toHaveBeenCalled();
+    });
+
     it('registerDeadline 已过应抛 ForbiddenException (报名已截止)', async () => {
       service = await buildService();
       const pastDate = new Date(Date.now() - 24 * 60 * 60 * 1000);

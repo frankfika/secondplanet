@@ -23,6 +23,7 @@ import { ProviderButtons } from '../../components/auth/ProviderButtons';
 import { AuthShell, AuthTabSwitcher } from '../../components/auth/AuthShell';
 import { useToast } from '../../components/auth/Toast';
 import { useAuth } from '../../lib/auth/AuthContext';
+import { markOAuthLoginFrom } from '../../lib/auth/oauthCallback';
 import { extractErrorMessage } from '../../lib/apiError';
 import { usePageSettings, useI18n, pickPage } from '../../lib/cms';
 import { useWebAssistantStore } from '../../stores/webAssistantStore';
@@ -71,7 +72,7 @@ export function LoginPage() {
     if (!isAuthenticating && user) {
       const target = user.passwordResetRequired
         ? '/dashboard/settings/bindings?change-password=required'
-        : user.role === 'admin' ? '/admin' : from;
+        : user.role === 'admin' && from === '/' ? '/admin' : from;
       navigate(target, { replace: true });
     }
   }, [isAuthenticating, user, from, navigate]);
@@ -89,7 +90,7 @@ export function LoginPage() {
       // — 之前 from 默认 '/', admin 登录后停在首页看不出身份差异
       const target = session.user.passwordResetRequired
         ? '/dashboard/settings/bindings?change-password=required'
-        : session.user.role === 'admin' ? '/admin' : from;
+        : session.user.role === 'admin' && from === '/' ? '/admin' : from;
       // v1.9-alpha.1 (B-02): 登录后恢复"打开 AI 助手"意图 (UX-AUDIT C-08)。
       // 'web-assistant' 是字符串 sentinel,不是路由 — 不参与 navigate,只触发 drawer。
       if (stateFrom === 'web-assistant') {
@@ -104,6 +105,8 @@ export function LoginPage() {
   });
 
   const handleProviderClick = (providerId: string, label: string) => {
+    // 第三方授权会离开本站, 先把落地路径存进 sessionStorage, 回调时带回
+    markOAuthLoginFrom(from);
     void signIn({ kind: 'oauth-redirect', provider: providerId }).catch((err) => {
       if (err instanceof Error && err.message === 'Redirecting to OAuth provider…') return;
       showToast(`${label} 登录启动失败，请稍后重试`, 'error', 4000);
@@ -128,8 +131,8 @@ export function LoginPage() {
     <AuthShell>
       <AuthTabSwitcher
         current="login"
-        loginHref="/auth/login"
-        registerHref="/auth/register"
+        loginHref={from !== '/' ? `/auth/login?from=${encodeURIComponent(from)}` : '/auth/login'}
+        registerHref={from !== '/' ? `/auth/register?from=${encodeURIComponent(from)}` : '/auth/register'}
       />
 
       {/* CMS-driven copy (page_settings.auth.{h1_login, sub_login}) */}

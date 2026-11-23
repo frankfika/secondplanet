@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import type { HackathonFormField, HackathonWithDetails } from '@secondplanet/shared-types';
@@ -47,7 +48,20 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
   const closed = !!hackathon.registerDeadline && new Date(hackathon.registerDeadline).getTime() < Date.now();
   // 已取消/已结束/评审中的活动不再开放任何报名入口(避免外部 CTA 把用户带去失效页面)
   const openForRegistration = hackathon.status !== 'cancelled' && hackathon.status !== 'finished' && hackathon.status !== 'judging';
-  const loginHref = `/auth/login?from=${encodeURIComponent(`/hackathons/${hackathon.id}`)}`;
+  const location = useLocation();
+  const [, setSearchParams] = useSearchParams();
+  // 深链报名: /hackathons/:id?register=1 —— 已登录直接弹表单; 未登录先登录/注册,
+  // loginHref 里的 from 保留 register=1, 登录回跳后这里的 effect 会接着把表单弹开。
+  const loginHref = `/auth/login?from=${encodeURIComponent(location.pathname + location.search)}`;
+  useEffect(() => {
+    const wantRegister = new URLSearchParams(location.search).get('register') === '1';
+    if (!wantRegister || !user || isLoading) return;
+    const next = new URLSearchParams(location.search);
+    next.delete('register');
+    setSearchParams(next, { replace: true });
+    if (!activeRegistration && !closed && openForRegistration) onOpenChange(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search, user, isLoading]);
 
   return (
     <>

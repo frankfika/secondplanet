@@ -58,3 +58,26 @@ export function clearOAuthLink() {
     // Ignore storage failures.
   }
 }
+
+// OAuth 登录前的落地路径(如 /hackathons/:id?register=1)。
+// state 由后端签名不可注入, 这里用 sessionStorage 旁路带回, 回到本站后消费。
+const OAUTH_LOGIN_FROM_KEY = 'secondplanet.oauth-login-from';
+
+export function markOAuthLoginFrom(from: string) {
+  try {
+    window.sessionStorage.setItem(OAUTH_LOGIN_FROM_KEY, from);
+  } catch {
+    // Privacy modes may disable sessionStorage; login still works, just lands on /.
+  }
+}
+
+/** 读取并清除登录前落地的路径; 仅接受 / 开头的同源路径。 */
+export function consumeOAuthLoginFrom(): string | null {
+  try {
+    const from = window.sessionStorage.getItem(OAUTH_LOGIN_FROM_KEY);
+    window.sessionStorage.removeItem(OAUTH_LOGIN_FROM_KEY);
+    return from && from.startsWith('/') && !from.startsWith('//') ? from : null;
+  } catch {
+    return null;
+  }
+}
