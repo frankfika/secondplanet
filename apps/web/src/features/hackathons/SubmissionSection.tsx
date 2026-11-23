@@ -50,31 +50,31 @@ export function SubmissionSection({ hackathonId, deadline }: { hackathonId: stri
   };
 
   return (
-    <section className="border-2 border-[#171717] bg-white dark:bg-[#1A1916]" aria-labelledby="submission-section-title">
-      <div className="flex items-center justify-between gap-4 border-b-2 border-[#171717] dark:border-[#3a3a38] p-5">
+    <section className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-900" aria-labelledby="submission-section-title">
+      <div className="flex items-center justify-between gap-4 border-b-2 border-neutral-900 dark:border-neutral-700 p-5">
         <div>
-          <div className="text-[10px] font-black uppercase tracking-[0.25em] text-[#525252] dark:text-[#A8A6A0]">/ Submission</div>
-          <h2 id="submission-section-title" className="mt-1 text-xl font-black tracking-tight">我的作品</h2>
+          <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600 dark:text-neutral-400">/ Submission</div>
+          <h2 id="submission-section-title" className="mt-1 text-xl font-bold tracking-tight">我的作品</h2>
         </div>
         {canEdit && <Button size="sm" onClick={() => setEditor('new')}><Plus className="w-4 h-4" /> 新建草稿</Button>}
       </div>
       <div className="p-5">
-        <p className="mb-4 text-xs text-[#525252] dark:text-[#A8A6A0]">{canEdit ? '截止前可保存草稿、编辑并提交；附件仅你和组织者可下载。' : '提交已截止，作品现为只读状态。'}</p>
-        {isLoading ? <p className="text-sm text-[#525252] dark:text-[#A8A6A0]">加载作品中…</p> : submissions.length === 0 ? (
-          <div className="border border-dashed border-[#A9A79F] p-8 text-center">
-            <FileCheck2 className="mx-auto mb-3 w-6 h-6 text-[#525252] dark:text-[#A8A6A0]" />
-            <p className="text-sm text-[#525252] dark:text-[#A8A6A0]">还没有作品草稿。</p>
+        <p className="mb-4 text-xs text-neutral-600 dark:text-neutral-400">{canEdit ? '截止前可保存草稿、编辑并提交；附件仅你和组织者可下载。' : '提交已截止，作品现为只读状态。'}</p>
+        {isLoading ? <p className="text-sm text-neutral-600 dark:text-neutral-400">加载作品中…</p> : submissions.length === 0 ? (
+          <div className="border border-dashed border-neutral-400 p-8 text-center">
+            <FileCheck2 className="mx-auto mb-3 w-6 h-6 text-neutral-600 dark:text-neutral-400" />
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">还没有作品草稿。</p>
           </div>
         ) : (
           <div className="space-y-4">
             {submissions.map((submission) => (
-              <article key={submission.id} className="border border-[#171717] dark:border-[#3a3a38] p-5">
+              <article key={submission.id} className="border border-neutral-900 dark:border-neutral-700 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <span className={`inline-block px-2 py-1 text-[10px] font-black uppercase tracking-widest ${submission.status === 'draft' ? 'bg-[#EEEDE9] text-[#525252] dark:text-[#A8A6A0]' : 'bg-[#171717] text-white'}`}>
+                    <span className={`inline-block px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${submission.status === 'draft' ? 'bg-neutral-100 text-neutral-600 dark:text-neutral-400' : 'bg-neutral-900 text-white'}`}>
                       {submission.status === 'draft' ? '草稿' : '已提交'}
                     </span>
-                    <h3 className="mt-3 text-xl font-black tracking-tight">{submission.title}</h3>
+                    <h3 className="mt-3 text-xl font-bold tracking-tight">{submission.title}</h3>
                   </div>
                   {canEdit && (
                     <div className="flex flex-wrap gap-2">
@@ -83,10 +83,10 @@ export function SubmissionSection({ hackathonId, deadline }: { hackathonId: stri
                     </div>
                   )}
                 </div>
-                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#444444]">{submission.description}</p>
+                <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-neutral-700">{submission.description}</p>
                 <SubmissionLinks submission={submission} />
                 {!!submission.attachments?.length && (
-                  <ul className="mt-4 border border-[#D8D6CF] divide-y divide-[#D8D6CF]">
+                  <ul className="mt-4 border border-neutral-200 divide-y divide-neutral-200">
                     {submission.attachments?.map((file, index) => (
                       <li key={file.key} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
                         <span className="truncate">{file.name}</span>
@@ -95,7 +95,7 @@ export function SubmissionSection({ hackathonId, deadline }: { hackathonId: stri
                     ))}
                   </ul>
                 )}
-                {submission.feedback && <p className="mt-4 border-l-2 border-[#171717] pl-3 text-xs text-[#525252] dark:text-[#A8A6A0]">评审反馈{submission.scoredBy?.name ? `（${submission.scoredBy.name}）` : ''}：{submission.feedback}</p>}
+                {submission.feedback && <p className="mt-4 border-l-2 border-neutral-900 pl-3 text-xs text-neutral-600 dark:text-neutral-400">评审反馈{submission.scoredBy?.name ? `（${submission.scoredBy.name}）` : ''}：{submission.feedback}</p>}
               </article>
             ))}
           </div>
@@ -160,8 +160,8 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
   return (
     <form onSubmit={save} noValidate className="space-y-5 p-5">
       <EditorInput label="作品标题" required value={title} onChange={(value) => { setTitle(value); setFieldErrors((e) => ({ ...e, title: undefined })); }} maxLength={120} error={fieldErrors.title} />
-      <label className="block text-xs font-black uppercase tracking-wider">作品介绍 *
-        <textarea required aria-invalid={!!fieldErrors.description} aria-describedby={fieldErrors.description ? 'submission-desc-error' : undefined} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setFieldErrors((e) => ({ ...e, description: undefined })); }} className="mt-2 min-h-36 w-full resize-y border border-[#A9A79F] bg-white dark:bg-[#1A1916] px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-[#171717] aria-[invalid=true]:border-red-700" />
+      <label className="block text-xs font-bold uppercase tracking-wider">作品介绍 *
+        <textarea required aria-invalid={!!fieldErrors.description} aria-describedby={fieldErrors.description ? 'submission-desc-error' : undefined} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setFieldErrors((e) => ({ ...e, description: undefined })); }} className="mt-2 min-h-36 w-full resize-y border border-neutral-400 bg-neutral-0 dark:bg-neutral-900 px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-neutral-900 aria-[invalid=true]:border-red-700" />
         {fieldErrors.description && <span id="submission-desc-error" role="alert" className="mt-1 block text-xs font-normal normal-case tracking-normal text-red-700">{fieldErrors.description}</span>}
       </label>
       <EditorInput label="演示地址" type="url" value={demoUrl} onChange={setDemoUrl} placeholder="https://…" />
@@ -178,7 +178,7 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
         onDownload={submission ? (_, index) => onDownload(submission.id, index) : undefined}
       />
       <Button type="submit" size="lg" fullWidth isLoading={saving}>{submission?.status === 'submitted' ? '保存修改' : '保存草稿'}</Button>
-      {submission?.status !== 'submitted' && <p className="text-center text-xs text-[#525252] dark:text-[#A8A6A0]">保存后，在作品卡片点击“提交作品”完成正式提交。</p>}
+      {submission?.status !== 'submitted' && <p className="text-center text-xs text-neutral-600 dark:text-neutral-400">保存后，在作品卡片点击“提交作品”完成正式提交。</p>}
     </form>
   );
 }
@@ -186,8 +186,8 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
 function EditorInput({ label, value, onChange, error, ...props }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; maxLength?: number; placeholder?: string; error?: string }) {
   const errorId = `${label}-error`;
   return (
-    <label className="block text-xs font-black uppercase tracking-wider">{label}{props.required && ' *'}
-      <input {...props} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!error} aria-describedby={error ? errorId : undefined} className="mt-2 w-full border border-[#A9A79F] bg-white dark:bg-[#1A1916] px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-[#171717] aria-[invalid=true]:border-red-700" />
+    <label className="block text-xs font-bold uppercase tracking-wider">{label}{props.required && ' *'}
+      <input {...props} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!error} aria-describedby={error ? errorId : undefined} className="mt-2 w-full border border-neutral-400 bg-neutral-0 dark:bg-neutral-900 px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-neutral-900 aria-[invalid=true]:border-red-700" />
       {error && <span id={errorId} role="alert" className="mt-1 block text-xs font-normal normal-case tracking-normal text-red-700">{error}</span>}
     </label>
   );
@@ -202,7 +202,7 @@ function SubmissionLinks({ submission }: { submission: ParticipantSubmission }) 
   if (!links.length) return null;
   return (
     <div className="mt-4 flex flex-wrap gap-2">
-      {links.map(([label, url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 border border-[#171717] px-3 py-1.5 text-xs font-bold hover:bg-[#EEEDE9] dark:hover:bg-[#2C2A26]">{label}<ArrowUpRight className="w-3 h-3" /></a>)}
+      {links.map(([label, url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 border border-neutral-900 px-3 py-1.5 text-xs font-bold hover:bg-neutral-100 dark:hover:bg-neutral-800">{label}<ArrowUpRight className="w-3 h-3" /></a>)}
     </div>
   );
 }

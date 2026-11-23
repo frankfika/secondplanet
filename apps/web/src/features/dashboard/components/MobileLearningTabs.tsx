@@ -29,7 +29,7 @@ export function MobileLearningTabs({
   };
 
   return (
-    <div role="tablist" aria-label="学习视图" className="grid border-b border-neutral-200 bg-white dark:border-neutral-400 dark:bg-neutral-100 md:hidden" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+    <div role="tablist" aria-label="学习视图" className="grid border-b border-neutral-200 bg-neutral-0 dark:border-neutral-400 dark:bg-neutral-100 md:hidden" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
       {tabs.map((tab, index) => (
         <button
           key={tab.id}

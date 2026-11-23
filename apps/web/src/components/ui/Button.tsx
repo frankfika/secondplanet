@@ -1,14 +1,16 @@
 /**
- * Button — P0-4 基础组件
+ * Button — 基础组件
  *
- * variant: primary(brutalist 黑底) / secondary(中性描边) / ghost(纯文字) / danger
+ * variant: primary(teal 主 CTA) / secondary(中性描边) / ghost(纯文字) / danger
  * size: sm / md / lg
  * 支持 leftIcon / rightIcon / isLoading / disabled
  *
- * 设计系统约定:
- *   - 调色板走 brutalist 黑白:#171717 主色 / #262626 hover / #EEEDE9 软底
- *   - 不允许的字体:spec §2.4 — 不上 font-weight 300 / 800+
- *   - 不硬编码中性色:走 neutral-* token(0/100/200/600/900/950)
+ * 设计系统约定(见 DESIGN.md §9):
+ *   - 主 CTA 是唯一的强调色落点:bg-brand-700,hover 收到 brand-900
+ *   - 8px 圆角(rounded-md),不用胶囊
+ *   - 焦点环 2px brand-500 + 2px offset,永远可见
+ *   - 禁用态不是「变淡」,而是换成中性档(bg-neutral-100 / text-neutral-400)
+ *   - 移动端触摸目标 ≥ 44px(max-sm:min-h-11)
  */
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -28,34 +30,35 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const baseClass =
   'inline-flex items-center justify-center gap-2 font-medium rounded-md ' +
-  'transition-all duration-150 select-none whitespace-nowrap ' +
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#171717] focus-visible:ring-offset-2 ' +
+  'transition-colors duration-150 select-none whitespace-nowrap ' +
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 ' +
   'focus-visible:ring-offset-neutral-0 dark:focus-visible:ring-offset-neutral-950 ' +
-  'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none';
+  'disabled:cursor-not-allowed disabled:pointer-events-none';
 
 const variantClass: Record<ButtonVariant, string> = {
-  // 主 CTA:brutalist 黑底,hover 提亮到 #262626(spec §2.5 不再允许彩色阴影)
+  // 主 CTA:全站唯一强调色落点
   primary:
-    'bg-[#171717] text-white hover:bg-[#262626] active:bg-[#171717]',
-  // 中性描边:浅底 + 暗字
+    'bg-brand-700 text-neutral-0 hover:bg-brand-900 active:bg-brand-700 ' +
+    'disabled:bg-neutral-100 disabled:text-neutral-400',
+  // 次 CTA:中性描边,不抢主行动
   secondary:
-    'bg-neutral-100 text-neutral-900 hover:bg-neutral-200 ' +
-    'border border-transparent ' +
-    'dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200',
-  // ghost:无底,hover 才有底
+    'bg-neutral-0 text-neutral-900 border border-neutral-300 hover:bg-neutral-100 hover:border-neutral-400 ' +
+    'dark:bg-neutral-0 dark:text-neutral-900 ' +
+    'disabled:bg-neutral-100 disabled:text-neutral-400 disabled:border-neutral-200',
+  // 三级:纯文字,强调色只给链接级操作
   ghost:
-    'bg-transparent text-neutral-900 hover:bg-neutral-100 ' +
-    'dark:text-neutral-900 dark:hover:bg-neutral-100',
-  // danger
+    'bg-transparent text-brand-700 hover:bg-neutral-100 hover:text-brand-900 ' +
+    'disabled:text-neutral-400 disabled:hover:bg-transparent',
+  // 危险操作:实心红,hover 收到深一档
   danger:
-    'bg-danger-500 text-white hover:bg-danger-500/90 active:bg-danger-500/80 ' +
-    'shadow-sm',
+    'bg-danger-500 text-neutral-0 hover:bg-danger-700 active:bg-danger-500 ' +
+    'disabled:bg-neutral-100 disabled:text-neutral-400',
 };
 
 const sizeClass: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-sm',
-  md: 'h-10 px-4 text-sm',
-  lg: 'h-12 px-6 text-base',
+  sm: 'h-8 max-sm:min-h-11 px-3 text-body-sm',
+  md: 'h-10 max-sm:min-h-11 px-4 text-body-sm',
+  lg: 'h-12 max-sm:min-h-11 px-6 text-body',
 };
 
 export function buttonClassName({

@@ -38,7 +38,7 @@ interface CommandPaletteProps {
 
 // 每个 type 的视觉元数据
 const TYPE_META: Record<SearchResultType, { label: string; icon: typeof BookOpen; color: string }> = {
-  course: { label: '课程', icon: BookOpen, color: 'text-[#171717]' },
+  course: { label: '课程', icon: BookOpen, color: 'text-neutral-900' },
   degree: { label: '学位', icon: GraduationCap, color: 'text-xp-500' },
   hackathon: { label: '黑客松', icon: Trophy, color: 'text-warning-500' },
   instructor: { label: '讲师', icon: UserIcon, color: 'text-info-500' },
@@ -319,7 +319,7 @@ let runningIdx = matchedCommands.length;
           'sm:max-w-[600px] md:max-w-[600px] lg:max-w-[720px]',
           'sm:max-h-[400px] md:max-h-[400px] lg:max-h-[440px]',
           'bg-neutral-0 dark:bg-neutral-100',
-          'rounded-none sm:rounded-xl',
+          'rounded-none sm:rounded-lg',
           'border border-neutral-200',
           'shadow-lg',
           'flex flex-col overflow-hidden',
@@ -382,7 +382,7 @@ let runningIdx = matchedCommands.length;
               {recentSearches.length > 0 && (
                 <div className="mb-5">
                   <div className="flex items-center justify-between mb-3">
-                    <div className="text-[10px] font-black uppercase tracking-widest text-neutral-600 dark:text-neutral-600">
+                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600">
                       最近搜索
                     </div>
                     <button
@@ -407,7 +407,7 @@ let runningIdx = matchedCommands.length;
                         }}
                         className={cn(
                           'px-3 py-1.5 rounded-full text-sm font-medium',
-                          'bg-white dark:bg-neutral-0 border border-neutral-200',
+                          'bg-neutral-0 dark:bg-neutral-0 border border-neutral-200',
                           'text-neutral-700 hover:border-neutral-950 hover:text-neutral-950',
                           'transition-colors',
                         )}
@@ -418,7 +418,7 @@ let runningIdx = matchedCommands.length;
                   </div>
                 </div>
               )}
-              <div className="text-[10px] font-black uppercase tracking-widest text-neutral-600 dark:text-neutral-600 mb-3">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 mb-3">
                 {t('common.search.hot', '热门搜索')}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -433,7 +433,7 @@ let runningIdx = matchedCommands.length;
                       'px-3 py-1.5 rounded-full text-sm font-medium',
                       'bg-neutral-100 dark:bg-neutral-100',
                       'text-neutral-900 dark:text-neutral-900',
-                      'hover:bg-[#EEEDE9] dark:hover:bg-[#EEEDE9] hover:text-[#171717]',
+                      'hover:bg-neutral-100 dark:hover:bg-neutral-100 hover:text-neutral-900',
                       'transition-colors',
                     )}
                   >
@@ -458,7 +458,7 @@ let runningIdx = matchedCommands.length;
           {/* v1.9-alpha.2 (batch-9 C-06): 命令组 — 始终放在搜索结果前 */}
           {matchedCommands.length > 0 && (
             <div className="py-2" data-testid="commands-section">
-              <div className="px-5 py-2 text-[10px] font-black uppercase tracking-widest text-neutral-600 dark:text-neutral-600 flex items-center gap-2">
+              <div className="px-5 py-2 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 flex items-center gap-2">
                 <Command className="w-3 h-3" />
                 命令
                 <span className="text-neutral-400">({matchedCommands.length})</span>
@@ -480,7 +480,7 @@ let runningIdx = matchedCommands.length;
                       'w-full text-left px-5 py-2 flex items-center justify-between gap-2',
                       'transition-colors',
                       selected
-                        ? 'bg-[#171717] text-white'
+                        ? 'bg-neutral-900 text-neutral-0'
                         : 'text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-200',
                     )}
                   >
@@ -491,7 +491,7 @@ let runningIdx = matchedCommands.length;
                     <ArrowUpRight
                       className={cn(
                         'w-3.5 h-3.5 shrink-0',
-                        selected ? 'text-white/80' : 'text-neutral-400',
+                        selected ? 'text-neutral-0/80' : 'text-neutral-400',
                       )}
                     />
                   </button>
@@ -508,7 +508,7 @@ let runningIdx = matchedCommands.length;
                 const Icon = TYPE_META[g.type].icon;
                 return (
                   <div key={g.type} className="mb-1">
-                    <div className="px-5 py-2 text-[10px] font-black uppercase tracking-widest text-neutral-600 dark:text-neutral-600 flex items-center gap-2">
+                    <div className="px-5 py-2 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 flex items-center gap-2">
                       <Icon className={cn('w-3 h-3', TYPE_META[g.type].color)} />
                       {TYPE_META[g.type].label}
                       <span className="text-neutral-400">({g.items.length})</span>
@@ -557,7 +557,7 @@ let runningIdx = matchedCommands.length;
 
         {/* 底部:计数 + 键盘 hint(桌面) */}
         {flat.length > 0 && (
-          <div className="hidden sm:flex items-center justify-between px-5 py-2 border-t border-neutral-200 text-[10px] font-black uppercase tracking-widest text-neutral-600 dark:text-neutral-600 shrink-0">
+          <div className="hidden sm:flex items-center justify-between px-5 py-2 border-t border-neutral-200 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 shrink-0">
             <span>
               {matchedCommands.length > 0
                 ? `命令 ${matchedCommands.length} 条 · `
@@ -615,7 +615,7 @@ function ResultRow({
         'w-full text-left px-5 py-2.5 flex items-start gap-3',
         'transition-colors',
         selected
-          ? 'bg-[#EEEDE9] dark:bg-[#171717]/30'
+          ? 'bg-neutral-100 dark:bg-neutral-900/30'
           : 'hover:bg-neutral-50 dark:hover:bg-neutral-100',
       )}
     >
@@ -625,7 +625,7 @@ function ResultRow({
             {item.title}
           </span>
           {item.badge && (
-            <span className="text-[10px] font-black uppercase tracking-widest text-neutral-600 dark:text-neutral-600 shrink-0">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 shrink-0">
               {item.badge}
             </span>
           )}
@@ -636,7 +636,7 @@ function ResultRow({
           </p>
         )}
         {item.meta && (
-          <p className="mt-0.5 text-[10px] font-black uppercase tracking-widest text-neutral-400">
+          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
             {item.meta}
           </p>
         )}
@@ -644,7 +644,7 @@ function ResultRow({
       <ArrowUpRight
         className={cn(
           'w-4 h-4 mt-0.5 shrink-0 transition-opacity',
-          selected ? 'opacity-100 text-[#171717]' : 'opacity-0 text-neutral-400',
+          selected ? 'opacity-100 text-neutral-900' : 'opacity-0 text-neutral-400',
         )}
         aria-hidden="true"
       />

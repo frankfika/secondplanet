@@ -169,53 +169,53 @@ export function PurchaseModal({
         aria-describedby={step === 'confirm' ? descriptionId : undefined}
         aria-busy={busy}
         tabIndex={-1}
-        className="bg-white border-2 border-[#171717] max-w-md w-full p-6 md:p-8 relative animate-in zoom-in-95"
+        className="bg-neutral-0 border-2 border-neutral-900 max-w-md w-full p-6 md:p-8 relative animate-in zoom-in-95"
       >
         <button
           type="button"
           onClick={close}
           disabled={busy}
           aria-label="关闭购买窗口"
-          className="absolute top-3 right-3 p-2 hover:bg-[#EEEDE9] disabled:cursor-wait disabled:opacity-50"
+          className="absolute top-3 right-3 p-2 hover:bg-neutral-100 disabled:cursor-wait disabled:opacity-50"
         >
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
 
         {step === 'confirm' && (
           <>
-            <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-2">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
               / {isFree ? t('purchase.eyebrow.enroll', 'Enroll') : t('purchase.eyebrow.checkout', 'Checkout')}
             </div>
-            <h2 id={titleId} className="text-2xl font-black tracking-tight mb-2">
+            <h2 id={titleId} className="text-2xl font-bold tracking-tight mb-2">
               {confirmTitle}
             </h2>
-            <p id={descriptionId} className="text-sm text-[#666666] mb-6">
+            <p id={descriptionId} className="text-sm text-neutral-600 mb-6">
               {confirmDesc}
             </p>
 
-            <div className="border-2 border-[#171717] p-5 mb-6">
-              <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-1">
+            <div className="border-2 border-neutral-900 p-5 mb-6">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">
                 / {type === 'course' ? t('purchase.field.course', 'Course') : t('purchase.field.degree', 'Degree')}
               </div>
-              <div className="font-black text-lg mb-4 tracking-tight">{title}</div>
-              <div className="flex items-center justify-between pt-4 border-t border-[#171717]">
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#666666]">
+              <div className="font-bold text-lg mb-4 tracking-tight">{title}</div>
+              <div className="flex items-center justify-between pt-4 border-t border-neutral-900">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
                   {isFree ? t('purchase.label.free', 'Free') : t('purchase.label.total', 'Total')}
                 </span>
-                <span className="text-2xl font-black tracking-tighter">
+                <span className="text-2xl font-bold tracking-tighter">
                   {isFree ? t('purchase.label.free_zh', '免费') : `¥${Number(price).toFixed(2)}`}
                 </span>
               </div>
             </div>
 
             {!user && (
-              <div className="text-sm font-medium border-2 border-[#171717] px-3 py-2 mb-4 bg-[#F5F4F0]">
+              <div className="text-sm font-medium border-2 border-neutral-900 px-3 py-2 mb-4 bg-neutral-50">
                 {t('purchase.guest_warning', '请先登录后再购买')}
               </div>
             )}
 
             {!isFree && !PAYMENT_OPERATIONS_AVAILABLE && (
-              <div className="text-sm font-medium border-2 border-[#171717] px-3 py-2 mb-4 bg-warning-100">
+              <div className="text-sm font-medium border-2 border-neutral-900 px-3 py-2 mb-4 bg-warning-100">
                 在线支付尚未开放，但可以提交购买咨询，由平台顾问协助办理。
               </div>
             )}
@@ -225,7 +225,7 @@ export function PurchaseModal({
                 type="button"
                 data-autofocus
                 onClick={close}
-                className="flex-1 py-3 border-2 border-[#171717] text-[#171717] text-xs font-black uppercase tracking-widest hover:bg-[#EEEDE9] transition-colors"
+                className="flex-1 py-3 border-2 border-neutral-900 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-neutral-100 transition-colors"
               >
                 {t('purchase.cancel', '取消')}
               </button>
@@ -233,7 +233,7 @@ export function PurchaseModal({
                 <button
                   type="button"
                   onClick={handleConsult}
-                  className="flex-1 py-3 bg-[#171717] text-white text-xs font-black uppercase tracking-widest hover:bg-[#262626] transition-colors"
+                  className="flex-1 py-3 bg-neutral-900 text-neutral-0 text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors"
                 >
                   联系顾问购买
                 </button>
@@ -242,7 +242,7 @@ export function PurchaseModal({
                   type="button"
                   onClick={handleConfirm}
                   disabled={!user || !checkoutAvailable || createMutation.isPending}
-                  className="flex-1 py-3 bg-[#171717] text-white text-xs font-black uppercase tracking-widest hover:bg-[#262626] transition-colors disabled:opacity-50"
+                  className="flex-1 py-3 bg-neutral-900 text-neutral-0 text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors disabled:opacity-50"
                 >
                   {createMutation.isPending ? (
                     <>
@@ -278,13 +278,13 @@ export function PurchaseModal({
         {step === 'paying' && (
           <div role="status" aria-live="polite" className="text-center py-8">
             <Loader2
-              className="w-10 h-10 animate-spin mx-auto text-[#171717] mb-4"
+              className="w-10 h-10 animate-spin mx-auto text-neutral-900 mb-4"
               aria-hidden="true"
             />
-            <div id={titleId} className="font-black text-lg tracking-tight">
+            <div id={titleId} className="font-bold text-lg tracking-tight">
               {t('common.paying', '支付中…')}
             </div>
-            <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mt-2">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mt-2">
               {t('common.paying.suffix', '正在安全处理订单，请勿关闭此窗口')}
             </div>
           </div>
@@ -292,32 +292,32 @@ export function PurchaseModal({
 
         {step === 'success' && (
           <div className="text-center py-6">
-            <div className="w-16 h-16 mx-auto bg-[#171717] text-white flex items-center justify-center mb-4">
+            <div className="w-16 h-16 mx-auto bg-neutral-900 text-neutral-0 flex items-center justify-center mb-4">
               <CheckCircle2 className="w-8 h-8" strokeWidth={3} aria-hidden="true" />
             </div>
             <h2
               id={titleId}
               data-autofocus
               tabIndex={-1}
-              className="text-2xl font-black tracking-tighter mb-2 outline-none"
+              className="text-2xl font-bold tracking-tighter mb-2 outline-none"
             >
               {successTitle}
             </h2>
-            <p className="text-sm text-[#666666] mb-6">
+            <p className="text-sm text-neutral-600 mb-6">
               {successDesc}
             </p>
             <div className="flex gap-3">
               <button
                 type="button"
                 onClick={close}
-                className="flex-1 py-3 border-2 border-[#171717] text-[#171717] text-xs font-black uppercase tracking-widest hover:bg-[#EEEDE9] transition-colors"
+                className="flex-1 py-3 border-2 border-neutral-900 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-neutral-100 transition-colors"
               >
                 {t('purchase.later', '稍后')}
               </button>
               <button
                 type="button"
                 onClick={handleGoLearn}
-                className="flex-1 py-3 bg-[#171717] text-white text-xs font-black uppercase tracking-widest hover:bg-[#262626] transition-colors"
+                className="flex-1 py-3 bg-neutral-900 text-neutral-0 text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors"
               >
                 {goLearn}
               </button>

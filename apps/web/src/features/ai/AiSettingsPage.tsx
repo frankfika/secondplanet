@@ -147,7 +147,7 @@ export function AiSettingsPage() {
 
         <div className="mb-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#171717] text-white">
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-neutral-900 text-neutral-0">
               <KeyRound className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
@@ -171,7 +171,7 @@ export function AiSettingsPage() {
             className="grid gap-5 lg:grid-cols-[280px_1fr]"
             aria-busy={isLoading || busy}
           >
-            <section className="h-fit rounded-2xl border border-neutral-200 bg-neutral-0 p-3 dark:bg-neutral-100">
+            <section className="h-fit rounded-lg border border-neutral-200 bg-neutral-0 p-3 dark:bg-neutral-100">
               <h2 className="px-3 py-2 text-xs font-medium uppercase tracking-wider text-neutral-600">
                 接入方式
               </h2>
@@ -190,9 +190,9 @@ export function AiSettingsPage() {
                       onClick={() => choose(provider.id)}
                       disabled={busy}
                       aria-pressed={chosen}
-                      className={`flex w-full items-center gap-3 rounded-xl p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                      className={`flex w-full items-center gap-3 rounded-lg p-3 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${
                         chosen
-                          ? 'bg-[#171717] text-white'
+                          ? 'bg-neutral-900 text-white'
                           : 'text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-200'
                       }`}
                     >
@@ -218,7 +218,7 @@ export function AiSettingsPage() {
               )}
             </section>
 
-            <section className="rounded-2xl border border-neutral-200 bg-neutral-0 p-5 dark:bg-neutral-100 sm:p-7">
+            <section className="rounded-lg border border-neutral-200 bg-neutral-0 p-5 dark:bg-neutral-100 sm:p-7">
               <div className="mb-7 flex items-start justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-semibold">{selectedMeta.name}</h2>
@@ -249,7 +249,7 @@ export function AiSettingsPage() {
                         type={showKey ? 'text' : 'password'}
                         disabled={busy || isLoading}
                         placeholder={saved?.apiKeyMasked || '粘贴你的 API Key'}
-                        className="w-full rounded-xl border border-neutral-200 bg-neutral-0 px-4 py-3 pr-11 text-sm text-neutral-900 outline-none focus:border-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-full rounded-lg border border-neutral-200 bg-neutral-0 px-4 py-3 pr-11 text-sm text-neutral-900 outline-none focus:border-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
                       />
                       <button
                         type="button"
@@ -274,7 +274,7 @@ export function AiSettingsPage() {
                     value={model}
                     onChange={(event) => setModel(event.target.value)}
                     disabled={busy || isLoading}
-                    className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-0 px-4 py-3 text-sm text-neutral-900 outline-none focus:border-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="mt-2 w-full rounded-lg border border-neutral-200 bg-neutral-0 px-4 py-3 text-sm text-neutral-900 outline-none focus:border-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
                     placeholder={selectedMeta.defaultModel}
                   />
                 </label>
@@ -287,7 +287,7 @@ export function AiSettingsPage() {
                     value={baseUrl}
                     onChange={(event) => setBaseUrl(event.target.value)}
                     disabled={busy || isLoading}
-                    className="mt-2 w-full rounded-xl border border-neutral-200 bg-neutral-0 px-4 py-3 text-sm text-neutral-900 outline-none focus:border-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="mt-2 w-full rounded-lg border border-neutral-200 bg-neutral-0 px-4 py-3 text-sm text-neutral-900 outline-none focus:border-neutral-900 disabled:cursor-not-allowed disabled:opacity-50"
                     placeholder={selectedMeta.baseUrl || '使用官方默认地址'}
                   />
                 </label>
@@ -303,7 +303,7 @@ export function AiSettingsPage() {
                       type="button"
                       onClick={() => setConfirmRemove(true)}
                       disabled={busy || isLoading}
-                      className="rounded-xl px-4 py-2.5 text-sm text-danger-500 hover:bg-danger-100 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-lg px-4 py-2.5 text-sm text-danger-500 hover:bg-danger-100 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Trash2 className="mr-1 inline w-4 h-4" aria-hidden="true" />
                       {remove.isPending ? '移除中…' : '移除'}
@@ -313,7 +313,7 @@ export function AiSettingsPage() {
                     type="button"
                     onClick={() => save.mutate()}
                     disabled={busy || isLoading}
-                    className="rounded-xl bg-[#171717] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#262626] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-lg bg-neutral-900 px-5 py-2.5 text-sm font-medium text-neutral-0 hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Plus className="mr-1 inline w-4 h-4" aria-hidden="true" />
                     {save.isPending ? '保存中…' : '保存并启用'}

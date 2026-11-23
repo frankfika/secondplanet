@@ -54,7 +54,7 @@ function Section({
   return (
     <section
       className={cn(
-        'rounded-xl p-6',
+        'rounded-lg p-6',
         'bg-neutral-0 dark:bg-neutral-100',
         'border border-neutral-200',
       )}
@@ -91,11 +91,11 @@ export default function DesignSystemPage() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-md bg-[#171717] flex items-center justify-center text-neutral-0 font-bold text-sm">
+            <div className="w-8 h-8 rounded-md bg-neutral-900 flex items-center justify-center text-neutral-0 font-bold text-sm">
               D
             </div>
             <span className="font-semibold text-lg">
-              Design System <span className="text-[#171717]">v1</span>
+              Design System <span className="text-neutral-900">v1</span>
             </span>
           </div>
           <button
@@ -119,7 +119,7 @@ export default function DesignSystemPage() {
             P0-4 设计系统演示
           </h1>
           <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-600">
-            5 个基础组件 · 暗色/亮色/响应式 · shadow-glow 在主 CTA hover 时验证
+            5 个基础组件 · 暗色/亮色/响应式 · 主 CTA hover 用 shadow-md 验证层级
           </p>
         </div>
 
@@ -247,10 +247,7 @@ export default function DesignSystemPage() {
                   {(['50', '100', '300', '500', '700', '900'] as const).map((k) => (
                     <div
                       key={k}
-                      className={cn(
-                        'h-8 w-8 rounded-md',
-                        k === '500' && 'shadow-glow',
-                      )}
+                      className="h-8 w-8 rounded-md"
                       style={{ backgroundColor: `var(--brand-${k})` }}
                       title={`brand-${k}`}
                     />

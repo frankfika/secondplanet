@@ -12,7 +12,9 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
-    "e2e:debug": "playwright test --debug"
+    "e2e:debug": "playwright test --debug",
+    "tokens:check": "node scripts/migrate-hex-to-tokens.mjs --check && node scripts/migrate-literals-to-tokens.mjs --check",
+    "tokens:migrate": "node scripts/migrate-hex-to-tokens.mjs --apply && node scripts/migrate-literals-to-tokens.mjs --apply"
   },
   "dependencies": {
     "@secondplanet/shared-types": "workspace:*",

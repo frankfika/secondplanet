@@ -112,7 +112,7 @@ export function ConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className="relative max-w-md w-full bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 rounded-xl p-6 shadow-xl"
+        className="relative max-w-md w-full bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 rounded-lg p-6 shadow-xl"
       >
         <button
           type="button"

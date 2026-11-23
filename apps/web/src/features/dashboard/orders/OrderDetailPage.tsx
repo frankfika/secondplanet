@@ -118,7 +118,7 @@ export function OrderDetailPage() {
           <p className="text-neutral-600 dark:text-neutral-600 mb-4">订单不存在</p>
           <Link
             to="/dashboard/orders"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-[#171717] text-white rounded-md hover:bg-[#262626]"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-900 text-neutral-0 rounded-md hover:bg-neutral-800"
           >
             <ArrowLeft className="w-4 h-4" />
             返回订单列表
@@ -143,7 +143,7 @@ export function OrderDetailPage() {
         {/* 顶部 */}
         <PageHeader
           backHref="/dashboard/orders"
-          icon={<ShoppingBag className="w-5 h-5 text-[#171717]" />}
+          icon={<ShoppingBag className="w-5 h-5 text-neutral-900" />}
           title="订单详情"
           meta={`#${orderNo}`}
         />
@@ -198,7 +198,7 @@ export function OrderDetailPage() {
                     <button
                       onClick={() => payMutation.mutate(order.id)}
                       disabled={!PAYMENT_OPERATIONS_AVAILABLE || payMutation.isPending}
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-[#171717] text-white rounded-md hover:bg-[#262626] text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-900 text-neutral-0 rounded-md hover:bg-neutral-800 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <CreditCard className="w-4 h-4" />
                       {PAYMENT_OPERATIONS_AVAILABLE ? '立即支付' : '支付未开放'}
@@ -268,7 +268,7 @@ export function OrderDetailPage() {
                 {order.type === 'course' && (
                   <Link
                     to={`/courses/${item.id}`}
-                    className="mt-3 inline-flex w-full justify-center items-center gap-1 px-3 py-2 bg-[#171717] text-white rounded-md hover:bg-[#262626] text-xs font-medium transition-colors"
+                    className="mt-3 inline-flex w-full justify-center items-center gap-1 px-3 py-2 bg-neutral-900 text-neutral-0 rounded-md hover:bg-neutral-800 text-xs font-medium transition-colors"
                   >
                     查看课程
                   </Link>
@@ -276,7 +276,7 @@ export function OrderDetailPage() {
                 {order.type === 'degree' && (
                   <Link
                     to={`/degrees/${item.id}`}
-                    className="mt-3 inline-flex w-full justify-center items-center gap-1 px-3 py-2 bg-[#171717] text-white rounded-md hover:bg-[#262626] text-xs font-medium transition-colors"
+                    className="mt-3 inline-flex w-full justify-center items-center gap-1 px-3 py-2 bg-neutral-900 text-neutral-0 rounded-md hover:bg-neutral-800 text-xs font-medium transition-colors"
                   >
                     查看学位
                   </Link>
@@ -331,7 +331,7 @@ function Field({
         className={cn(
           'flex-1 break-all',
           mono && 'font-mono text-xs',
-          highlight && 'text-xl font-bold text-[#171717]',
+          highlight && 'text-xl font-bold text-neutral-900',
         )}
       >
         {value}

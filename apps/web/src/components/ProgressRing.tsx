@@ -23,7 +23,7 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#EEEDE9"
+          stroke="var(--neutral-100)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -31,12 +31,12 @@ export function ProgressRing({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#171717"
+          stroke="var(--neutral-900)"
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className="transition-all duration-700 ease-out"
+          className="transition-[stroke-dashoffset] duration-700 ease-out"
         />
       </svg>
       <span className="absolute text-xs font-bold">{Math.round(percent)}%</span>

@@ -109,7 +109,7 @@ export function CourseQuestionComposer({
         }
       }}
       className={cn(
-        'rounded-[28px] border border-neutral-200 bg-neutral-0 shadow-[0_24px_80px_rgba(23,23,23,0.08)]',
+        'rounded-[28px] border border-neutral-200 bg-neutral-0 shadow-[0_24px_80px_rgba(var(--neutral-900-rgb),0.08)]',
         compact ? 'p-5 md:p-7' : 'p-6 md:p-9',
       )}
     >
@@ -124,7 +124,7 @@ export function CourseQuestionComposer({
         可以是一道问题、一本书或一个主题。AI 会先设计可编辑的课程蓝图，经你确认后再逐节生成讲义。
       </p>
 
-      <div className="mt-5 rounded-2xl border border-neutral-200 bg-[#F7F6F2] p-1 focus-within:border-neutral-950 focus-within:ring-4 focus-within:ring-neutral-950/5 dark:bg-neutral-200">
+      <div className="mt-5 rounded-lg border border-neutral-200 bg-neutral-50 p-1 focus-within:border-neutral-950 focus-within:ring-4 focus-within:ring-neutral-950/5 dark:bg-neutral-200">
         <textarea
           id="course-question"
           value={question}
@@ -145,7 +145,7 @@ export function CourseQuestionComposer({
           placeholder="例如：我读过《思考，快与慢》，但仍不理解认知偏差如何影响投资决策……"
           aria-describedby={describedBy}
           aria-invalid={Boolean(error) || undefined}
-          className="w-full resize-none rounded-xl bg-transparent px-4 py-4 text-base leading-7 text-neutral-950 outline-none placeholder:text-neutral-400 md:text-lg"
+          className="w-full resize-none rounded-lg bg-transparent px-4 py-4 text-base leading-7 text-neutral-950 outline-none placeholder:text-neutral-400 md:text-lg"
         />
         <div className="flex items-center justify-between px-4 pb-3 text-xs text-neutral-500">
           <span>
@@ -185,10 +185,10 @@ export function CourseQuestionComposer({
               aria-pressed={goalType === goal.value}
               onClick={() => setGoalType(goal.value)}
               className={cn(
-                'min-h-11 rounded-xl border px-3 text-sm transition',
+                'min-h-11 rounded-lg border px-3 text-sm transition',
                 goalType === goal.value
-                  ? 'border-neutral-950 bg-neutral-950 text-white'
-                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400 dark:text-neutral-800',
+                  ? 'border-neutral-950 bg-neutral-950 text-neutral-0'
+                  : 'border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-neutral-400 dark:text-neutral-800',
               )}
             >
               {goal.label}
@@ -208,13 +208,13 @@ export function CourseQuestionComposer({
       </button>
 
       {showPreferences && (
-        <div className="mt-3 grid gap-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 md:grid-cols-3">
+        <div className="mt-3 grid gap-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4 md:grid-cols-3">
           <label className="text-sm font-medium text-neutral-800">
             当前水平
             <select
               value={targetLevel}
               onChange={(event) => setTargetLevel(event.target.value as CreateLearningProjectInput['targetLevel'])}
-              className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm"
+              className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-neutral-0 px-3 text-sm"
             >
               <option value="Beginner">刚接触</option>
               <option value="Intermediate">有一些基础</option>
@@ -227,7 +227,7 @@ export function CourseQuestionComposer({
             <select
               value={availableMinutes}
               onChange={(event) => setAvailableMinutes(Number(event.target.value))}
-              className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm"
+              className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-neutral-0 px-3 text-sm"
             >
               <option value={30}>30 分钟</option>
               <option value={60}>1 小时</option>
@@ -244,7 +244,7 @@ export function CourseQuestionComposer({
                 ...value,
                 depth: event.target.value as LearningPreferences['depth'],
               }))}
-              className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm"
+              className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-neutral-0 px-3 text-sm"
             >
               <option value="introductory">入门直觉</option>
               <option value="standard">平衡讲解</option>

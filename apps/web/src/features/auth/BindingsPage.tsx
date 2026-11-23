@@ -222,7 +222,7 @@ export function BindingsPage() {
         {user && (
           <Card variant="outlined" padding="md" className="mb-8">
             <div className="flex items-start gap-3 mb-5">
-              <div className="w-10 h-10 rounded-lg bg-[#171717] text-white flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-neutral-900 text-neutral-0 flex items-center justify-center">
                 <Lock className="w-5 h-5" />
               </div>
               <div>
@@ -303,7 +303,7 @@ export function BindingsPage() {
                     <div
                       className={
                         isPrimary
-                          ? 'w-10 h-10 rounded-lg bg-[#171717] text-neutral-0 flex items-center justify-center'
+                          ? 'w-10 h-10 rounded-lg bg-neutral-900 text-neutral-0 flex items-center justify-center'
                           : 'w-10 h-10 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-600'
                       }
                     >
@@ -366,7 +366,7 @@ export function BindingsPage() {
               onProviderClick={handleBindClick}
             />
           ) : (
-            <p className="rounded-lg border border-neutral-200 bg-white p-4 text-sm text-neutral-600">
+            <p className="rounded-lg border border-neutral-200 bg-neutral-0 p-4 text-sm text-neutral-600">
               当前没有尚未绑定的 OAuth 登录方式。管理员配置 Google 或 GitHub 后会自动显示在这里。
             </p>
           )}
@@ -391,7 +391,7 @@ export function BindingsPage() {
               {t('auth.identity.warning_desc', '解绑会立即吊销对应 provider 的 refresh token。')} 如发现异常登录，请
               <a
                 href="/enterprise#inquiry"
-                className="text-[#171717] underline underline-offset-2 hover:bg-[#171717] hover:text-white"
+                className="text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-neutral-0"
               >
                 联系支持团队
               </a>

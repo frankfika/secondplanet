@@ -3,7 +3,7 @@
  *
  * 设计:
  *   - 跟现有 NotFoundPage 同款黑底硬核风 (#171717 边框 + 卡片式 hero)
- *   - 顶部一个超大错误码 (大写 / tracking-tighter / font-black)
+ *   - 顶部一个超大错误码 (大写 / tracking-tighter / font-bold)
  *   - eyebrow 小标 (e.g. "/ 404" / "/ 403") + 主标题 + 副描述
  *   - actions 槽 (主 CTA + 次 CTA 按钮组)
  *   - footer 槽 (e.g. 推荐课程 / 联系客服)
@@ -54,16 +54,16 @@ export function ErrorShell({
   className = 'min-h-[80vh]',
 }: ErrorShellProps) {
   return (
-    <div className={`flex items-center justify-center bg-[#F5F4F0] text-[#171717] px-6 ${className}`}>
-      <div className="max-w-3xl w-full">
-        <div className="border-2 border-[#171717] bg-white">
-          {/* Hero — 黑底 + 大数字 + eyebrow */}
-          <div className="bg-[#171717] text-white p-8 md:p-12">
-            <div className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-3">
+    <div className={`flex items-center justify-center bg-neutral-50 text-neutral-900 px-6 ${className}`}>
+      <div className="max-w-2xl w-full">
+        <div className="rounded-lg border border-neutral-200 bg-neutral-0 overflow-hidden">
+          {/* Hero — 大错误码直接压在卡片上,不再套一层黑底块 */}
+          <div className="px-8 pt-10 md:px-12 md:pt-12">
+            <div className="text-caption uppercase tracking-[0.2em] text-neutral-600 mb-3">
               {eyebrow}
             </div>
             <div
-              className="text-[8rem] md:text-[12rem] font-black tracking-tighter leading-none"
+              className="text-[5rem] md:text-[8rem] font-bold tracking-tighter leading-none text-neutral-900"
               aria-hidden="true"
             >
               {code}
@@ -71,16 +71,16 @@ export function ErrorShell({
           </div>
           {/* Body — 标题 + 描述 + actions */}
           <div className="p-8 md:p-12">
-            <h1 className="text-3xl md:text-4xl font-black tracking-tighter uppercase leading-none mb-4">
+            <h1 className="text-heading-2 font-semibold tracking-tight uppercase leading-tight mb-4">
               {title}
             </h1>
-            <div className="text-[#666666] mb-8 leading-relaxed max-w-md">
+            <div className="text-body text-neutral-600 mb-8 max-w-md">
               {description}
             </div>
             {actions && (
               <div className="flex flex-col sm:flex-row gap-3">{actions}</div>
             )}
-            {footer && <div className="mt-10 pt-8 border-t border-[#171717]/10">{footer}</div>}
+            {footer && <div className="mt-10 pt-8 border-t border-neutral-200">{footer}</div>}
           </div>
         </div>
       </div>
@@ -118,11 +118,12 @@ export function ActionButton({
   ariaLabel,
 }: ActionButtonProps) {
   const base =
-    'inline-flex items-center justify-between gap-6 px-6 py-4 font-black uppercase tracking-wider text-sm transition-colors min-h-[48px]';
+    'inline-flex items-center justify-between gap-6 px-6 py-4 font-medium uppercase tracking-wider text-body-sm rounded-md ' +
+    'transition-colors min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2';
   const styles =
     variant === 'primary'
-      ? 'bg-[#171717] text-white hover:bg-[#262626]'
-      : 'border border-[#171717] text-[#171717] hover:bg-[#EEEDE9]';
+      ? 'bg-brand-700 text-neutral-0 hover:bg-brand-900'
+      : 'border border-neutral-300 text-neutral-900 hover:bg-neutral-100';
 
   return (
     <Link

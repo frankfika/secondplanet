@@ -102,8 +102,8 @@ describe('ErrorShell', () => {
     );
     const primary = screen.getByText('Primary').closest('a')!;
     const secondary = screen.getByText('Secondary').closest('a')!;
-    expect(primary.className).toMatch(/bg-\[#171717\]/);
-    expect(secondary.className).toMatch(/border-\[#171717\]/);
+    expect(primary.className).toMatch(/bg-brand-700/);
+    expect(secondary.className).toMatch(/border-neutral-300/);
   });
 });
 

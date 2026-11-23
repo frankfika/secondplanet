@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SecondPlanet · 视觉方向评审 2026-11-15</title>
+<link rel="preconnect" href="https://api.fontshare.com" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+<style>
+  /* ------------------------------------------------------------------
+     这页本身用两套方向的语言都不套 —— 它是"评审台",中性。
+     字体:拉丁 Satoshi / 中文 思源黑体 / 数字 JetBrains Mono
+     ------------------------------------------------------------------ */
+  :root{
+    --ink:#14171e; --ink-2:#3a4256; --ink-3:#7c7a72;
+    --line:#e6e3db; --line-soft:#efede6; --bg:#f7f5f0; --card:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:'Satoshi','Noto Sans SC',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:56px 40px 80px;
+  }
+  .wrap{max-width:1360px;margin:0 auto}
+
+  .eyebrow{
+    font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--ink-3);display:flex;align-items:center;gap:10px;
+  }
+  .eyebrow::after{content:'';height:1px;flex:1;background:var(--line)}
+  h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:18px 0 12px;line-height:1.25}
+  .lede{font-size:15px;line-height:1.7;color:var(--ink-2);max-width:760px}
+  .lede b{color:var(--ink);font-weight:600}
+  .mono{font-family:'JetBrains Mono',monospace}
+
+  /* 结论条 */
+  .verdict{
+    margin:28px 0 44px;padding:16px 20px;background:var(--card);
+    border:1px solid var(--line);border-radius:12px;
+    display:flex;gap:14px;align-items:flex-start;font-size:14px;line-height:1.65;color:var(--ink-2);
+  }
+  .verdict .tag{
+    flex:none;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+    color:#fff;background:#14171e;border-radius:999px;padding:5px 11px;margin-top:1px;
+  }
+
+  /* 两栏 */
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+  @media (max-width:1080px){.cols{grid-template-columns:1fr}}
+
+  .dir{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+  .dir-head{padding:22px 24px 18px;border-bottom:1px solid var(--line-soft)}
+  .dir-head h2{font-size:20px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:baseline;gap:10px}
+  .dir-head h2 .k{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ink-3);font-weight:500}
+  .dir-head .why{margin-top:9px;font-size:13.5px;line-height:1.65;color:var(--ink-2)}
+  .dir-head .refs{margin-top:11px;display:flex;flex-wrap:wrap;gap:6px}
+  .refs span{
+    font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink-3);
+    border:1px solid var(--line);border-radius:999px;padding:3px 9px;
+  }
+
+  /* 样张容器 */
+  .stage{padding:22px 24px;background:#f2f0ea}
+  .mock{border-radius:12px;overflow:hidden;border:1px solid rgba(0,0,0,.08);font-family:'Satoshi','Noto Sans SC',sans-serif}
+
+  /* token 带 */
+  .tok{padding:20px 24px 4px;border-top:1px solid var(--line-soft)}
+  .tok h3{font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);margin-bottom:12px}
+  .scale{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+  .scale div{height:38px;border-radius:4px;position:relative}
+  .scale-labels{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:6px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ink-3);text-align:center}
+  .usage{margin-top:12px;font-size:12px;line-height:1.7;color:var(--ink-2)}
+  .usage b{color:var(--ink);font-weight:600}
+
+  /* 组件行 */
+  .comps{padding:18px 24px 22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+  /* 代价 */
+  .cost{padding:16px 24px 20px;border-top:1px solid var(--line-soft);font-size:12.5px;line-height:1.65;color:var(--ink-2)}
+  .cost b{color:#8a4b2a;font-weight:600}
+
+  /* ================= 方向 A:编辑体 × 沙色阶 ================= */
+  .mA{background:#f9f9f8;color:#21201c}
+  .mA .nav{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid #e2e1de;background:#fdfdfc}
+  .mA .logo{font-size:12.5px;font-weight:700;letter-spacing:.04em}
+  .mA .logo span{display:inline-block;width:17px;height:17px;border-radius:5px;background:#21201c;color:#f9f9f8;font-size:9px;text-align:center;line-height:17px;margin-right:7px;vertical-align:-3px}
+  .mA .links{display:flex;gap:15px;font-size:11.5px;color:#63635e}
+  .mA .nav .grow{flex:1}
+  .mA .ghost{font-size:11.5px;border:1px solid #cfceca;border-radius:8px;padding:5px 11px;color:#21201c;background:#fdfdfc}
+  .mA .cta{font-size:11.5px;border-radius:8px;padding:6px 13px;background:#0d9b8a;color:#ffffff;font-weight:500}
+  .mA .hero{padding:34px 24px 30px;display:grid;grid-template-columns:1.15fr .85fr;gap:26px;align-items:center}
+  @media (max-width:560px){.mA .hero{grid-template-columns:1fr}}
+  .mA .badge{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:#63635e;background:#f1f0ef;border-radius:6px;padding:4px 9px}
+  .mA .badge i{width:5px;height:5px;border-radius:50%;background:#0d9b8a;display:block}
+  .mA h3{font-size:33px;line-height:1.18;font-weight:700;letter-spacing:-.02em;margin:14px 0 0}
+  .mA h3 em{font-style:normal;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px;text-decoration-color:#0d9b8a}
+  .mA p.sub{font-size:12.5px;line-height:1.65;color:#63635e;margin-top:11px;max-width:44ch}
+  .mA .btns{display:flex;gap:9px;margin-top:17px}
+  .mA .b1{background:#0d9b8a;color:#fff;border-radius:8px;padding:9px 15px;font-size:12.5px;font-weight:500}
+  .mA .b2{background:#fdfdfc;color:#21201c;border:1px solid #cfceca;border-radius:8px;padding:9px 15px;font-size:12.5px;font-weight:500}
+  .mA .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px;padding-top:18px;border-top:1px solid #e2e1de}
+  .mA .stat b{display:block;font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:500;letter-spacing:-.02em}
+  .mA .stat span{font-size:10.5px;color:#8d8d86}
+  .mA .card{background:#ffffff;border:1px solid #e2e1de;border-radius:12px;padding:15px}
+  .mA .card .thumb{height:78px;border-radius:8px;background:linear-gradient(135deg,#e2e1de,#f1f0ef);margin-bottom:11px}
+  .mA .card .t{font-size:12.5px;font-weight:600;letter-spacing:-.01em}
+  .mA .card .m{font-size:10.5px;color:#8d8d86;margin-top:5px;display:flex;gap:8px}
+  .mA .chip{display:inline-block;font-size:10px;background:#e0f8f3;color:#0d3d38;border-radius:999px;padding:3px 8px;font-weight:600}
+  .mA .inp{background:#ffffff;border:1px solid #cfceca;border-radius:8px;padding:8px 11px;font-size:12px;color:#8d8d86}
+
+  /* ================= 方向 B:深色精密 × 表面阶梯 ================= */
+  .mB{background:#010102;color:#f7f8f8}
+  .mB .nav{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid #23252a;background:#010102}
+  .mB .logo{font-size:12.5px;font-weight:700;letter-spacing:.04em}
+  .mB .logo span{display:inline-block;width:17px;height:17px;border-radius:5px;background:#5e6ad2;color:#fff;font-size:9px;text-align:center;line-height:17px;margin-right:7px;vertical-align:-3px}
+  .mB .links{display:flex;gap:15px;font-size:11.5px;color:#8a8f98}
+  .mB .nav .grow{flex:1}
+  .mB .ghost{font-size:11.5px;border:1px solid #23252a;border-radius:8px;padding:5px 11px;color:#f7f8f8;background:#0f1011}
+  .mB .cta{font-size:11.5px;border-radius:8px;padding:6px 13px;background:#12a594;color:#010102;font-weight:600}
+  .mB .hero{padding:34px 24px 30px;display:grid;grid-template-columns:1.15fr .85fr;gap:26px;align-items:center}
+  @media (max-width:560px){.mB .hero{grid-template-columns:1fr}}
+  .mB .badge{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:#8a8f98;background:#0f1011;border:1px solid #23252a;border-radius:6px;padding:4px 9px}
+  .mB .badge i{width:5px;height:5px;border-radius:50%;background:#12a594;display:block}
+  .mB h3{font-size:33px;line-height:1.18;font-weight:600;letter-spacing:-.025em;margin:14px 0 0}
+  .mB h3 em{font-style:normal;color:#12a594}
+  .mB p.sub{font-size:12.5px;line-height:1.65;color:#8a8f98;margin-top:11px;max-width:44ch}
+  .mB .btns{display:flex;gap:9px;margin-top:17px}
+  .mB .b1{background:#12a594;color:#010102;border-radius:8px;padding:9px 15px;font-size:12.5px;font-weight:600}
+  .mB .b2{background:#0f1011;color:#f7f8f8;border:1px solid #23252a;border-radius:8px;padding:9px 15px;font-size:12.5px;font-weight:500}
+  .mB .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:24px;padding-top:18px;border-top:1px solid #23252a}
+  .mB .stat b{display:block;font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:500;letter-spacing:-.02em;color:#f7f8f8}
+  .mB .stat span{font-size:10.5px;color:#62666d}
+  .mB .card{background:#0f1011;border:1px solid #23252a;border-radius:12px;padding:15px}
+  .mB .card .thumb{height:78px;border-radius:8px;background:linear-gradient(135deg,#18191a,#23252a);margin-bottom:11px;border:1px solid #23252a}
+  .mB .card .t{font-size:12.5px;font-weight:600;letter-spacing:-.01em}
+  .mB .card .m{font-size:10.5px;color:#62666d;margin-top:5px;display:flex;gap:8px}
+  .mB .chip{display:inline-block;font-size:10px;background:#084843;color:#adf0dd;border-radius:999px;padding:3px 8px;font-weight:600}
+  .mB .inp{background:#0f1011;border:1px solid #23252a;border-radius:8px;padding:8px 11px;font-size:12px;color:#62666d}
+
+  /* 组件行的类 */
+  .comps .cb{font-size:11.5px;border-radius:8px;padding:7px 13px;font-weight:500}
+  .comps .lbl{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink-3);margin-right:2px}
+
+  footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3);line-height:1.7}
+  footer code{font-family:'JetBrains Mono',monospace;font-size:11px;background:#efece4;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">SecondPlanet · 视觉方向评审 · 2026-11-15</div>
+  <h1>只定「长什么样」,不定「怎么搭」</h1>
+  <p class="lede">
+    底座已经收口:2,160 处硬编码色值 → token,<b>改一个文件即改全站</b>。
+    这一步只回答一个问题 —— 全站主色阶、几何形态、字体气质往哪边收。
+    两稿都用 <b>Radix Sand / Teal 的 12 阶用途契约</b>(1-2 背景 · 3-5 交互 · 6-8 描边 · 9-10 实心 · 11-12 文字),
+    差别在<strong>几何 + 明暗 + 强调色用量</strong>。
+  </p>
+
+  <div class="verdict">
+    <span class="tag">建议</span>
+    <span>
+      选 <b>A</b>。理由:SecondPlanet 的中文长文 + 课程卡片 + 学位路径图,信息密度天然偏「阅读」而不是「操作台」,
+      沙色阶的暖底 + 8/12px 克制的几何能承载;而 B 的深色表面阶梯是为「一屏要读完 50 行 issue」设计的,
+      用在课程营销页上会让中文正文显得发闷。<br>
+      <b>但 B 的两件事值得抄进 A</b>:①层级用表面阶梯而不是阴影;②强调色只给主 CTA / 焦点 / 进度,绝不铺面。
+    </span>
+  </div>
+
+  <div class="cols">
+
+    <!-- ===================== 方向 A ===================== -->
+    <section class="dir">
+      <div class="dir-head">
+        <h2><span class="k">A</span>编辑体 × 沙色阶</h2>
+        <p class="why">
+          <b>好在哪:</b>几何是克制的编辑体 —— 按钮 8px 方角、卡片 12px,不用胶囊;
+          文字分六级(ink / body / 次要 / 弱 / 占位 / 反白),不再靠「猜这个灰该多深」;
+          暖沙底色 + 发丝描边,几乎不用阴影,层次靠留白和分隔线撑着。
+        </p>
+        <div class="refs"><span>Notion · 几何与文字阶梯</span><span>Radix Sand · 12 阶</span><span>Radix Teal · 强调色</span></div>
+      </div>
+
+      <div class="stage">
+        <div class="mock mA">
+          <div class="nav">
+            <div class="logo"><span>D</span>SECONDPLANET</div>
+            <div class="links"><span>课程</span><span>学位</span><span>黑客松</span><span>企业培训</span></div>
+            <div class="grow"></div>
+            <div class="ghost">登录</div>
+            <div class="cta">免费开始</div>
+          </div>
+          <div class="hero">
+            <div>
+              <div class="badge"><i></i>2026 夏季 · 开放报名</div>
+              <h3>学完仍然不会做?<br>让 AI 时代的<em>能力</em><br>可被看见。</h3>
+              <p class="sub">课程 + 学位 + 实践项目 + 黑客松 + AI 助手 —— 一条连续的学习回路,不是又一个视频站。</p>
+              <div class="btns"><div class="b1">免费开始</div><div class="b2">了解学位路径</div></div>
+              <div class="stats">
+                <div class="stat"><b>12,400</b><span>在读学员</span></div>
+                <div class="stat"><b>36</b><span>系统化课程</span></div>
+                <div class="stat"><b>2,180</b><span>已完成项目</span></div>
+                <div class="stat"><b>4</b><span>学位路径</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="thumb"></div>
+              <div class="chip">系统化课程</div>
+              <div class="t" style="margin-top:8px">LLM 应用工程 · 从原理到上线</div>
+              <div class="m"><span>4-8 周</span><span>·</span><span>中级</span><span>·</span><span>项目制</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tok">
+        <h3>Radix Sand 12 阶 · 用途契约</h3>
+        <div class="scale">
+          <div style="background:#fdfdfc"></div><div style="background:#f9f9f8"></div>
+          <div style="background:#f1f0ef"></div><div style="background:#e9e8e6"></div>
+          <div style="background:#e2e1de"></div><div style="background:#dad9d6"></div>
+          <div style="background:#cfceca"></div><div style="background:#bcbbb5"></div>
+          <div style="background:#8d8d86"></div><div style="background:#82827c"></div>
+          <div style="background:#63635e"></div><div style="background:#21201c"></div>
+        </div>
+        <div class="scale-labels"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div>
+        <p class="usage">
+          <b>1-2</b> 页面底 / 卡片底 · <b>3-5</b> 交互态(hover / active / 选中) ·
+          <b>6-8</b> 描边与分隔线 · <b>9-10</b> 实心块 · <b>11-12</b> 正文与反白文字。
+          强调色取 <span class="mono" style="color:#0d9b8a">teal-10 #0d9b8a</span>,只给主 CTA、焦点环、进度条。
+        </p>
+      </div>
+
+      <div class="comps">
+        <span class="lbl">组件</span>
+        <span class="cb" style="background:#0d9b8a;color:#fff">主 CTA</span>
+        <span class="cb" style="background:#fdfdfc;color:#21201c;border:1px solid #cfceca">次 CTA</span>
+        <span class="cb" style="background:#e0f8f3;color:#0d3d38;border-radius:999px">徽章</span>
+        <span class="inp">搜索课程 / 讲师</span>
+      </div>
+
+      <div class="cost">
+        <b>代价:</b>中文正文在暖底上偏「软」,标题与正文的字号差要拉开(建议 H1 44/56px、正文 15/1.65);
+        强调色一少,「进度 / 等级 / 积分」这类学习专用色仍需各自保留一族,否则进度条会和主 CTA 混淆。
+      </div>
+    </section>
+
+    <!-- ===================== 方向 B ===================== -->
+    <section class="dir">
+      <div class="dir-head">
+        <h2><span class="k">B</span>深色精密 × 表面阶梯</h2>
+        <p class="why">
+          <b>好在哪:</b>层级不靠阴影,靠<strong>四级表面 + 发丝描边</strong>堆出来 ——
+          近黑 canvas 上,卡片是 #0f1011、浮起是 #141516,边界是 #23252a;
+          单一强调色只出现在主 CTA、焦点环、激活态,其余全部留白。
+        </p>
+        <div class="refs"><span>Linear · 表面阶梯</span><span>Radix Teal Dark · 强调色</span><span>Geist / Satoshi · 字体</span></div>
+      </div>
+
+      <div class="stage">
+        <div class="mock mB">
+          <div class="nav">
+            <div class="logo"><span>D</span>SECONDPLANET</div>
+            <div class="links"><span>课程</span><span>学位</span><span>黑客松</span><span>企业培训</span></div>
+            <div class="grow"></div>
+            <div class="ghost">登录</div>
+            <div class="cta">免费开始</div>
+          </div>
+          <div class="hero">
+            <div>
+              <div class="badge"><i></i>2026 夏季 · 开放报名</div>
+              <h3>学完仍然不会做?<br>让 AI 时代的<em>能力</em><br>可被看见。</h3>
+              <p class="sub">课程 + 学位 + 实践项目 + 黑客松 + AI 助手 —— 一条连续的学习回路,不是又一个视频站。</p>
+              <div class="btns"><div class="b1">免费开始</div><div class="b2">了解学位路径</div></div>
+              <div class="stats">
+                <div class="stat"><b>12,400</b><span>在读学员</span></div>
+                <div class="stat"><b>36</b><span>系统化课程</span></div>
+                <div class="stat"><b>2,180</b><span>已完成项目</span></div>
+                <div class="stat"><b>4</b><span>学位路径</span></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="thumb"></div>
+              <div class="chip">系统化课程</div>
+              <div class="t" style="margin-top:8px">LLM 应用工程 · 从原理到上线</div>
+              <div class="m"><span>4-8 周</span><span>·</span><span>中级</span><span>·</span><span>项目制</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tok">
+        <h3>四级表面阶梯(暗色)· 用途契约</h3>
+        <div class="scale">
+          <div style="background:#010102"></div><div style="background:#0f1011"></div>
+          <div style="background:#141516"></div><div style="background:#18191a"></div>
+          <div style="background:#191a1b"></div><div style="background:#23252a"></div>
+          <div style="background:#34343a"></div><div style="background:#3e3e44"></div>
+          <div style="background:#62666d"></div><div style="background:#8a8f98"></div>
+          <div style="background:#d0d6e0"></div><div style="background:#f7f8f8"></div>
+        </div>
+        <div class="scale-labels"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div>
+        <p class="usage">
+          <b>1</b> canvas · <b>2-5</b> 表面阶梯(卡片 / 浮起 / 面板 / 子导航) ·
+          <b>6-8</b> 描边三档 · <b>9-12</b> 文字四级(弱 / 次要 / 强调 / 主文字)。
+          强调色取 <span class="mono" style="color:#12a594">teal-9 #12a594</span>,暗色下需要提亮一档才够亮。
+        </p>
+      </div>
+
+      <div class="comps">
+        <span class="lbl">组件</span>
+        <span class="cb" style="background:#12a594;color:#010102">主 CTA</span>
+        <span class="cb" style="background:#0f1011;color:#f7f8f8;border:1px solid #23252a">次 CTA</span>
+        <span class="cb" style="background:#084843;color:#adf0dd;border-radius:999px">徽章</span>
+        <span class="inp" style="background:#0f1011;border:1px solid #23252a;color:#62666d">搜索课程 / 讲师</span>
+      </div>
+
+      <div class="cost">
+        <b>代价:</b>深色 canvas 是为「一屏读完 50 行」的操作台设计的;
+        课程营销页的大段中文正文在纯黑上会发闷、久读累。
+        另外它要求<strong>整站暗色优先</strong> —— 现有大量浅底模块(证书、法律页、邮件模板)要逐个重做,工作量约为 A 的 1.8 倍。
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    参考来源(实读,非凭记忆):<code>radix-ui.com/colors</code> · <code>awesome-design-md</code> 的 <code>notion</code> / <code>mintlify</code> / <code>linear.app</code> 三份 DESIGN.md ·
+    <code>@radix-ui/colors</code> 的 <code>sand</code> / <code>teal</code> / <code>sand-dark</code> / <code>teal-dark</code> 四张色表(12 阶 hex 已逐一抄录)。<br>
+    本页只用当次真正看过、且能说清好在哪的几份参考:Notion 的几何与文字阶梯、Linear 的表面阶梯、Radix 的 12 阶用途契约。
+  </footer>
+</div>
+</body>
+</html>

@@ -72,7 +72,7 @@ function ErrorFallback({ error, reset }: { error: Error; reset: () => void }) {
       role="alert"
       className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950 px-4"
     >
-      <div className="max-w-md w-full bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 rounded-xl p-6 text-center shadow-sm">
+      <div className="max-w-md w-full bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 rounded-lg p-6 text-center shadow-sm">
         <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-danger-100 dark:bg-danger-500/20 text-danger-500 mb-4">
           <AlertTriangle className="w-6 h-6" aria-hidden="true" />
         </div>
@@ -91,7 +91,7 @@ function ErrorFallback({ error, reset }: { error: Error; reset: () => void }) {
           <button
             type="button"
             onClick={reset}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#171717] text-white rounded-md hover:bg-[#262626] transition-colors text-sm font-medium min-h-[44px]"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-neutral-900 text-neutral-0 rounded-md hover:bg-neutral-800 transition-colors text-sm font-medium min-h-[44px]"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             重试

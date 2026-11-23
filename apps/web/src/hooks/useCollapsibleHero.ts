@@ -11,7 +11,7 @@
  *   const { ref, isCollapsed } = useCollapsibleHero<HTMLElement>({ threshold: 120 });
  *   <section
  *     ref={ref}
- *     className={cn('overflow-hidden transition-all duration-300 ease-out',
+ *     className={cn('overflow-hidden transition-[max-height,opacity] duration-300 ease-out',
  *                   isCollapsed ? 'max-h-0 opacity-0' : 'max-h-[1200px] opacity-100',
  *                   '<原 className>')}
  *   >

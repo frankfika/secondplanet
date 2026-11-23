@@ -45,7 +45,7 @@ export function AdminField({
 }) {
   return (
     <div>
-      <label className="text-[10px] font-black uppercase tracking-widest text-[#666666] dark:text-neutral-400 mb-2 flex items-center gap-1">
+      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-2 flex items-center gap-1">
         {label}
         {required && <span className="text-red-600">*</span>}
       </label>
@@ -57,7 +57,7 @@ export function AdminField({
           required={required}
           disabled={disabled}
           placeholder={placeholder}
-          className="w-full px-4 py-3 bg-white dark:bg-neutral-100 border border-[#171717] dark:border-neutral-50 text-sm text-[#171717] dark:text-neutral-50 focus:outline-none focus:bg-[#EEEDE9] dark:focus:bg-neutral-800 transition-colors resize-none disabled:opacity-50"
+          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 text-sm text-neutral-900 dark:text-neutral-50 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors resize-none disabled:opacity-50"
         />
       ) : (
         <input
@@ -67,7 +67,7 @@ export function AdminField({
           required={required}
           disabled={disabled}
           placeholder={placeholder}
-          className="w-full px-4 py-3 bg-white dark:bg-neutral-100 border border-[#171717] dark:border-neutral-50 text-sm text-[#171717] dark:text-neutral-50 focus:outline-none focus:bg-[#EEEDE9] dark:focus:bg-neutral-800 transition-colors disabled:opacity-50"
+          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 text-sm text-neutral-900 dark:text-neutral-50 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors disabled:opacity-50"
         />
       )}
     </div>
@@ -94,7 +94,7 @@ export function AdminSelect({
 }) {
   return (
     <div>
-      <label className="text-[10px] font-black uppercase tracking-widest text-[#666666] dark:text-neutral-400 mb-2 flex items-center gap-1">
+      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-2 flex items-center gap-1">
         {label}
         {required && <span className="text-red-600">*</span>}
       </label>
@@ -103,7 +103,7 @@ export function AdminSelect({
         onChange={(e) => onChange(e.target.value)}
         required={required}
         disabled={disabled}
-        className="w-full px-4 py-3 bg-white dark:bg-neutral-100 border border-[#171717] dark:border-neutral-50 text-sm text-[#171717] dark:text-neutral-50 focus:outline-none focus:bg-[#EEEDE9] dark:focus:bg-neutral-800 transition-colors disabled:opacity-50"
+        className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 text-sm text-neutral-900 dark:text-neutral-50 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors disabled:opacity-50"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -136,14 +136,14 @@ export function AdminButton({
   className?: string;
 }) {
   const base =
-    'inline-flex items-center justify-center font-black uppercase tracking-widest transition-colors disabled:opacity-50';
+    'inline-flex items-center justify-center font-bold uppercase tracking-widest transition-colors disabled:opacity-50';
   const sizeCls = size === 'sm' ? 'px-4 py-2 text-[10px]' : 'px-6 py-3 text-xs';
   const variantCls = {
-    primary: 'bg-[#171717] text-white hover:bg-[#262626]',
+    primary: 'bg-neutral-900 text-neutral-0 hover:bg-neutral-800',
     secondary:
-      'border border-[#171717] text-[#171717] hover:bg-[#EEEDE9] dark:border-neutral-50 dark:text-neutral-50 dark:hover:bg-neutral-800',
+      'border border-neutral-900 text-neutral-900 hover:bg-neutral-100 dark:border-neutral-50 dark:text-neutral-50 dark:hover:bg-neutral-800',
     danger:
-      'border border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white dark:border-neutral-50 dark:text-neutral-50',
+      'border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0 dark:border-neutral-50 dark:text-neutral-50',
   }[variant];
   return (
     <button
@@ -162,7 +162,7 @@ export function AdminButton({
 // =============================================================
 export function AdminLabel({ children }: { children: ReactNode }) {
   return (
-    <label className="text-[10px] font-black uppercase tracking-widest text-[#666666] dark:text-neutral-400 mb-2 block">
+    <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-2 block">
       {children}
     </label>
   );

@@ -53,7 +53,7 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
     <>
       <div className="flex flex-col gap-3">
         {isLoading ? (
-          <div className="border border-white/20 px-4 py-3 text-xs text-white/60">正在读取报名状态…</div>
+          <div className="border border-neutral-0/20 px-4 py-3 text-xs text-neutral-0/60">正在读取报名状态…</div>
         ) : activeRegistration ? (
           <RegistrationStatus registration={activeRegistration} onOpenParticipation={onOpenParticipation} />
         ) : user ? (
@@ -61,24 +61,24 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
             type="button"
             disabled={closed || !openForRegistration}
             onClick={() => onOpenChange(true)}
-            className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9] dark:hover:bg-[#2C2A26] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-between gap-6 bg-neutral-0 text-neutral-900 px-6 py-4 font-bold uppercase tracking-wider text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <span>{!openForRegistration ? '报名未开放' : closed ? '报名已截止' : registration?.status === 'cancelled' ? '重新报名' : '立即报名'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         ) : (
-          <a href={loginHref} className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9] dark:hover:bg-[#2C2A26]">
+          <a href={loginHref} className="inline-flex items-center justify-between gap-6 bg-neutral-0 text-neutral-900 px-6 py-4 font-bold uppercase tracking-wider text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800">
             <span>{!openForRegistration ? '报名未开放' : closed ? '报名已截止' : '登录后报名'}</span><ArrowRight className="w-4 h-4" />
           </a>
         )}
 
         {openForRegistration && hackathon.registrationUrl && (
-          <a href={hackathon.registrationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-between border border-white/30 px-4 py-3 text-xs font-bold text-white/80 hover:bg-white/10">
+          <a href={hackathon.registrationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-between border border-neutral-0/30 px-4 py-3 text-xs font-bold text-neutral-0/80 hover:bg-neutral-0/10">
             <span>{hackathon.registrationLabel || '访问活动外部页面'}</span><ArrowUpRight className="w-3.5 h-3.5" />
           </a>
         )}
         {activeRegistration && activeRegistration.status !== 'cancelled' && (
-          <button type="button" onClick={() => setConfirmCancel(true)} className="self-start inline-flex items-center min-h-[32px] px-2 -ml-2 text-[10px] font-bold uppercase tracking-widest text-white/70 hover:text-white underline underline-offset-4">
+          <button type="button" onClick={() => setConfirmCancel(true)} className="self-start inline-flex items-center min-h-[32px] px-2 -ml-2 text-[10px] font-bold uppercase tracking-widest text-neutral-0/70 hover:text-neutral-0 underline underline-offset-4">
             取消报名
           </button>
         )}
@@ -109,16 +109,16 @@ function RegistrationStatus({ registration, onOpenParticipation }: { registratio
   const review = registration.reviewStatus;
   const label = review ? REVIEW_LABELS[review] : '报名成功';
   return (
-    <div className="border border-white/30 bg-white/10 p-4">
-      <div className="flex items-center gap-2 font-black text-sm">
+    <div className="border border-neutral-0/30 bg-neutral-0/10 p-4">
+      <div className="flex items-center gap-2 font-bold text-sm">
         <CheckCircle2 className="w-4 h-4" /> 报名状态 · {label}
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-white/60">
+      <p className="mt-2 text-xs leading-relaxed text-neutral-0/60">
         {approved ? '你已获得参赛资格，可以组队并提交作品。' : review === 'rejected' ? '本次报名未通过审核。' : review === 'waitlisted' ? '你目前在候补名单中，请留意审核通知。' : '报名已提交，审核结果将在这里更新。'}
       </p>
-      {registration.reviewNote && <p className="mt-3 border-l-2 border-white/40 pl-3 text-xs text-white/80">审核备注：{registration.reviewNote}</p>}
+      {registration.reviewNote && <p className="mt-3 border-l-2 border-neutral-0/40 pl-3 text-xs text-neutral-0/80">审核备注：{registration.reviewNote}</p>}
       {approved && (
-        <button type="button" onClick={onOpenParticipation} className="mt-4 inline-flex w-full items-center justify-between bg-white text-[#171717] px-4 py-3 text-xs font-black uppercase tracking-wider">
+        <button type="button" onClick={onOpenParticipation} className="mt-4 inline-flex w-full items-center justify-between bg-neutral-0 text-neutral-900 px-4 py-3 text-xs font-bold uppercase tracking-wider">
           进入参赛中心 <ArrowRight className="w-4 h-4" />
         </button>
       )}
@@ -164,8 +164,8 @@ export function RegistrationForm({ hackathonId, fields, onSuccess, onCancel }: {
   return (
     // noValidate: 关闭浏览器原生校验提示(英文气泡), 统一走下方中文行内错误 + aria-invalid
     <form onSubmit={submit} noValidate className="p-5 space-y-5">
-      <p className="text-xs leading-relaxed text-[#525252] dark:text-[#A8A6A0]">带 * 为必填项。提交后可在本页查看审核状态。</p>
-      {fields.length === 0 && <p className="border border-[#D8D6CF] bg-[#F5F4F0] dark:bg-[#0D0C0A] p-4 text-sm">组织者未设置附加问题，确认提交即可完成报名。</p>}
+      <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">带 * 为必填项。提交后可在本页查看审核状态。</p>
+      {fields.length === 0 && <p className="border border-neutral-200 bg-neutral-50 dark:bg-neutral-950 p-4 text-sm">组织者未设置附加问题，确认提交即可完成报名。</p>}
       {fields.map((field) => (
         <RegistrationField
           key={field.id}
@@ -178,7 +178,7 @@ export function RegistrationForm({ hackathonId, fields, onSuccess, onCancel }: {
       ))}
       <Button type="submit" fullWidth size="lg" isLoading={mutation.isPending}>提交报名</Button>
       {onCancel && (
-        <button type="button" onClick={onCancel} className="w-full py-2.5 text-xs font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0] hover:text-[#171717] dark:hover:text-[#F5F4F0] transition-colors">
+        <button type="button" onClick={onCancel} className="w-full py-2.5 text-xs font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-50 transition-colors">
           取消
         </button>
       )}
@@ -186,7 +186,7 @@ export function RegistrationForm({ hackathonId, fields, onSuccess, onCancel }: {
   );
 }
 
-const inputClass = 'w-full border border-[#A9A79F] bg-white dark:bg-[#1A1916] px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-[#171717] aria-[invalid=true]:border-red-700';
+const inputClass = 'w-full border border-neutral-400 bg-neutral-0 dark:bg-neutral-900 px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-neutral-900 aria-[invalid=true]:border-red-700';
 
 function RegistrationField({ hackathonId, field, value, error, onChange }: {
   hackathonId: string;
@@ -203,7 +203,7 @@ function RegistrationField({ hackathonId, field, value, error, onChange }: {
     'aria-invalid': !!error,
     'aria-describedby': describedBy,
   };
-  const label = <label htmlFor={field.id} className="block mb-2 text-xs font-black uppercase tracking-wider">{field.label}{field.required && <span className="ml-1" aria-hidden="true">*</span>}</label>;
+  const label = <label htmlFor={field.id} className="block mb-2 text-xs font-bold uppercase tracking-wider">{field.label}{field.required && <span className="ml-1" aria-hidden="true">*</span>}</label>;
 
   if (field.type === 'file') {
     const files = value && !Array.isArray(value) && typeof value !== 'string' && typeof value !== 'number' ? [value] : [];
@@ -225,10 +225,10 @@ function RegistrationField({ hackathonId, field, value, error, onChange }: {
     const selected = Array.isArray(value) ? value : [];
     return (
       <fieldset aria-describedby={describedBy}>
-        <legend className="mb-2 text-xs font-black uppercase tracking-wider">{field.label}{field.required && <span className="ml-1" aria-hidden="true">*</span>}</legend>
+        <legend className="mb-2 text-xs font-bold uppercase tracking-wider">{field.label}{field.required && <span className="ml-1" aria-hidden="true">*</span>}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {field.options?.map((option) => (
-            <label key={option} className="flex items-center gap-2 border border-[#D8D6CF] bg-white dark:bg-[#1A1916] px-3 py-2 text-sm cursor-pointer">
+            <label key={option} className="flex items-center gap-2 border border-neutral-200 bg-neutral-0 dark:bg-neutral-900 px-3 py-2 text-sm cursor-pointer">
               <input
                 type="checkbox"
                 name={field.id}

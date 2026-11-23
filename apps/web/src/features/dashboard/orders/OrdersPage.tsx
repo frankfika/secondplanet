@@ -135,7 +135,7 @@ export function OrdersPage() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 顶部: 返回 + 标题 */}
         <PageHeader
-          icon={<ShoppingBag className="w-5 h-5 text-[#171717]" />}
+          icon={<ShoppingBag className="w-5 h-5 text-neutral-900" />}
           title="我的订单"
           meta={`共 ${orders.length} 笔`}
         />
@@ -150,7 +150,7 @@ export function OrdersPage() {
                 className={cn(
                   'px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
                   activeTab === t.key
-                    ? 'border-[#171717] text-[#171717]'
+                    ? 'border-neutral-900 text-neutral-900'
                     : 'border-transparent text-neutral-600 hover:text-neutral-900',
                 )}
               >
@@ -180,7 +180,7 @@ export function OrdersPage() {
             action={
               <Link
                 to="/courses"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#171717] text-white rounded-md hover:bg-[#262626] transition-colors text-sm font-medium"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-900 text-neutral-0 rounded-md hover:bg-neutral-800 transition-colors text-sm font-medium"
               >
                 <Search className="w-4 h-4" />
                 浏览课程
@@ -304,7 +304,7 @@ function OrderCard({
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between">
-            <div className="text-lg font-bold text-[#171717]">
+            <div className="text-lg font-bold text-neutral-900">
               ¥{Number(order.amount).toFixed(2)}
             </div>
             <OrderActions order={order} onPay={onPay} onCancel={onCancel} onRefund={onRefund} compact isAnyPending={isAnyPending} paymentOperationsAvailable={paymentOperationsAvailable} />
@@ -338,7 +338,7 @@ function OrderTable({
   const statusLabel = (s: OrderStatus) => getLabel(s) || getOrderStatusLabel(s);
   const statusClass = (s: OrderStatus) => getColor(s) || getOrderStatusChipClass(s);
   return (
-    <div className="hidden lg:block bg-neutral-0 dark:bg-neutral-100 rounded-xl border border-neutral-200 overflow-hidden">
+    <div className="hidden lg:block bg-neutral-0 dark:bg-neutral-100 rounded-lg border border-neutral-200 overflow-hidden">
       <table className="w-full text-sm">
         <thead className="bg-neutral-100 dark:bg-neutral-100 text-neutral-600 dark:text-neutral-600 text-xs uppercase">
           <tr>
@@ -374,7 +374,7 @@ function OrderTable({
                 <td className="px-4 py-3 max-w-[280px]">
                   <span className="font-medium truncate block">{itemTitle}</span>
                 </td>
-                <td className="px-4 py-3 text-right font-bold text-[#171717]">
+                <td className="px-4 py-3 text-right font-bold text-neutral-900">
                   ¥{Number(o.amount).toFixed(2)}
                 </td>
                 <td className="px-4 py-3 text-center">
@@ -453,7 +453,7 @@ function OrderActions({
               disabled={isAnyPending}
               className={cn(
                 baseBtn,
-                'bg-[#171717] text-white hover:bg-[#262626]',
+                'bg-neutral-900 text-neutral-0 hover:bg-neutral-800',
                 'disabled:opacity-50 disabled:cursor-not-allowed',
               )}
               title="去支付"
@@ -464,7 +464,7 @@ function OrderActions({
           ) : (
             <Link
               to={supportPath('payment')}
-              className={cn(baseBtn, 'bg-[#171717] text-white hover:bg-[#262626]')}
+              className={cn(baseBtn, 'bg-neutral-900 text-neutral-0 hover:bg-neutral-800')}
               title="联系平台协助付款"
             >
               <CreditCard className="w-3.5 h-3.5" />

@@ -198,8 +198,8 @@ export function AdminHackathonsPage() {
     <div>
       <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
         <div>
-          <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#525252] dark:text-neutral-600 mb-2 flex items-center gap-2"><Rocket className="w-3 h-3" /> / Admin · Hackathons</div>
-          <h2 className="text-3xl md:text-4xl font-black tracking-tighter uppercase">黑客松管理</h2>
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 dark:text-neutral-600 mb-2 flex items-center gap-2"><Rocket className="w-3 h-3" /> / Admin · Hackathons</div>
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">黑客松管理</h2>
         </div>
         <button type="button" onClick={() => isCreating ? resetForm() : setIsCreating(true)} className={actionButtonClass}>
           {isCreating ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}{isCreating ? '关闭编辑器' : '新增黑客松'}
@@ -207,17 +207,17 @@ export function AdminHackathonsPage() {
       </div>
 
       {isCreating && (
-        <section className="border-2 border-[#171717] dark:border-neutral-400 bg-white dark:bg-neutral-100 mb-8">
+        <section className="border-2 border-neutral-900 dark:border-neutral-400 bg-neutral-0 dark:bg-neutral-100 mb-8">
           <div className="px-4 md:px-6 pt-5">
-            <div className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-neutral-600 mb-4">{editingId ? `/ Edit · ${form.title}` : '/ New Hackathon'}</div>
+            <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 mb-4">{editingId ? `/ Edit · ${form.title}` : '/ New Hackathon'}</div>
             <Tabs
               value={workspace}
               onChange={(key) => setWorkspace(key as Workspace)}
               ariaLabel="黑客松工作区"
               idPrefix="admin-hackathon"
               items={WORKSPACES.map((item) => ({ ...item, disabled: !editingId && ['registrations', 'submissions', 'people'].includes(item.key) }))}
-              className="flex gap-1 overflow-x-auto border-b border-[#DAD8D0]"
-              itemClassName={(_, active) => `shrink-0 px-3 py-3 text-[10px] font-black uppercase tracking-widest flex items-center gap-2 border-b-2 disabled:opacity-30 ${active ? 'border-[#171717] text-[#171717] dark:text-[#F5F4F0]' : 'border-transparent text-[#525252] dark:text-[#A8A6A0]'}`}
+              className="flex gap-1 overflow-x-auto border-b border-neutral-200"
+              itemClassName={(_, active) => `shrink-0 px-3 py-3 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2 border-b-2 disabled:opacity-30 ${active ? 'border-neutral-900 text-neutral-900 dark:text-neutral-50' : 'border-transparent text-neutral-600 dark:text-neutral-400'}`}
             />
           </div>
           <div className="p-4 md:p-6">
@@ -255,21 +255,21 @@ export function AdminHackathonsPage() {
       )}
 
       <Panel title={`全部黑客松 (${hackathons?.length ?? 0})`}>
-        {isLoading ? <div className="p-12 text-center text-sm text-[#525252] dark:text-[#A8A6A0]">加载中...</div> : hackathons?.length ? (
+        {isLoading ? <div className="p-12 text-center text-sm text-neutral-600 dark:text-neutral-400">加载中...</div> : hackathons?.length ? (
           <div role="table" aria-label="黑客松列表" className="overflow-x-auto -mx-4 md:-mx-6 px-4 md:px-6">
-            <div role="row" className="min-w-[760px] grid grid-cols-12 gap-4 py-3 border-b-2 border-[#171717] text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0]"><div role="columnheader" className="col-span-1">#</div><div role="columnheader" className="col-span-4">标题</div><div role="columnheader" className="col-span-2">状态</div><div role="columnheader" className="col-span-2">时间</div><div role="columnheader" className="col-span-2">团队</div><div role="columnheader" className="col-span-1 text-right">操作</div></div>
+            <div role="row" className="min-w-[760px] grid grid-cols-12 gap-4 py-3 border-b-2 border-neutral-900 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400"><div role="columnheader" className="col-span-1">#</div><div role="columnheader" className="col-span-4">标题</div><div role="columnheader" className="col-span-2">状态</div><div role="columnheader" className="col-span-2">时间</div><div role="columnheader" className="col-span-2">团队</div><div role="columnheader" className="col-span-1 text-right">操作</div></div>
             {hackathons.map((hackathon, index) => (
-              <div key={hackathon.id} role="row" className="min-w-[760px] grid grid-cols-12 gap-4 py-4 items-center text-sm border-b border-[#EEEDE9] hover:bg-[#F5F4F0] dark:hover:bg-[#0D0C0A]">
-                <div role="cell" className="col-span-1 text-[10px] font-black text-[#525252] dark:text-[#A8A6A0]">{String(index + 1).padStart(2, '0')}</div>
-                <div role="cell" title={hackathon.title} className="col-span-4 font-black tracking-tight truncate">{hackathon.title}</div>
+              <div key={hackathon.id} role="row" className="min-w-[760px] grid grid-cols-12 gap-4 py-4 items-center text-sm border-b border-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-950">
+                <div role="cell" className="col-span-1 text-[10px] font-bold text-neutral-600 dark:text-neutral-400">{String(index + 1).padStart(2, '0')}</div>
+                <div role="cell" title={hackathon.title} className="col-span-4 font-bold tracking-tight truncate">{hackathon.title}</div>
                 <div role="cell" className="col-span-2"><HackathonStatusBadge status={hackathon.status} /></div>
-                <div role="cell" className="col-span-2 text-[10px] font-black text-[#525252] dark:text-[#A8A6A0]">{new Date(hackathon.startDate).toLocaleDateString('zh-CN')} - {new Date(hackathon.endDate).toLocaleDateString('zh-CN')}</div>
-                <div role="cell" className="col-span-2 text-[10px] font-black text-[#525252] dark:text-[#A8A6A0]">{hackathon.minTeamSize}-{hackathon.maxTeamSize} 人</div>
-                <div role="cell" className="col-span-1 flex justify-end gap-1"><button type="button" onClick={() => startEdit(hackathon)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-[#171717] hover:text-white" title="管理" aria-label={`管理 ${hackathon.title}`}><Edit2 className="w-3.5 h-3.5" /></button>{hackathon.status !== 'cancelled' && <button type="button" onClick={() => setPendingCancel(hackathon)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-red-50 text-red-600" title="取消活动" aria-label={`取消活动 ${hackathon.title}`}><Archive className="w-3.5 h-3.5" /></button>}</div>
+                <div role="cell" className="col-span-2 text-[10px] font-bold text-neutral-600 dark:text-neutral-400">{new Date(hackathon.startDate).toLocaleDateString('zh-CN')} - {new Date(hackathon.endDate).toLocaleDateString('zh-CN')}</div>
+                <div role="cell" className="col-span-2 text-[10px] font-bold text-neutral-600 dark:text-neutral-400">{hackathon.minTeamSize}-{hackathon.maxTeamSize} 人</div>
+                <div role="cell" className="col-span-1 flex justify-end gap-1"><button type="button" onClick={() => startEdit(hackathon)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-neutral-900 hover:text-neutral-0" title="管理" aria-label={`管理 ${hackathon.title}`}><Edit2 className="w-3.5 h-3.5" /></button>{hackathon.status !== 'cancelled' && <button type="button" onClick={() => setPendingCancel(hackathon)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-red-50 text-red-600" title="取消活动" aria-label={`取消活动 ${hackathon.title}`}><Archive className="w-3.5 h-3.5" /></button>}</div>
               </div>
             ))}
           </div>
-        ) : <div className="p-16 text-center text-sm text-[#525252] dark:text-[#A8A6A0]">暂无黑客松</div>}
+        ) : <div className="p-16 text-center text-sm text-neutral-600 dark:text-neutral-400">暂无黑客松</div>}
       </Panel>
 
       <ConfirmDialog

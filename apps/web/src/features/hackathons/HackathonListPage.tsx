@@ -63,7 +63,7 @@ export function HackathonListPage() {
   const { ref: heroRef, isCollapsed } = useCollapsibleHero<HTMLElement>({ threshold: 120 });
 
   return (
-    <div className="bg-[#F5F4F0] dark:bg-[#0D0C0A] text-[#171717] dark:text-[#F5F4F0]">
+    <div className="bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-50">
       <Seo
         title={headline.replace(/\n/g, ' ')}
         description={sub}
@@ -73,41 +73,41 @@ export function HackathonListPage() {
       <section
         ref={heroRef}
         className={cn(
-          'border-b border-[#171717] dark:border-[#3a3a38] bg-[#171717] text-white overflow-hidden transition-all duration-300 ease-out',
+          'border-b border-neutral-900 dark:border-neutral-700 bg-neutral-900 text-neutral-0 overflow-hidden transition-[max-height,opacity] duration-300 ease-out',
           isCollapsed ? 'max-h-0 opacity-0' : 'max-h-[1200px] opacity-100',
         )}
         aria-hidden={isCollapsed}
       >
         <div className="max-w-7xl mx-auto px-6 py-16 md:py-24">
           <div className="flex items-center gap-2 mb-4">
-            <Rocket className="w-4 h-4 text-white/60" />
-            <div className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50">
+            <Rocket className="w-4 h-4 text-neutral-0/60" />
+            <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-0/50">
               {eyebrow}
             </div>
           </div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter uppercase leading-[0.9] mb-6">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter uppercase leading-[0.9] mb-6">
             {headlineLines[0] ?? headline}
             <br />{headlineLines[1] ?? ''}
             <br />{headlineLines[2] ?? ''}
           </h1>
-          <p className="text-white/60 text-lg leading-relaxed max-w-2xl">
+          <p className="text-neutral-0/60 text-lg leading-relaxed max-w-2xl">
             {sub}
           </p>
         </div>
       </section>
 
       {/* Toolbar */}
-      <section className="border-b border-[#171717] bg-white dark:bg-[#1A1916]">
+      <section className="border-b border-neutral-900 bg-neutral-0 dark:bg-neutral-900">
         <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
           <Tabs<HackathonStatus | 'all'>
             value={activeTab}
             onChange={setActiveTab}
             ariaLabel="黑客松状态筛选"
             items={TABS.map((tab) => ({ key: tab.key, label: tab.label }))}
-            className="flex flex-nowrap md:flex-wrap items-stretch border border-[#171717] dark:border-[#3a3a38] divide-x divide-[#171717] overflow-x-auto md:overflow-visible scrollbar-hide"
+            className="flex flex-nowrap md:flex-wrap items-stretch border border-neutral-900 dark:border-neutral-700 divide-x divide-neutral-900 overflow-x-auto md:overflow-visible scrollbar-hide"
             itemClassName={(_, active) =>
-              `px-4 py-2 whitespace-nowrap text-xs font-black uppercase tracking-widest transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717] ${
-                active ? 'bg-[#171717] text-white' : 'bg-white text-[#171717] hover:bg-[#EEEDE9] dark:hover:bg-[#2C2A26]'
+              `px-4 py-2 whitespace-nowrap text-xs font-bold uppercase tracking-widest transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900 ${
+                active ? 'bg-neutral-900 text-neutral-0' : 'bg-neutral-0 text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800'
               }`
             }
           />
@@ -124,17 +124,17 @@ export function HackathonListPage() {
       </section>
 
       {/* List */}
-      <section className="border-b border-[#171717] dark:border-[#3a3a38]">
+      <section className="border-b border-neutral-900 dark:border-neutral-700">
         <div className="max-w-7xl mx-auto">
           {isLoading ? (
-            <div className="py-24 text-center text-[#525252] dark:text-[#A8A6A0] font-medium">{t('common.loading', '加载中...')}</div>
+            <div className="py-24 text-center text-neutral-600 dark:text-neutral-400 font-medium">{t('common.loading', '加载中...')}</div>
           ) : pagination.pageItems.length ? (
             <>
               <div>
                 {pagination.pageItems.map((h, i) => (
                   <div
                     key={h.id}
-                    className={i < pagination.pageItems.length - 1 ? 'border-b border-[#171717] dark:border-[#3a3a38]' : ''}
+                    className={i < pagination.pageItems.length - 1 ? 'border-b border-neutral-900 dark:border-neutral-700' : ''}
                   >
                     <HackathonCard
                       hackathon={h}
@@ -144,9 +144,9 @@ export function HackathonListPage() {
                 ))}
               </div>
               {pagination.totalPages > 1 && (
-                <div className="px-6 py-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#171717] dark:border-[#3a3a38]">
-                  <div className="text-sm text-[#525252] dark:text-[#A8A6A0]">
-                    第 <span className="font-mono font-medium text-[#171717] dark:text-[#F5F4F0]">{pagination.currentPage}</span> / {pagination.totalPages} 页
+                <div className="px-6 py-6 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-900 dark:border-neutral-700">
+                  <div className="text-sm text-neutral-600 dark:text-neutral-400">
+                    第 <span className="font-mono font-medium text-neutral-900 dark:text-neutral-50">{pagination.currentPage}</span> / {pagination.totalPages} 页
                     <span className="ml-2 font-mono">· 共 {pagination.total} 条</span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -154,7 +154,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.prev}
                       disabled={!pagination.hasPrev}
-                      className="px-3 py-1.5 text-xs font-black uppercase tracking-widest bg-[#F5F4F0] dark:bg-[#1A1916] border border-[#171717] text-[#171717] dark:text-[#F5F4F0] hover:bg-[#171717] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717]"
+                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-900 border border-neutral-900 text-neutral-900 dark:text-neutral-50 hover:bg-neutral-900 hover:text-neutral-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
                     >
                       上一页
                     </button>
@@ -162,7 +162,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.next}
                       disabled={!pagination.hasNext}
-                      className="px-3 py-1.5 text-xs font-black uppercase tracking-widest bg-[#F5F4F0] dark:bg-[#1A1916] border border-[#171717] text-[#171717] dark:text-[#F5F4F0] hover:bg-[#171717] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717]"
+                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-900 border border-neutral-900 text-neutral-900 dark:text-neutral-50 hover:bg-neutral-900 hover:text-neutral-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
                     >
                       下一页
                     </button>
@@ -172,13 +172,13 @@ export function HackathonListPage() {
             </>
           ) : (
             <div className="py-24 text-center">
-              <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#525252] dark:text-[#A8A6A0] mb-3">
+              <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 dark:text-neutral-400 mb-3">
                 {emptyEyebrow}
               </div>
-              <p className="text-2xl font-black tracking-tighter">{emptyTitle}</p>
+              <p className="text-2xl font-bold tracking-tighter">{emptyTitle}</p>
               <Link
                 to="/hackathons"
-                className="inline-flex items-center gap-2 mt-6 text-xs font-black uppercase tracking-widest text-[#171717] dark:text-[#F5F4F0] hover:underline"
+                className="inline-flex items-center gap-2 mt-6 text-xs font-bold uppercase tracking-widest text-neutral-900 dark:text-neutral-50 hover:underline"
               >
                 {t('common.clear_filter', '清除筛选')} <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>

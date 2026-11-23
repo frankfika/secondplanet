@@ -40,7 +40,7 @@ const TABS: { key: Tab; label: string }[] = [
 
 const TYPE_META: Record<string, { icon: typeof Bell; color: string; label: string; tab: 'system' | 'interaction' | null }> = {
   announcement: { icon: Megaphone, color: 'text-info-500 bg-info-100 dark:bg-info-500/20', label: '公告', tab: 'system' },
-  order: { icon: ShoppingBag, color: 'text-[#171717] bg-[#EEEDE9]', label: '订单', tab: 'system' },
+  order: { icon: ShoppingBag, color: 'text-neutral-900 bg-neutral-100', label: '订单', tab: 'system' },
   comment: { icon: MessageCircle, color: 'text-success-500 bg-success-100 dark:bg-success-500/20', label: '互动', tab: 'interaction' },
   hackathon: { icon: Trophy, color: 'text-warning-500 bg-warning-100 dark:bg-warning-500/20', label: '黑客松', tab: 'interaction' },
 };
@@ -120,7 +120,7 @@ export function NotificationsPage() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 顶部 */}
         <PageHeader
-          icon={<Bell className="w-5 h-5 text-[#171717]" />}
+          icon={<Bell className="w-5 h-5 text-neutral-900" />}
           title={
             <>
               通知中心
@@ -137,7 +137,7 @@ export function NotificationsPage() {
                 <button
                   onClick={() => markAllMutation.mutate()}
                   disabled={markAllMutation.isPending}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-[#171717] hover:bg-[#EEEDE9] rounded-md transition-colors disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-neutral-900 hover:bg-neutral-100 rounded-md transition-colors disabled:opacity-50"
                 >
                   <CheckCheck className="w-4 h-4" />
                   全部已读
@@ -165,7 +165,7 @@ export function NotificationsPage() {
               className={cn(
                 'px-4 py-2 text-sm font-medium border-b-2 transition-colors',
                 activeTab === t.key
-                  ? 'border-[#171717] text-[#171717]'
+                  ? 'border-neutral-900 text-neutral-900'
                   : 'border-transparent text-neutral-600 hover:text-neutral-900',
               )}
             >
@@ -210,7 +210,7 @@ export function NotificationsPage() {
                         <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
                           {meta.label}
                         </span>
-                        {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-[#171717]" aria-label="未读" />}
+                        {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-neutral-900" aria-label="未读" />}
                       </div>
                       <span className="text-xs text-neutral-600 whitespace-nowrap shrink-0">
                         {relativeTime(n.createdAt)}
@@ -233,7 +233,7 @@ export function NotificationsPage() {
                   padding="none"
                   className={cn(
                     'overflow-hidden transition-colors',
-                    !n.read && 'border-l-4 border-l-[#171717]',
+                    !n.read && 'border-l-4 border-l-neutral-900',
                   )}
                 >
                   {n.linkUrl ? (
@@ -260,7 +260,7 @@ export function NotificationsPage() {
                       <button
                         onClick={() => markReadMutation.mutate(n.id)}
                         disabled={markReadMutation.isPending}
-                        className="inline-flex items-center gap-1 text-xs text-[#171717] hover:underline disabled:opacity-50"
+                        className="inline-flex items-center gap-1 text-xs text-neutral-900 hover:underline disabled:opacity-50"
                       >
                         <Check className="w-3 h-3" />
                         标已读

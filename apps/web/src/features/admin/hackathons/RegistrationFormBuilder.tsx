@@ -80,11 +80,11 @@ export function RegistrationFormBuilder({
               onClick={() => onModeChange(value)}
               aria-pressed={mode === value}
               className={`p-4 text-left border-2 transition-colors ${
-                mode === value ? 'border-[#171717] dark:border-[#3a3a38] bg-[#171717] text-white' : 'border-[#DAD8D0] hover:border-[#171717] dark:hover:border-[#3a3a38]'
+                mode === value ? 'border-neutral-900 dark:border-neutral-700 bg-neutral-900 text-neutral-0' : 'border-neutral-200 hover:border-neutral-900 dark:hover:border-neutral-700'
               }`}
             >
-              <span className="block text-sm font-black">{value === 'internal' ? '站内报名' : '外部链接'}</span>
-              <span className={`block mt-1 text-xs ${mode === value ? 'text-neutral-300' : 'text-[#525252] dark:text-[#A8A6A0]'}`}>
+              <span className="block text-sm font-bold">{value === 'internal' ? '站内报名' : '外部链接'}</span>
+              <span className={`block mt-1 text-xs ${mode === value ? 'text-neutral-300' : 'text-neutral-600 dark:text-neutral-400'}`}>
                 {value === 'internal' ? '使用下方自定义表单并在站内审核' : '跳转到第三方报名或活动页面'}
               </span>
             </button>
@@ -111,7 +111,7 @@ export function RegistrationFormBuilder({
             <RegistrationPreview fields={fields} />
           ) : (
             <>
-              <div className="flex flex-col sm:flex-row gap-2 mb-5 pb-5 border-b border-[#EEEDE9] dark:border-[#2C2A26]">
+              <div className="flex flex-col sm:flex-row gap-2 mb-5 pb-5 border-b border-neutral-100 dark:border-neutral-800">
                 <select aria-label="新字段类型" value={newType} onChange={(event) => setNewType(event.target.value as RegistrationFieldType)} className={inputClass}>
                   {FIELD_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
                 </select>
@@ -121,9 +121,9 @@ export function RegistrationFormBuilder({
               </div>
               <div className="space-y-4">
                 {fields.map((field, index) => (
-                  <div key={field.id} className="border border-[#DAD8D0] p-4 space-y-3">
+                  <div key={field.id} className="border border-neutral-200 p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0]">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
                         {String(index + 1).padStart(2, '0')} / {FIELD_TYPES.find((type) => type.value === field.type)?.label}
                       </span>
                       <div className="flex gap-1">
@@ -142,16 +142,16 @@ export function RegistrationFormBuilder({
                       <Field label="选项（用逗号分隔）" value={field.options?.join(', ') ?? ''} onChange={(value) => updateField(field.id, { options: value.split(',').map((option) => option.trim()).filter(Boolean) })} required />
                     )}
                     <label className="inline-flex items-center gap-2 text-xs font-bold">
-                      <input type="checkbox" checked={field.required} onChange={(event) => updateField(field.id, { required: event.target.checked })} className="w-4 h-4 accent-[#171717]" />
+                      <input type="checkbox" checked={field.required} onChange={(event) => updateField(field.id, { required: event.target.checked })} className="w-4 h-4 accent-neutral-900" />
                       必填字段
                     </label>
                   </div>
                 ))}
-                {fields.length === 0 && <div className="py-10 text-center text-sm text-[#525252] dark:text-[#A8A6A0] border border-dashed">添加字段以收集报名资料；不添加则仅需账号信息。</div>}
+                {fields.length === 0 && <div className="py-10 text-center text-sm text-neutral-600 dark:text-neutral-400 border border-dashed">添加字段以收集报名资料；不添加则仅需账号信息。</div>}
               </div>
             </>
           )}
-          <p className="mt-4 text-xs text-[#525252] dark:text-[#A8A6A0]">保存后，新报名使用当前字段顺序；历史报名保留提交时的表单快照。</p>
+          <p className="mt-4 text-xs text-neutral-600 dark:text-neutral-400">保存后，新报名使用当前字段顺序；历史报名保留提交时的表单快照。</p>
         </Panel>
       )}
 
@@ -164,8 +164,8 @@ export function RegistrationFormBuilder({
 
 function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
   return (
-    <div className="max-w-2xl border border-[#171717] p-5 bg-[#F5F4F0] dark:bg-[#0D0C0A]">
-      <div className="text-[10px] font-black uppercase tracking-widest text-[#525252] dark:text-[#A8A6A0] mb-5">/ Application Preview</div>
+    <div className="max-w-2xl border border-neutral-900 p-5 bg-neutral-50 dark:bg-neutral-950">
+      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-400 mb-5">/ Application Preview</div>
       <div className="space-y-4">
         {fields.map((field) => {
           // 多选预览与学员端一致: 复选卡片(不是原生 multiple select)
@@ -177,7 +177,7 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
                 </legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {field.options?.map((option) => (
-                    <label key={option} className="flex items-center gap-2 border border-[#D8D6CF] bg-white dark:bg-[#1A1916] px-3 py-2 text-sm">
+                    <label key={option} className="flex items-center gap-2 border border-neutral-200 bg-neutral-0 dark:bg-neutral-900 px-3 py-2 text-sm">
                       <input type="checkbox" disabled />{option}
                     </label>
                   ))}
@@ -192,7 +192,7 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
                 <span className="block mb-2">
                   {field.label || '未命名字段'}{field.required && <span className="text-red-600"> *</span>}
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#171717] text-white text-[10px] font-black uppercase tracking-widest">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-900 text-neutral-0 text-[10px] font-bold uppercase tracking-widest">
                   <Upload className="w-3.5 h-3.5" /> 上传文件
                 </span>
               </div>
@@ -214,7 +214,7 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
             </label>
           );
         })}
-        {fields.length === 0 && <p className="text-sm text-[#525252] dark:text-[#A8A6A0]">当前仅收集登录用户的姓名和邮箱。</p>}
+        {fields.length === 0 && <p className="text-sm text-neutral-600 dark:text-neutral-400">当前仅收集登录用户的姓名和邮箱。</p>}
       </div>
     </div>
   );

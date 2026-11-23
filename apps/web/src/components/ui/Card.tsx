@@ -1,14 +1,14 @@
 /**
- * Card — P0-4 基础组件
+ * Card — 基础组件
  *
- * variant: default(纯白底) / elevated(带 shadow-md) / outlined(描边)
- * padding: sm / md / lg
- * hoverable:可选,hover 时提升到 shadow-md
+ * variant: default(描边卡片) / elevated(带浮层阴影) / outlined(无底,只留描边)
+ * padding: sm / md / lg / none
+ * hoverable:可选 —— hover 只加阴影或升描边,**不做位移**(见 DESIGN.md §9)
  *
  * 设计系统约定:
- *   - 默认 shadow-sm(spec §2.5:卡片默认 shadow-sm,hover 才升级到 shadow-md)
- *   - 圆角 rounded-xl(spec §2.5:卡片 rounded-xl)
- *   - 暗色卡片底 = --neutral-100
+ *   - 底 neutral-0,描边 neutral-200,圆角 12px(rounded-lg),内边距 24px(md)
+ *   - 层级靠表面阶梯 + 发丝描边,阴影只是补充(DESIGN.md §7)
+ *   - 暗色下卡片比页面底浅一档(neutral-0 > neutral-50),靠 surface 阶梯而非阴影
  */
 import { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
@@ -24,12 +24,9 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const variantClass: Record<CardVariant, string> = {
-  default:
-    'bg-neutral-0 dark:bg-neutral-100 shadow-sm border border-neutral-200',
-  elevated:
-    'bg-neutral-0 dark:bg-neutral-100 shadow-md border border-transparent',
-  outlined:
-    'bg-neutral-0 dark:bg-neutral-100 border border-neutral-200',
+  default: 'bg-neutral-0 border border-neutral-200',
+  elevated: 'bg-neutral-0 border border-neutral-200 shadow-md',
+  outlined: 'bg-transparent border border-neutral-200',
 };
 
 const paddingClass: Record<CardPadding, string> = {
@@ -47,10 +44,10 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     <div
       ref={ref}
       className={cn(
-        'rounded-xl transition-shadow',
+        'rounded-lg transition-[border-color,box-shadow]',
         variantClass[variant],
         paddingClass[padding],
-        hoverable && 'hover:shadow-md cursor-pointer',
+        hoverable && 'hover:border-neutral-300 hover:shadow-sm cursor-pointer',
         className,
       )}
       {...rest}

@@ -212,7 +212,7 @@ function ChapterOutline({
         </div>
         <div className="mt-2 h-1.5 rounded-full bg-neutral-200 dark:bg-neutral-200 overflow-hidden">
           <div
-            className="h-full bg-[#171717] transition-all"
+            className="h-full bg-neutral-900 transition-[width]"
             style={{ width: `${percent}%` }}
           />
         </div>
@@ -244,7 +244,7 @@ function ChapterOutline({
                     isChapterDone
                       ? 'bg-success-500 text-neutral-0'
                       : isCurrentChapter
-                        ? 'bg-[#171717] text-white'
+                        ? 'bg-neutral-900 text-neutral-0'
                         : 'bg-neutral-200 dark:bg-neutral-200 text-neutral-600 dark:text-neutral-600',
                   )}
                 >
@@ -278,7 +278,7 @@ function ChapterOutline({
                         className={cn(
                           'w-full flex items-center gap-2 p-2 rounded text-xs text-left transition-colors',
                           isCurrent
-                            ? 'bg-[#171717] text-white hover:bg-[#262626]'
+                            ? 'bg-neutral-900 text-neutral-0 hover:bg-neutral-800'
                             : isLocked
                               ? 'opacity-50 cursor-not-allowed text-neutral-600 dark:text-neutral-600'
                               : 'hover:bg-neutral-50 dark:hover:bg-neutral-50 text-neutral-900 dark:text-neutral-900',
@@ -293,7 +293,7 @@ function ChapterOutline({
                             )}
                           />
                         ) : isInProgress && !isCurrent ? (
-                          <span className="w-3.5 h-3.5 rounded-full border-2 border-[#171717] border-t-transparent animate-spin shrink-0" />
+                          <span className="w-3.5 h-3.5 rounded-full border-2 border-neutral-900 border-t-transparent animate-spin shrink-0" />
                         ) : isLocked ? (
                           <Lock className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
                         ) : (
@@ -416,14 +416,14 @@ export function NotesPanel({
           rows={3}
           maxLength={4000}
           placeholder="记录本节重点、疑问或实践想法…"
-          className="mt-2 w-full resize-y rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm outline-none focus:border-[#171717]"
+          className="mt-2 w-full resize-y rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm outline-none focus:border-neutral-900"
         />
         <div className="mt-2 flex items-center justify-between gap-3">
           <span className="text-xs text-neutral-500">按 N 可快速聚焦输入框</span>
           <button
             type="submit"
             disabled={!draft.trim() || createNote.isPending}
-            className="min-h-10 rounded-md bg-[#171717] px-4 text-sm font-semibold text-white disabled:opacity-50"
+            className="min-h-10 rounded-md bg-neutral-900 px-4 text-sm font-semibold text-neutral-0 disabled:opacity-50"
           >
             {createNote.isPending ? '保存中…' : '保存笔记'}
           </button>
@@ -485,7 +485,7 @@ function NoteItem({
             type="button"
             onClick={() => onSeek(note.positionSec!)}
             aria-label={`跳转到 ${formatDuration(note.positionSec)}`}
-            className="rounded font-mono text-xs text-[#171717] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#171717]"
+            className="rounded font-mono text-xs text-neutral-900 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
           >
             {formatDuration(note.positionSec)}
           </button>
@@ -535,7 +535,7 @@ function NoteItem({
             <button type="button" onClick={() => setEditing(false)} className="px-3 py-2 text-xs">
               取消
             </button>
-            <button type="submit" disabled={busy} className="rounded-md bg-[#171717] px-3 py-2 text-xs text-white">
+            <button type="submit" disabled={busy} className="rounded-md bg-neutral-900 px-3 py-2 text-xs text-neutral-0">
               保存修改
             </button>
           </div>
@@ -775,7 +775,7 @@ function VideoCenter({
               href={currentLesson.videoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="absolute top-3 right-3 z-10 bg-white text-[#171717] px-3 py-2 text-[10px] font-black uppercase tracking-widest border border-[#171717]"
+              className="absolute top-3 right-3 z-10 bg-neutral-0 text-neutral-900 px-3 py-2 text-[10px] font-bold uppercase tracking-widest border border-neutral-900"
             >
               无法播放？新窗口打开 ↗
             </a>
@@ -814,8 +814,8 @@ function VideoCenter({
             className={cn(
               'flex items-center gap-1.5 px-3 sm:px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
               centerTab === t.id
-                ? 'border-[#171717] text-[#171717]'
-                : 'border-transparent text-neutral-600 dark:text-neutral-600 hover:text-[#171717]',
+                ? 'border-neutral-900 text-neutral-900'
+                : 'border-transparent text-neutral-600 dark:text-neutral-600 hover:text-neutral-900',
             )}
           >
             {t.icon}
@@ -869,9 +869,9 @@ function VideoCenter({
                   href={r.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-3 p-3 rounded-lg border border-neutral-200 dark:border-neutral-200 bg-neutral-0 dark:bg-neutral-100 hover:border-[#171717] transition-colors"
+                  className="flex items-center gap-3 p-3 rounded-lg border border-neutral-200 dark:border-neutral-200 bg-neutral-0 dark:bg-neutral-100 hover:border-neutral-900 transition-colors"
                 >
-                  <span className="w-9 h-9 rounded-md bg-[#EEEDE9] text-[#171717] flex items-center justify-center text-xs font-bold shrink-0">
+                  <span className="w-9 h-9 rounded-md bg-neutral-100 text-neutral-900 flex items-center justify-center text-xs font-bold shrink-0">
                     {r.type.toUpperCase()}
                   </span>
                   <div className="flex-1 min-w-0">
@@ -882,7 +882,7 @@ function VideoCenter({
                       {r.url}
                     </div>
                   </div>
-                  <span className="text-xs text-[#171717]">打开</span>
+                  <span className="text-xs text-neutral-900">打开</span>
                 </a>
               ))
             ) : (
@@ -902,7 +902,7 @@ function VideoCenter({
         <button
           onClick={() => onNavigate('prev')}
           disabled={!hasPrev}
-          className="min-h-11 min-w-11 px-3 sm:px-4 py-2 rounded-md border border-neutral-200 dark:border-neutral-200 text-xs sm:text-sm hover:border-[#171717] disabled:opacity-50 disabled:cursor-not-allowed text-neutral-900 dark:text-neutral-900 flex items-center justify-center gap-1"
+          className="min-h-11 min-w-11 px-3 sm:px-4 py-2 rounded-md border border-neutral-200 dark:border-neutral-200 text-xs sm:text-sm hover:border-neutral-900 disabled:opacity-50 disabled:cursor-not-allowed text-neutral-900 dark:text-neutral-900 flex items-center justify-center gap-1"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">上一节</span>
@@ -914,7 +914,7 @@ function VideoCenter({
           <button
             onClick={() => onMarkComplete(currentLesson.id)}
             disabled={isCompleting || isCurrentCompleted}
-            className="min-h-11 min-w-11 px-3 sm:px-4 py-2 rounded-md bg-[#171717] text-white text-xs sm:text-sm font-medium hover:bg-[#262626] disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center gap-1"
+            className="min-h-11 min-w-11 px-3 sm:px-4 py-2 rounded-md bg-neutral-900 text-neutral-0 text-xs sm:text-sm font-medium hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center gap-1"
           >
             {isCurrentCompleted ? '已完成' : isCompleting ? '提交中…' : '标记完成'}
           </button>
@@ -922,7 +922,7 @@ function VideoCenter({
             onClick={() => onNavigate('next')}
             disabled={!hasNext}
             aria-label="下一节"
-            className="min-h-11 min-w-11 px-3 sm:px-4 py-2 rounded-md border border-neutral-200 dark:border-neutral-200 text-xs sm:text-sm hover:border-[#171717] disabled:opacity-50 disabled:cursor-not-allowed text-neutral-900 dark:text-neutral-900 flex items-center justify-center gap-1"
+            className="min-h-11 min-w-11 px-3 sm:px-4 py-2 rounded-md border border-neutral-200 dark:border-neutral-200 text-xs sm:text-sm hover:border-neutral-900 disabled:opacity-50 disabled:cursor-not-allowed text-neutral-900 dark:text-neutral-900 flex items-center justify-center gap-1"
           >
             <span className="hidden sm:inline">下一节</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -955,7 +955,7 @@ function CourseRagMessage({
           className={cn(
             'rounded-md px-3 py-2 text-sm leading-relaxed',
             isUser
-              ? 'rounded-br-sm bg-[#171717] text-white'
+              ? 'rounded-br-sm bg-neutral-900 text-neutral-0'
               : 'rounded-bl-sm border border-neutral-200 bg-neutral-50 text-neutral-900',
           )}
         >
@@ -974,7 +974,7 @@ function CourseRagMessage({
               <a
                 key={`${source.type}-${source.id}`}
                 href={source.url}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs text-neutral-700 transition-colors hover:border-[#171717]"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-neutral-200 bg-neutral-0 px-2 py-1 text-xs text-neutral-700 transition-colors hover:border-neutral-900"
                 title={source.title}
               >
                 <BookOpen className="h-3 w-3 shrink-0" />
@@ -1166,7 +1166,7 @@ export function AiAssistant({
   return (
     <div className="flex h-full min-h-0 flex-col bg-neutral-0 dark:bg-neutral-100" aria-label="课程导师">
       <div className="flex shrink-0 items-center gap-3 border-b border-neutral-200 px-4 py-4">
-        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[#171717] text-white">
+        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-neutral-900 text-neutral-0">
           <Sparkles className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
@@ -1185,9 +1185,9 @@ export function AiAssistant({
 
       <div className="shrink-0 border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
         <div className="flex flex-wrap gap-1.5 text-[11px] text-neutral-600">
-          <span className="rounded-md border border-neutral-200 bg-white px-2 py-1">当前课程</span>
-          <span className="rounded-md border border-neutral-200 bg-white px-2 py-1">当前课时</span>
-          <span className="rounded-md border border-neutral-200 bg-white px-2 py-1">课件资源 {resourceCount}</span>
+          <span className="rounded-md border border-neutral-200 bg-neutral-0 px-2 py-1">当前课程</span>
+          <span className="rounded-md border border-neutral-200 bg-neutral-0 px-2 py-1">当前课时</span>
+          <span className="rounded-md border border-neutral-200 bg-neutral-0 px-2 py-1">课件资源 {resourceCount}</span>
         </div>
       </div>
 
@@ -1204,7 +1204,7 @@ export function AiAssistant({
                   key={question}
                   type="button"
                   onClick={() => sendQuestion(question)}
-                  className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2.5 text-left text-sm transition-colors hover:border-[#171717] hover:bg-neutral-50"
+                  className="w-full rounded-md border border-neutral-200 bg-neutral-0 px-3 py-2.5 text-left text-sm transition-colors hover:border-neutral-900 hover:bg-neutral-50"
                 >
                   {question}
                 </button>
@@ -1512,7 +1512,7 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
           action={
             <a
               href="/courses"
-              className="inline-flex items-center gap-2 bg-[#171717] text-white px-4 py-2 text-sm font-medium rounded-md hover:bg-[#262626]"
+              className="inline-flex items-center gap-2 bg-neutral-900 text-neutral-0 px-4 py-2 text-sm font-medium rounded-md hover:bg-neutral-800"
             >
               浏览课程 <ArrowRight className="w-4 h-4" />
             </a>
@@ -1556,7 +1556,7 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
        * ============================================================ */}
       <button
         onClick={() => setAiDrawerOpen(true)}
-        className="fixed bottom-24 right-4 z-30 hidden h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#171717] to-[#262626] text-white transition-all hover:scale-105 md:flex xl:hidden"
+        className="fixed bottom-24 right-4 z-30 hidden h-12 w-12 items-center justify-center rounded-md bg-neutral-900 text-neutral-0 transition-colors hover:bg-neutral-800 md:flex xl:hidden"
         aria-label="打开课程导师"
       >
         <Sparkles className="w-5 h-5" />
@@ -1609,13 +1609,13 @@ function CompletionCard({
       aria-label="课程完成"
       className="fixed inset-0 z-[200] flex items-center justify-center bg-neutral-900/60 px-4"
     >
-      <div className="max-w-md w-full rounded-xl bg-neutral-0 dark:bg-neutral-100 p-6 shadow-2xl">
+      <div className="max-w-md w-full rounded-lg bg-neutral-0 dark:bg-neutral-100 p-6 shadow-2xl">
         <h2 className="text-xl font-bold mb-2">恭喜完成《{courseTitle}》🎉</h2>
         <p className="text-sm text-neutral-700 mb-4">
           这是你的第 <strong>{certificateCount}</strong> 张证书。
           <a
             href="/dashboard/certificates"
-            className="ml-1 underline text-[#171717]"
+            className="ml-1 underline text-neutral-900"
           >
             查看证书 →
           </a>
@@ -1630,7 +1630,7 @@ function CompletionCard({
                 <a
                   key={s.id}
                   href={`/dashboard/learning/${s.id}`}
-                  className="block rounded-md border border-neutral-200 p-2 hover:border-[#171717] transition-colors"
+                  className="block rounded-md border border-neutral-200 p-2 hover:border-neutral-900 transition-colors"
                 >
                   <div className="text-xs font-medium line-clamp-2 mb-1">{s.title}</div>
                   <div className="text-[10px] text-neutral-600">
@@ -1646,7 +1646,7 @@ function CompletionCard({
         <button
           type="button"
           onClick={onClose}
-          className="w-full mt-2 h-10 rounded-md bg-[#171717] text-neutral-0 text-sm font-medium hover:bg-[#262626]"
+          className="w-full mt-2 h-10 rounded-md bg-neutral-900 text-neutral-0 text-sm font-medium hover:bg-neutral-800"
         >
           继续探索
         </button>

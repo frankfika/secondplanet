@@ -51,7 +51,7 @@ export function WebAssistantMessage({ message, sources, pending }: WebAssistantM
           className={cn(
             'px-3 py-2 text-sm leading-relaxed break-words',
             isUser
-              ? 'bg-[#171717] text-neutral-0 rounded-md rounded-br-sm'
+              ? 'bg-neutral-900 text-neutral-0 rounded-md rounded-br-sm'
               : 'bg-neutral-100 text-neutral-900 dark:bg-neutral-200 dark:text-neutral-900 rounded-md rounded-bl-sm',
           )}
         >
@@ -78,7 +78,7 @@ export function WebAssistantMessage({ message, sources, pending }: WebAssistantM
                   className={cn(
                     'inline-flex items-center gap-1.5 px-2 py-1 text-xs',
                     'rounded-md border border-neutral-200 bg-neutral-0',
-                    'text-neutral-900 hover:border-[#171717] hover:bg-neutral-50',
+                    'text-neutral-900 hover:border-neutral-900 hover:bg-neutral-50',
                     'dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200',
                     'transition-colors',
                   )}

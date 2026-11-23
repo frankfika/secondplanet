@@ -40,7 +40,7 @@ export function ErrorDemoPage() {
     <>
       {body}
       {/* 顶部小条: dev-only 标识 + 切换链接, 截图时方便 */}
-      <div className="fixed top-2 left-2 z-50 flex items-center gap-1 bg-yellow-300 text-black text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded shadow">
+      <div className="fixed top-2 left-2 z-50 flex items-center gap-1 bg-yellow-300 text-black text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded shadow">
         <span>Dev / Error Demo:</span>
         {(['404', '403', '500', 'network'] as const).map((t) => (
           <Link

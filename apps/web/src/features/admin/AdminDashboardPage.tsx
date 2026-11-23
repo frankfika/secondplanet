@@ -48,27 +48,27 @@ type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 //   - warning / info:   白底黑边(语义"需关注/中性")
 //   - neutral:          灰色
 const TONE_DOT: Record<Tone, string> = {
-  success: 'bg-[#171717]',
-  warning: 'bg-white border border-[#171717]',
-  danger: 'bg-[#171717]',
-  info: 'bg-[#666666]',
-  neutral: 'bg-[#A3A3A3]',
+  success: 'bg-neutral-900',
+  warning: 'bg-neutral-0 border border-neutral-900',
+  danger: 'bg-neutral-900',
+  info: 'bg-neutral-600',
+  neutral: 'bg-neutral-400',
 };
 
 const TONE_CHIP: Record<Tone, string> = {
-  success: 'bg-[#171717] text-white',
-  warning: 'border border-[#171717] text-[#171717] bg-white',
-  danger: 'bg-[#171717] text-white',
-  info: 'border border-[#171717] text-[#171717] bg-white',
-  neutral: 'border border-[#A3A3A3] text-[#666666] bg-white',
+  success: 'bg-neutral-900 text-neutral-0',
+  warning: 'border border-neutral-900 text-neutral-900 bg-neutral-0',
+  danger: 'bg-neutral-900 text-neutral-0',
+  info: 'border border-neutral-900 text-neutral-900 bg-neutral-0',
+  neutral: 'border border-neutral-400 text-neutral-600 bg-neutral-0',
 };
 
 const TONE_TEXT: Record<Tone, string> = {
-  success: 'text-[#171717]',
-  warning: 'text-[#171717]',
-  danger: 'text-[#171717]',
-  info: 'text-[#171717]',
-  neutral: 'text-[#666666]',
+  success: 'text-neutral-900',
+  warning: 'text-neutral-900',
+  danger: 'text-neutral-900',
+  info: 'text-neutral-900',
+  neutral: 'text-neutral-600',
 };
 
 // =============================================================
@@ -91,21 +91,21 @@ export function AdminDashboardPage() {
       {/* ─── 顶部 ─── */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#666666] mb-2">
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
             / Admin · Dashboard
           </div>
-          <h2 className="text-3xl md:text-4xl font-black tracking-tighter uppercase">数据看板</h2>
-          <p className="text-xs text-[#666666] mt-2">
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">数据看板</h2>
+          <p className="text-xs text-neutral-600 mt-2">
             实时数据 · 自动每 60 秒刷新
             {data?.system.database === 'down' && (
-              <span className="ml-2 text-[#171717] font-black uppercase tracking-widest">
+              <span className="ml-2 text-neutral-900 font-bold uppercase tracking-widest">
                 · DB 异常
               </span>
             )}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="border border-[#171717] bg-white px-3 py-2 text-[10px] font-black uppercase tracking-widest">
+          <span className="border border-neutral-900 bg-neutral-0 px-3 py-2 text-[10px] font-bold uppercase tracking-widest">
             实时数据
           </span>
           <button
@@ -113,7 +113,7 @@ export function AdminDashboardPage() {
             onClick={toggleTheme}
             aria-label={isDark ? '切换为亮色' : '切换为暗色'}
             title={isDark ? '切换为亮色' : '切换为暗色'}
-            className="px-4 py-2 border border-[#171717] text-[#171717] text-xs font-black uppercase tracking-widest hover:bg-[#EEEDE9] transition-colors inline-flex items-center gap-1.5"
+            className="px-4 py-2 border border-neutral-900 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-neutral-100 transition-colors inline-flex items-center gap-1.5"
           >
             {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             {isDark ? '浅色' : '深色'}
@@ -128,7 +128,7 @@ export function AdminDashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {isLoading
           ? Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="border-2 border-[#171717] bg-white p-6">
+              <div key={i} className="border-2 border-neutral-900 bg-neutral-0 p-6">
                 <Skeleton className="h-3 w-1/2 mb-3" />
                 <Skeleton className="h-8 w-2/3 mb-2" />
                 <Skeleton className="h-3 w-3/4" />
@@ -166,12 +166,12 @@ export function AdminDashboardPage() {
       {/* ─── 待办 + 系统状态 ─── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* 待办 */}
-        <div className="border-2 border-[#171717] bg-white p-6 lg:col-span-2">
+        <div className="border-2 border-neutral-900 bg-neutral-0 p-6 lg:col-span-2">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xs font-black uppercase tracking-widest">待办事项</h3>
+            <h3 className="text-xs font-bold uppercase tracking-widest">待办事项</h3>
             <Link
               to="/admin/enterprise"
-              className="text-[10px] font-black uppercase tracking-widest text-[#171717] underline underline-offset-2 hover:bg-[#171717] hover:text-white px-1"
+              className="text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-neutral-0 px-1"
             >
               查看企业咨询 →
             </Link>
@@ -219,10 +219,10 @@ export function AdminDashboardPage() {
         </div>
 
         {/* 系统状态 */}
-        <div className="border-2 border-[#171717] bg-white p-6">
+        <div className="border-2 border-neutral-900 bg-neutral-0 p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xs font-black uppercase tracking-widest">系统状态</h3>
-            <ScrollText className="w-4 h-4 text-[#A3A3A3]" />
+            <h3 className="text-xs font-bold uppercase tracking-widest">系统状态</h3>
+            <ScrollText className="w-4 h-4 text-neutral-400" />
           </div>
           {data && (
             <div className="space-y-3 text-sm">
@@ -256,12 +256,12 @@ export function AdminDashboardPage() {
                 tone={data.totals.completionRate >= 50 ? 'success' : 'warning'}
                 dot={data.totals.completionRate >= 50 ? 'success' : 'warning'}
               />
-              <div className="pt-3 mt-3 border-t border-[#EEEDE9] flex items-center gap-2 text-xs text-[#666666]">
+              <div className="pt-3 mt-3 border-t border-neutral-100 flex items-center gap-2 text-xs text-neutral-600">
                 <FileText className="w-3.5 h-3.5" />
                 <span>审计日志:</span>
                 <Link
                   to="/admin/audit"
-                  className="text-[10px] font-black uppercase tracking-widest text-[#171717] underline underline-offset-2 hover:bg-[#171717] hover:text-white px-1"
+                  className="text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-neutral-0 px-1"
                 >
                   查看 →
                 </Link>
@@ -270,7 +270,7 @@ export function AdminDashboardPage() {
           )}
           <Link
             to="/admin/courses"
-            className="mt-4 block text-center text-[10px] font-black uppercase tracking-widest text-[#171717] underline underline-offset-2 hover:bg-[#171717] hover:text-white py-2 border border-[#171717]"
+            className="mt-4 block text-center text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-neutral-0 py-2 border border-neutral-900"
           >
             查看课程管理 →
           </Link>
@@ -285,32 +285,32 @@ export function AdminDashboardPage() {
 // =============================================================
 function KpiCard({ kpi }: { kpi: AdminKpi }) {
   return (
-    <div className="border-2 border-[#171717] bg-white p-6">
-      <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-[#666666]">
+    <div className="border-2 border-neutral-900 bg-neutral-0 p-6">
+      <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-neutral-600">
         <span>{kpi.label}</span>
         {kpi.deltaTone === 'up' && (
-          <span className="text-[#171717] flex items-center gap-0.5">
+          <span className="text-neutral-900 flex items-center gap-0.5">
             <TrendingUp className="w-3 h-3" />
             {kpi.delta}
           </span>
         )}
         {kpi.deltaTone === 'down' && (
-          <span className="text-[#171717] flex items-center gap-0.5">
+          <span className="text-neutral-900 flex items-center gap-0.5">
             <TrendingDown className="w-3 h-3" />
             {kpi.delta}
           </span>
         )}
         {kpi.deltaTone === 'warning' && (
-          <span className="text-[#171717] flex items-center gap-0.5">
+          <span className="text-neutral-900 flex items-center gap-0.5">
             <AlertTriangle className="w-3 h-3" />
             预算 {kpi.delta}
           </span>
         )}
       </div>
-      <div className="mt-2 text-3xl font-black tracking-tighter text-[#171717] font-mono">
+      <div className="mt-2 text-3xl font-bold tracking-tighter text-neutral-900 font-mono">
         {kpi.value}
       </div>
-      <div className="mt-1 text-xs text-[#666666]">{kpi.sub}</div>
+      <div className="mt-1 text-xs text-neutral-600">{kpi.sub}</div>
     </div>
   );
 }
@@ -335,18 +335,18 @@ function TodoItem({
   return (
     <Link
       to={href}
-      className="flex items-center gap-3 p-3 border border-[#171717] hover:bg-[#EEEDE9] transition-colors"
+      className="flex items-center gap-3 p-3 border border-neutral-900 hover:bg-neutral-100 transition-colors"
     >
-      <span className="w-8 h-8 flex items-center justify-center border border-[#171717] bg-white">
+      <span className="w-8 h-8 flex items-center justify-center border border-neutral-900 bg-neutral-0">
         <span className={TONE_TEXT[dot]}>{icon}</span>
       </span>
       <div className="flex-1 min-w-0">
-        <div className="text-sm font-black tracking-tight text-[#171717] truncate">{title}</div>
-        <div className="text-xs text-[#666666]">{sub}</div>
+        <div className="text-sm font-bold tracking-tight text-neutral-900 truncate">{title}</div>
+        <div className="text-xs text-neutral-600">{sub}</div>
       </div>
       <span
         className={cn(
-          'inline-flex items-center px-2 py-0.5 text-[10px] font-black uppercase tracking-widest',
+          'inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest',
           TONE_CHIP[chipTone],
         )}
       >
@@ -369,11 +369,11 @@ function SystemRow({
 }) {
   return (
     <div className="flex items-center justify-between">
-      <div className="flex items-center gap-2 text-[#171717]">
+      <div className="flex items-center gap-2 text-neutral-900">
         <span className={cn('w-2 h-2', TONE_DOT[dot])} aria-hidden="true" />
         <span>{name}</span>
       </div>
-      <span className={cn('font-mono text-xs font-black uppercase tracking-widest', TONE_TEXT[tone])}>
+      <span className={cn('font-mono text-xs font-bold uppercase tracking-widest', TONE_TEXT[tone])}>
         {value}
       </span>
     </div>
@@ -382,7 +382,7 @@ function SystemRow({
 
 function ChartSkeleton() {
   return (
-    <div className="border-2 border-[#171717] bg-white p-6">
+    <div className="border-2 border-neutral-900 bg-neutral-0 p-6">
       <Skeleton className="h-3 w-1/4 mb-3" />
       <Skeleton variant="rectangle" className="h-32 w-full" />
     </div>
@@ -395,30 +395,30 @@ function ChartSkeleton() {
 function RevenueChart({ totalGmv }: { totalGmv: number }) {
   const { formatCurrency } = useLocaleDate();
   return (
-    <div className="border-2 border-[#171717] bg-white p-6">
-      <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-2">
+    <div className="border-2 border-neutral-900 bg-neutral-0 p-6">
+      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
         / Revenue
       </div>
-      <h3 className="text-xs font-black uppercase tracking-widest">今日收入</h3>
-      <p className="text-[10px] font-black uppercase tracking-widest text-[#666666] mt-1">
+      <h3 className="text-xs font-bold uppercase tracking-widest">今日收入</h3>
+      <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mt-1">
         按订单状态分布
       </p>
       <div className="mt-4 grid grid-cols-2 gap-4">
         <div>
-          <div className="text-2xl font-black tracking-tighter text-[#171717] font-mono">
+          <div className="text-2xl font-bold tracking-tighter text-neutral-900 font-mono">
             {formatCurrency(totalGmv)}
           </div>
-          <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mt-1">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mt-1">
             今日已支付 GMV
           </div>
         </div>
-        <div className="flex flex-col items-end justify-center gap-1.5 text-[10px] font-black uppercase tracking-widest">
-          <div className="flex items-center gap-2 text-[#171717]">
-            <span className="w-2 h-2 bg-[#171717]" />
+        <div className="flex flex-col items-end justify-center gap-1.5 text-[10px] font-bold uppercase tracking-widest">
+          <div className="flex items-center gap-2 text-neutral-900">
+            <span className="w-2 h-2 bg-neutral-900" />
             <span>已支付</span>
           </div>
-          <div className="flex items-center gap-2 text-[#666666]">
-            <span className="w-2 h-2 border border-[#171717] bg-white" />
+          <div className="flex items-center gap-2 text-neutral-600">
+            <span className="w-2 h-2 border border-neutral-900 bg-neutral-0" />
             <span>待支付</span>
           </div>
         </div>
@@ -430,23 +430,23 @@ function RevenueChart({ totalGmv }: { totalGmv: number }) {
 function UserGrowthChart({ growth }: { growth: { date: string; count: number }[] }) {
   if (growth.length === 0) {
     return (
-      <div className="border-2 border-[#171717] bg-white p-6">
-        <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-2">
+      <div className="border-2 border-neutral-900 bg-neutral-0 p-6">
+        <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
           / User Growth
         </div>
-        <h3 className="text-xs font-black uppercase tracking-widest">用户增长(30 天)</h3>
-        <p className="text-sm text-[#666666] mt-6 text-center">暂无新增用户</p>
+        <h3 className="text-xs font-bold uppercase tracking-widest">用户增长(30 天)</h3>
+        <p className="text-sm text-neutral-600 mt-6 text-center">暂无新增用户</p>
       </div>
     );
   }
   const max = Math.max(...growth.map((g) => g.count), 1);
   return (
-    <div className="border-2 border-[#171717] bg-white p-6">
-      <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-2">
+    <div className="border-2 border-neutral-900 bg-neutral-0 p-6">
+      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
         / User Growth
       </div>
-      <h3 className="text-xs font-black uppercase tracking-widest">用户增长(30 天)</h3>
-      <p className="text-[10px] font-black uppercase tracking-widest text-[#666666] mt-1">
+      <h3 className="text-xs font-bold uppercase tracking-widest">用户增长(30 天)</h3>
+      <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mt-1">
         共 {growth.reduce((s, g) => s + g.count, 0)} 人
       </p>
       <svg viewBox="0 0 300 100" className="mt-4 w-full h-32" preserveAspectRatio="none">
@@ -460,7 +460,7 @@ function UserGrowthChart({ growth }: { growth: { date: string; count: number }[]
               y={100 - h}
               width={8}
               height={h}
-              fill="#171717"
+              fill="var(--neutral-900)"
               opacity={0.85}
             />
           );
@@ -475,30 +475,30 @@ function FunnelChart({ active, completed }: { active: number; completed: number 
   const total = active + completed;
   const rate = total > 0 ? (completed / total) * 100 : 0;
   return (
-    <div className="border-2 border-[#171717] bg-white p-6">
-      <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-2">
+    <div className="border-2 border-neutral-900 bg-neutral-0 p-6">
+      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
         / Completion Funnel
       </div>
-      <h3 className="text-xs font-black uppercase tracking-widest">报名完成率</h3>
-      <p className="text-[10px] font-black uppercase tracking-widest text-[#666666] mt-1">
+      <h3 className="text-xs font-bold uppercase tracking-widest">报名完成率</h3>
+      <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mt-1">
         {formatNumber(total)} 总报名
       </p>
       <div className="mt-4 space-y-2">
         <div className="flex justify-between text-sm">
-          <span className="text-[10px] font-black uppercase tracking-widest text-[#666666]">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
             进行中
           </span>
-          <span className="font-mono text-[#171717] font-black">{formatNumber(active)}</span>
+          <span className="font-mono text-neutral-900 font-bold">{formatNumber(active)}</span>
         </div>
-        <div className="h-3 bg-[#EEEDE9] overflow-hidden flex border border-[#171717]">
-          <div className="h-full bg-[#171717]" style={{ width: `${rate}%` }} />
-          <div className="h-full bg-white" style={{ width: `${100 - rate}%` }} />
+        <div className="h-3 bg-neutral-100 overflow-hidden flex border border-neutral-900">
+          <div className="h-full bg-neutral-900" style={{ width: `${rate}%` }} />
+          <div className="h-full bg-neutral-0" style={{ width: `${100 - rate}%` }} />
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-[10px] font-black uppercase tracking-widest text-[#666666]">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
             已完成
           </span>
-          <span className="font-mono text-[#171717] font-black">
+          <span className="font-mono text-neutral-900 font-bold">
             {formatNumber(completed)} ({rate.toFixed(1)}%)
           </span>
         </div>
@@ -516,24 +516,24 @@ function DegreePieChart({
   const total = topCourses.reduce((s, c) => s + c.enrollmentCount, 0);
   if (total === 0) {
     return (
-      <div className="border-2 border-[#171717] bg-white p-6">
-        <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-2">
+      <div className="border-2 border-neutral-900 bg-neutral-0 p-6">
+        <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
           / Top Courses
         </div>
-        <h3 className="text-xs font-black uppercase tracking-widest">课程报名 Top</h3>
-        <p className="text-sm text-[#666666] mt-6 text-center">暂无报名数据</p>
+        <h3 className="text-xs font-bold uppercase tracking-widest">课程报名 Top</h3>
+        <p className="text-sm text-neutral-600 mt-6 text-center">暂无报名数据</p>
       </div>
     );
   }
   return (
-    <div className="border-2 border-[#171717] bg-white p-6">
-      <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-2">
+    <div className="border-2 border-neutral-900 bg-neutral-0 p-6">
+      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
         / Top Courses
       </div>
-      <h3 className="text-xs font-black uppercase tracking-widest">
+      <h3 className="text-xs font-bold uppercase tracking-widest">
         课程报名 Top {topCourses.length}
       </h3>
-      <p className="text-[10px] font-black uppercase tracking-widest text-[#666666] mt-1">
+      <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mt-1">
         共 {formatNumber(total)} 报名
       </p>
       <div className="mt-4 space-y-1.5 text-xs">
@@ -541,11 +541,11 @@ function DegreePieChart({
           const pct = (c.enrollmentCount / total) * 100;
           return (
             <div key={c.id} className="flex items-center gap-2">
-              <div className="flex-1 min-w-0 truncate text-[#171717]">{c.title}</div>
-              <div className="w-20 h-1.5 bg-[#EEEDE9] overflow-hidden border border-[#171717]">
-                <div className="h-full bg-[#171717]" style={{ width: `${pct}%` }} />
+              <div className="flex-1 min-w-0 truncate text-neutral-900">{c.title}</div>
+              <div className="w-20 h-1.5 bg-neutral-100 overflow-hidden border border-neutral-900">
+                <div className="h-full bg-neutral-900" style={{ width: `${pct}%` }} />
               </div>
-              <div className="w-12 text-right font-mono text-[#666666] font-black">
+              <div className="w-12 text-right font-mono text-neutral-600 font-bold">
                 {c.enrollmentCount}
               </div>
             </div>

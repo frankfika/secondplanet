@@ -115,8 +115,8 @@ export function InstructorListPage() {
       {/* ───── Hero ───── */}
       <section className="border-b border-neutral-200 bg-neutral-0 dark:border-neutral-800 dark:bg-neutral-900">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16 lg:px-8">
-          <p className="text-xs font-black uppercase tracking-[0.24em] text-neutral-500">/ Instructors</p>
-          <h1 className="mt-3 text-4xl font-black tracking-tighter md:text-6xl">
+          <p className="text-xs font-bold uppercase tracking-[0.24em] text-neutral-500">/ Instructors</p>
+          <h1 className="mt-3 text-4xl font-bold tracking-tighter md:text-6xl">
             来自一线的讲师
           </h1>
           <p className="mt-4 max-w-2xl text-base text-neutral-600 dark:text-neutral-400">
@@ -144,7 +144,7 @@ export function InstructorListPage() {
           <aside className="space-y-6">
             {/* 专长 chip */}
             <div>
-              <h2 className="text-xs font-black uppercase tracking-widest text-neutral-500">专长</h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-500">专长</h2>
               {expertisesQuery.isLoading ? (
                 <div className="mt-3 space-y-2">
                   <Skeleton className="h-7 w-full" />
@@ -171,7 +171,7 @@ export function InstructorListPage() {
 
             {/* 排序 */}
             <div>
-              <h2 className="text-xs font-black uppercase tracking-widest text-neutral-500">排序</h2>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-500">排序</h2>
               <div className="mt-3 flex flex-wrap gap-1">
                 {SORT_OPTIONS.map((o) => (
                   <button
@@ -181,8 +181,8 @@ export function InstructorListPage() {
                     className={cn(
                       'flex h-9 items-center px-3 text-left text-sm transition-colors',
                       sort === o.key
-                        ? 'bg-[#171717] text-white'
-                        : 'border border-neutral-200 text-neutral-700 hover:border-[#171717] dark:border-neutral-800 dark:text-neutral-300',
+                        ? 'bg-neutral-900 text-neutral-0'
+                        : 'border border-neutral-200 text-neutral-700 hover:border-neutral-900 dark:border-neutral-800 dark:text-neutral-300',
                     )}
                   >
                     {o.label}
@@ -274,8 +274,8 @@ function Chip({ active, onClick, label }: { active: boolean; onClick: () => void
       className={cn(
         'inline-flex min-h-8 items-center px-3 py-1 text-xs font-semibold transition-colors',
         active
-          ? 'bg-[#171717] text-white'
-          : 'border border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-[#171717] dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300',
+          ? 'bg-neutral-900 text-neutral-0'
+          : 'border border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300',
       )}
     >
       {label}
@@ -287,10 +287,10 @@ function InstructorCard({ instructor }: { instructor: InstructorSummary }) {
   return (
     <Link
       to={`/instructors/${instructor.slug}`}
-      className="group flex h-full flex-col border border-neutral-200 bg-neutral-0 p-5 transition-colors hover:border-[#171717] dark:border-neutral-800 dark:bg-neutral-900"
+      className="group flex h-full flex-col border border-neutral-200 bg-neutral-0 p-5 transition-colors hover:border-neutral-900 dark:border-neutral-800 dark:bg-neutral-900"
     >
       <div className="flex items-start gap-4">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#171717] text-2xl font-black text-white">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-900 text-2xl font-bold text-neutral-0">
           {instructor.avatarUrl ? (
             <img src={instructor.avatarUrl} alt={`${instructor.name} 的头像`} className="h-full w-full object-cover" />
           ) : (
@@ -315,7 +315,7 @@ function InstructorCard({ instructor }: { instructor: InstructorSummary }) {
 
       <div className="mt-4 flex flex-wrap gap-1.5">
         {instructor.expertiseLinks.slice(0, 3).map(({ expertise }) => (
-          <span key={expertise.id} className="rounded-full bg-[#EEEDE9] px-2 py-0.5 text-[10px] font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+          <span key={expertise.id} className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
             {expertise.label}
           </span>
         ))}

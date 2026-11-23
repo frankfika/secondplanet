@@ -81,7 +81,7 @@ export function WebAssistantInput({
           'flex-1 resize-none px-3 py-2 text-sm',
           'rounded-md border border-neutral-200 bg-neutral-50',
           'text-neutral-900 placeholder:text-neutral-600',
-          'focus:outline-none focus:border-[#171717] focus:ring-1 focus:ring-[#171717]',
+          'focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           'dark:bg-neutral-200 dark:text-neutral-900 dark:placeholder:text-neutral-600',
         )}
@@ -96,8 +96,8 @@ export function WebAssistantInput({
         className={cn(
           'shrink-0 w-10 h-10 rounded-md',
           'flex items-center justify-center',
-          'bg-[#171717] text-neutral-0',
-          'hover:bg-[#262626] active:bg-[#171717]',
+          'bg-neutral-900 text-neutral-0',
+          'hover:bg-neutral-800 active:bg-neutral-900',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           'transition-colors',
         )}

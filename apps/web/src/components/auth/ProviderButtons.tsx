@@ -167,9 +167,9 @@ export function ProviderButtons({
               'relative flex flex-col items-center gap-1.5 p-3 rounded-lg',
               'border border-neutral-200 bg-neutral-0',
               'dark:border-neutral-200 dark:bg-neutral-100',
-              'transition-all duration-150',
+              'transition-colors duration-150',
               !disabled &&
-                'hover:border-[#171717] hover:-translate-y-px hover:shadow-md',
+                'hover:border-neutral-900 hover:-translate-y-px hover:shadow-md',
               disabled &&
                 'opacity-50 cursor-not-allowed',
             )}

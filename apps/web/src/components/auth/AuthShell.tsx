@@ -95,7 +95,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <header className="border-b border-neutral-200 dark:border-neutral-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-md bg-[#171717] flex items-center justify-center text-neutral-0 font-bold text-sm">
+            <div className="w-8 h-8 rounded-md bg-neutral-900 flex items-center justify-center text-neutral-0 font-bold text-sm">
               <GraduationCap className="w-4 h-4" />
             </div>
             <span className="font-semibold text-lg">SecondPlanet</span>
@@ -115,7 +115,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             </button>
             <Link
               to="/"
-              className="text-sm text-neutral-600 dark:text-neutral-600 hover:text-[#171717] transition-colors"
+              className="text-sm text-neutral-600 dark:text-neutral-600 hover:text-neutral-900 transition-colors"
             >
               <ArrowLeft className="w-4 h-4 inline-block mr-1" />
               {pickSite(siteData, 'brand.nav.back_home', 'zh-CN', '返回首页')}
@@ -127,13 +127,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
       {/* 主体:左右分屏 */}
       <main className="min-h-[calc(100vh-4rem)] grid lg:grid-cols-2">
         {/* 左侧:品牌宣言 + 数据 */}
-        <section className="hidden lg:flex flex-col justify-between p-12 bg-[#171717] text-neutral-0 relative overflow-hidden">
-          <div className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-xp-500/30 blur-3xl" />
-          <div className="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-[#EEEDE9]/20 blur-3xl" />
-
+        <section className="hidden lg:flex flex-col justify-between p-12 bg-neutral-900 text-neutral-0 relative overflow-hidden">
           <div className="relative">
             <Link to="/" className="inline-flex items-center gap-2 mb-12">
-              <div className="w-10 h-10 rounded-md bg-neutral-0 flex items-center justify-center text-[#171717] font-bold">
+              <div className="w-10 h-10 rounded-md bg-neutral-0 flex items-center justify-center text-neutral-900 font-bold">
                 <GraduationCap className="w-5 h-5" />
               </div>
               <span className="font-semibold text-lg">SecondPlanet</span>
@@ -172,7 +169,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
               </div>
             </div>
             {testimonial && (
-              <blockquote className="p-5 rounded-xl bg-neutral-0/10 backdrop-blur-sm border border-neutral-0/20">
+              <blockquote className="p-5 rounded-lg bg-neutral-0/10 backdrop-blur-sm border border-neutral-0/20">
                 <p className="mb-2 text-[10px] font-mono uppercase tracking-widest opacity-50">
                   学员故事 · 学习反馈
                 </p>
@@ -218,8 +215,8 @@ export function AuthTabSwitcher({
 }) {
   const linkClass = (active: boolean) =>
     cn(
-      'flex-1 py-2 rounded-md text-sm font-medium transition-all duration-150 text-center',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#171717]',
+      'flex-1 py-2 rounded-md text-sm font-medium transition-colors duration-150 text-center',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900',
       active
         ? 'bg-neutral-0 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-900 shadow-sm'
         : 'text-neutral-600 dark:text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-900',

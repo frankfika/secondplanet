@@ -184,7 +184,7 @@ export function LoginPage() {
             </label>
             <Link
               to="/auth/forgot"
-              className="text-xs text-[#171717] underline underline-offset-2 hover:bg-[#171717] hover:text-white"
+              className="text-xs text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-neutral-0"
             >
               {t('auth.forgot', '忘记密码?')}
             </Link>
@@ -233,7 +233,7 @@ export function LoginPage() {
         {t('auth.no_account', '还没有账号?')}{' '}
         <Link
           to="/auth/register"
-          className="text-[#171717] underline underline-offset-2 hover:bg-[#171717] hover:text-white font-medium"
+          className="text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-neutral-0 font-medium"
         >
           {t('auth.signup_link', '免费注册 →')}
         </Link>

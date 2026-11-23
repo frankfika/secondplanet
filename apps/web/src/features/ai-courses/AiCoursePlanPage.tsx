@@ -42,8 +42,8 @@ function GenerationProgress({
     : ['读取课程蓝图', '撰写第一节讲义', '准备理解测试', '即将进入学习'];
   const active = Math.min(steps.length - 1, Math.floor((Math.max(0, progress) / 100) * steps.length));
   return (
-    <div className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm md:p-10">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-neutral-950 text-white">
+    <div className="rounded-lg border border-neutral-200 bg-neutral-0 p-6 shadow-sm md:p-10">
+      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-neutral-950 text-neutral-0">
         <LoaderCircle className="h-6 w-6 animate-spin motion-reduce:animate-none" />
       </div>
       <h2 className="mt-6 text-2xl font-semibold text-neutral-950">
@@ -51,12 +51,12 @@ function GenerationProgress({
       </h2>
       <p className="mt-2 text-sm leading-6 text-neutral-600">可以先离开这个页面，生成会在后台继续。</p>
       <div className="mt-8 h-2 overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
-        <div className="h-full rounded-full bg-neutral-950 transition-all duration-500" style={{ width: `${Math.max(4, progress)}%` }} />
+        <div className="h-full rounded-full bg-neutral-950 transition-[width] duration-500" style={{ width: `${Math.max(4, progress)}%` }} />
       </div>
       <p aria-live="polite" className="mt-3 text-sm font-medium text-neutral-800">{currentStep ?? steps[active]}</p>
       <ol className="mt-8 grid gap-3 md:grid-cols-2">
         {steps.map((step, index) => (
-          <li key={step} className={cn('flex items-center gap-3 rounded-xl border px-4 py-3 text-sm', index <= active ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-200 text-neutral-500')}>
+          <li key={step} className={cn('flex items-center gap-3 rounded-lg border px-4 py-3 text-sm', index <= active ? 'border-neutral-950 bg-neutral-950 text-neutral-0' : 'border-neutral-200 text-neutral-500')}>
             <span className="flex h-6 w-6 items-center justify-center rounded-full border border-current text-xs">{index < active ? <Check className="h-3.5 w-3.5" /> : index + 1}</span>
             {step}
           </li>
@@ -88,7 +88,7 @@ function PlanEditor({
   const visibleCount = plan.chapters.flatMap((chapter) => chapter.lessons).filter((lesson) => !lesson.isHidden).length;
   return (
     <div className="space-y-5">
-      <section className="rounded-3xl border border-neutral-200 bg-white p-6 md:p-8">
+      <section className="rounded-lg border border-neutral-200 bg-neutral-0 p-6 md:p-8">
         <label className="text-sm font-medium text-neutral-700">
           课程标题
           <input
@@ -96,7 +96,7 @@ function PlanEditor({
             value={plan.title}
             disabled={disabled}
             onChange={(event) => onChange({ ...plan, title: event.target.value })}
-            className="mt-2 w-full rounded-xl border border-neutral-200 px-4 py-3 text-xl font-semibold outline-none focus:border-neutral-950"
+            className="mt-2 w-full rounded-lg border border-neutral-200 px-4 py-3 text-xl font-semibold outline-none focus:border-neutral-950"
           />
         </label>
         <label className="mt-5 block text-sm font-medium text-neutral-700">
@@ -107,7 +107,7 @@ function PlanEditor({
             disabled={disabled}
             onChange={(event) => onChange({ ...plan, learningOutcome: event.target.value })}
             rows={3}
-            className="mt-2 w-full resize-none rounded-xl border border-neutral-200 px-4 py-3 leading-6 outline-none focus:border-neutral-950"
+            className="mt-2 w-full resize-none rounded-lg border border-neutral-200 px-4 py-3 leading-6 outline-none focus:border-neutral-950"
           />
         </label>
         <div className="mt-5 flex flex-wrap gap-2 text-xs text-neutral-600">
@@ -118,9 +118,9 @@ function PlanEditor({
       </section>
 
       {plan.chapters.map((chapter, chapterIndex) => (
-        <section key={chapter.tempKey} className="rounded-3xl border border-neutral-200 bg-white p-5 md:p-7">
+        <section key={chapter.tempKey} className="rounded-lg border border-neutral-200 bg-neutral-0 p-5 md:p-7">
           <div className="flex items-start gap-4">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#DCEBFF] text-sm font-semibold">{chapterIndex + 1}</span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-info-100 text-sm font-semibold">{chapterIndex + 1}</span>
             <div className="min-w-0 flex-1">
               <input
                 id={`plan-chapter-${chapterIndex}-title`}
@@ -143,7 +143,7 @@ function PlanEditor({
           </div>
           <div className="mt-5 space-y-2">
             {chapter.lessons.map((lesson, lessonIndex) => (
-              <div key={lesson.tempKey} className={cn('flex items-center gap-3 rounded-xl border p-3', lesson.isHidden ? 'border-dashed border-neutral-200 bg-neutral-50 text-neutral-500' : 'border-neutral-200')}>
+              <div key={lesson.tempKey} className={cn('flex items-center gap-3 rounded-lg border p-3', lesson.isHidden ? 'border-dashed border-neutral-200 bg-neutral-50 text-neutral-500' : 'border-neutral-200')}>
                 <span className="w-8 text-center text-xs font-medium text-neutral-400">{chapterIndex + 1}.{lessonIndex + 1}</span>
                 <input
                   id={`plan-chapter-${chapterIndex}-lesson-${lessonIndex}-title`}
@@ -243,7 +243,7 @@ export function AiCoursePlanPage() {
   const blocker = useBlocker(dirty && !save.isPending && !approve.isPending);
   const isGenerating = project.data?.status === 'planning' || project.data?.status === 'generating_first_lesson' || job.data?.status === 'queued' || job.data?.status === 'running';
 
-  if (project.isPending) return <div role="status" className="mx-auto max-w-5xl px-4 py-12"><Skeleton className="h-12 w-2/3" /><Skeleton className="mt-8 h-96 rounded-3xl" /></div>;
+  if (project.isPending) return <div role="status" className="mx-auto max-w-5xl px-4 py-12"><Skeleton className="h-12 w-2/3" /><Skeleton className="mt-8 h-96 rounded-lg" /></div>;
   if (project.isError || !project.data) return <div role="alert" className="mx-auto max-w-3xl px-4 py-20 text-center"><h1 className="text-2xl font-semibold">找不到这门课程</h1><p className="mt-3 text-neutral-600">它可能已被删除，或你没有访问权限。</p><Button className="mt-6" onClick={() => navigate('/ai-courses')}>返回课程工坊</Button></div>;
 
   const detail: LearningProjectDetail = project.data;
@@ -270,7 +270,7 @@ export function AiCoursePlanPage() {
     }
   };
   return (
-    <div className="min-h-screen bg-[#F1F0EB] px-4 py-8 dark:bg-neutral-950 dark:text-neutral-900 md:px-8 md:py-12 [&_.bg-white]:dark:bg-neutral-100 [&_.border-neutral-200]:dark:border-neutral-400 [&_.text-neutral-950]:dark:text-neutral-900 [&_.text-neutral-600]:dark:text-neutral-800 [&_.text-neutral-500]:dark:text-neutral-800 [&_.text-neutral-700]:dark:text-neutral-800">
+    <div className="min-h-screen bg-neutral-100 px-4 py-8 dark:bg-neutral-950 dark:text-neutral-900 md:px-8 md:py-12 [&_.bg-white]:dark:bg-neutral-100 [&_.border-neutral-200]:dark:border-neutral-400 [&_.text-neutral-950]:dark:text-neutral-900 [&_.text-neutral-600]:dark:text-neutral-800 [&_.text-neutral-500]:dark:text-neutral-800 [&_.text-neutral-700]:dark:text-neutral-800">
       <div className="mx-auto max-w-5xl">
         <Link to="/ai-courses" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-neutral-600 hover:text-neutral-950"><ArrowLeft className="h-4 w-4" /> 返回我的课程</Link>
         <header className="mb-8 mt-5 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
@@ -287,13 +287,13 @@ export function AiCoursePlanPage() {
           )}
         </header>
 
-        {validationIssues.length > 0 && <div role="alert" tabIndex={-1} className="mb-5 rounded-xl border border-danger-500/30 bg-white p-4 text-sm text-danger-500"><p className="font-semibold">课程蓝图还有 {validationIssues.length} 处需要修改：</p><ul className="mt-2 list-disc space-y-1 pl-5">{validationIssues.slice(0, 5).map((issue, index) => <li key={`${issue.path.join('.')}-${index}`}>{issue.message}</li>)}</ul></div>}
-        {(save.isError || approve.isError) && <div role="alert" className="mb-5 rounded-xl border border-danger-500/30 bg-white p-4 text-sm text-danger-500"><p>{mapAiCourseError(save.error ?? approve.error).message}</p>{getHttpStatus(save.error ?? approve.error) === 409 && <Button variant="secondary" className="mt-3" onClick={async () => { const latest = await project.refetch(); if (latest.data?.plan) { setDraft(latest.data.plan); setValidationIssues([]); save.reset(); approve.reset(); } }}>载入最新蓝图</Button>}</div>}
+        {validationIssues.length > 0 && <div role="alert" tabIndex={-1} className="mb-5 rounded-lg border border-danger-500/30 bg-neutral-0 p-4 text-sm text-danger-500"><p className="font-semibold">课程蓝图还有 {validationIssues.length} 处需要修改：</p><ul className="mt-2 list-disc space-y-1 pl-5">{validationIssues.slice(0, 5).map((issue, index) => <li key={`${issue.path.join('.')}-${index}`}>{issue.message}</li>)}</ul></div>}
+        {(save.isError || approve.isError) && <div role="alert" className="mb-5 rounded-lg border border-danger-500/30 bg-neutral-0 p-4 text-sm text-danger-500"><p>{mapAiCourseError(save.error ?? approve.error).message}</p>{getHttpStatus(save.error ?? approve.error) === 409 && <Button variant="secondary" className="mt-3" onClick={async () => { const latest = await project.refetch(); if (latest.data?.plan) { setDraft(latest.data.plan); setValidationIssues([]); save.reset(); approve.reset(); } }}>载入最新蓝图</Button>}</div>}
 
         {isGenerating ? (
           <GenerationProgress stage={detail.status === 'generating_first_lesson' ? 'lesson' : 'plan'} progress={job.data && (job.data.status === 'queued' || job.data.status === 'running') ? job.data.progress : 5} currentStep={job.data && (job.data.status === 'queued' || job.data.status === 'running') ? job.data.currentStep : detail.status === 'planning' ? '正在理解你的学习目标' : null} />
         ) : job.data?.status === 'failed' || detail.status === 'failed' ? (
-          <div role="alert" className="rounded-3xl border border-danger-500/30 bg-white p-8">
+          <div role="alert" className="rounded-lg border border-danger-500/30 bg-neutral-0 p-8">
             <h2 className="text-2xl font-semibold text-neutral-950">这次生成没有完成</h2>
             <p className="mt-3 text-sm text-neutral-600">{job.data?.status === 'failed' ? job.data.errorMessage : detail.lastErrorMessage ?? '可以重试，已经完成的内容不会丢失。'}</p>
             {/* v1.9-alpha.1 (A-07): UX-AUDIT C-16 — 当 job.data 被 clear(只剩 detail.status='failed')

@@ -96,7 +96,7 @@ export function CertificateDetailPage() {
           <p className="text-neutral-600 dark:text-neutral-600 mb-4">证书不存在</p>
           <Link
             to="/dashboard/certificates"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-[#171717] text-white rounded-md hover:bg-[#262626]"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-900 text-neutral-0 rounded-md hover:bg-neutral-800"
           >
             <ArrowLeft className="w-4 h-4" />
             返回证书列表
@@ -146,7 +146,7 @@ export function CertificateDetailPage() {
 
             <div className="relative">
               <div className="flex items-center justify-center gap-2 mb-4">
-                <div className="w-10 h-10 bg-white/20 backdrop-blur-sm rounded-md flex items-center justify-center">
+                <div className="w-10 h-10 bg-neutral-0/20 backdrop-blur-sm rounded-md flex items-center justify-center">
                   <Award className="w-6 h-6" />
                 </div>
                 <span className="text-sm font-mono tracking-[0.2em] uppercase">
@@ -221,7 +221,7 @@ export function CertificateDetailPage() {
             <div className="flex flex-wrap items-center gap-2 pt-2 print:hidden">
               <button
                 onClick={handleDownloadPdf}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#171717] text-white rounded-md hover:bg-[#262626] text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-900 text-neutral-0 rounded-md hover:bg-neutral-800 text-sm font-medium transition-colors"
               >
                 <Printer className="w-4 h-4" />
                 下载 PDF

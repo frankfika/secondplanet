@@ -51,7 +51,7 @@ export function AiCourseCapabilityGuard({ children }: { children: ReactNode }) {
 
   return (
     <main className="flex min-h-[60vh] items-center justify-center bg-neutral-50 px-4 dark:bg-neutral-950">
-      <section className="w-full max-w-lg rounded-3xl border border-neutral-200 bg-white p-8 text-center shadow-sm dark:border-neutral-400 dark:bg-neutral-100">
+      <section className="w-full max-w-lg rounded-lg border border-neutral-200 bg-neutral-0 p-8 text-center shadow-sm dark:border-neutral-400 dark:bg-neutral-100">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-600 dark:text-neutral-800">AI personal courses</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-neutral-950 dark:text-neutral-900">AI 自建课程暂未开放</h1>
         <p className="mt-4 text-sm leading-6 text-neutral-600 dark:text-neutral-800">

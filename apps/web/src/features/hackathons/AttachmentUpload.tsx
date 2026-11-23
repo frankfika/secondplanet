@@ -81,7 +81,7 @@ export function AttachmentUpload({
   return (
     <div>
       <div className="flex items-center justify-between gap-3 mb-2">
-        <label htmlFor={inputId} className="text-xs font-black uppercase tracking-wider">
+        <label htmlFor={inputId} className="text-xs font-bold uppercase tracking-wider">
           {label}{required && <span className="ml-1" aria-hidden="true">*</span>}
         </label>
         {!disabled && (
@@ -105,16 +105,16 @@ export function AttachmentUpload({
         }}
       />
       {(files.length > 0 || pending.length > 0) && (
-        <ul className="border border-[#D8D6CF] divide-y divide-[#D8D6CF] bg-white dark:bg-[#1A1916]">
+        <ul className="border border-neutral-200 divide-y divide-neutral-200 bg-neutral-0 dark:bg-neutral-900">
           {files.map((file, index) => (
             <li key={file.key} className="flex items-center gap-3 px-3 py-2 text-xs">
               <span className="flex-1 min-w-0 truncate font-medium">{file.name}</span>
-              <span className="text-[#525252] dark:text-[#A8A6A0] shrink-0">{formatBytes(file.size)}</span>
+              <span className="text-neutral-600 dark:text-neutral-400 shrink-0">{formatBytes(file.size)}</span>
               {onDownload && (
                 <button type="button" className="font-bold underline underline-offset-2" onClick={() => onDownload(file, index)}>下载</button>
               )}
               {!disabled && (
-                <button type="button" aria-label={`移除 ${file.name}`} onClick={() => onRemove(file.key)} className="p-1 hover:bg-[#EEEDE9] dark:hover:bg-[#2C2A26]">
+                <button type="button" aria-label={`移除 ${file.name}`} onClick={() => onRemove(file.key)} className="p-1 hover:bg-neutral-100 dark:hover:bg-neutral-800">
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}

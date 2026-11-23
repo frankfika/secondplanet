@@ -31,15 +31,26 @@
     <meta http-equiv="Content-Security-Policy" content="
       default-src 'self';
       script-src 'self' https://www.youtube.com;
-      style-src 'self' 'unsafe-inline';
+      style-src 'self' 'unsafe-inline' https://api.fontshare.com https://fonts.googleapis.com;
       img-src 'self' data: https://coresg-normal.trae.ai https://api.dicebear.com https://picsum.photos https://fastly.picsum.photos;
-      font-src 'self' data:;
+      font-src 'self' data: https://cdn.fontshare.com https://fonts.gstatic.com;
       connect-src 'self' https://generativelanguage.googleapis.com;
       frame-src https://www.youtube.com;
       object-src 'none';
       base-uri 'self';
       form-action 'self';
     ">
+    <!--
+      字体(见 DESIGN.md §3):
+        Satoshi        拉丁正文/标题 — Fontshare
+        Noto Sans SC   中文正文/标题 — 思源黑体
+        JetBrains Mono 数字/代码/ID — Google Fonts
+      正文字体家族上限 2 个(Satoshi + 思源黑体);mono 是功能性例外。
+    -->
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" />
     <link rel="stylesheet" href="/index.css">
   </head>
   <body>

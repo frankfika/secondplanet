@@ -13,7 +13,7 @@
  *      - 评分(4.0+ / 3.0+ / 全部)
  *      - 清除全部筛选按钮
  *   3. 右侧:排序条(最新 / 最热门 / 评分)+ 计数
- *   4. 卡片:复用 P0-5 home 的 Card 风格(rounded-xl + hover #171717,brutalist 硬边)
+ *   4. 卡片:复用 P0-5 home 的 Card 风格(rounded-lg + hover #171717,brutalist 硬边)
  *   5. mobile:筛选侧栏折叠成顶部一行(可点开 filter sheet),排序条保留
  *   6. 暗色:全部走 token
  *
@@ -267,7 +267,7 @@ export function CourseListPage() {
     (minRating > 0 ? 1 : 0);
 
   return (
-    <div className="bg-[#F5F4F0] min-h-screen text-[#171717]">
+    <div className="bg-neutral-50 min-h-screen text-neutral-900">
       <Seo
         title={coursesH1}
         description="从系统化课程中找到你的下一步"
@@ -277,16 +277,16 @@ export function CourseListPage() {
       <section
         ref={heroRef}
         className={cn(
-          'border-b border-[#171717] bg-[#F5F4F0] transition-all duration-300 ease-out',
+          'border-b border-neutral-900 bg-neutral-50 transition-[max-height,opacity] duration-300 ease-out',
           isCollapsed ? 'max-h-0 opacity-0 overflow-hidden' : 'max-h-[1200px] opacity-100',
         )}
         aria-hidden={isCollapsed}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12">
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-[#171717]">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900">
             {coursesH1}
           </h1>
-          <p className="mt-2 text-sm md:text-base text-[#666666]">
+          <p className="mt-2 text-sm md:text-base text-neutral-600">
             {courses
               ? pickPage(pageData, 'list.sub_template', 'zh-CN', t('courses.list.sub', '从 {count} 门系统化课程中找到你的下一步'))
                   .replace('{count}', String(courses.length))
@@ -304,7 +304,7 @@ export function CourseListPage() {
               onChange={(e) => setInput(e.target.value)}
               placeholder={pickPage(pageData, 'list.search_placeholder', 'zh-CN', t('courses.list.search_placeholder', '搜索课程 / 讲师 / 技能'))}
               rightAddon={
-                <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono border border-[#171717] text-[#171717]">
+                <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono border border-neutral-900 text-neutral-900">
                   ⌘K
                 </kbd>
               }
@@ -315,12 +315,12 @@ export function CourseListPage() {
 
           {/* 热门关键词 chips */}
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-[#666666]">{pickPage(pageData, 'list.hot_label', 'zh-CN', t('courses.list.hot_label', '热门:'))}</span>
+            <span className="text-xs text-neutral-600">{pickPage(pageData, 'list.hot_label', 'zh-CN', t('courses.list.hot_label', '热门:'))}</span>
             {hotKeywords.map((kw) => (
               <button
                 key={kw}
                 onClick={() => setInput(kw)}
-                className="px-2.5 py-0.5 text-xs font-medium bg-[#EEEDE9] text-[#171717] hover:bg-[#171717] hover:text-white transition-colors"
+                className="px-2.5 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0 transition-colors"
               >
                 {kw}
               </button>
@@ -341,20 +341,20 @@ export function CourseListPage() {
           >
             {t('courses.filter.title', '筛选')} {activeFilterCount > 0 && `(${activeFilterCount})`}
           </Button>
-          <label className="flex items-center gap-2 text-xs text-[#666666]">
+          <label className="flex items-center gap-2 text-xs text-neutral-600">
             排序
             <select
               aria-label="课程排序"
               value={sort}
               onChange={(event) => setSort(event.target.value as SortKey)}
-              className="min-h-10 border border-[#171717] bg-[#F5F4F0] px-2 text-sm text-[#171717]"
+              className="min-h-10 border border-neutral-900 bg-neutral-50 px-2 text-sm text-neutral-900"
             >
               <option value="popular">最热门</option>
               <option value="recent">最新</option>
               <option value="rating">评分</option>
             </select>
           </label>
-          <div className="text-sm text-[#666666]">
+          <div className="text-sm text-neutral-600">
             {isLoading ? t('common.loading.dots', '加载中…') : `${t('common.found.label', '共找到')} ${sorted.length} ${t('common.units.courses', '门课程')}`}
           </div>
         </div>
@@ -366,20 +366,20 @@ export function CourseListPage() {
               'space-y-6',
               'lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2',
               mobileFiltersOpen
-                ? 'fixed inset-0 z-[150] lg:static lg:z-auto overflow-y-auto bg-[#F5F4F0] p-5 lg:p-0'
+                ? 'fixed inset-0 z-[150] lg:static lg:z-auto overflow-y-auto bg-neutral-50 p-5 lg:p-0'
                 : 'hidden lg:block',
             )}
           >
             {/* mobile 弹层关闭按钮 — lg 时 hidden */}
             <div className="flex items-center justify-between mb-4 lg:hidden">
               <h3 className="text-base font-bold flex items-center gap-2">
-                <FilterIcon className="w-4 h-4 text-[#171717]" />
+                <FilterIcon className="w-4 h-4 text-neutral-900" />
                 {t('courses.filter.title', '筛选')} {activeFilterCount > 0 && `(${activeFilterCount})`}
               </h3>
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
-                className="p-1.5 rounded-md text-[#666666] hover:bg-[#EEEDE9]"
+                className="p-1.5 rounded-md text-neutral-600 hover:bg-neutral-100"
                 aria-label="关闭筛选"
               >
                 <XIcon className="w-4 h-4" />
@@ -418,10 +418,10 @@ export function CourseListPage() {
                         setSelectedLevels(next);
                       }}
                       className={cn(
-                        'px-3 py-1.5 text-xs transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717]',
+                        'px-3 py-1.5 text-xs transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900',
                         active
-                          ? 'bg-[#171717] text-white'
-                          : 'bg-[#EEEDE9] text-[#171717] hover:bg-[#171717] hover:text-white',
+                          ? 'bg-neutral-900 text-neutral-0'
+                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0',
                       )}
                     >
                       {levelLabel(lv)}
@@ -495,7 +495,7 @@ export function CourseListPage() {
                         }}
                       />
                       <span className="flex-1 truncate">{t}</span>
-                      <span className="ml-auto text-xs text-[#999999] font-mono">{count}</span>
+                      <span className="ml-auto text-xs text-neutral-400 font-mono">{count}</span>
                     </label>
                   );
                 })}
@@ -520,7 +520,7 @@ export function CourseListPage() {
                         }}
                       />
                       <span className="flex-1 truncate">{name}</span>
-                      <span className="ml-auto text-xs text-[#999999] font-mono">{count}</span>
+                      <span className="ml-auto text-xs text-neutral-400 font-mono">{count}</span>
                     </label>
                   );
                 })}
@@ -551,7 +551,7 @@ export function CourseListPage() {
 
             <button
               onClick={clearAll}
-              className="w-full px-3 py-2 text-sm border border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717]"
+              className="w-full px-3 py-2 text-sm border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0 transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
             >
               {t('courses.list.clear_all', '清除全部筛选')}
             </button>
@@ -583,20 +583,20 @@ export function CourseListPage() {
           <div>
             {/* 顶部排序条 + 计数(desktop) */}
             <div className="hidden lg:flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div className="text-sm text-[#666666]">
+              <div className="text-sm text-neutral-600">
                 {t('common.found.label', '共找到')}{' '}
-                <span className="font-mono font-medium text-[#171717]">
+                <span className="font-mono font-medium text-neutral-900">
                   {sorted.length}
                 </span>{' '}
                 {t('common.units.courses', '门课程')}
                 {activeFilterCount > 0 && (
-                  <span className="ml-2 text-[#171717]">
+                  <span className="ml-2 text-neutral-900">
                     ({activeFilterCount} {t('common.filter_count', '个筛选')})
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-[#666666]">{pickPage(pageData, 'list.sort_label', 'zh-CN', t('courses.list.sort_label', '排序:'))}</span>
+                <span className="text-xs text-neutral-600">{pickPage(pageData, 'list.sort_label', 'zh-CN', t('courses.list.sort_label', '排序:'))}</span>
                 {[
                   { v: 'popular', label: '最热门' },
                   { v: 'recent', label: '最新' },
@@ -608,10 +608,10 @@ export function CourseListPage() {
                       key={opt.v}
                       onClick={() => setSort(opt.v as SortKey)}
                       className={cn(
-                        'px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717]',
+                        'px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900',
                         active
-                          ? 'bg-[#171717] text-white'
-                          : 'bg-[#EEEDE9] text-[#171717] hover:bg-[#171717] hover:text-white',
+                          ? 'bg-neutral-900 text-neutral-0'
+                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0',
                       )}
                     >
                       {opt.label}
@@ -695,14 +695,14 @@ function FilterSection({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between text-sm font-semibold mb-3 focus:outline-none focus:ring-2 focus:ring-[#171717]"
+        className="w-full flex items-center justify-between text-sm font-semibold mb-3 focus:outline-none focus:ring-2 focus:ring-neutral-900"
         aria-expanded={open}
       >
         <span>{title}</span>
         {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
       </button>
       {open && <div className="space-y-1">{children}</div>}
-      <hr className="mt-4 border-[#171717]" />
+      <hr className="mt-4 border-neutral-900" />
     </div>
   );
 }
@@ -720,24 +720,24 @@ function CourseCardLink({ course }: { course: Course }) {
     : `/courses/${course.id}`;
   const isExternal = !!(course.externalUrl && course.courseType === 'third_party');
   return (
-    <div className="group relative bg-[#F5F4F0] border border-[#171717] hover:bg-[#EEEDE9] transition overflow-hidden flex flex-col">
+    <div className="group relative bg-neutral-50 border border-neutral-900 hover:bg-neutral-100 transition overflow-hidden flex flex-col">
       {isExternal ? (
         <a
           href={courseHref}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`查看课程：${course.title}（外部网站）`}
-          className="absolute inset-0 z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#171717]"
+          className="absolute inset-0 z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
         />
       ) : (
         <Link
           to={courseHref}
           aria-label={`查看课程：${course.title}`}
-          className="absolute inset-0 z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#171717]"
+          className="absolute inset-0 z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
         />
       )}
       <div
-        className="aspect-video bg-gradient-to-br from-[#171717] to-[#262626] relative overflow-hidden"
+        className="aspect-video bg-neutral-800 relative overflow-hidden"
       >
         {/* P0-fix (2026-10-15): 渲染课程封面图。thumbnail 来自后端,默认 https://picsum.photos/seed/<slug>/800/400
             CSP img-src 已放行 picsum.photos(见 apps/web/index.html) */}
@@ -750,7 +750,7 @@ function CourseCardLink({ course }: { course: Course }) {
           />
         )}
         {firstCourseTag(course.tags) && (
-          <span className="absolute top-3 left-3 text-xs px-2 py-0.5 bg-white/90 font-medium text-[#171717] z-[2]">
+          <span className="absolute top-3 left-3 text-xs px-2 py-0.5 bg-neutral-0/90 font-medium text-neutral-900 z-[2]">
             {firstCourseTag(course.tags)}
           </span>
         )}
@@ -771,10 +771,10 @@ function CourseCardLink({ course }: { course: Course }) {
         </span>
       </div>
       <div className="p-5 flex-1 flex flex-col">
-        <h3 className="font-semibold text-base group-hover:text-[#171717] transition line-clamp-1">
+        <h3 className="font-semibold text-base group-hover:text-neutral-900 transition line-clamp-1">
           {course.title}
         </h3>
-        <p className="mt-1.5 text-sm text-[#666666] line-clamp-2">
+        <p className="mt-1.5 text-sm text-neutral-600 line-clamp-2">
           {course.description}
         </p>
         {tags.length > 0 && (
@@ -783,14 +783,14 @@ function CourseCardLink({ course }: { course: Course }) {
               .map((t) => (
                 <span
                   key={t}
-                  className="px-2 py-0.5 text-[10px] font-medium bg-[#EEEDE9] text-[#666666]"
+                  className="px-2 py-0.5 text-[10px] font-medium bg-neutral-100 text-neutral-600"
                 >
                   {t}
                 </span>
               ))}
           </div>
         )}
-        <div className="mt-auto pt-3 flex items-center justify-between text-xs text-[#666666] border-t border-[#171717]">
+        <div className="mt-auto pt-3 flex items-center justify-between text-xs text-neutral-600 border-t border-neutral-900">
           <div className="flex items-center gap-2 truncate min-w-0">
             {/* 2026-08-04: 讲师头像 — 优先 courseLinks 头像, fallback 死字符串 */}
             {(() => {
@@ -801,11 +801,11 @@ function CourseCardLink({ course }: { course: Course }) {
                   <img
                     src={primary.avatarUrl}
                     alt={`${primary.name} 头像`}
-                    className="w-5 h-5 rounded-full object-cover shrink-0 bg-[#EEEDE9]"
+                    className="w-5 h-5 rounded-full object-cover shrink-0 bg-neutral-100"
                   />
                 );
               }
-              return <div className="w-5 h-5 rounded-full bg-[#171717] shrink-0" />;
+              return <div className="w-5 h-5 rounded-full bg-neutral-900 shrink-0" />;
             })()}
             {(() => {
               // 2026-08-04: 讲师名字 Link 到 /instructors/:slug (courseLinks 优先)
@@ -816,11 +816,11 @@ function CourseCardLink({ course }: { course: Course }) {
                 return (
                   <Link
                     to={`/instructors/${primary.slug}`}
-                    className="relative z-[2] truncate text-[#171717] font-medium hover:underline"
+                    className="relative z-[2] truncate text-neutral-900 font-medium hover:underline"
                   >
                     {primary.name}
                     {course.courseLinks && course.courseLinks.length > 1 && (
-                      <span className="text-[#666666] font-normal"> 等 {course.courseLinks.length - 1} 位</span>
+                      <span className="text-neutral-600 font-normal"> 等 {course.courseLinks.length - 1} 位</span>
                     )}
                   </Link>
                 );
@@ -865,11 +865,11 @@ function PaginationControl({
 }) {
   return (
     <nav
-      className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#171717] pt-5"
+      className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-900 pt-5"
       aria-label="分页"
     >
-      <div className="text-sm text-[#666666]">
-        第 <span className="font-mono font-medium text-[#171717]">{currentPage}</span> / {totalPages} 页
+      <div className="text-sm text-neutral-600">
+        第 <span className="font-mono font-medium text-neutral-900">{currentPage}</span> / {totalPages} 页
         <span className="ml-2 font-mono">· 共 {total} 条</span>
       </div>
       <div className="flex items-center gap-2">
@@ -878,7 +878,7 @@ function PaginationControl({
           onClick={onPrev}
           disabled={currentPage <= 1}
           aria-label="上一页"
-          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-black uppercase tracking-widest bg-[#F5F4F0] border border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717]"
+          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
         >
           <ChevronLeft className="w-3.5 h-3.5" /> 上一页
         </button>
@@ -892,15 +892,15 @@ function PaginationControl({
             if (!Number.isNaN(n)) onGoto(n);
           }}
           aria-label="跳到指定页"
-          className="min-h-11 w-14 px-2 py-1.5 text-xs font-mono text-center bg-white border border-[#171717] focus:outline-none focus:ring-2 focus:ring-[#171717]"
+          className="min-h-11 w-14 px-2 py-1.5 text-xs font-mono text-center bg-neutral-0 border border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900"
         />
-        <span className="text-xs text-[#666666]">/ {totalPages}</span>
+        <span className="text-xs text-neutral-600">/ {totalPages}</span>
         <button
           type="button"
           onClick={onNext}
           disabled={currentPage >= totalPages}
           aria-label="下一页"
-          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-black uppercase tracking-widest bg-[#F5F4F0] border border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-[#171717]"
+          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
         >
           下一页 <ChevronRight className="w-3.5 h-3.5" />
         </button>

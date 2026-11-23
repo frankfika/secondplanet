@@ -21,36 +21,36 @@ export function DegreeListPage() {
   // CMS-driven copy
   const { t } = useI18n();
   const { data: pageData } = usePageSettings('degrees', ['list.eyebrow', 'list.headline', 'list.sub']);
-  const eyebrow = pickPage(pageData, 'list.eyebrow', 'zh-CN', t('degree.eyebrow.list', '/ 02 Nano Degrees'));
+  const eyebrow = pickPage(pageData, 'list.eyebrow', 'zh-CN', t('degree.eyebrow.list', 'Nano Degrees'));
   const headline = pickPage(pageData, 'list.headline', 'zh-CN', t('degree.headline.list', 'LEARNING\nPATHS'));
   const sub = pickPage(pageData, 'list.sub', 'zh-CN', t('degree.list.sub', '体系化课程路径，从入门到进阶一站式打通，拿下 SecondPlanet 认证学位。'));
   const headlineLines = headline.split('\n');
 
   return (
-    <div className="bg-[#F5F4F0] text-[#171717] animate-in fade-in duration-500">
+    <div className="bg-neutral-50 text-neutral-900 animate-in fade-in duration-500">
       <Seo
         title={headline.replace(/\n/g, ' ')}
         description={sub}
         path="/degrees"
       />
       {/* Header banner */}
-      <section className="border-b border-[#171717] bg-[#171717] text-white">
+      <section className="border-b border-neutral-900 bg-neutral-900 text-neutral-0">
         <div className="max-w-7xl mx-auto px-6 py-16 md:py-24">
-          <div className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-4">
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-0/50 mb-4">
             {eyebrow}
           </div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter uppercase leading-[0.9] mb-6">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter uppercase leading-[0.9] mb-6">
             {headlineLines[0] ?? headline}
             <br />{headlineLines[1] ?? ''}
           </h1>
-          <p className="text-white/60 text-lg max-w-2xl leading-relaxed">
+          <p className="text-neutral-0/60 text-lg max-w-2xl leading-relaxed">
             {sub}
           </p>
         </div>
       </section>
 
       {/* Degrees list */}
-      <section className="border-b border-[#171717]">
+      <section className="border-b border-neutral-900">
         {isError ? (
           <div className="max-w-7xl mx-auto px-6 py-32">
             <QueryErrorState
@@ -61,7 +61,7 @@ export function DegreeListPage() {
             />
           </div>
         ) : isLoading ? (
-          <div className="max-w-7xl mx-auto px-6 py-32 text-center text-[#666666] font-medium">
+          <div className="max-w-7xl mx-auto px-6 py-32 text-center text-neutral-600 font-medium">
             {t('common.loading', '加载中...')}
           </div>
         ) : (degrees?.length ?? 0) === 0 ? (
@@ -80,38 +80,38 @@ export function DegreeListPage() {
                 <Link
                   key={degree.id}
                   to={`/degrees/${degree.id}`}
-                  className={`group block hover:bg-[#EEEDE9] transition-colors ${
-                    idx < (degrees?.length ?? 0) - 1 ? 'border-b border-[#171717]' : ''
+                  className={`group block hover:bg-neutral-100 transition-colors ${
+                    idx < (degrees?.length ?? 0) - 1 ? 'border-b border-neutral-900' : ''
                   }`}
                 >
                   <div className="grid grid-cols-1 lg:grid-cols-12 max-w-7xl mx-auto px-6">
                     {/* Number column */}
-                    <div className="lg:col-span-1 p-8 border-b lg:border-b-0 lg:border-r border-[#171717] flex lg:items-start">
-                      <span className="text-2xl md:text-3xl font-black tracking-tighter text-[#A3A3A3]">
+                    <div className="lg:col-span-1 p-8 border-b lg:border-b-0 lg:border-r border-neutral-900 flex lg:items-start">
+                      <span className="text-2xl md:text-3xl font-bold tracking-tighter text-neutral-400">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                     </div>
 
                     {/* Content column */}
-                    <div className="lg:col-span-7 p-8 border-b lg:border-b-0 lg:border-r border-[#171717]">
+                    <div className="lg:col-span-7 p-8 border-b lg:border-b-0 lg:border-r border-neutral-900">
                       <div className="flex items-center gap-2 mb-4">
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#171717] text-white text-[10px] font-black uppercase tracking-widest">
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-neutral-900 text-neutral-0 text-[10px] font-bold uppercase tracking-widest">
                           <Sparkles className="w-3 h-3" /> {t('degree.badge', 'Nano Degree')}
                         </span>
                         {isFree ? (
-                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 border border-[#171717] text-[#171717] text-[10px] font-black uppercase tracking-widest">
+                          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 border border-neutral-900 text-neutral-900 text-[10px] font-bold uppercase tracking-widest">
                             Free
                           </span>
                         ) : (
-                          <span className="text-[10px] font-black uppercase tracking-widest text-[#666666]">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
                             ¥{Number(degree.price).toFixed(0)}
                           </span>
                         )}
                       </div>
-                      <h3 className="text-2xl md:text-3xl font-black tracking-tighter leading-tight mb-3">
+                      <h3 className="text-2xl md:text-3xl font-bold tracking-tighter leading-tight mb-3">
                         {degree.title}
                       </h3>
-                      <p className="text-sm text-[#666666] mb-6 leading-relaxed max-w-2xl">
+                      <p className="text-sm text-neutral-600 mb-6 leading-relaxed max-w-2xl">
                         {degree.description}
                       </p>
 
@@ -119,17 +119,17 @@ export function DegreeListPage() {
                       <div className="flex items-center flex-wrap gap-2">
                         {degree.courses.slice(0, 4).map((c, i) => (
                           <div key={c.id} className="flex items-center gap-2">
-                            <span className="text-xs font-black w-6 h-6 bg-[#171717] text-white flex items-center justify-center shrink-0">
+                            <span className="text-xs font-bold w-6 h-6 bg-neutral-900 text-neutral-0 flex items-center justify-center shrink-0">
                               {c.stepNumber}
                             </span>
                             <span className="text-sm font-bold truncate max-w-[200px]">{c.title}</span>
                             {i < Math.min(degree.courses.length, 4) - 1 && (
-                              <span className="text-[#999999]">→</span>
+                              <span className="text-neutral-400">→</span>
                             )}
                           </div>
                         ))}
                         {degree.courses.length > 4 && (
-                          <span className="text-xs text-[#666666] font-bold">
+                          <span className="text-xs text-neutral-600 font-bold">
                             +{degree.courses.length - 4}
                           </span>
                         )}
@@ -137,22 +137,22 @@ export function DegreeListPage() {
                     </div>
 
                     {/* Stats column */}
-                    <div className="lg:col-span-3 p-8 border-b lg:border-b-0 lg:border-r border-[#171717] flex flex-col justify-center gap-3">
-                      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#666666]">
+                    <div className="lg:col-span-3 p-8 border-b lg:border-b-0 lg:border-r border-neutral-900 flex flex-col justify-center gap-3">
+                      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
                         <BookOpen className="w-3 h-3" /> {degree.stats.courseCount} {t('degree.stats.courses', 'Courses')}
                       </div>
-                      <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#666666]">
+                      <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
                         <PlayCircle className="w-3 h-3" /> {degree.stats.totalLessons} {t('degree.stats.lessons', '课时')}
                       </div>
-                      <div className="text-3xl font-black tracking-tighter">
+                      <div className="text-3xl font-bold tracking-tighter">
                         {degree.stats.estimatedHours}
-                        <span className="text-sm text-[#666666] ml-1">{t('degree.stats.hours', '小时')}</span>
+                        <span className="text-sm text-neutral-600 ml-1">{t('degree.stats.hours', '小时')}</span>
                       </div>
                     </div>
 
                     {/* Arrow column */}
                     <div className="lg:col-span-1 p-8 flex items-center justify-end">
-                      <ArrowUpRight className="w-6 h-6 text-[#666666] group-hover:text-[#171717] group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+                      <ArrowUpRight className="w-6 h-6 text-neutral-600 group-hover:text-neutral-900 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
                     </div>
                   </div>
                 </Link>

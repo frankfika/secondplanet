@@ -3,9 +3,11 @@
  *
  * 顺序:
  *   1. tokens.css — CSS variables(:root + .dark)
- *   2. fonts — Google Fonts
+ *   2. print.css
  *   3. Tailwind base/components/utilities
  *   4. base 层 — body 默认(用 token)
+ *
+ * 视觉规范见 apps/web/DESIGN.md;色值只在 src/styles/tokens.css。
  */
 
 @import './src/styles/tokens.css';
@@ -19,17 +21,30 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    /* 拉丁与中文混排时,拉丁基线略高一点点更自然 */
+    text-rendering: optimizeLegibility;
   }
 
   body {
     background-color: var(--neutral-50);
     color: var(--neutral-900);
     font-family: var(--font-sans);
+    /* 正文 15px / 1.65 —— 中文方块字视觉密度高,1.7+ 会散(DESIGN.md §4) */
+    font-size: 0.9375rem;
+    line-height: 1.65;
   }
 
+  /* 暗色页底 = neutral-50(该 token 在暗色下是全表最深的一档 #111110)。
+     不用 neutral-950:它是「反色面」,暗色下会翻成浅面,拿来做页底会白屏。 */
   .dark body {
-    background-color: var(--neutral-950);
+    background-color: var(--neutral-50);
     color: var(--neutral-900);
+  }
+
+  /* 焦点可见:键盘导航时统一走 brand-500 环 */
+  :focus-visible {
+    outline: 2px solid var(--brand-500);
+    outline-offset: 2px;
   }
 
   /* Round8 R8-01: mobile fixed bottom tab (~4.5rem + safe-area) 遮住 scrollIntoView 目标;
@@ -38,6 +53,16 @@
     html {
       scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
     }
+  }
+}
+
+@layer components {
+  /* 藏掉 Chrome/Safari 原生的搜索清除键 —— 我们自己画了一个,
+     否则会同时出现两个 X;自定义那个在 Tab 序里,键盘可达。 */
+  .search-input-reset::-webkit-search-cancel-button,
+  .search-input-reset::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
   }
 }
 
@@ -50,11 +75,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--neutral-200);
+  background: var(--neutral-300);
   border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--neutral-400);
+  background: var(--neutral-500);
 }
 
 .scrollbar-hide::-webkit-scrollbar {

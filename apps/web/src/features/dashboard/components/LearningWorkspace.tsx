@@ -26,7 +26,7 @@ export function LearningWorkspace({ tabs, activeTab, onTabChange, outline, conte
         <main ref={contentRef} id={contentTab.panelId} role="tabpanel" aria-labelledby={`learning-tab-${contentTab.id}`} className={cn('min-h-0 min-w-0 overflow-hidden md:block', activeTab === contentTab.id ? 'block' : 'hidden', contentClassName)}>{content}</main>
         <aside className="hidden min-h-0 min-w-0 overflow-hidden border-l border-neutral-200 dark:border-neutral-700 xl:block" aria-label={assistantTab.label}>{assistant}</aside>
       </div>
-      <section id={assistantTab.panelId} role="tabpanel" aria-labelledby={`learning-tab-${assistantTab.id}`} hidden={activeTab !== assistantTab.id} className="fixed inset-x-0 bottom-0 top-[7rem] z-30 overflow-hidden bg-white dark:bg-neutral-900 md:hidden">{assistant}</section>
+      <section id={assistantTab.panelId} role="tabpanel" aria-labelledby={`learning-tab-${assistantTab.id}`} hidden={activeTab !== assistantTab.id} className="fixed inset-x-0 bottom-0 top-[7rem] z-30 overflow-hidden bg-neutral-0 dark:bg-neutral-900 md:hidden">{assistant}</section>
     </div>
   );
 }

@@ -223,9 +223,9 @@ export function AdminInstructorsPage() {
         <button
           type="button"
           onClick={() => setTab('list')}
-          className={`px-4 py-2 text-xs font-black uppercase tracking-widest transition-colors ${
+          className={`px-4 py-2 text-xs font-bold uppercase tracking-widest transition-colors ${
             tab === 'list'
-              ? 'border-b-2 border-[#171717] -mb-0.5 text-[#171717]'
+              ? 'border-b-2 border-neutral-900 -mb-0.5 text-neutral-900'
               : 'text-neutral-500 hover:text-neutral-900'
           }`}
         >
@@ -234,9 +234,9 @@ export function AdminInstructorsPage() {
         <button
           type="button"
           onClick={() => setTab('expertises')}
-          className={`px-4 py-2 text-xs font-black uppercase tracking-widest transition-colors ${
+          className={`px-4 py-2 text-xs font-bold uppercase tracking-widest transition-colors ${
             tab === 'expertises'
-              ? 'border-b-2 border-[#171717] -mb-0.5 text-[#171717]'
+              ? 'border-b-2 border-neutral-900 -mb-0.5 text-neutral-900'
               : 'text-neutral-500 hover:text-neutral-900'
           }`}
         >
@@ -247,7 +247,7 @@ export function AdminInstructorsPage() {
             <button
               type="button"
               onClick={startCreate}
-              className="inline-flex items-center gap-2 bg-[#171717] text-white px-4 py-2 text-xs font-black uppercase tracking-widest hover:bg-[#262626] transition-colors"
+              className="inline-flex items-center gap-2 bg-neutral-900 text-neutral-0 px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors"
             >
               <Plus className="w-4 h-4" /> 新建讲师
             </button>
@@ -277,7 +277,7 @@ export function AdminInstructorsPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="搜索讲师名字 / 头衔 / headline…"
-                  className="flex-1 max-w-sm border border-neutral-900 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#171717]"
+                  className="flex-1 max-w-sm border border-neutral-900 bg-neutral-0 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900"
                 />
               </div>
 
@@ -296,7 +296,7 @@ export function AdminInstructorsPage() {
                 <div className="overflow-x-auto border border-neutral-900">
                   <table className="w-full text-sm">
                     <thead className="bg-neutral-50">
-                      <tr className="text-left text-xs font-black uppercase tracking-widest text-neutral-600">
+                      <tr className="text-left text-xs font-bold uppercase tracking-widest text-neutral-600">
                         <th className="px-4 py-3">讲师</th>
                         <th className="px-4 py-3">头衔 / 公司</th>
                         <th className="px-4 py-3">专长</th>
@@ -310,7 +310,7 @@ export function AdminInstructorsPage() {
                         <tr key={inst.id} className="border-t border-neutral-200 hover:bg-neutral-50">
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-3">
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#171717] text-base font-black text-white">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-900 text-base font-bold text-neutral-0">
                                 {inst.avatarUrl ? (
                                   <img src={inst.avatarUrl} alt={inst.name} className="h-full w-full object-cover" />
                                 ) : (
@@ -334,7 +334,7 @@ export function AdminInstructorsPage() {
                                 <span className="text-neutral-400 text-xs">无</span>
                               ) : (
                                 inst.expertiseLinks.slice(0, 3).map(({ expertise }) => (
-                                  <span key={expertise.id} className="rounded-full bg-[#EEEDE9] px-2 py-0.5 text-[10px] font-semibold">
+                                  <span key={expertise.id} className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold">
                                     {expertise.label}
                                   </span>
                                 ))
@@ -347,11 +347,11 @@ export function AdminInstructorsPage() {
                           <td className="px-4 py-3 text-center font-mono">{inst._count.courseLinks}</td>
                           <td className="px-4 py-3">
                             {inst.publishedAt ? (
-                              <span className="inline-flex items-center gap-1 bg-success-500 text-white px-2 py-0.5 text-[10px] font-black uppercase">
+                              <span className="inline-flex items-center gap-1 bg-success-500 text-white px-2 py-0.5 text-[10px] font-bold uppercase">
                                 <UserCheck className="w-3 h-3" /> 已发布
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 bg-neutral-200 text-neutral-600 px-2 py-0.5 text-[10px] font-black uppercase">
+                              <span className="inline-flex items-center gap-1 bg-neutral-200 text-neutral-600 px-2 py-0.5 text-[10px] font-bold uppercase">
                                 <UserX className="w-3 h-3" /> 草稿
                               </span>
                             )}
@@ -362,7 +362,7 @@ export function AdminInstructorsPage() {
                                 href={`/instructors/${inst.slug}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2 py-1 text-xs text-neutral-600 hover:text-[#171717]"
+                                className="inline-flex items-center gap-1 px-2 py-1 text-xs text-neutral-600 hover:text-neutral-900"
                                 title="前台预览"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
@@ -370,7 +370,7 @@ export function AdminInstructorsPage() {
                               <button
                                 type="button"
                                 onClick={() => startEdit(inst.id)}
-                                className="inline-flex items-center gap-1 px-2 py-1 text-xs text-neutral-600 hover:text-[#171717]"
+                                className="inline-flex items-center gap-1 px-2 py-1 text-xs text-neutral-600 hover:text-neutral-900"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                               </button>
@@ -456,9 +456,9 @@ function InstructorFormView({
   isSubmitting: boolean;
 }) {
   return (
-    <form onSubmit={onSubmit} className="space-y-6 border border-neutral-900 bg-white p-6">
+    <form onSubmit={onSubmit} className="space-y-6 border border-neutral-900 bg-neutral-0 p-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-black">{isEditing ? '编辑讲师' : '新建讲师'}</h2>
+        <h2 className="text-lg font-bold">{isEditing ? '编辑讲师' : '新建讲师'}</h2>
         <button type="button" onClick={onCancel} className="text-neutral-500 hover:text-neutral-900">
           <X className="w-4 h-4" />
         </button>
@@ -582,8 +582,8 @@ function InstructorFormView({
                   onClick={() => toggleExpertise(e.id)}
                   className={`inline-flex min-h-8 items-center px-3 py-1 text-xs font-semibold transition-colors ${
                     active
-                      ? 'bg-[#171717] text-white'
-                      : 'border border-neutral-200 bg-white text-neutral-700 hover:border-[#171717]'
+                      ? 'bg-neutral-900 text-white'
+                      : 'border border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-neutral-900'
                   }`}
                 >
                   {e.label}
@@ -612,14 +612,14 @@ function InstructorFormView({
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 text-xs font-black uppercase tracking-widest text-neutral-600 hover:text-neutral-900"
+          className="px-4 py-2 text-xs font-bold uppercase tracking-widest text-neutral-600 hover:text-neutral-900"
         >
           取消
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex items-center gap-2 bg-[#171717] text-white px-4 py-2 text-xs font-black uppercase tracking-widest hover:bg-[#262626] transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-2 bg-neutral-900 text-neutral-0 px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
           {isSubmitting ? '提交中…' : isEditing ? '保存修改' : '创建讲师'}
@@ -632,7 +632,7 @@ function InstructorFormView({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-3">
-      <h3 className="text-xs font-black uppercase tracking-widest text-neutral-500">{title}</h3>
+      <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-500">{title}</h3>
       {children}
     </div>
   );
@@ -672,7 +672,7 @@ function Input({
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       required={required}
-      className={`w-full border border-neutral-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#171717] ${mono ? 'font-mono' : ''}`}
+      className={`w-full border border-neutral-300 bg-neutral-0 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900 ${mono ? 'font-mono' : ''}`}
     />
   );
 }
@@ -691,7 +691,7 @@ function TextArea({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       rows={rows}
-      className="w-full border border-neutral-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#171717]"
+      className="w-full border border-neutral-300 bg-neutral-0 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900"
     />
   );
 }
@@ -761,7 +761,7 @@ function ExpertisesTab({
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-black">专长标签</h2>
+        <h2 className="text-lg font-bold">专长标签</h2>
         {!showCreate && (
           <button
             type="button"
@@ -769,7 +769,7 @@ function ExpertisesTab({
               setForm({ key: '', label: '', labelEn: '', orderIndex: 0 });
               setShowCreate(true);
             }}
-            className="inline-flex items-center gap-2 bg-[#171717] text-white px-4 py-2 text-xs font-black uppercase tracking-widest hover:bg-[#262626] transition-colors"
+            className="inline-flex items-center gap-2 bg-neutral-900 text-neutral-0 px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 transition-colors"
           >
             <Plus className="w-4 h-4" /> 新建专长
           </button>
@@ -786,7 +786,7 @@ function ExpertisesTab({
             }
             createMut.mutate(form);
           }}
-          className="mb-4 border border-neutral-900 bg-white p-4 space-y-3"
+          className="mb-4 border border-neutral-900 bg-neutral-0 p-4 space-y-3"
         >
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <Field label="Key (英文, 唯一)*" required>
@@ -810,14 +810,14 @@ function ExpertisesTab({
             <button
               type="button"
               onClick={() => setShowCreate(false)}
-              className="px-3 py-1.5 text-xs font-black uppercase tracking-widest text-neutral-600"
+              className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-neutral-600"
             >
               取消
             </button>
             <button
               type="submit"
               disabled={createMut.isPending}
-              className="inline-flex items-center gap-1 bg-[#171717] text-white px-3 py-1.5 text-xs font-black uppercase tracking-widest hover:bg-[#262626] disabled:opacity-50"
+              className="inline-flex items-center gap-1 bg-neutral-900 text-neutral-0 px-3 py-1.5 text-xs font-bold uppercase tracking-widest hover:bg-neutral-800 disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" /> 创建
             </button>
@@ -835,7 +835,7 @@ function ExpertisesTab({
         <div className="overflow-x-auto border border-neutral-900">
           <table className="w-full text-sm">
             <thead className="bg-neutral-50">
-              <tr className="text-left text-xs font-black uppercase tracking-widest text-neutral-600">
+              <tr className="text-left text-xs font-bold uppercase tracking-widest text-neutral-600">
                 <th className="px-4 py-3">Key</th>
                 <th className="px-4 py-3">Label (中文)</th>
                 <th className="px-4 py-3">Label (英文)</th>
@@ -909,7 +909,7 @@ function ExpertisesTab({
                               setForm({ key: e.key, label: e.label, labelEn: e.labelEn ?? '', orderIndex: e.orderIndex });
                               setEditingId(e.id);
                             }}
-                            className="px-2 py-1 text-xs text-neutral-600 hover:text-[#171717]"
+                            className="px-2 py-1 text-xs text-neutral-600 hover:text-neutral-900"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>

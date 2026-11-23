@@ -81,7 +81,7 @@ function PublicSuspense({ children }: { children: React.ReactNode }) {
       fallback={
         <div role="status" aria-label="加载中" className="min-h-screen flex items-center justify-center text-neutral-700 dark:text-neutral-200">
           <div className="flex flex-col items-center gap-3">
-            <div className="w-8 h-8 border-2 border-[#171717] border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-neutral-900 border-t-transparent rounded-full animate-spin" />
             <span className="text-sm">加载中…</span>
           </div>
         </div>

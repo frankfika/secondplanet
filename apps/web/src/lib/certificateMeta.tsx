@@ -2,8 +2,8 @@
  * CertificateType meta — 集中证书类型文案 / icon / 背景
  *
  * 历史:CertificatesPage + CertificateDetailPage 各自维护一份 TYPE_LABEL,
- * 且 TYPE_BG 在 CertificatesPage 里是 `bg-gradient-to-br from-[#171717] to-[#262626]`
- * (全部 3 种 type 同款渐变);CertificateDetailPage 里是 `bg-[#171717]`(纯黑),
+ * 且 TYPE_BG 在 CertificatesPage 里是 `bg-gradient-to-br from-neutral-900 to-neutral-800`
+ * (全部 3 种 type 同款渐变);CertificateDetailPage 里是 `bg-neutral-900`(纯黑),
  * 不一致。这里统一收口。
  *
  * 当前版本 1.0:全部 3 种 type 走 brutalist 黑底,后续如需差异化配色只动这一处。
@@ -43,9 +43,9 @@ const ICON: Record<CertificateType, ReactNode> = {
 
 // v1:3 种证书都用 brutalist 纯黑底,跟 brand 保持一致
 const GRADIENT_CLASS: Record<CertificateType, string> = {
-  course: 'bg-[#171717]',
-  degree: 'bg-[#171717]',
-  hackathon: 'bg-[#171717]',
+  course: 'bg-neutral-900',
+  degree: 'bg-neutral-900',
+  hackathon: 'bg-neutral-900',
 };
 
 export function getCertificateTypeMeta(type: CertificateType | string): CertificateTypeMeta {

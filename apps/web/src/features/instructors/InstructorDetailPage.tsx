@@ -59,7 +59,7 @@ export function InstructorDetailPage() {
             <ArrowLeft className="h-4 w-4" /> 返回课程
           </Link>
           <div className="mt-8 grid gap-8 md:grid-cols-[160px_1fr] md:items-start">
-            <div className="flex h-36 w-36 items-center justify-center overflow-hidden rounded-xl bg-[#171717] text-5xl font-black text-white">
+            <div className="flex h-36 w-36 items-center justify-center overflow-hidden rounded-lg bg-neutral-900 text-5xl font-bold text-neutral-0">
               {instructor.avatarUrl ? (
                 <img src={instructor.avatarUrl} alt={`${instructor.name} 的头像`} className="h-full w-full object-cover" />
               ) : (
@@ -67,15 +67,15 @@ export function InstructorDetailPage() {
               )}
             </div>
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.24em] text-neutral-500">/ Instructor</p>
-              <h1 className="mt-2 text-4xl font-black tracking-tight md:text-5xl">{instructor.name}</h1>
+              <p className="text-xs font-bold uppercase tracking-[0.24em] text-neutral-500">/ Instructor</p>
+              <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">{instructor.name}</h1>
               <p className="mt-2 text-lg text-neutral-600">
                 {[instructor.title, instructor.company].filter(Boolean).join(' · ')}
               </p>
               {instructor.headline && <p className="mt-5 max-w-3xl leading-7">{instructor.headline}</p>}
               <div className="mt-5 flex flex-wrap gap-2">
                 {instructor.expertiseLinks.map(({ expertise }) => (
-                  <span key={expertise.id} className="rounded-full bg-[#EEEDE9] px-3 py-1 text-xs font-semibold">
+                  <span key={expertise.id} className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold">
                     {expertise.label}
                   </span>
                 ))}
@@ -83,7 +83,7 @@ export function InstructorDetailPage() {
               {socials.length > 0 && (
                 <div className="mt-6 flex flex-wrap gap-3">
                   {socials.map(({ href, label, icon: Icon }) => (
-                    <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 border border-neutral-200 px-3 py-2 text-sm hover:border-[#171717]">
+                    <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 border border-neutral-200 px-3 py-2 text-sm hover:border-neutral-900">
                       <Icon className="h-4 w-4" /> {label}
                     </a>
                   ))}
@@ -110,18 +110,18 @@ export function InstructorDetailPage() {
 
         {instructor.bio && (
           <section className="mt-12 max-w-3xl">
-            <h2 className="text-2xl font-black">讲师简介</h2>
+            <h2 className="text-2xl font-bold">讲师简介</h2>
             <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-neutral-600">{instructor.bio}</p>
           </section>
         )}
 
         <section className="mt-12">
-          <h2 className="text-2xl font-black">相关课程</h2>
+          <h2 className="text-2xl font-bold">相关课程</h2>
           {courses.length ? (
             <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {courses.map(({ course, role }) => (
-                <Link key={`${course.id}-${role}`} to={`/courses/${course.id}`} className="group border border-neutral-200 bg-neutral-0 p-5 hover:border-[#171717]">
-                  <p className="text-xs font-black uppercase tracking-widest text-neutral-500">
+                <Link key={`${course.id}-${role}`} to={`/courses/${course.id}`} className="group border border-neutral-200 bg-neutral-0 p-5 hover:border-neutral-900">
+                  <p className="text-xs font-bold uppercase tracking-widest text-neutral-500">
                     {role === 'mentor' ? '导师' : '主讲'} · {course.level}
                   </p>
                   <h3 className="mt-3 text-lg font-bold group-hover:underline">{course.title}</h3>
@@ -144,7 +144,7 @@ function Metric({ icon: Icon, label, value }: { icon: typeof BookOpen; label: st
   return (
     <div className="bg-neutral-0 p-5">
       <Icon className="h-5 w-5" />
-      <div className="mt-5 text-2xl font-black">{value}</div>
+      <div className="mt-5 text-2xl font-bold">{value}</div>
       <div className="mt-1 text-xs text-neutral-500">{label}</div>
     </div>
   );

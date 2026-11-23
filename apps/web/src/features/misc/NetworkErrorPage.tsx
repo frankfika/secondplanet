@@ -91,7 +91,7 @@ export function NetworkErrorPage({ onRetry }: NetworkErrorPageProps) {
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center justify-between gap-6 bg-[#171717] text-white px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#262626] transition-colors min-h-[48px]"
+            className="inline-flex items-center justify-between gap-6 bg-neutral-900 text-neutral-0 px-6 py-4 font-bold uppercase tracking-wider text-sm hover:bg-neutral-800 transition-colors min-h-[48px]"
           >
             <span className="flex items-center gap-2">
               <RefreshCw className="w-4 h-4" aria-hidden="true" />
@@ -105,9 +105,9 @@ export function NetworkErrorPage({ onRetry }: NetworkErrorPageProps) {
         </>
       }
       footer={
-        <div className="text-sm text-[#666666]">
+        <div className="text-sm text-neutral-600">
           {/* 网络诊断清单 — 兜底场景的提示 */}
-          <div className="flex items-center gap-2 mb-3 font-black uppercase text-[10px] tracking-[0.3em] text-[#171717]">
+          <div className="flex items-center gap-2 mb-3 font-bold uppercase text-[10px] tracking-[0.3em] text-neutral-900">
             <Wifi className="w-4 h-4" aria-hidden="true" />
             <I18nText k="error.network.diag" default="/ Troubleshooting" />
           </div>
@@ -139,7 +139,7 @@ export function NetworkErrorPage({ onRetry }: NetworkErrorPageProps) {
           </ol>
           {/* 当前状态指示 */}
           <div
-            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-black uppercase tracking-wider border ${
+            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-bold uppercase tracking-wider border ${
               isOnline
                 ? 'border-emerald-500/40 bg-emerald-50 text-emerald-700'
                 : 'border-red-500/40 bg-red-50 text-red-700'

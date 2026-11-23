@@ -199,7 +199,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* 跳到主内容: 键盘用户第一个 Tab 即可跳过导航 */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-neutral-900 focus:text-white focus:text-xs focus:font-black focus:uppercase focus:tracking-widest"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-neutral-900 focus:text-neutral-0 focus:text-xs focus:font-bold focus:uppercase focus:tracking-widest"
       >
         跳到主内容
       </a>
@@ -208,8 +208,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
        * ============================================================ */}
       <header className="sticky top-0 z-50 bg-neutral-50/95 backdrop-blur-md border-b border-neutral-200 dark:bg-neutral-950/95 dark:border-neutral-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex shrink-0 items-center gap-2 font-black text-lg tracking-tighter">
-            <span className="w-7 h-7 bg-[#171717] flex items-center justify-center text-white rounded-md">
+          <Link to="/" className="flex shrink-0 items-center gap-2 font-bold text-lg tracking-tighter">
+            <span className="w-7 h-7 bg-neutral-900 flex items-center justify-center text-neutral-0 rounded-md">
               <GraduationCap className="w-4 h-4" />
             </span>
             <span className="whitespace-nowrap text-[15px] uppercase text-neutral-900 dark:text-neutral-900 sm:text-lg">SecondPlanet</span>
@@ -221,7 +221,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 key={item.path}
                 to={item.path}
                 aria-current={isActive(item.path) ? 'page' : undefined}
-                className="px-3 py-2 text-neutral-600 hover:text-[#171717] hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors uppercase tracking-wider text-[12px]"
+                className="px-3 py-2 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors uppercase tracking-wider text-[12px]"
               >
                 {item.label}
               </Link>
@@ -239,7 +239,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               'rounded-md border border-neutral-200',
               'bg-neutral-100 dark:bg-neutral-100',
               'text-neutral-600 dark:text-neutral-600',
-              'hover:border-[#171717] hover:bg-neutral-0 dark:hover:bg-neutral-0',
+              'hover:border-neutral-900 hover:bg-neutral-0 dark:hover:bg-neutral-0',
               'transition-colors text-left text-sm',
             )}
           >
@@ -259,7 +259,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   className="flex items-center gap-2 text-sm font-bold px-2 sm:px-3 py-2 min-h-[44px] hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors"
                   aria-label={`个人中心:${user.name}`}
                 >
-                  <div className="w-7 h-7 bg-[#171717] flex items-center justify-center text-white text-xs font-black rounded-md">
+                  <div className="w-7 h-7 bg-neutral-900 flex items-center justify-center text-neutral-0 text-xs font-bold rounded-md">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
                   <span className="hidden sm:inline text-neutral-900 dark:text-neutral-900">
@@ -289,7 +289,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             ) : (
               <Link
                 to="/login"
-                className="flex items-center gap-1.5 text-xs sm:text-sm font-black uppercase tracking-wider bg-[#171717] text-white px-3 sm:px-4 py-2 min-h-[44px] hover:bg-[#262626] transition-colors rounded-md"
+                className="flex items-center gap-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider bg-neutral-900 text-neutral-0 px-3 sm:px-4 py-2 min-h-[44px] hover:bg-neutral-800 transition-colors rounded-md"
                 aria-label="登录"
               >
                 <UserIcon className="w-4 h-4" /> <span className="hidden xs:inline sm:hidden">登</span><span className="hidden sm:inline">登录</span>
@@ -341,7 +341,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 key={item.path}
                 to={item.path}
                 aria-current={isActive(item.path) ? 'page' : undefined}
-                className="block px-6 py-3 text-sm font-bold uppercase tracking-wider text-neutral-600 hover:text-[#171717] hover:bg-neutral-100 dark:hover:bg-neutral-100 border-b border-neutral-200"
+                className="block px-6 py-3 text-sm font-bold uppercase tracking-wider text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-100 border-b border-neutral-200"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 {item.label}
@@ -351,7 +351,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Link
                 to="/login"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="block px-6 py-3 text-sm font-bold uppercase tracking-wider text-[#171717] hover:bg-neutral-100 dark:hover:bg-neutral-100 border-b border-neutral-200"
+                className="block px-6 py-3 text-sm font-bold uppercase tracking-wider text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-100 border-b border-neutral-200"
               >
                 登录
               </Link>
@@ -360,7 +360,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="block w-full border-b border-neutral-200 px-6 py-3 text-left text-sm font-bold uppercase tracking-wider text-neutral-600 hover:bg-neutral-100 hover:text-[#171717] dark:hover:bg-neutral-100"
+                className="block w-full border-b border-neutral-200 px-6 py-3 text-left text-sm font-bold uppercase tracking-wider text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-100"
               >
                 退出登录
               </button>
@@ -397,7 +397,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <button
         type="button"
         onClick={handleOpenWebAssistant}
-        className="fixed right-6 bottom-6 hidden h-14 w-14 items-center justify-center rounded-full bg-[#171717] text-white transition-all hover:scale-105 hover:bg-[#262626] md:flex z-40"
+        className="fixed right-6 bottom-6 hidden h-14 w-14 items-center justify-center rounded-md bg-neutral-900 text-neutral-0 transition-colors hover:bg-neutral-800 md:flex z-40"
         aria-label="打开 AI 网页助手"
         title="AI 网页助手"
         data-testid="web-assistant-fab"
@@ -491,8 +491,8 @@ function BottomTabLink({
       to={to}
       className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] min-w-[48px] py-1.5 px-2 transition-colors ${
         active
-          ? 'text-[#171717]'
-          : 'text-neutral-600 dark:text-neutral-600 hover:text-[#171717]'
+          ? 'text-neutral-900'
+          : 'text-neutral-600 dark:text-neutral-600 hover:text-neutral-900'
       }`}
       aria-current={active ? 'page' : undefined}
     >
@@ -510,7 +510,7 @@ function MobileAssistantTab({ onClick, active }: { onClick: () => void; active: 
       aria-label="打开 AI 网页助手"
       data-testid="web-assistant-mobile-tab"
       className={`flex min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 px-2 py-1.5 transition-colors ${
-        active ? 'text-[#171717]' : 'text-neutral-600 hover:text-[#171717] dark:text-neutral-600'
+        active ? 'text-neutral-900' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-600'
       }`}
     >
       <Sparkles className="h-5 w-5" />
@@ -562,7 +562,7 @@ function SiteFooter({ aiCoursesEnabled }: { aiCoursesEnabled: boolean }) {
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           <div className="col-span-2">
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-md bg-[#171717] flex items-center justify-center text-white font-bold text-sm">
+              <div className="w-8 h-8 rounded-md bg-neutral-900 flex items-center justify-center text-neutral-0 font-bold text-sm">
                 S
               </div>
               <span className="font-semibold text-neutral-900">SecondPlanet</span>
@@ -584,7 +584,7 @@ function SiteFooter({ aiCoursesEnabled }: { aiCoursesEnabled: boolean }) {
                           href={link.path}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="hover:text-[#171717] transition"
+                          className="hover:text-neutral-900 transition"
                         >
                           {link.label}
                         </a>
@@ -593,7 +593,7 @@ function SiteFooter({ aiCoursesEnabled }: { aiCoursesEnabled: boolean }) {
                   }
                   return (
                     <li key={link.label + link.path}>
-                      <Link to={link.path} className="hover:text-[#171717] transition">
+                      <Link to={link.path} className="hover:text-neutral-900 transition">
                         {link.label}
                       </Link>
                     </li>

@@ -134,7 +134,7 @@ function ToastViewport({
           <button
             type="button"
             onClick={() => dismiss(t.id)}
-            className="shrink-0 p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+            className="shrink-0 p-1 rounded hover:bg-black/5 dark:hover:bg-neutral-0/10 transition-colors"
             aria-label="关闭"
           >
             <X className="h-4 w-4" />

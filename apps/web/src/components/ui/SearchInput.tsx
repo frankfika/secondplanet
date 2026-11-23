@@ -1,5 +1,5 @@
 /**
- * SearchInput — P1-3 公共搜索输入
+ * SearchInput — 公共搜索输入
  *
  * 解决 audit-frontend-perf-a11y-seo-i18n.md §2 的"6 个 search input 无 label"问题。
  *
@@ -8,9 +8,10 @@
  *   - 自动生成 label via useId + htmlFor,可视隐藏 label(只给屏读),placeholder 当视觉提示
  *   - 左侧 Search 图标(可关)
  *   - 受控/非受控都支持(同原生 input)
- *   - 焦点环:自身 focus:ring-2 focus:ring-[#171717] (覆盖 audit §2 "手写 focus:outline-none 不补 ring")
+ *   - 焦点环:自身 focus-within 描边升 brand-500 + 2px 环
  *   - 大小:sm/md/lg 三档,默认 md
- *   - 无新依赖,内部包装原生 <input>
+ *   - 移动端字号 ≥ 16px(iOS 点击不放大页面)
+ *   - 清除按钮**保留在 Tab 序里**(键盘可达),并用 .search-input-reset 藏掉原生 X,避免出现两个清除键
  *
  * 用法:
  *   <SearchInput
@@ -19,8 +20,6 @@
  *     placeholder="搜索黑客松..."
  *     ariaLabel="搜索黑客松"
  *   />
- *
- * 范围(Frank P1-3): 替换 6 个手写 <input type="text" /> 搜索框 (AdminUsersPage x2, HackathonListPage, CoursePracticesTab)
  */
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Search as SearchIcon, X as XIcon } from 'lucide-react';
@@ -47,9 +46,9 @@ export interface SearchInputProps
 }
 
 const sizeClass: Record<SearchInputSize, string> = {
-  sm: 'h-8 text-xs pl-3 pr-3',
-  md: 'h-10 text-sm pl-4 pr-4',
-  lg: 'h-12 text-base pl-4 pr-4',
+  sm: 'h-8 max-sm:min-h-11 text-[16px] sm:text-caption pl-3 pr-3',
+  md: 'h-10 max-sm:min-h-11 text-[16px] sm:text-body-sm pl-4 pr-4',
+  lg: 'h-12 max-sm:min-h-11 text-[16px] sm:text-body pl-4 pr-4',
 };
 
 const iconSizeClass: Record<SearchInputSize, string> = {
@@ -100,8 +99,9 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
     return (
       <div
         className={cn(
-          'relative flex items-center bg-white border border-[#171717]',
-          'transition-colors focus-within:ring-2 focus-within:ring-[#171717] focus-within:ring-offset-0',
+          'relative flex items-center bg-neutral-0 border border-neutral-300 rounded-md',
+          'transition-colors hover:border-neutral-400',
+          'focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/30',
           fullWidth && 'w-full',
           disabled && 'opacity-50 cursor-not-allowed',
           className,
@@ -129,7 +129,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
           placeholder={placeholder}
           aria-label={ariaLabel}
           className={cn(
-            'w-full bg-transparent outline-none text-[#171717] placeholder:text-neutral-500',
+            'search-input-reset w-full bg-transparent outline-none text-neutral-900 placeholder:text-neutral-500',
             sizeClass[size],
             leftAddon !== null && 'pl-9',
             (showClear && hasValue) || rightAddon ? 'pr-9' : '',
@@ -141,9 +141,8 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
           <button
             type="button"
             onClick={handleClear}
-            tabIndex={-1}
             aria-label="清空搜索"
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-[#171717] inline-flex items-center justify-center p-0.5"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-900 inline-flex items-center justify-center p-0.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
           >
             <XIcon className={iconSizeClass[size]} />
           </button>

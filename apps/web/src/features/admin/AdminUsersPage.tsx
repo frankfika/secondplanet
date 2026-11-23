@@ -110,29 +110,29 @@ interface UserDetail extends UserSummary {
 const ROLE_META: Record<string, { label: string; color: string; icon: typeof Shield }> = {
   student: {
     label: '学员',
-    color: 'border border-[#171717] text-[#171717]',
+    color: 'border border-neutral-900 text-neutral-900',
     icon: UserIcon,
   },
   instructor: {
     label: '讲师',
-    color: 'border border-[#171717] text-[#171717] bg-[#EEEDE9]',
+    color: 'border border-neutral-900 text-neutral-900 bg-neutral-100',
     icon: GraduationCap,
   },
   admin: {
     label: '管理员',
-    color: 'bg-[#171717] text-white',
+    color: 'bg-neutral-900 text-neutral-0',
     icon: ShieldCheck,
   },
 };
 
 // Fallback: order_status 颜色硬编码(API 失败时),AdminUsersPage 在订单列里用
 const FALLBACK_STATUS_COLOR: Record<string, string> = {
-  pending: 'border border-[#171717] text-[#171717]',
-  paid: 'bg-[#171717] text-white',
-  failed: 'border border-[#171717] text-[#171717] bg-[#F5F4F0]',
-  refunded: 'border border-[#171717] text-[#171717] bg-[#EEEDE9]',
-  cancelled: 'border border-[#171717] text-[#666666]',
-  expired: 'border border-[#171717] text-[#666666]',
+  pending: 'border border-neutral-900 text-neutral-900',
+  paid: 'bg-neutral-900 text-neutral-0',
+  failed: 'border border-neutral-900 text-neutral-900 bg-neutral-50',
+  refunded: 'border border-neutral-900 text-neutral-900 bg-neutral-100',
+  cancelled: 'border border-neutral-900 text-neutral-600',
+  expired: 'border border-neutral-900 text-neutral-600',
 };
 
 export function AdminUsersPage() {
@@ -236,20 +236,20 @@ export function AdminUsersPage() {
       {/* 顶部 */}
       <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
         <div>
-          <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#666666] mb-2">
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
             <I18nText k="admin.users.eyebrow" default="/ Admin · Users" />
           </div>
-          <h2 className="text-3xl md:text-4xl font-black tracking-tighter uppercase">
+          <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">
             <I18nText k="admin.users.title" default="用户管理" />
           </h2>
         </div>
         <div className="flex w-full max-w-xl items-end gap-2">
-          <label className="text-[10px] font-black uppercase tracking-widest text-[#666666]">
+          <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
             账号状态
             <select
               value={accountStatus}
               onChange={(event) => setAccountStatus(event.target.value as typeof accountStatus)}
-              className="mt-1 block min-h-10 border-2 border-[#171717] bg-white px-3 text-xs font-black uppercase"
+              className="mt-1 block min-h-10 border-2 border-neutral-900 bg-neutral-0 px-3 text-xs font-bold uppercase"
             >
               <option value="active">正常</option>
               <option value="disabled">已停用</option>
@@ -258,14 +258,14 @@ export function AdminUsersPage() {
           </label>
           <div className="relative flex-1">
             <label htmlFor="admin-user-search" className="sr-only">搜索用户</label>
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999999]" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
             <input
               id="admin-user-search"
               type="text"
               placeholder={t('admin.users.search_placeholder', '搜索邮箱 / 昵称...')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-neutral-100 border-2 border-[#171717] dark:border-neutral-50 text-sm text-[#171717] dark:text-neutral-50 focus:outline-none focus:bg-[#EEEDE9] focus:ring-2 focus:ring-[#171717] dark:focus:bg-neutral-800 transition-colors"
+              className="w-full pl-10 pr-4 py-2.5 bg-neutral-0 dark:bg-neutral-100 border-2 border-neutral-900 dark:border-neutral-50 text-sm text-neutral-900 dark:text-neutral-50 focus:outline-none focus:bg-neutral-100 focus:ring-2 focus:ring-neutral-900 dark:focus:bg-neutral-800 transition-colors"
             />
           </div>
         </div>
@@ -273,7 +273,7 @@ export function AdminUsersPage() {
 
       {/* 错误态 */}
       {isError && (
-        <div className="border-2 border-[#171717] bg-[#F5F4F0] text-[#171717] p-4 text-sm">
+        <div className="border-2 border-neutral-900 bg-neutral-50 text-neutral-900 p-4 text-sm">
           <I18nText k="admin.users.load_failed" default="加载用户列表失败" />
           <button onClick={() => refetch()} className="ml-2 underline">
             <I18nText k="common.retry" default="重试" />
@@ -282,8 +282,8 @@ export function AdminUsersPage() {
       )}
 
       {/* 表格 */}
-      <div className="border-2 border-[#171717] dark:border-neutral-50 bg-white dark:bg-neutral-100">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-[#171717] text-[10px] font-black uppercase tracking-widest text-[#666666]">
+      <div className="border-2 border-neutral-900 dark:border-neutral-50 bg-neutral-0 dark:bg-neutral-100">
+        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
           <div className="md:col-span-1">#</div>
           <div className="md:col-span-4">User</div>
           <div className="md:col-span-4">Email</div>
@@ -305,32 +305,32 @@ export function AdminUsersPage() {
                 key={user.id}
                 className={cn(
                   'grid grid-cols-1 md:grid-cols-12 gap-4 p-4 items-center text-sm',
-                  i < users.length - 1 && 'border-b border-[#EEEDE9]',
-                  'hover:bg-[#F5F4F0] transition-colors',
+                  i < users.length - 1 && 'border-b border-neutral-100',
+                  'hover:bg-neutral-50 transition-colors',
                   user.deletedAt && 'opacity-60',
                 )}
               >
-                <div className="col-span-12 md:col-span-1 text-[10px] font-black text-[#A3A3A3]">
+                <div className="col-span-12 md:col-span-1 text-[10px] font-bold text-neutral-400">
                   {String(i + 1).padStart(2, '0')}
                 </div>
                 <div className="col-span-12 md:col-span-4 flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 bg-[#171717] text-white text-sm font-black flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 bg-neutral-900 text-neutral-0 text-sm font-bold flex items-center justify-center shrink-0">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
-                  <span className="font-black tracking-tight truncate">{user.name}</span>
+                  <span className="font-bold tracking-tight truncate">{user.name}</span>
                   {user.deletedAt && (
-                    <span className="border border-[#171717] px-1.5 py-0.5 text-[9px] font-black uppercase">
+                    <span className="border border-neutral-900 px-1.5 py-0.5 text-[9px] font-bold uppercase">
                       已停用
                     </span>
                   )}
                 </div>
-                <div className="col-span-12 md:col-span-4 text-xs text-[#666666] truncate flex items-center gap-1.5">
+                <div className="col-span-12 md:col-span-4 text-xs text-neutral-600 truncate flex items-center gap-1.5">
                   <Mail className="w-3 h-3" /> {user.email}
                 </div>
                 <div className="col-span-12 md:col-span-2">
                   <span
                     className={cn(
-                      'inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest',
+                      'inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest',
                       roleMeta.color,
                     )}
                   >
@@ -341,7 +341,7 @@ export function AdminUsersPage() {
                 <div className="col-span-12 md:col-span-1 text-right">
                   <button
                     onClick={() => setSelectedUserId(user.id)}
-                    className="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-black uppercase tracking-widest border border-[#171717] hover:bg-[#171717] hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 hover:bg-neutral-900 hover:text-neutral-0 transition-colors"
                   >
                     <Eye className="w-3 h-3" /> <I18nText k="admin.users.action.detail" default="详情" />
                   </button>
@@ -350,7 +350,7 @@ export function AdminUsersPage() {
             );
           })
         ) : (
-          <div className="p-16 text-center text-sm text-[#666666]">
+          <div className="p-16 text-center text-sm text-neutral-600">
             <I18nText k="admin.users.empty" default="未找到用户" />
           </div>
         )}
@@ -444,7 +444,7 @@ function UserDetailContent({
     getOrderStatusColor(s) || FALLBACK_STATUS_COLOR[s] || FALLBACK_STATUS_COLOR.pending;
 
   return (
-    <div className="divide-y divide-[#EEEDE9]">
+    <div className="divide-y divide-neutral-100">
       {/* 1) 基本信息 */}
       <section className="p-5">
         <SectionTitle icon={UserIcon} title={t('admin.users.section.basic', '基本信息')} />
@@ -453,7 +453,7 @@ function UserDetailContent({
           <Field label={t('admin.users.field.role', '角色')}>
             <span
               className={cn(
-                'inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest',
+                'inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest',
                 roleMeta.color,
               )}
             >
@@ -468,11 +468,11 @@ function UserDetailContent({
           />
           <Field label={t('admin.users.field.password_reset', '需重置密码')}>
             {detail.passwordResetRequired ? (
-              <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-black uppercase tracking-widest bg-[#171717] text-white">
+              <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-neutral-900 text-neutral-0">
                 <I18nText k="admin.users.flag.yes" default="是" />
               </span>
             ) : (
-              <span className="text-[#666666]">
+              <span className="text-neutral-600">
                 <I18nText k="admin.users.flag.no" default="否" />
               </span>
             )}
@@ -488,7 +488,7 @@ function UserDetailContent({
             onChange={(e) => onChangeRole(e.target.value)}
             disabled={isUpdating || isDisabled}
             aria-label={t('admin.users.field.change_role', '修改角色')}
-            className="px-3 py-2 bg-white dark:bg-neutral-100 border border-[#171717] dark:border-neutral-50 text-[10px] font-black uppercase tracking-widest focus:outline-none focus:bg-[#EEEDE9] dark:focus:bg-neutral-800 disabled:opacity-50"
+            className="px-3 py-2 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 text-[10px] font-bold uppercase tracking-widest focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 disabled:opacity-50"
           >
             <option value="student">student</option>
             <option value="instructor">instructor</option>
@@ -512,7 +512,7 @@ function UserDetailContent({
             </BrutalButton>
           )}
         </div>
-        <p className="text-[10px] text-[#666666] mt-2">
+        <p className="text-[10px] text-neutral-600 mt-2">
           停用后所有访问令牌与刷新会话立即失效；恢复不会删除或重建历史业务数据。
         </p>
       </section>
@@ -530,7 +530,7 @@ function UserDetailContent({
         </div>
         {detail.enrollments.length > 0 && (
           <div className="mt-4">
-            <h4 className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-2">
+            <h4 className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
               <I18nText k="admin.users.recent_enrollments" default="最近报名 (前 20)" />
             </h4>
             <ul className="space-y-1 text-xs">
@@ -542,7 +542,7 @@ function UserDetailContent({
                 return (
                   <li
                     key={e.id}
-                    className="py-1.5 px-2 bg-[#F5F4F0]"
+                    className="py-1.5 px-2 bg-neutral-50"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate flex-1">
@@ -550,25 +550,25 @@ function UserDetailContent({
                       </span>
                       {e.course && total > 0 && (
                         <span
-                          className={`text-[10px] font-black uppercase tracking-widest px-1.5 py-0.5 ${
+                          className={`text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 ${
                             isDone
-                              ? 'bg-[#171717] text-white'
+                              ? 'bg-neutral-900 text-neutral-0'
                               : pct > 0
-                                ? 'border border-[#171717] text-[#171717]'
-                                : 'text-[#A3A3A3]'
+                                ? 'border border-neutral-900 text-neutral-900'
+                                : 'text-neutral-400'
                           }`}
                         >
                           {isDone ? '✓ 已完成' : `${pct}%`}
                         </span>
                       )}
-                      <span className="text-[#666666] whitespace-nowrap">
+                      <span className="text-neutral-600 whitespace-nowrap">
                         {formatDate(e.enrolledAt)}
                       </span>
                     </div>
                     {e.course && total > 0 && !isDone && pct > 0 && (
-                      <div className="mt-1 h-1 bg-[#EEEDE9]">
+                      <div className="mt-1 h-1 bg-neutral-100">
                         <div
-                          className="h-full bg-[#171717] transition-all"
+                          className="h-full bg-neutral-900 transition-[width]"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -588,7 +588,7 @@ function UserDetailContent({
           title={t('admin.users.section.orders', '订单 ({count})').replace('{count}', String(detail._count.orders))}
         />
         {detail.orders.length === 0 ? (
-          <p className="text-xs text-[#666666] mt-2">
+          <p className="text-xs text-neutral-600 mt-2">
             <I18nText k="admin.users.no_orders" default="无订单" />
           </p>
         ) : (
@@ -596,15 +596,15 @@ function UserDetailContent({
             {detail.orders.slice(0, 10).map((o) => (
               <li
                 key={o.id}
-                className="flex items-center justify-between gap-2 py-1.5 px-2 bg-[#F5F4F0]"
+                className="flex items-center justify-between gap-2 py-1.5 px-2 bg-neutral-50"
               >
                 <div className="min-w-0">
                   <div className="font-mono">{o.id.slice(0, 8).toUpperCase()}</div>
-                  <div className="text-[#666666]">{o.type} · ¥{Number(o.amount).toFixed(2)}</div>
+                  <div className="text-neutral-600">{o.type} · ¥{Number(o.amount).toFixed(2)}</div>
                 </div>
                 <span
                   className={cn(
-                    'inline-flex items-center px-1.5 py-0.5 text-[10px] font-black uppercase tracking-widest',
+                    'inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest',
                     orderStatusClass(o.status),
                   )}
                 >
@@ -623,7 +623,7 @@ function UserDetailContent({
           title={t('admin.users.section.certificates', '证书 ({count})').replace('{count}', String(detail._count.certificates))}
         />
         {detail.certificates.length === 0 ? (
-          <p className="text-xs text-[#666666] mt-2">
+          <p className="text-xs text-neutral-600 mt-2">
             <I18nText k="admin.users.no_certificates" default="未获证书" />
           </p>
         ) : (
@@ -631,13 +631,13 @@ function UserDetailContent({
             {detail.certificates.slice(0, 10).map((c) => (
               <li
                 key={c.id}
-                className="flex items-center justify-between gap-2 py-1.5 px-2 bg-[#F5F4F0]"
+                className="flex items-center justify-between gap-2 py-1.5 px-2 bg-neutral-50"
               >
                 <div className="min-w-0">
                   <div className="font-medium truncate">{c.title}</div>
-                  <div className="font-mono text-[10px] text-[#666666]">{c.serialNumber}</div>
+                  <div className="font-mono text-[10px] text-neutral-600">{c.serialNumber}</div>
                 </div>
-                <span className="text-[10px] text-[#666666] whitespace-nowrap">
+                <span className="text-[10px] text-neutral-600 whitespace-nowrap">
                   {formatDate(c.issuedAt)}
                 </span>
               </li>
@@ -653,7 +653,7 @@ function UserDetailContent({
           title={t('admin.users.section.points', '积分 (当前 {count})').replace('{count}', String(detail.points))}
         />
         {detail.pointTransactions.length === 0 ? (
-          <p className="text-xs text-[#666666] mt-2">
+          <p className="text-xs text-neutral-600 mt-2">
             <I18nText k="admin.users.no_point_history" default="无流水" />
           </p>
         ) : (
@@ -661,13 +661,13 @@ function UserDetailContent({
             {detail.pointTransactions.slice(0, 10).map((p) => (
               <li
                 key={p.id}
-                className="flex items-center justify-between gap-2 py-1.5 px-2 bg-[#F5F4F0]"
+                className="flex items-center justify-between gap-2 py-1.5 px-2 bg-neutral-50"
               >
-                <span className="truncate text-[#666666]">{p.reason}</span>
+                <span className="truncate text-neutral-600">{p.reason}</span>
                 <span
                   className={cn(
-                    'font-black tabular-nums',
-                    p.delta >= 0 ? 'text-[#171717]' : 'text-[#666666] line-through',
+                    'font-bold tabular-nums',
+                    p.delta >= 0 ? 'text-neutral-900' : 'text-neutral-600 line-through',
                   )}
                 >
                   {p.delta >= 0 ? '+' : ''}
@@ -741,33 +741,33 @@ function UserDetailContent({
       <section className="p-5">
         <SectionTitle icon={Calendar} title={t('admin.users.section.activity', '活动日志')} />
         {activityQuery.isLoading ? (
-          <p className="mt-2 text-xs text-[#666666]">加载中…</p>
+          <p className="mt-2 text-xs text-neutral-600">加载中…</p>
         ) : activityQuery.isError ? (
           <button
             type="button"
             onClick={() => activityQuery.refetch()}
-            className="mt-2 text-xs font-black underline"
+            className="mt-2 text-xs font-bold underline"
           >
             活动日志加载失败，点击重试
           </button>
         ) : activityQuery.data?.data.length ? (
           <ul className="mt-3 space-y-1.5">
             {activityQuery.data.data.map((log) => (
-              <li key={log.id} className="bg-[#F5F4F0] px-2 py-1.5 text-xs">
+              <li key={log.id} className="bg-neutral-50 px-2 py-1.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-black uppercase tracking-wider">{log.action}</span>
-                  <span className="whitespace-nowrap text-[10px] text-[#666666]">
+                  <span className="font-bold uppercase tracking-wider">{log.action}</span>
+                  <span className="whitespace-nowrap text-[10px] text-neutral-600">
                     {formatDateTime(log.createdAt)}
                   </span>
                 </div>
-                <div className="mt-0.5 truncate font-mono text-[10px] text-[#666666]">
+                <div className="mt-0.5 truncate font-mono text-[10px] text-neutral-600">
                   {log.entity}{log.entityId ? ` · ${log.entityId}` : ''}
                 </div>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-xs text-[#666666]">暂无活动记录</p>
+          <p className="mt-2 text-xs text-neutral-600">暂无活动记录</p>
         )}
       </section>
     </div>
@@ -776,7 +776,7 @@ function UserDetailContent({
 
 function SectionTitle({ icon: Icon, title }: { icon: typeof UserIcon; title: string }) {
   return (
-    <h3 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-[#171717]">
+    <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-neutral-900">
       <Icon className="w-4 h-4" />
       {title}
     </h3>
@@ -786,7 +786,7 @@ function SectionTitle({ icon: Icon, title }: { icon: typeof UserIcon; title: str
 function Field({ label, children, value }: { label: string; children?: React.ReactNode; value?: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-0.5">
+      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-0.5">
         {label}
       </div>
       <div className="text-sm font-medium">{children ?? value}</div>
@@ -796,9 +796,9 @@ function Field({ label, children, value }: { label: string; children?: React.Rea
 
 function StatBox({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-[#F5F4F0] p-3 text-center">
-      <div className="text-2xl font-black tabular-nums">{value}</div>
-      <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] mt-1">
+    <div className="bg-neutral-50 p-3 text-center">
+      <div className="text-2xl font-bold tabular-nums">{value}</div>
+      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mt-1">
         {label}
       </div>
     </div>
@@ -829,7 +829,7 @@ function BrutalField({
 }) {
   return (
     <div>
-      <label className="text-[10px] font-black uppercase tracking-widest text-[#666666] mb-2 flex items-center gap-1">
+      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 flex items-center gap-1">
         {label}
         {required && <span className="text-red-600">*</span>}
       </label>
@@ -840,7 +840,7 @@ function BrutalField({
           rows={3}
           required={required}
           placeholder={placeholder}
-          className="w-full px-4 py-3 bg-white dark:bg-neutral-100 border border-[#171717] dark:border-neutral-50 text-sm text-[#171717] dark:text-neutral-50 focus:outline-none focus:bg-[#EEEDE9] dark:focus:bg-neutral-800 transition-colors resize-none"
+          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 text-sm text-neutral-900 dark:text-neutral-50 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors resize-none"
         />
       ) : (
         <input
@@ -849,7 +849,7 @@ function BrutalField({
           onChange={(e) => onChange(e.target.value)}
           required={required}
           placeholder={placeholder}
-          className="w-full px-4 py-3 bg-white dark:bg-neutral-100 border border-[#171717] dark:border-neutral-50 text-sm text-[#171717] dark:text-neutral-50 focus:outline-none focus:bg-[#EEEDE9] dark:focus:bg-neutral-800 transition-colors"
+          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-50 text-sm text-neutral-900 dark:text-neutral-50 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors"
         />
       )}
     </div>
@@ -874,12 +874,12 @@ function BrutalButton({
   className?: string;
 }) {
   const base =
-    'inline-flex items-center justify-center font-black uppercase tracking-widest transition-colors disabled:opacity-50';
+    'inline-flex items-center justify-center font-bold uppercase tracking-widest transition-colors disabled:opacity-50';
   const sizeCls = size === 'sm' ? 'px-4 py-2 text-[10px]' : 'px-6 py-3 text-xs';
   const variantCls = {
-    primary: 'bg-[#171717] text-white hover:bg-[#262626]',
-    secondary: 'border border-[#171717] text-[#171717] hover:bg-[#EEEDE9]',
-    danger: 'border border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white',
+    primary: 'bg-neutral-900 text-neutral-0 hover:bg-neutral-800',
+    secondary: 'border border-neutral-900 text-neutral-900 hover:bg-neutral-100',
+    danger: 'border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-neutral-0',
   }[variant];
   return (
     <button

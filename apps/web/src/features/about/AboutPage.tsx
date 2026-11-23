@@ -31,10 +31,10 @@ export function AboutPage() {
 
       <section className="border-b border-neutral-200 bg-neutral-0 dark:bg-neutral-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-          <p className="text-xs font-black uppercase tracking-[0.24em] text-neutral-600 mb-4">
+          <p className="text-xs font-bold uppercase tracking-[0.24em] text-neutral-600 mb-4">
             / About SecondPlanet
           </p>
-          <h1 className="max-w-4xl text-4xl md:text-6xl font-black tracking-tight">
+          <h1 className="max-w-4xl text-4xl md:text-6xl font-bold tracking-tight">
             让 AI 时代的能力
             <br />
             可学习、可实践、可验证
@@ -47,7 +47,7 @@ export function AboutPage() {
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
-        <h2 className="text-2xl md:text-3xl font-black tracking-tight mb-8">我们坚持的三件事</h2>
+        <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-8">我们坚持的三件事</h2>
         <div className="grid md:grid-cols-3 gap-5">
           {PRINCIPLES.map(({ icon: Icon, title, description }) => (
             <article key={title} className="border border-neutral-200 bg-neutral-0 dark:bg-neutral-100 p-6">
@@ -61,13 +61,13 @@ export function AboutPage() {
         <div className="mt-10 flex flex-wrap gap-3">
           <Link
             to="/courses"
-            className="inline-flex min-h-12 items-center gap-2 bg-[#171717] text-white px-5 py-3 text-sm font-black"
+            className="inline-flex min-h-12 items-center gap-2 bg-neutral-900 text-neutral-0 px-5 py-3 text-sm font-bold"
           >
             浏览课程 <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
           <Link
             to="/enterprise"
-            className="inline-flex min-h-12 items-center gap-2 border border-[#171717] px-5 py-3 text-sm font-black hover:bg-[#EEEDE9]"
+            className="inline-flex min-h-12 items-center gap-2 border border-neutral-900 px-5 py-3 text-sm font-bold hover:bg-neutral-100"
           >
             企业合作
           </Link>

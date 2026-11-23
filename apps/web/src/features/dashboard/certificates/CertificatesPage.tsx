@@ -81,16 +81,16 @@ export function CertificatesPage() {
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
     })[char] ?? char);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1130" viewBox="0 0 1600 1130">
-      <rect width="1600" height="1130" fill="#f5f4f0"/><rect x="45" y="45" width="1510" height="1040" fill="none" stroke="#171717" stroke-width="10"/>
-      <text x="800" y="205" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#171717">SECONDPLANET</text>
-      <text x="800" y="315" text-anchor="middle" font-family="Arial,sans-serif" font-size="70" font-weight="800" fill="#171717">${escapeXml(getCertificateTypeShortLabel(cert.type))}</text>
-      <text x="800" y="455" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="#525252">兹证明</text>
-      <text x="800" y="545" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="700" fill="#171717">${escapeXml(holderName)}</text>
-      <text x="800" y="640" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="#525252">已完成</text>
-      <text x="800" y="725" text-anchor="middle" font-family="Arial,sans-serif" font-size="44" font-weight="700" fill="#171717">${escapeXml(cert.title)}</text>
-      <text x="800" y="865" text-anchor="middle" font-family="monospace" font-size="26" fill="#525252">${escapeXml(cert.serialNumber)}</text>
-      <text x="800" y="930" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" fill="#737373">颁发日期 ${escapeXml(issuedDate)}</text>
-      <text x="800" y="1005" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="#737373">验证地址 ${escapeXml(`${window.location.origin}/verify/${cert.serialNumber}`)}</text>
+      <rect width="1600" height="1130" fill="var(--neutral-50)"/><rect x="45" y="45" width="1510" height="1040" fill="none" stroke="var(--neutral-900)" stroke-width="10"/>
+      <text x="800" y="205" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="var(--neutral-900)">SECONDPLANET</text>
+      <text x="800" y="315" text-anchor="middle" font-family="Arial,sans-serif" font-size="70" font-weight="800" fill="var(--neutral-900)">${escapeXml(getCertificateTypeShortLabel(cert.type))}</text>
+      <text x="800" y="455" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="var(--neutral-600)">兹证明</text>
+      <text x="800" y="545" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="700" fill="var(--neutral-900)">${escapeXml(holderName)}</text>
+      <text x="800" y="640" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="var(--neutral-600)">已完成</text>
+      <text x="800" y="725" text-anchor="middle" font-family="Arial,sans-serif" font-size="44" font-weight="700" fill="var(--neutral-900)">${escapeXml(cert.title)}</text>
+      <text x="800" y="865" text-anchor="middle" font-family="monospace" font-size="26" fill="var(--neutral-600)">${escapeXml(cert.serialNumber)}</text>
+      <text x="800" y="930" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" fill="var(--neutral-600)">颁发日期 ${escapeXml(issuedDate)}</text>
+      <text x="800" y="1005" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="var(--neutral-600)">验证地址 ${escapeXml(`${window.location.origin}/verify/${cert.serialNumber}`)}</text>
     </svg>`;
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -130,7 +130,7 @@ export function CertificatesPage() {
                 className={cn(
                   'px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5',
                   activeTab === t.key
-                    ? 'border-[#171717] text-[#171717]'
+                    ? 'border-neutral-900 text-neutral-900'
                     : 'border-transparent text-neutral-600 hover:text-neutral-900',
                 )}
               >
@@ -161,7 +161,7 @@ export function CertificatesPage() {
             action={
               <Link
                 to="/courses"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#171717] text-white rounded-md hover:bg-[#262626] transition-colors text-sm font-medium"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-900 text-white rounded-md hover:bg-neutral-800 transition-colors text-sm font-medium"
               >
                 去完成课程
               </Link>
@@ -201,7 +201,7 @@ function StatCard({
       <div
         className={cn(
           'mt-1 text-3xl font-bold',
-          highlight ? 'text-[#171717]' : 'text-neutral-900 dark:text-neutral-900',
+          highlight ? 'text-neutral-900' : 'text-neutral-900 dark:text-neutral-900',
         )}
       >
         {value}
@@ -233,7 +233,7 @@ function CertificateCard({
       {/* 证书缩略图(渐变 + serial) */}
       <div
         className={cn(
-          'relative aspect-[4/3] rounded-t-xl bg-gradient-to-br flex items-center justify-center overflow-hidden',
+          'relative aspect-[4/3] rounded-t-lg bg-gradient-to-br flex items-center justify-center overflow-hidden',
           getCertificateTypeMeta(typeKey).gradientClass,
         )}
       >
@@ -273,7 +273,7 @@ function CertificateCard({
         <div className="mt-3 flex items-center gap-1.5">
           <Link
             to={`/dashboard/certificates/${cert.id}`}
-            className="flex-1 inline-flex items-center justify-center gap-1 h-8 px-2 text-xs font-medium rounded-md bg-[#171717] text-white hover:bg-[#262626] transition-colors"
+            className="flex-1 inline-flex items-center justify-center gap-1 h-8 px-2 text-xs font-medium rounded-md bg-neutral-900 text-white hover:bg-neutral-800 transition-colors"
           >
             <Eye className="w-3.5 h-3.5" />
             查看

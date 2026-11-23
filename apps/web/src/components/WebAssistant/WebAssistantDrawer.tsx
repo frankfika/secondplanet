@@ -356,16 +356,16 @@ export function WebAssistantDrawer() {
           'relative bg-neutral-0 dark:bg-neutral-100 shadow-2xl',
           'flex flex-col overflow-hidden',
           // mobile: 底部抽屉
-          'inset-x-0 bottom-0 h-[80vh] rounded-t-xl border-t border-neutral-200',
+          'inset-x-0 bottom-0 h-[80vh] rounded-t-lg border-t border-neutral-200',
           // desktop: 浮窗
-          'md:inset-auto md:bottom-[80px] md:right-6 md:h-[600px] md:w-[480px] md:rounded-xl md:border',
+          'md:inset-auto md:bottom-[80px] md:right-6 md:h-[600px] md:w-[480px] md:rounded-lg md:border',
           'animate-in slide-in-from-bottom md:slide-in-from-bottom duration-200',
         )}
       >
         {/* Header */}
         <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-neutral-200 bg-neutral-0 dark:bg-neutral-100">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 bg-[#171717] flex items-center justify-center text-white rounded-md shrink-0">
+            <div className="w-7 h-7 bg-neutral-900 flex items-center justify-center text-neutral-0 rounded-md shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
             <h2 className="text-sm font-bold truncate">AI 网页助手</h2>
@@ -457,7 +457,7 @@ export function WebAssistantDrawer() {
                           className={cn(
                             'flex items-center gap-2 px-3 py-2 text-sm text-left',
                             'rounded-md border border-neutral-200 bg-neutral-0',
-                            'hover:border-[#171717] hover:bg-neutral-50',
+                            'hover:border-neutral-900 hover:bg-neutral-50',
                             'dark:bg-neutral-100 dark:hover:bg-neutral-200',
                             'transition-colors text-neutral-900',
                           )}

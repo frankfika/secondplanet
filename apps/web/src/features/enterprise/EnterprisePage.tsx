@@ -162,11 +162,11 @@ export function EnterprisePage() {
   // 向下滚 → 收起顶部 hero, 向上滚 → 展开 (iOS Safari / Twitter 风格)
   const { ref: heroRef, isCollapsed } = useCollapsibleHero<HTMLElement>({ threshold: 120 });
   // Method copy
-  const methodEyebrow = pickPage(entPages, 'method.eyebrow', 'zh-CN', t('enterprise.eyebrow.method', '/ 01 Method'));
+  const methodEyebrow = pickPage(entPages, 'method.eyebrow', 'zh-CN', t('enterprise.eyebrow.method', 'Method'));
   const methodHeadline = pickPage(entPages, 'method.headline', 'zh-CN', t('enterprise.headline.method', 'How We\nWork'));
   const methodLines = methodHeadline.split('\n');
   // Cases copy
-  const casesEyebrow = pickPage(entPages, 'cases.eyebrow', 'zh-CN', t('enterprise.eyebrow.cases', '/ 02 Cases'));
+  const casesEyebrow = pickPage(entPages, 'cases.eyebrow', 'zh-CN', t('enterprise.eyebrow.cases', 'Cases'));
   const casesHeadline = pickPage(entPages, 'cases.headline', 'zh-CN', t('enterprise.headline.cases', 'Trusted By'));
   const casesTag = pickPage(entPages, 'cases.tag', 'zh-CN', t('enterprise.cases.tag', '示例 · 行业范围'));
   const casesEyebrowUs = pickPage(entPages, 'cases.eyebrow_us', 'zh-CN', t('enterprise.cases.eyebrow_us', 'Industries We Serve'));
@@ -235,7 +235,7 @@ export function EnterprisePage() {
   };
 
   return (
-    <div className="bg-[#F5F4F0] text-[#171717]">
+    <div className="bg-neutral-50 text-neutral-900">
       <Seo
         title={heroHeadline.replace(/\n/g, ' ')}
         description={heroSub}
@@ -246,36 +246,36 @@ export function EnterprisePage() {
       <section
         ref={heroRef}
         className={cn(
-          'border-b border-[#171717] bg-[#171717] text-white overflow-hidden transition-all duration-300 ease-out',
+          'border-b border-neutral-900 bg-neutral-900 text-neutral-0 overflow-hidden transition-[max-height,opacity] duration-300 ease-out',
           isCollapsed ? 'max-h-0 opacity-0' : 'max-h-[1200px] opacity-100',
         )}
         aria-hidden={isCollapsed}
       >
         <div className="max-w-7xl mx-auto px-6 py-20 md:py-32">
-          <div className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-4 flex items-center gap-2">
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-0/50 mb-4 flex items-center gap-2">
             <Building2 className="w-3.5 h-3.5" /> {heroEyebrow}
           </div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tighter uppercase leading-[0.95] mb-8">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter uppercase leading-[0.95] mb-8">
             {heroLines[0] ?? heroHeadline}
             <br />
             {heroLines[1] ?? ''}
             <br />
-            <span className="text-white/40">{heroLines[2] ?? ''}</span>
+            <span className="text-neutral-0/40">{heroLines[2] ?? ''}</span>
           </h1>
-          <p className="text-white/60 text-lg md:text-xl leading-relaxed max-w-3xl mb-12">
+          <p className="text-neutral-0/60 text-lg md:text-xl leading-relaxed max-w-3xl mb-12">
             {heroSub}
           </p>
           <div className="flex flex-col sm:flex-row gap-4">
             <a
               href="#inquiry"
-              className="inline-flex items-center justify-between gap-6 bg-white text-[#171717] px-6 py-5 font-black uppercase tracking-wider text-sm hover:bg-[#EEEDE9] transition-colors"
+              className="inline-flex items-center justify-between gap-6 bg-neutral-0 text-neutral-900 px-6 py-5 font-bold uppercase tracking-wider text-sm hover:bg-neutral-100 transition-colors"
             >
               <span>{heroCtaPrimary}</span>
               <ArrowUpRight className="w-5 h-5" />
             </a>
             <a
               href="#cases"
-              className="inline-flex items-center justify-between gap-6 border border-white/30 text-white px-6 py-5 font-black uppercase tracking-wider text-sm hover:bg-white/10 transition-colors"
+              className="inline-flex items-center justify-between gap-6 border border-neutral-0/30 text-neutral-0 px-6 py-5 font-bold uppercase tracking-wider text-sm hover:bg-neutral-0/10 transition-colors"
             >
               <span>{heroCtaSecondary}</span>
               <ArrowUpRight className="w-5 h-5" />
@@ -292,7 +292,7 @@ export function EnterprisePage() {
             totalProjects    · 已交付实践项目
             totalDegrees     → 学位项目数
           加载中显示 '—' */}
-      <section className="border-b border-[#171717] bg-white">
+      <section className="border-b border-neutral-900 bg-neutral-0">
         <div className="grid grid-cols-2 md:grid-cols-4">
           {[
             { num: formatStatNumber(stats?.activeLearners), label: statActiveLearners },
@@ -302,12 +302,12 @@ export function EnterprisePage() {
           ].map((s, i) => (
             <div
               key={i}
-              className={`p-8 md:p-10 ${i < 3 ? 'border-r border-[#171717]' : ''} ${
-                i < 2 ? 'border-b md:border-b-0 border-[#171717]' : ''
+              className={`p-8 md:p-10 ${i < 3 ? 'border-r border-neutral-900' : ''} ${
+                i < 2 ? 'border-b md:border-b-0 border-neutral-900' : ''
               }`}
             >
-              <div className="text-4xl md:text-5xl font-black tracking-tighter mb-2">{s.num}</div>
-              <div className="text-[10px] font-black uppercase tracking-[0.2em] text-[#666666]">
+              <div className="text-4xl md:text-5xl font-bold tracking-tighter mb-2">{s.num}</div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-600">
                 {s.label}
               </div>
             </div>
@@ -316,42 +316,42 @@ export function EnterprisePage() {
       </section>
 
       {/* ==================== METHODOLOGY (3-STEP) ==================== */}
-      <section className="border-b border-[#171717]">
+      <section className="border-b border-neutral-900">
         <div className="max-w-7xl mx-auto px-6 py-16 md:py-24">
-          <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#666666] mb-3">
+          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-3">
             {methodEyebrow}
           </div>
-          <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase leading-none mb-12">
+          <h2 className="text-4xl md:text-6xl font-bold tracking-tighter uppercase leading-none mb-12">
             {methodLines[0] ?? methodHeadline}
             <br />{methodLines[1] ?? ''}
           </h2>
 
-          <div className="border-t border-l border-[#171717]">
+          <div className="border-t border-l border-neutral-900">
             {methods.map(({ id, num, icon: Icon, title, desc, bullets }) => (
               <div
                 key={id}
-                className="grid grid-cols-1 md:grid-cols-12 border-b border-r border-[#171717] hover:bg-[#EEEDE9] transition-colors"
+                className="grid grid-cols-1 md:grid-cols-12 border-b border-r border-neutral-900 hover:bg-neutral-100 transition-colors"
               >
-                <div className="md:col-span-3 p-8 border-b md:border-b-0 md:border-r border-[#171717] flex flex-col gap-4 justify-between">
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#A3A3A3]">
+                <div className="md:col-span-3 p-8 border-b md:border-b-0 md:border-r border-neutral-900 flex flex-col gap-4 justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-400">
                     Step
                   </span>
                   <div className="flex items-end justify-between gap-2">
-                    <span className="text-7xl font-black tracking-tighter leading-[0.85] text-[#171717]">
+                    <span className="text-7xl font-bold tracking-tighter leading-[0.85] text-neutral-900">
                       {num}
                     </span>
-                    <Icon className="w-7 h-7 text-[#171717]" />
+                    <Icon className="w-7 h-7 text-neutral-900" />
                   </div>
                 </div>
-                <div className="md:col-span-5 p-8 border-b md:border-b-0 md:border-r border-[#171717]">
-                  <h3 className="text-2xl font-black tracking-tight mb-3">{title}</h3>
-                  <p className="text-sm text-[#666666] leading-relaxed">{desc}</p>
+                <div className="md:col-span-5 p-8 border-b md:border-b-0 md:border-r border-neutral-900">
+                  <h3 className="text-2xl font-bold tracking-tight mb-3">{title}</h3>
+                  <p className="text-sm text-neutral-600 leading-relaxed">{desc}</p>
                 </div>
                 <div className="md:col-span-4 p-8 flex flex-col gap-2 justify-center">
                   {bullets.map((b, bulletIndex) => (
                     <div
                       key={`${bulletIndex}-${b}`}
-                      className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#171717]"
+                      className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-neutral-900"
                     >
                       <Check className="w-3.5 h-3.5" /> {b}
                     </div>
@@ -364,38 +364,38 @@ export function EnterprisePage() {
       </section>
 
       {/* ==================== CASES (BENTO) ==================== */}
-      <section id="cases" className="border-b border-[#171717]">
+      <section id="cases" className="border-b border-neutral-900">
         <div className="max-w-7xl mx-auto px-6 py-16 md:py-24">
           <div className="flex items-end justify-between flex-wrap gap-4 mb-12">
             <div>
-              <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#666666] mb-3">
+              <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-3">
                 {casesEyebrow}
               </div>
-              <h2 className="text-4xl md:text-6xl font-black tracking-tighter uppercase leading-none">
+              <h2 className="text-4xl md:text-6xl font-bold tracking-tighter uppercase leading-none">
                 {casesHeadline}
               </h2>
             </div>
             <div className="flex flex-col items-end gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#171717] text-[10px] font-black uppercase tracking-widest text-[#171717]">
-                <span className="w-1.5 h-1.5 bg-[#171717]" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-neutral-900 text-[10px] font-bold uppercase tracking-widest text-neutral-900">
+                <span className="w-1.5 h-1.5 bg-neutral-900" />
                 {casesTag}
               </span>
-              <div className="text-[10px] font-black uppercase tracking-widest text-[#666666]">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
                 {casesEyebrowUs}
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 border-t border-l border-[#171717]">
+          <div className="grid grid-cols-2 md:grid-cols-4 border-t border-l border-neutral-900">
             {industries.map(({ id, label, desc }) => (
               <div
                 key={id}
-                className="p-6 border-b border-r border-[#171717] hover:bg-[#EEEDE9] transition-colors"
+                className="p-6 border-b border-r border-neutral-900 hover:bg-neutral-100 transition-colors"
               >
-                <div className="text-base font-black tracking-tight leading-tight mb-2">
+                <div className="text-base font-bold tracking-tight leading-tight mb-2">
                   {label}
                 </div>
-                <div className="text-xs text-[#666666] leading-relaxed">{desc}</div>
+                <div className="text-xs text-neutral-600 leading-relaxed">{desc}</div>
               </div>
             ))}
           </div>
@@ -403,52 +403,52 @@ export function EnterprisePage() {
       </section>
 
       {/* ==================== INQUIRY FORM (SPLIT) ==================== */}
-      <section id="inquiry" className="border-b border-[#171717] bg-[#171717] text-white">
+      <section id="inquiry" className="border-b border-neutral-900 bg-neutral-900 text-neutral-0">
         <div className="grid grid-cols-1 lg:grid-cols-2">
           {/* Left: pitch */}
-          <div className="p-10 md:p-16 lg:p-20 border-b lg:border-b-0 lg:border-r border-white/20 flex flex-col justify-center">
+          <div className="p-10 md:p-16 lg:p-20 border-b lg:border-b-0 lg:border-r border-neutral-0/20 flex flex-col justify-center">
             <div className="inline-flex items-center gap-2 mb-8 w-fit">
-              <span className="w-2 h-2 bg-white" />
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white/60">
+              <span className="w-2 h-2 bg-neutral-0" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-0/60">
                 {inquiryEyebrowFull}
               </span>
             </div>
-            <h2 className="break-words [overflow-wrap:anywhere] text-4xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase leading-[0.95] mb-6">
+            <h2 className="break-words [overflow-wrap:anywhere] text-4xl sm:text-5xl md:text-7xl font-bold tracking-tighter uppercase leading-[0.95] mb-6">
               {inquiryHeadlineLines[0] ?? inquiryHeadline}
               <br />{inquiryHeadlineLines[1] ?? ''}
               <br />{inquiryHeadlineLines[2] ?? ''}
             </h2>
-            <p className="text-white/60 text-lg leading-relaxed mb-10 max-w-md">
+            <p className="text-neutral-0/60 text-lg leading-relaxed mb-10 max-w-md">
               {inquirySub}
             </p>
 
-            <div className="space-y-4 border-t border-white/20 pt-8">
+            <div className="space-y-4 border-t border-neutral-0/20 pt-8">
               {enterpriseEmail ? (
-                <div className="flex items-center gap-4 text-sm font-medium text-white/70">
-                  <Mail className="w-4 h-4 text-white/50" />
+                <div className="flex items-center gap-4 text-sm font-medium text-neutral-0/70">
+                  <Mail className="w-4 h-4 text-neutral-0/50" />
                   <a
                     href={`mailto:${enterpriseEmail}`}
-                    className="hover:text-white transition-colors underline underline-offset-4"
+                    className="hover:text-neutral-0 transition-colors underline underline-offset-4"
                   >
                     {enterpriseEmail}
                   </a>
                 </div>
               ) : null}
               {enterprisePhone ? (
-                <div className="flex items-center gap-4 text-sm font-medium text-white/70">
-                  <Phone className="w-4 h-4 text-white/50" />
+                <div className="flex items-center gap-4 text-sm font-medium text-neutral-0/70">
+                  <Phone className="w-4 h-4 text-neutral-0/50" />
                   <span>{enterprisePhone}</span>
                 </div>
               ) : (
                 // env 未设时不展示电话行(原 "+86 400-xxx-xxxx" 是假数据)
-                <div className="flex items-center gap-4 text-sm font-medium text-white/40 italic">
-                  <Phone className="w-4 h-4 text-white/30" />
+                <div className="flex items-center gap-4 text-sm font-medium text-neutral-0/40 italic">
+                  <Phone className="w-4 h-4 text-neutral-0/30" />
                   <span>{t('company.address.placeholder', '电话可通过邮件联系获取')}</span>
                 </div>
               )}
               {addressCities.length > 0 ? (
-                <div className="flex items-center gap-4 text-sm font-medium text-white/70">
-                  <Building2 className="w-4 h-4 text-white/50" />
+                <div className="flex items-center gap-4 text-sm font-medium text-neutral-0/70">
+                  <Building2 className="w-4 h-4 text-neutral-0/50" />
                   <span>SecondPlanet · {addressCities.join(' · ')}</span>
                 </div>
               ) : null}
@@ -456,29 +456,29 @@ export function EnterprisePage() {
           </div>
 
           {/* Right: form */}
-          <div className="p-10 md:p-16 lg:p-20 bg-[#F5F4F0] text-[#171717]">
+          <div className="p-10 md:p-16 lg:p-20 bg-neutral-50 text-neutral-900">
             {success ? (
               <div className="flex flex-col items-center justify-center h-full text-center">
-                <div className="w-16 h-16 bg-[#171717] text-white flex items-center justify-center mb-6">
+                <div className="w-16 h-16 bg-neutral-900 text-neutral-0 flex items-center justify-center mb-6">
                   <Check className="w-8 h-8" strokeWidth={3} />
                 </div>
-                <h3 className="text-3xl font-black tracking-tighter mb-3 break-words">{t('company.contact.success.title', '收到!')}</h3>
-                <p className="text-[#666666] mb-8 max-w-md">
+                <h3 className="text-3xl font-bold tracking-tighter mb-3 break-words">{t('company.contact.success.title', '收到!')}</h3>
+                <p className="text-neutral-600 mb-8 max-w-md">
                   {t('company.contact.success.desc', '我们的解决方案顾问会在 1 个工作日内通过邮件或电话联系你。')}
                 </p>
                 <button
                   onClick={() => setSuccess(false)}
-                  className="text-[10px] font-black uppercase tracking-widest text-[#171717] hover:underline"
+                  className="text-[10px] font-bold uppercase tracking-widest text-neutral-900 hover:underline"
                 >
                   {t('company.contact.success.again', '再次提交 →')}
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate className="space-y-5">
-                <div className="text-[10px] font-black uppercase tracking-[0.3em] text-[#666666] mb-6">
+                <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-6">
                   {formEyebrow}
                 </div>
-                <h3 className="text-3xl font-black tracking-tighter mb-8 break-words">{t('company.contact.form.title', '告诉我们你的需求')}</h3>
+                <h3 className="text-3xl font-bold tracking-tighter mb-8 break-words">{t('company.contact.form.title', '告诉我们你的需求')}</h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Field
@@ -515,20 +515,20 @@ export function EnterprisePage() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#666666] mb-2 block">
+                  <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-600 mb-2 block">
                     {labelTeamSize}
                   </label>
-                  <div className="flex flex-wrap border border-[#171717]">
+                  <div className="flex flex-wrap border border-neutral-900">
                     {teamSizes.map((size, i) => (
                       <button
                         key={`${i}-${size}`}
                         type="button"
                         onClick={() => setForm({ ...form, teamSize: size })}
-                        className={`px-4 py-2 text-xs font-black uppercase tracking-widest transition-colors ${
+                        className={`px-4 py-2 text-xs font-bold uppercase tracking-widest transition-colors ${
                           form.teamSize === size
-                            ? 'bg-[#171717] text-white'
-                            : 'bg-white text-[#171717] hover:bg-[#EEEDE9]'
-                        } ${i < teamSizes.length - 1 ? 'border-r border-[#171717]' : ''}`}
+                            ? 'bg-neutral-900 text-neutral-0'
+                            : 'bg-neutral-0 text-neutral-900 hover:bg-neutral-100'
+                        } ${i < teamSizes.length - 1 ? 'border-r border-neutral-900' : ''}`}
                       >
                         {size}
                       </button>
@@ -547,7 +547,7 @@ export function EnterprisePage() {
                 />
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#666666] mb-2 block">
+                  <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-600 mb-2 block">
                     {labelDescription}
                   </label>
                   <textarea
@@ -555,7 +555,7 @@ export function EnterprisePage() {
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
                     rows={4}
                     placeholder={placeholderDescription}
-                    className="w-full px-4 py-3 bg-white border border-[#171717] text-sm focus:outline-none focus:bg-[#EEEDE9] focus:ring-2 focus:ring-[#171717] transition-colors resize-none"
+                    className="w-full px-4 py-3 bg-neutral-0 border border-neutral-900 text-sm focus:outline-none focus:bg-neutral-100 focus:ring-2 focus:ring-neutral-900 transition-colors resize-none"
                   />
                 </div>
 
@@ -563,13 +563,13 @@ export function EnterprisePage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full inline-flex items-center justify-between gap-6 bg-[#171717] text-white px-6 py-5 font-black uppercase tracking-wider text-sm hover:bg-[#262626] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full inline-flex items-center justify-between gap-6 bg-neutral-900 text-neutral-0 px-6 py-5 font-bold uppercase tracking-wider text-sm hover:bg-neutral-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span>{submitting ? t('company.contact.submitting', '提交中...') : t('company.contact.submit', '提交咨询')}</span>
                   <Send className="w-5 h-5" />
                 </button>
 
-                <div className="text-[10px] font-black uppercase tracking-widest text-[#666666] flex items-center gap-2">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 flex items-center gap-2">
                   <Sparkles className="w-3 h-3" /> {t('company.contact.prefill.supported', 'AI Pre-fill supported in admin')}
                 </div>
               </form>
@@ -602,7 +602,7 @@ function Field({
 }) {
   return (
     <div>
-      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#666666] mb-2 flex items-center gap-1.5">
+      <label className="text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-600 mb-2 flex items-center gap-1.5">
         <Icon className="w-3 h-3" /> {label}
         {required && <span className="text-red-600">*</span>}
       </label>
@@ -613,7 +613,7 @@ function Field({
         placeholder={placeholder}
         required={required}
         aria-invalid={!!error}
-        className="w-full px-4 py-3 bg-white border border-[#171717] text-sm focus:outline-none focus:bg-[#EEEDE9] focus:ring-2 focus:ring-[#171717] transition-colors aria-[invalid=true]:border-red-700"
+        className="w-full px-4 py-3 bg-neutral-0 border border-neutral-900 text-sm focus:outline-none focus:bg-neutral-100 focus:ring-2 focus:ring-neutral-900 transition-colors aria-[invalid=true]:border-red-700"
       />
       {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
     </div>

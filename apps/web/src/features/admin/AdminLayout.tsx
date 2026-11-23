@@ -53,10 +53,10 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
       <MobileBlocked />
       <div className="hidden md:block max-w-7xl mx-auto px-6 py-8 animate-in fade-in duration-300 text-neutral-900 dark:bg-neutral-950">
       <div className="mb-8">
-        <div className="text-[10px] font-black uppercase tracking-[0.3em] text-neutral-600 mb-2">
+        <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
           / Admin Console
         </div>
-        <h1 className="text-4xl md:text-5xl font-black tracking-tighter uppercase text-neutral-900">管理后台</h1>
+        <h1 className="text-4xl md:text-5xl font-bold tracking-tighter uppercase text-neutral-900">管理后台</h1>
       </div>
 
       <div className="flex flex-col md:flex-row gap-6">
@@ -68,7 +68,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                 <Link
                   key={path}
                   to={path}
-                  className={`flex items-center gap-3 px-4 py-3 text-xs font-black uppercase tracking-widest transition-colors ${
+                  className={`flex items-center gap-3 px-4 py-3 text-xs font-bold uppercase tracking-widest transition-colors ${
                     active
                       ? 'bg-neutral-900 text-neutral-0'
                       : 'text-neutral-600 hover:bg-neutral-50 dark:hover:bg-neutral-50 hover:text-neutral-900'

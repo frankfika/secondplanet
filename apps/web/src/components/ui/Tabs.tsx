@@ -49,7 +49,7 @@ export interface TabsProps<T extends string> {
    * 例:'(item) => item.disabled ? "opacity-50" : ""'
    */
   itemClassName?: string | ((item: TabItem<T>, active: boolean) => string);
-  /** 可选:整体 className,例如 'bg-white sticky top-16 z-40' */
+  /** 可选:整体 className,例如 'bg-neutral-0 sticky top-16 z-40' */
   className?: string;
   /** 可选:id 前缀(用于 aria-controls 关联 TabPanel),默认 useId() */
   idPrefix?: string;

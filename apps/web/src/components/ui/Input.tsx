@@ -1,12 +1,17 @@
 /**
- * Input — P0-4 基础组件
+ * Input — 基础组件
  *
  * 支持:
  *   - label(顶部) / hint(底部辅助) / error(底部红字)
  *   - leftIcon / rightIcon
  *   - 受控(value/onChange) + 非受控(defaultValue) 都支持
  *   - forwardRef 暴露原生 <input> ref
- *   - dark mode 走 token(bg-neutral-0 / border-neutral-200)
+ *
+ * 设计系统约定(见 DESIGN.md §9):
+ *   - 高 40px(移动端 44px),圆角 8px,描边 neutral-300
+ *   - focus 描边升 brand-500 + 2px 环
+ *   - **移动端字号 ≥ 16px**(iOS 会自动放大页面),桌面 13px
+ *   - label 用 neutral-700,不用 900 —— label 不该跟正文抢
  */
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
@@ -24,9 +29,9 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
 }
 
 const sizeClass: Record<InputSize, string> = {
-  sm: 'h-8 text-sm px-3',
-  md: 'h-10 text-sm px-4',
-  lg: 'h-12 text-base px-4',
+  sm: 'h-8 max-sm:min-h-11 text-[16px] sm:text-body-sm px-3',
+  md: 'h-10 max-sm:min-h-11 text-[16px] sm:text-body-sm px-4',
+  lg: 'h-12 max-sm:min-h-11 text-[16px] sm:text-body px-4',
 };
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
@@ -57,10 +62,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <div className={cn('flex flex-col gap-1.5', fullWidth && 'w-full')}>
       {label && (
-        <label
-          htmlFor={inputId}
-          className="text-sm font-medium text-neutral-900 dark:text-neutral-900"
-        >
+        <label htmlFor={inputId} className="text-body-sm font-medium text-neutral-700">
           {label}
           {required && <span className="text-danger-500 ml-1">*</span>}
         </label>
@@ -68,18 +70,15 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       <div
         className={cn(
           'relative flex items-center rounded-md border transition-colors',
-          'bg-neutral-0 dark:bg-neutral-0',
+          'bg-neutral-0',
           hasError
             ? 'border-danger-500 focus-within:ring-2 focus-within:ring-danger-500/30'
-            : 'border-neutral-200 focus-within:border-[#171717] focus-within:ring-2 focus-within:ring-[#171717]/20',
+            : 'border-neutral-300 hover:border-neutral-400 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/30',
           disabled && 'opacity-50 cursor-not-allowed',
         )}
       >
         {leftIcon && (
-          <span
-            className="pl-3 text-neutral-600 dark:text-neutral-600 inline-flex shrink-0"
-            aria-hidden="true"
-          >
+          <span className="pl-3 text-neutral-500 inline-flex shrink-0" aria-hidden="true">
             {leftIcon}
           </span>
         )}
@@ -93,7 +92,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           className={cn(
             'w-full bg-transparent outline-none',
             'text-neutral-900 placeholder:text-neutral-400',
-            'dark:text-neutral-900 dark:placeholder:text-neutral-600',
             sizeClass[size],
             leftIcon && 'pl-2',
             rightIcon && 'pr-2',
@@ -102,20 +100,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           {...rest}
         />
         {rightIcon && (
-          <span
-            className="pr-3 text-neutral-600 dark:text-neutral-600 inline-flex shrink-0"
-          >
-            {rightIcon}
-          </span>
+          <span className="pr-3 text-neutral-500 inline-flex shrink-0">{rightIcon}</span>
         )}
       </div>
       {hint && !error && (
-        <p id={hintId} className="text-xs text-neutral-600 dark:text-neutral-600">
+        <p id={hintId} className="text-caption text-neutral-600">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-xs text-danger-500" role="alert">
+        <p id={errorId} className="text-caption text-danger-700" role="alert">
           {error}
         </p>
       )}

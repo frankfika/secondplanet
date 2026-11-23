@@ -92,7 +92,7 @@ export function ServerErrorPage({ error, onRetry }: ServerErrorPageProps) {
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center justify-between gap-6 bg-[#171717] text-white px-6 py-4 font-black uppercase tracking-wider text-sm hover:bg-[#262626] transition-colors min-h-[48px]"
+            className="inline-flex items-center justify-between gap-6 bg-neutral-900 text-neutral-0 px-6 py-4 font-bold uppercase tracking-wider text-sm hover:bg-neutral-800 transition-colors min-h-[48px]"
           >
             <span className="flex items-center gap-2">
               <RefreshCw className="w-4 h-4" aria-hidden="true" />
@@ -106,21 +106,21 @@ export function ServerErrorPage({ error, onRetry }: ServerErrorPageProps) {
         </>
       }
       footer={
-        <div className="text-sm text-[#666666] space-y-4">
+        <div className="text-sm text-neutral-600 space-y-4">
           {/* 错误码 — 截图给客服 */}
           <div>
-            <div className="flex items-center gap-2 mb-2 font-black uppercase text-[10px] tracking-[0.3em] text-[#171717]">
+            <div className="flex items-center gap-2 mb-2 font-bold uppercase text-[10px] tracking-[0.3em] text-neutral-900">
               <I18nText k="error.500.id" default="/ Error ID" />
             </div>
             <div className="flex items-center gap-2">
-              <code className="flex-1 px-3 py-2 bg-[#F5F4F0] border border-[#171717]/20 text-[#171717] font-mono text-xs break-all">
+              <code className="flex-1 px-3 py-2 bg-neutral-50 border border-neutral-900/20 text-neutral-900 font-mono text-xs break-all">
                 {errorId}
               </code>
               <button
                 type="button"
                 onClick={copyErrorId}
                 aria-label="复制错误码"
-                className="inline-flex items-center gap-1 px-3 py-2 border border-[#171717] text-[#171717] hover:bg-[#EEEDE9] text-xs font-black uppercase tracking-wider"
+                className="inline-flex items-center gap-1 px-3 py-2 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 text-xs font-bold uppercase tracking-wider"
               >
                 <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                 <I18nText k="error.500.id.copy" default="Copy" />
@@ -130,7 +130,7 @@ export function ServerErrorPage({ error, onRetry }: ServerErrorPageProps) {
 
           {/* 联系客服 */}
           <div>
-            <div className="flex items-center gap-2 mb-2 font-black uppercase text-[10px] tracking-[0.3em] text-[#171717]">
+            <div className="flex items-center gap-2 mb-2 font-bold uppercase text-[10px] tracking-[0.3em] text-neutral-900">
               <Mail className="w-4 h-4" aria-hidden="true" />
               <I18nText k="error.500.contact" default="/ Contact" />
             </div>
@@ -142,7 +142,7 @@ export function ServerErrorPage({ error, onRetry }: ServerErrorPageProps) {
             </p>
             <Link
               to="/enterprise#inquiry"
-              className="text-[#171717] underline underline-offset-4 hover:text-[#262626] font-bold"
+              className="text-neutral-900 underline underline-offset-4 hover:text-neutral-800 font-bold"
             >
               提交联系申请并附上错误码
             </Link>
@@ -150,7 +150,7 @@ export function ServerErrorPage({ error, onRetry }: ServerErrorPageProps) {
 
           {/* dev 模式显示原 message */}
           {import.meta.env.DEV && (
-            <pre className="mt-2 p-3 text-left text-xs bg-[#F5F4F0] border border-[#171717]/20 text-[#171717] rounded overflow-auto max-h-32">
+            <pre className="mt-2 p-3 text-left text-xs bg-neutral-50 border border-neutral-900/20 text-neutral-900 rounded overflow-auto max-h-32">
               {String(errorMessage)}
             </pre>
           )}

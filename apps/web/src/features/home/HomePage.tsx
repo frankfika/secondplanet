@@ -203,11 +203,11 @@ function useCountdown(
 // =============================================================
 function getCourseCoverBg(tags: string | undefined): string {
   const t = (tags ?? '').toLowerCase();
-  if (t.includes('rag')) return 'bg-[#171717]';
-  if (t.includes('mlops') || t.includes('deploy')) return 'bg-[#262626]';
-  if (t.includes('fine') || t.includes('tune')) return 'bg-[#171717]';
-  if (t.includes('llm')) return 'bg-[#171717]';
-  return 'bg-[#171717]';
+  if (t.includes('rag')) return 'bg-neutral-900';
+  if (t.includes('mlops') || t.includes('deploy')) return 'bg-neutral-800';
+  if (t.includes('fine') || t.includes('tune')) return 'bg-neutral-900';
+  if (t.includes('llm')) return 'bg-neutral-900';
+  return 'bg-neutral-900';
 }
 
 // =============================================================
@@ -232,20 +232,20 @@ function CoursesSection() {
   const courses = data ?? [];
 
   return (
-    <section className="py-16 md:py-24 bg-[#F5F4F0]">
+    <section className="py-16 md:py-24 bg-neutral-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between mb-8 md:mb-10 gap-4">
           <div>
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-[#171717]">
+            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900">
               {t('section.courses.title', '热门课程')}
             </h2>
-            <p className="mt-2 text-[#666666] text-sm md:text-base">
+            <p className="mt-2 text-neutral-600 text-sm md:text-base">
               {pickPage(homePages, 'courses_subhead', 'zh-CN', t('section.courses.sub', '每门课 4-8 周,学完一个可被验证的能力'))}
             </p>
           </div>
           <Link
             to="/courses"
-            className="text-sm text-[#171717] underline underline-offset-2 hover:bg-[#171717] hover:text-white font-medium hidden sm:inline-flex items-center gap-1"
+            className="text-sm text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-neutral-0 font-medium hidden sm:inline-flex items-center gap-1"
           >
             浏览全部 <ArrowUpRight className="w-4 h-4" />
           </Link>
@@ -283,7 +283,7 @@ function CoursesSection() {
                 <Link
                   key={course.id}
                   to={`/courses/${course.id}`}
-                  className="group block bg-[#F5F4F0] border border-[#171717] hover:bg-[#EEEDE9] transition overflow-hidden"
+                  className="group block bg-neutral-50 border border-neutral-900 hover:bg-neutral-100 transition overflow-hidden"
                 >
                   <div
                     className={`aspect-video ${getCourseCoverBg(course.tags)} relative flex items-end p-4 overflow-hidden`}
@@ -299,7 +299,7 @@ function CoursesSection() {
                       />
                     )}
                     {firstCourseTag(course.tags) && (
-                      <span className="absolute top-3 left-3 z-[2] text-xs px-2 py-0.5 bg-white/90 font-medium text-[#171717]">
+                      <span className="absolute top-3 left-3 z-[2] text-xs px-2 py-0.5 bg-neutral-0/90 font-medium text-neutral-900">
                         {firstCourseTag(course.tags)}
                       </span>
                     )}
@@ -308,14 +308,14 @@ function CoursesSection() {
                     </span>
                   </div>
                   <div className="p-5">
-                    <h3 className="font-semibold text-lg text-[#171717] line-clamp-2">
+                    <h3 className="font-semibold text-lg text-neutral-900 line-clamp-2">
                       {course.title}
                     </h3>
-                    <p className="mt-2 text-sm text-[#666666] line-clamp-2">
+                    <p className="mt-2 text-sm text-neutral-600 line-clamp-2">
                       {course.description}
                     </p>
                     <div className="mt-4 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 text-[#666666]">
+                      <div className="flex items-center gap-2 text-neutral-600">
                         <span className="flex items-center gap-1">
                           <UserIcon className="w-3.5 h-3.5" />
                           {course.instructor}
@@ -341,11 +341,11 @@ function CoursesSection() {
                       ) : course.costType === 'charity' ? (
                         <span className="text-xs text-warning-500 font-medium">公益</span>
                       ) : (
-                        <span className="text-sm font-mono font-medium text-[#171717]">
+                        <span className="text-sm font-mono font-medium text-neutral-900">
                           ¥ {Number(course.price).toFixed(0)}
                         </span>
                       )}
-                      <span className="text-xs text-[#171717] underline underline-offset-2 font-medium inline-flex items-center gap-1">
+                      <span className="text-xs text-neutral-900 underline underline-offset-2 font-medium inline-flex items-center gap-1">
                         立即试看 <ArrowUpRight className="w-3 h-3" />
                       </span>
                     </div>
@@ -385,16 +385,16 @@ function DegreesSection() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8 md:mb-10 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-[#171717]">
+            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900">
               {t('section.degrees.title', '学位路径')}
             </h2>
-            <p className="mt-2 text-[#666666] text-sm md:text-base">
+            <p className="mt-2 text-neutral-600 text-sm md:text-base">
               {pickPage(homePages, 'degrees_subhead', 'zh-CN', t('section.degrees.sub', '不是又一张证书,是可被验证的能力图谱'))}
             </p>
           </div>
           <Link
             to="/degrees"
-            className="text-sm text-[#171717] underline underline-offset-2 hover:bg-[#171717] hover:text-white font-medium hidden sm:inline-flex items-center gap-1"
+            className="text-sm text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-neutral-0 font-medium hidden sm:inline-flex items-center gap-1"
           >
             浏览全部 <ArrowUpRight className="w-4 h-4" />
           </Link>
@@ -432,45 +432,45 @@ function DegreesSection() {
                 <Link
                   key={degree.id}
                   to={`/degrees/${degree.id}`}
-                  className="block border border-[#171717] p-6 transition hover:bg-[#EEEDE9]"
+                  className="block border border-neutral-900 p-6 transition hover:bg-neutral-100"
                 >
                   <div className="flex items-center justify-between">
                     <div
                       className={`w-12 h-12 flex items-center justify-center text-2xl font-bold font-mono ${
                         i === 2
                           ? 'bg-cert-100 text-cert-500'
-                          : 'bg-[#EEEDE9] text-[#171717]'
+                          : 'bg-neutral-100 text-neutral-900'
                       }`}
                     >
                       {String(i + 1).padStart(2, '0')}
                     </div>
                   </div>
-                  <h3 className="mt-4 text-xl font-semibold text-[#171717]">
+                  <h3 className="mt-4 text-xl font-semibold text-neutral-900">
                     {degree.title}
                   </h3>
-                  <p className="mt-2 text-sm text-[#666666]">{degree.description}</p>
+                  <p className="mt-2 text-sm text-neutral-600">{degree.description}</p>
                   <ul className="mt-4 space-y-2 text-sm">
                     {(degree.courses ?? []).slice(0, 4).map((c) => (
-                      <li key={c.id} className="flex items-center gap-2 text-[#171717]">
+                      <li key={c.id} className="flex items-center gap-2 text-neutral-900">
                         <span
                           className={`w-1.5 h-1.5 ${
-                            i === 2 ? 'bg-cert-500' : 'bg-[#171717]'
+                            i === 2 ? 'bg-cert-500' : 'bg-neutral-900'
                           }`}
                         />
                         {c.title}
                       </li>
                     ))}
                     {(degree.courses?.length ?? 0) > 4 && (
-                      <li className="flex items-center gap-2 text-[#999999]">
-                        <span className="w-1.5 h-1.5 bg-[#EEEDE9]" />...
+                      <li className="flex items-center gap-2 text-neutral-400">
+                        <span className="w-1.5 h-1.5 bg-neutral-100" />...
                       </li>
                     )}
                   </ul>
                   <div className="mt-6 flex items-center justify-between">
-                    <span className="text-xs text-[#666666]">
+                    <span className="text-xs text-neutral-600">
                       {degree.stats?.courseCount ?? 0} 门课 · {degree.stats?.estimatedHours ?? 0} 小时
                     </span>
-                    <span className="text-sm text-[#171717] underline underline-offset-2 font-medium inline-flex items-center gap-1">
+                    <span className="text-sm text-neutral-900 underline underline-offset-2 font-medium inline-flex items-center gap-1">
                       了解 <ArrowUpRight className="w-3 h-3" />
                     </span>
                   </div>
@@ -509,11 +509,11 @@ function HackathonCard({ h }: { h: Hackathon }) {
   return (
     <Link
       to={`/hackathons/${h.id}`}
-      className="group block border border-[#171717] hover:bg-[#EEEDE9] transition overflow-hidden"
+      className="group block border border-neutral-900 hover:bg-neutral-100 transition overflow-hidden"
     >
       <div
-        className={`relative flex flex-col justify-end p-5 md:p-6 text-white ${
-          isActive ? 'bg-[#171717]' : 'bg-[#262626]'
+        className={`relative flex flex-col justify-end p-5 md:p-6 text-neutral-0 ${
+          isActive ? 'bg-neutral-900' : 'bg-neutral-800'
         }`}
       >
         <span className="text-xs font-medium opacity-80">
@@ -531,14 +531,14 @@ function HackathonCard({ h }: { h: Hackathon }) {
           <p className="mt-1 text-xs font-mono opacity-90">已结束</p>
         )}
       </div>
-      <div className="p-4 bg-[#F5F4F0]">
-        <p className="text-xs text-[#666666] line-clamp-2 mb-2">{h.description}</p>
-        <div className="flex items-center justify-between text-[10px] text-[#666666]">
+      <div className="p-4 bg-neutral-50">
+        <p className="text-xs text-neutral-600 line-clamp-2 mb-2">{h.description}</p>
+        <div className="flex items-center justify-between text-[10px] text-neutral-600">
           <span className="flex items-center gap-1">
             <Trophy className="w-3 h-3" />
             {h._count?.registrations ?? 0} 人报名
           </span>
-          <span className="text-[#171717] underline underline-offset-2 font-medium inline-flex items-center gap-1">
+          <span className="text-neutral-900 underline underline-offset-2 font-medium inline-flex items-center gap-1">
             {registered ? '我的参赛' : countdown.phase === 'ended' ? '查看详情' : '前往报名'} <ArrowUpRight className="w-3 h-3" />
           </span>
         </div>
@@ -580,20 +580,20 @@ function HackathonsSection() {
   const mainRegistered = isActiveRegistration(mainRegistration);
 
   return (
-    <section className="py-16 md:py-24 bg-[#F5F4F0]">
+    <section className="py-16 md:py-24 bg-neutral-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between mb-8 md:mb-10 gap-4">
           <div>
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-[#171717]">
+            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900">
               {t('section.hackathons.title', '黑客松进行中')}
             </h2>
-            <p className="mt-2 text-[#666666] text-sm md:text-base">
+            <p className="mt-2 text-neutral-600 text-sm md:text-base">
               {pickPage(homePages, 'hackathons_subhead', 'zh-CN', t('section.hackathons.sub', '社区、竞赛、激励 —— 让你的能力被看见'))}
             </p>
           </div>
           <Link
             to="/hackathons"
-            className="text-sm text-[#171717] underline underline-offset-2 hover:bg-[#171717] hover:text-white font-medium hidden sm:inline-flex items-center gap-1"
+            className="text-sm text-neutral-900 underline underline-offset-2 hover:bg-neutral-900 hover:text-neutral-0 font-medium hidden sm:inline-flex items-center gap-1"
           >
             全部赛事 <ArrowUpRight className="w-4 h-4" />
           </Link>
@@ -602,7 +602,7 @@ function HackathonsSection() {
         {isLoading ? (
           <div className="grid lg:grid-cols-3 gap-6">
             <Card className="lg:col-span-2" padding="none">
-              <Skeleton variant="rectangle" className="aspect-[2/1] w-full rounded-t-xl" />
+              <Skeleton variant="rectangle" className="aspect-[2/1] w-full rounded-t-lg" />
               <div className="p-5">
                 <Skeleton variant="text" count={2} />
               </div>
@@ -625,9 +625,9 @@ function HackathonsSection() {
             {/* 主卡 */}
             <Link
               to={`/hackathons/${main.id}`}
-              className="lg:col-span-2 block border border-[#171717] overflow-hidden group hover:bg-[#EEEDE9] transition"
+              className="lg:col-span-2 block border border-neutral-900 overflow-hidden group hover:bg-neutral-100 transition"
             >
-              <div className="aspect-[2/1] bg-[#171717] p-6 md:p-8 flex flex-col justify-end text-white">
+              <div className="aspect-[2/1] bg-neutral-900 p-6 md:p-8 flex flex-col justify-end text-neutral-0">
                 <span className="text-xs font-medium opacity-80">
                   {mainCountdown.phase === 'upcoming' && '⏰ '}
                   {mainCountdown.phase === 'active' && '🔴 LIVE · '}
@@ -642,8 +642,8 @@ function HackathonsSection() {
                   {main.description}
                 </p>
               </div>
-              <div className="p-5 flex items-center justify-between bg-[#F5F4F0]">
-                <div className="flex items-center gap-3 text-xs text-[#666666]">
+              <div className="p-5 flex items-center justify-between bg-neutral-50">
+                <div className="flex items-center gap-3 text-xs text-neutral-600">
                   <span className="flex items-center gap-1">
                     <UsersMini /> {main._count?.registrations ?? 0} 人已报名
                   </span>
@@ -653,7 +653,7 @@ function HackathonsSection() {
                     </span>
                   )}
                 </div>
-                <span className="text-sm px-4 py-2 bg-[#171717] text-white font-medium group-hover:bg-[#262626] transition">
+                <span className="text-sm px-4 py-2 bg-neutral-900 text-neutral-0 font-medium group-hover:bg-neutral-800 transition">
                   {mainRegistered ? '我的参赛' : mainCountdown.phase === 'ended' ? '查看详情' : '前往报名'}
                 </span>
               </div>
@@ -664,7 +664,7 @@ function HackathonsSection() {
                 small.map((h) => <HackathonCard key={h.id} h={h} />)
               ) : (
                 <Card padding="lg">
-                  <p className="text-sm text-[#666666] text-center">暂无其他赛事</p>
+                  <p className="text-sm text-neutral-600 text-center">暂无其他赛事</p>
                 </Card>
               )}
             </div>
@@ -690,15 +690,10 @@ function AiTutorSection() {
   return (
     <section className="py-16 md:py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-[#171717] p-8 md:p-16 text-white relative overflow-hidden">
-          {/* 装饰圆 */}
-          <div
-            className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-[#A3A3A3]/20 blur-3xl pointer-events-none"
-            aria-hidden="true"
-          />
+        <div className="bg-neutral-900 p-8 md:p-16 text-neutral-0 relative overflow-hidden">
           <div className="relative grid md:grid-cols-2 gap-8 items-center">
             <div>
-              <span className="text-xs px-2 py-0.5 bg-white/20 text-white font-medium">
+              <span className="text-xs px-2 py-0.5 bg-neutral-0/20 text-white font-medium">
                 {pickPage(homePages, 'aitutor_chip', 'zh-CN', t('section.ai.chip', '贯穿全程'))}
               </span>
               <h2 className="mt-4 text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight">
@@ -708,27 +703,27 @@ function AiTutorSection() {
                 {pickPage(homePages, 'aitutor_subhead', 'zh-CN', t('section.ai.sub', '每节课、每个项目、每个问题旁边都有它 —— 知道你在学什么,能引用你学过的内容,会用苏格拉底式反问而不只是给答案。'))}
               </p>
               <Link to="/dashboard/learning" className="inline-block mt-6">
-                <span className="px-6 py-3 bg-white text-[#171717] font-medium hover:bg-neutral-100 transition inline-flex items-center gap-2">
+                <span className="px-6 py-3 bg-neutral-0 text-neutral-900 font-medium hover:bg-neutral-100 transition inline-flex items-center gap-2">
                   体验 AI 助手 <ArrowUpRight className="w-4 h-4" />
                 </span>
               </Link>
             </div>
             {/* 聊天气泡 — 明确标注"产品示例"避免误导 */}
-            <div className="bg-white p-5 border border-[#171717]">
+            <div className="bg-neutral-0 p-5 border border-neutral-900">
               <div className="flex items-center justify-between mb-3">
-                <div className="text-xs opacity-70 font-mono text-[#666666]">
+                <div className="text-xs opacity-70 font-mono text-neutral-600">
                   LESSON · Agent 基础
                 </div>
-                <span className="text-[10px] font-mono text-[#999999] uppercase tracking-widest">
+                <span className="text-[10px] font-mono text-neutral-400 uppercase tracking-widest">
                   产品示例
                 </span>
               </div>
               <div className="space-y-3">
                 <div className="flex gap-2 items-start">
-                  <div className="w-7 h-7 rounded-full bg-[#171717] text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                  <div className="w-7 h-7 rounded-full bg-neutral-900 text-neutral-0 flex items-center justify-center text-xs font-bold flex-shrink-0">
                     我
                   </div>
-                  <div className="text-sm bg-[#EEEDE9] p-3 text-[#171717]">
+                  <div className="text-sm bg-neutral-100 p-3 text-neutral-900">
                     这节课的 ReAct 循环,哪一步最容易出 bug?
                   </div>
                 </div>
@@ -736,13 +731,13 @@ function AiTutorSection() {
                   <div className="w-7 h-7 rounded-full bg-cert-500 flex items-center justify-center text-xs font-bold flex-shrink-0">
                     AI
                   </div>
-                  <div className="text-sm bg-[#EEEDE9] p-3 text-[#171717]">
+                  <div className="text-sm bg-neutral-100 p-3 text-neutral-900">
                     <p>通常是"观察"那一步:Agent 拿到工具结果后,容易直接答而不是先判断要不要再调一次工具。</p>
-                    <p className="mt-2 text-[#666666] text-xs">📎 引用:这节课 Lesson 2 · ReAct 循环</p>
+                    <p className="mt-2 text-neutral-600 text-xs">📎 引用:这节课 Lesson 2 · ReAct 循环</p>
                   </div>
                 </div>
               </div>
-              <p className="mt-3 text-[10px] text-[#999999] text-center">
+              <p className="mt-3 text-[10px] text-neutral-400 text-center">
                 — 示例对话,真实聊天登录后即可使用 —
               </p>
             </div>
@@ -771,10 +766,10 @@ function InstructorsSection() {
 
   // 取前 4 个, 4 宫格 cover 走 brand token (跟老版视觉一致, 不通过 CMS 配)
   const palette = [
-    { cover: 'bg-[#171717]' },
-    { cover: 'bg-[#262626]' },
-    { cover: 'bg-[#171717]' },
-    { cover: 'bg-[#262626]' },
+    { cover: 'bg-neutral-900' },
+    { cover: 'bg-neutral-800' },
+    { cover: 'bg-neutral-900' },
+    { cover: 'bg-neutral-800' },
   ];
   const instructors = useMemo(() => {
     const items = instructorData?.items ?? [];
@@ -792,12 +787,12 @@ function InstructorsSection() {
   if (isLoading) {
     // 加载状态: 显示 4 个灰圈占位
     return (
-      <section className="py-16 md:py-24 bg-[#F5F4F0]">
+      <section className="py-16 md:py-24 bg-neutral-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-[#171717]">
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900">
             {t('section.instructors.title', '来自一线的讲师')}
           </h2>
-          <p className="mt-2 text-[#666666] text-sm md:text-base">{t('section.instructors.loading', '讲师加载中…')}</p>
+          <p className="mt-2 text-neutral-600 text-sm md:text-base">{t('section.instructors.loading', '讲师加载中…')}</p>
         </div>
       </section>
     );
@@ -808,20 +803,20 @@ function InstructorsSection() {
   }
 
   return (
-    <section className="py-16 md:py-24 bg-[#F5F4F0]">
+    <section className="py-16 md:py-24 bg-neutral-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-8 md:mb-10 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-[#171717]">
+            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900">
               {t('section.instructors.title', '来自一线的讲师')}
             </h2>
-            <p className="mt-2 text-[#666666] text-sm md:text-base">
+            <p className="mt-2 text-neutral-600 text-sm md:text-base">
               {pickPage(homePages, 'instructors_subhead', 'zh-CN', t('section.instructors.sub', '不是 PPT 复读机,是正在写代码、正在做产品的人'))}
             </p>
           </div>
           <Link
             to="/instructors"
-            className="hidden md:inline-flex items-center gap-2 text-sm font-semibold text-[#171717] hover:underline shrink-0"
+            className="hidden md:inline-flex items-center gap-2 text-sm font-semibold text-neutral-900 hover:underline shrink-0"
           >
             查看全部 <ArrowUpRight className="w-4 h-4" />
           </Link>
@@ -842,15 +837,15 @@ function InstructorsSection() {
                   inst.initials
                 )}
               </div>
-              <h3 className="mt-3 font-semibold text-[#171717] group-hover:underline">
+              <h3 className="mt-3 font-semibold text-neutral-900 group-hover:underline">
                 {inst.name}
               </h3>
-              <p className="text-xs text-[#666666] mt-1 line-clamp-2">{inst.title}</p>
+              <p className="text-xs text-neutral-600 mt-1 line-clamp-2">{inst.title}</p>
             </Link>
           ))}
         </div>
         <div className="mt-8 md:hidden text-center">
-          <Link to="/instructors" className="inline-flex items-center gap-2 text-sm font-semibold text-[#171717] hover:underline">
+          <Link to="/instructors" className="inline-flex items-center gap-2 text-sm font-semibold text-neutral-900 hover:underline">
             查看全部讲师 <ArrowUpRight className="w-4 h-4" />
           </Link>
         </div>
@@ -921,41 +916,41 @@ function HeroPreviewCard() {
           <div className="w-2 h-2 rounded-full bg-danger-500" />
           <div className="w-2 h-2 rounded-full bg-warning-500" />
           <div className="w-2 h-2 rounded-full bg-success-500" />
-          <span className="ml-2 text-xs text-[#666666] font-mono">
+          <span className="ml-2 text-xs text-neutral-600 font-mono">
             secondplanet.cc / learn
           </span>
         </div>
-        <div className="text-[10px] font-mono text-[#666666] mb-2 uppercase tracking-widest">
+        <div className="text-[10px] font-mono text-neutral-600 mb-2 uppercase tracking-widest">
           产品示例 · Featured course
         </div>
         <div className="space-y-3">
-          <div className="p-3 bg-[#F5F4F0] border border-[#171717]">
+          <div className="p-3 bg-neutral-50 border border-neutral-900">
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <div className="text-xs text-[#666666] font-medium">
+                <div className="text-xs text-neutral-600 font-medium">
                   {c.level.toUpperCase()} · {c.duration}
                 </div>
-                <div className="mt-1 font-medium text-[#171717] truncate">
+                <div className="mt-1 font-medium text-neutral-900 truncate">
                   {c.title}
                 </div>
               </div>
-              <span className="text-xs px-2 py-0.5 bg-[#171717] text-white whitespace-nowrap">
+              <span className="text-xs px-2 py-0.5 bg-neutral-900 text-neutral-0 whitespace-nowrap">
                 {c.enrollmentCount} 人已报名
               </span>
             </div>
-            <p className="mt-2 text-xs text-[#666666] line-clamp-2">{c.description}</p>
+            <p className="mt-2 text-xs text-neutral-600 line-clamp-2">{c.description}</p>
           </div>
         </div>
         <div className="mt-4 flex items-center justify-between">
           <Link
             to={`/courses/${c.id}`}
-            className="text-sm text-[#171717] underline underline-offset-2 font-medium inline-flex items-center gap-1"
+            className="text-sm text-neutral-900 underline underline-offset-2 font-medium inline-flex items-center gap-1"
           >
             立即试看 <ArrowUpRight className="w-3 h-3" />
           </Link>
           <Link
             to="/login"
-            className="text-xs text-[#666666] hover:text-[#171717]"
+            className="text-xs text-neutral-600 hover:text-neutral-900"
           >
             登录查看你的进度
           </Link>
@@ -982,7 +977,7 @@ function HeroPreviewCard() {
     return (
       <Card variant="elevated" padding="md" className="relative">
         <div className="text-center py-6">
-          <div className="text-sm text-[#666666] mb-3">还没有选课,先去逛逛吧</div>
+          <div className="text-sm text-neutral-600 mb-3">还没有选课,先去逛逛吧</div>
           <Link to="/courses" className={buttonClassName({ variant: 'primary', size: 'sm' })}>
             浏览课程
           </Link>
@@ -995,36 +990,36 @@ function HeroPreviewCard() {
     <Card variant="elevated" padding="md" className="relative">
       <div className="flex items-center gap-2 mb-4">
         <div className="w-2 h-2 rounded-full bg-success-500" />
-        <span className="ml-2 text-xs text-[#666666] font-mono">
+        <span className="ml-2 text-xs text-neutral-600 font-mono">
           secondplanet.cc / my-learning
         </span>
       </div>
-      <div className="text-[10px] font-mono text-[#666666] mb-2 uppercase tracking-widest">
+      <div className="text-[10px] font-mono text-neutral-600 mb-2 uppercase tracking-widest">
         继续上次 · {recent.course.level}
       </div>
       <Link
         to={`/courses/${recent.course.id}`}
-        className="block p-3 bg-[#F5F4F0] border border-[#171717] hover:bg-[#EEEDE9] transition"
+        className="block p-3 bg-neutral-50 border border-neutral-900 hover:bg-neutral-100 transition"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-xs text-[#666666] font-medium">
+            <div className="text-xs text-neutral-600 font-medium">
               {recent.course.instructor} · {recent.course.duration}
             </div>
-            <div className="mt-1 font-medium text-[#171717] truncate">
+            <div className="mt-1 font-medium text-neutral-900 truncate">
               {recent.course.title}
             </div>
           </div>
-          <PlayCircle className="w-5 h-5 text-[#171717] flex-shrink-0" />
+          <PlayCircle className="w-5 h-5 text-neutral-900 flex-shrink-0" />
         </div>
       </Link>
-      <div className="mt-3 p-3 bg-[#EEEDE9] border border-[#171717]">
+      <div className="mt-3 p-3 bg-neutral-100 border border-neutral-900">
         <div className="flex items-start gap-2">
-          <div className="w-6 h-6 rounded-full bg-[#171717] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+          <div className="w-6 h-6 rounded-full bg-neutral-900 flex items-center justify-center text-neutral-0 text-xs font-bold flex-shrink-0">
             AI
           </div>
-          <div className="text-sm text-[#171717]">
-            <div className="text-xs text-[#666666] mb-1">AI 助手 · 准备就绪</div>
+          <div className="text-sm text-neutral-900">
+            <div className="text-xs text-neutral-600 mb-1">AI 助手 · 准备就绪</div>
             想从上次的位置继续? 或者直接提问。
           </div>
         </div>
@@ -1078,7 +1073,7 @@ export function HomePage() {
   const { ref: heroRef, isCollapsed } = useCollapsibleHero<HTMLElement>({ threshold: 120 });
 
   return (
-    <div className="min-h-screen bg-[#F5F4F0] text-[#171717] transition-colors">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900 transition-colors">
       <Seo
         title={pickSite(heroSite, 'brand.hero.headline', 'zh-CN', 'SecondPlanet — AI 时代的能力可被看见').replace(/\n/g, ' ')}
         description={subheadline.replace(/\n/g, ' ')}
@@ -1088,31 +1083,27 @@ export function HomePage() {
       <section
         ref={heroRef}
         className={cn(
-          'relative transition-all duration-300 ease-out',
+          'relative transition-[max-height,opacity] duration-300 ease-out',
           isCollapsed ? 'max-h-0 opacity-0 overflow-hidden' : 'max-h-[1600px] opacity-100',
         )}
-        style={{
-          background:
-            'radial-gradient(ellipse at top, rgba(23,23,23,0.06), transparent 60%), radial-gradient(ellipse at bottom right, rgba(163,163,163,0.08), transparent 50%)',
-        }}
         aria-hidden={isCollapsed}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 lg:py-32">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             {/* 左侧文字 */}
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#EEEDE9] text-[#171717] text-xs font-medium mb-6">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#171717]" />
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-neutral-100 text-neutral-900 text-xs font-medium mb-6">
+                <span className="w-1.5 h-1.5 rounded-full bg-neutral-900" />
                 {badgeText}
               </div>
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] text-[#171717]">
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] text-neutral-900">
                 {headlineLines[0] ?? headline}
                 <br />
-                <span className="underline underline-offset-4 decoration-4">{headlineLines[1] ?? ''}</span>
+                <span className="underline decoration-2 underline-offset-[0.32em]">{headlineLines[1] ?? ''}</span>
                 <br />
                 {headlineLines[2] ?? ''}
               </h1>
-              <p className="mt-6 text-lg text-[#666666] max-w-xl">
+              <p className="mt-6 text-lg text-neutral-600 max-w-xl">
                 {subheadline}
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -1139,24 +1130,16 @@ export function HomePage() {
               <div className="mt-10 md:mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4 md:gap-6 max-w-xl">
                 {heroStats.map((s) => (
                   <div key={s.label}>
-                    <div className="text-2xl md:text-3xl font-bold font-mono text-[#171717]">
+                    <div className="text-2xl md:text-3xl font-bold font-mono text-neutral-900">
                       {s.num}
                     </div>
-                    <div className="text-xs text-[#666666] mt-1">{s.label}</div>
+                    <div className="text-xs text-neutral-600 mt-1">{s.label}</div>
                   </div>
                 ))}
               </div>
             </div>
             {/* 右侧:登录态分支 — 未登录看 featured course, 登录后看真实学习进度 */}
             <div className="relative">
-              <div
-                className="absolute inset-0 blur-2xl"
-                style={{
-                  background:
-                    'linear-gradient(135deg, rgba(23,23,23,0.06), rgba(163,163,163,0.08))',
-                }}
-                aria-hidden="true"
-              />
               <HeroPreviewCard />
             </div>
           </div>

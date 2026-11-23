@@ -1,98 +1,79 @@
 /**
- * Design System Tokens — P0-4 落地
+ * SecondPlanet Design Tokens
  *
- * 严格按 review/redesign-spec.md §2.1 写,不要自己加色 / 改值。
- * 亮色走 :root(light),暗色走 .dark(<html class="dark"> 触发)。
+ * 规范见同目录上一级的 DESIGN.md(唯一视觉事实源)。
+ * 本文件是它的**可执行形式**——色值只有这里有,tsx 里一律不许写死。
  *
+ * 体系:
+ *   中性阶 = Radix Sand 12 阶(暖灰)
+ *   强调色 = Radix Teal 12 阶
+ *   语义色 = Radix green / amber / red
+ *
+ * 12 阶的**用途契约**(每阶只干一件事):
+ *   0  卡片底 / 反白面      50 页面底            100 软底 / chip
+ *   200 描边                300 强描边           400 弱文字 / 占位
+ *   500 图标 / 装饰描边      600 次要文字         700 强次要文字
+ *   800 反色面的 hover       900 主文字 / 实心面  950 最深一档
+ *
+ * 暗色不是「把颜色反过来」,而是同一张表翻到 Sand Dark 那一版。
  * 每个色值同时声明两个形式:
- *   - --brand-500:        #3B82F6  (人读 + spec 字段 + 直接 var() 引用)
- *   - --brand-500-rgb:    59 130 246  (无 #,空格分隔,供 Tailwind 消费)
- *
- * Tailwind 颜色走 `rgb(var(--brand-500-rgb) / <alpha-value>)` 形式,
- * .dark class 翻转 tokens 时,Tailwind utility 自动跟随。
+ *   --neutral-900:      #21201c   (人读 / 直接 var() 引用)
+ *   --neutral-900-rgb:  33 32 28  (无 #,空格分隔,供 Tailwind 消费)
+ * Tailwind 颜色走 `rgb(var(--xxx-rgb) / <alpha-value>)`,翻转 tokens 时 utility 自动跟随。
  */
 
 :root {
-  /* === 品牌主色:通用深蓝 (Blue-500) === */
-  --brand-50:     #EFF6FF;
-  --brand-50-rgb: 239 246 255;
-  --brand-100:    #DBEAFE;
-  --brand-100-rgb: 219 234 254;
-  --brand-300:    #93C5FD;
-  --brand-300-rgb: 147 197 253;
-  --brand-500:    #3B82F6;
-  --brand-500-rgb: 59 130 246;
-  --brand-700:    #1D4ED8;
-  --brand-700-rgb: 29 78 216;
-  --brand-900:    #1E3A8A;
-  --brand-900-rgb: 30 58 138;
+  /* === 中性阶:Radix Sand(暖灰) === */
+  --neutral-0:    #fdfdfc;   --neutral-0-rgb:  253 253 252;
+  --neutral-50:   #f9f9f8;   --neutral-50-rgb: 249 249 248;
+  --neutral-100:  #f1f0ef;   --neutral-100-rgb:241 240 239;
+  --neutral-200:  #e2e1de;   --neutral-200-rgb:226 225 222;
+  --neutral-300:  #dad9d6;   --neutral-300-rgb:218 217 214;
+  --neutral-400:  #bcbbb5;   --neutral-400-rgb:188 187 181;
+  --neutral-500:  #8d8d86;   --neutral-500-rgb:141 141 134;
+  --neutral-600:  #6f6d66;   --neutral-600-rgb:111 109 102;
+  --neutral-700:  #63635e;   --neutral-700-rgb:99 99 94;
+  --neutral-800:  #3a3a36;   --neutral-800-rgb:58 58 54;
+  --neutral-900:  #21201c;   --neutral-900-rgb:33 32 28;
+  --neutral-950:  #131210;   --neutral-950-rgb:19 18 16;
 
-  /* === 中性灰(暖偏,不用纯灰) === */
-  --neutral-0:      #FFFFFF;
-  --neutral-0-rgb:  255 255 255;
-  --neutral-50:     #FAFAF7;
-  --neutral-50-rgb: 250 250 247;
-  --neutral-100:    #F5F4F0;
-  --neutral-100-rgb: 245 244 240;
-  --neutral-200:    #E5E3DC;
-  --neutral-200-rgb: 229 227 220;
-  --neutral-400:    #A8A6A0;
-  --neutral-400-rgb: 168 166 160;
-  --neutral-600:    #6B6963;
-  --neutral-600-rgb: 107 105 99;
-  --neutral-800:    #2C2A26;
-  --neutral-800-rgb: 44 42 38;
-  --neutral-900:    #1A1916;
-  --neutral-900-rgb: 26 25 22;
-  --neutral-950:    #0D0C0A;
-  --neutral-950-rgb: 13 12 10;
+  /* === 强调色:Radix Teal —— 只给主 CTA / 焦点环 / 进度条 / 激活态 === */
+  --brand-50:     #e0f8f3;   --brand-50-rgb: 224 248 243;
+  --brand-100:    #ccf3ea;   --brand-100-rgb: 204 243 234;
+  --brand-300:    #83cdc1;   --brand-300-rgb: 131 205 193;
+  --brand-500:    #0d9b8a;   --brand-500-rgb: 13 155 138;
+  --brand-700:    #008573;   --brand-700-rgb: 0 133 115;
+  --brand-900:    #0d3d38;   --brand-900-rgb: 13 61 56;
 
-  /* === 语义色 === */
-  /* -700 是 CMS 枚举徽章的正文色(bg-*-100 浅底), 两种主题都保持深色, 保证对比度 */
-  --success-500:     #16A34A;
-  --success-500-rgb: 22 163 74;
-  --success-100:     #DCFCE7;
-  --success-100-rgb: 220 252 231;
-  --success-700:     #15803D;
-  --success-700-rgb: 21 128 61;
-  --warning-500:     #D97706;
-  --warning-500-rgb: 217 119 6;
-  --warning-100:     #FEF3C7;
-  --warning-100-rgb: 254 243 199;
-  --warning-700:     #B45309;
-  --warning-700-rgb: 180 83 9;
-  --danger-500:      #DC2626;
-  --danger-500-rgb:  220 38 38;
-  --danger-100:      #FEE2E2;
-  --danger-100-rgb:  254 226 226;
-  --danger-700:      #B91C1C;
-  --danger-700-rgb:  185 28 28;
-  --info-500:        #2563EB;
-  --info-500-rgb:    37 99 235;
-  --info-100:        #DBEAFE;
-  --info-100-rgb:    219 234 254;
-  --info-700:        #1D4ED8;
-  --info-700-rgb:    29 78 216;
-  /* neutral-700 跟随 neutral 阶梯翻转(bg-neutral-100 深浅相反) */
-  --neutral-700:     #3D3B36;
-  --neutral-700-rgb: 61 59 54;
+  /* === 语义色:Radix green / amber / red === */
+  --success-500:     #30a46c;   --success-500-rgb: 48 164 108;
+  --success-100:     #e6f6eb;   --success-100-rgb: 230 246 235;
+  --success-700:     #218358;   --success-700-rgb: 33 131 88;
 
-  /* === 学习专用色(进度 / 等级 / 积分) === */
-  --progress-500:     #3B82F6;
-  --progress-500-rgb: 59 130 246;
-  --xp-500:           #8B5CF6;
-  --xp-500-rgb:       139 92 246;
-  --xp-100:           #EDE9FE;
-  --xp-100-rgb:       237 233 254;
-  --cert-500:         #C9A227;
-  --cert-500-rgb:     201 162 39;
-  --cert-100:         #FEF3C7;
-  --cert-100-rgb:     254 243 199;
+  --warning-500:     #ffc53d;   --warning-500-rgb: 255 197 61;
+  --warning-100:     #fff7c2;   --warning-100-rgb: 255 247 194;
+  --warning-700:     #ab6400;   --warning-700-rgb: 171 100 0;
+
+  --danger-500:      #e5484d;   --danger-500-rgb: 229 72 77;
+  --danger-100:      #feebec;   --danger-100-rgb: 254 235 236;
+  --danger-700:      #ce2c31;   --danger-700-rgb: 206 44 49;
+
+  /* info 复用 teal —— 全站只有一族冷色强调,避免第二个色相打架 */
+  --info-500:        #0d9b8a;   --info-500-rgb: 13 155 138;
+  --info-100:        #e0f8f3;   --info-100-rgb: 224 248 243;
+  --info-700:        #0d3d38;   --info-700-rgb: 13 61 56;
+
+  /* 学习专用色:积分 / 等级(紫)、证书 / 学位(金)——功能性区分,不做装饰 */
+  --xp-500:           #8B5CF6;   --xp-500-rgb: 139 92 246;
+  --xp-100:           #EDE9FE;   --xp-100-rgb: 237 233 254;
+  --cert-500:         #C9A227;   --cert-500-rgb: 201 162 39;
+  --cert-100:         #FEF3C7;   --cert-100-rgb: 254 243 199;
 
   /* === 字体 stack === */
-  --font-sans:    'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-  --font-mono:    'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
-  --font-display: 'Inter', 'PingFang SC', sans-serif;
+  /* 拉丁 Satoshi(Fontshare)+ 中文思源黑体 Noto Sans SC;数字与代码走 mono */
+  --font-sans:    'Satoshi', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono:    'JetBrains Mono', 'Satoshi', ui-monospace, 'SF Mono', monospace;
+  --font-display: 'Satoshi', 'Noto Sans SC', 'PingFang SC', sans-serif;
 
   /* === 间距(4px base scale) === */
   --space-0-5: 0.125rem;
@@ -111,18 +92,19 @@
   --space-32:  8rem;
 
   /* === 圆角 === */
-  --radius-sm:  0.25rem;
-  --radius-md:  0.5rem;
-  --radius-lg:  0.75rem;
-  --radius-xl:  1rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 2rem;
+  /* 卡片 12 / 按钮 8 / 小徽章 6 / 药丸 9999。不用胶囊按钮。 */
+  --radius-sm:   0.375rem;
+  --radius-md:   0.5rem;
+  --radius-lg:   0.75rem;
+  --radius-xl:   1rem;
+  --radius-2xl:  1.5rem;
+  --radius-3xl:  2rem;
+  --radius-full: 9999px;
 
-  /* === 阴影 === */
-  --shadow-sm:   0 1px 2px 0 rgb(0 0 0 / 0.04);
-  --shadow-md:   0 4px 8px -2px rgb(0 0 0 / 0.06), 0 2px 4px -2px rgb(0 0 0 / 0.04);
-  --shadow-lg:   0 12px 24px -6px rgb(0 0 0 / 0.08), 0 4px 8px -4px rgb(0 0 0 / 0.04);
-  --shadow-glow: 0 0 0 1px rgb(59 130 246 / 0.2), 0 8px 24px -8px rgb(59 130 246 / 0.3);
+  /* === 阴影:两级封顶,层级主要靠表面阶梯 + 发丝描边 === */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.04);
+  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.08);
+  --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.12);
 }
 
 /* ============================================================
@@ -131,56 +113,65 @@
  * CSS 选择器匹配出错导致 token 被错误覆盖。
  * ============================================================ */
 .light {
-  --neutral-0-rgb:  255 255 255;
-  --neutral-50-rgb: 250 250 247;
-  --neutral-100-rgb: 245 244 240;
-  --neutral-200-rgb: 229 227 220;
-  --neutral-400-rgb: 168 166 160;
-  --neutral-600-rgb: 107 105 99;
-  --neutral-700-rgb: 61 59 54;
-  --neutral-800-rgb: 44 42 38;
-  --neutral-900-rgb: 26 25 22;
-  --neutral-950-rgb: 13 12 10;
+  --neutral-0-rgb:  253 253 252;
+  --neutral-50-rgb: 249 249 248;
+  --neutral-100-rgb:241 240 239;
+  --neutral-200-rgb:226 225 222;
+  --neutral-300-rgb:218 217 214;
+  --neutral-400-rgb:188 187 181;
+  --neutral-500-rgb:141 141 134;
+  --neutral-600-rgb:111 109 102;
+  --neutral-700-rgb:99 99 94;
+  --neutral-800-rgb:58 58 54;
+  --neutral-900-rgb:33 32 28;
+  --neutral-950-rgb:19 18 16;
 }
 
 
 /* ============================================================
  * 暗色翻转 — 由 <html class="dark"> 触发
- * 暗色 ≠ 颜色翻转:语义色提亮一档,brand-500 提亮
- * 同时翻 RGB channel,确保 Tailwind utility 跟随
+ * 同一张 12 阶表翻到 Radix Sand Dark / Teal Dark 那一版。
+ * neutral-800 的定义是「比 neutral-900 更靠近中间一档」,
+ * 因此亮色下它比 900 浅、暗色下它比 900 深 ——
+ * 两个主题里 hover 都是「往中间抬一格」,不用写两套规则。
  * ============================================================ */
 .dark {
-  --neutral-0:      #0D0C0A;
-  --neutral-0-rgb:  13 12 10;
-  --neutral-50:     #14130F;
-  --neutral-50-rgb: 20 19 15;
-  --neutral-100:    #1A1916;
-  --neutral-100-rgb: 26 25 22;
-  --neutral-200:    #2C2A26;
-  --neutral-200-rgb: 44 42 38;
-  --neutral-400:    #6B6963;
-  --neutral-400-rgb: 107 105 99;
-  --neutral-600:    #A8A6A0;
-  --neutral-600-rgb: 168 166 160;
-  --neutral-700:    #C9C7BF;
-  --neutral-700-rgb: 201 199 191;
-  --neutral-800:    #E5E3DC;
-  --neutral-800-rgb: 229 227 220;
-  --neutral-900:    #F5F4F0;
-  --neutral-900-rgb: 245 244 240;
+  --neutral-0:    #191918;   --neutral-0-rgb:  25 25 24;
+  --neutral-50:   #111110;   --neutral-50-rgb: 17 17 16;
+  --neutral-100:  #222221;   --neutral-100-rgb:34 34 33;
+  --neutral-200:  #2a2a28;   --neutral-200-rgb:42 42 40;
+  --neutral-300:  #31312e;   --neutral-300-rgb:49 49 46;
+  --neutral-400:  #494844;   --neutral-400-rgb:73 72 68;
+  --neutral-500:  #62605b;   --neutral-500-rgb:98 96 91;
+  --neutral-600:  #8d8d86;   --neutral-600-rgb:141 141 134;
+  --neutral-700:  #b5b3ad;   --neutral-700-rgb:181 179 173;
+  --neutral-800:  #d4d2cd;   --neutral-800-rgb:212 210 205;
+  --neutral-900:  #eeeeec;   --neutral-900-rgb:238 238 236;
+  --neutral-950:  #ffffff;   --neutral-950-rgb:255 255 255;
 
-  --success-500:     #22C55E;
-  --success-500-rgb: 34 197 94;
-  --warning-500:     #F59E0B;
-  --warning-500-rgb: 245 158 11;
-  --danger-500:      #EF4444;
-  --danger-500-rgb:  239 68 68;
-  --info-500:        #3B82F6;
-  --info-500-rgb:    59 130 246;
-  --brand-500:       #60A5FA;
-  --brand-500-rgb:   96 165 250;
-  --xp-500:          #A78BFA;
-  --xp-500-rgb:      167 139 250;
-  --cert-500:        #FBBF24;
-  --cert-500-rgb:    251 191 36;
+  --brand-50:     #023b37;   --brand-50-rgb: 2 59 55;
+  --brand-100:    #145750;   --brand-100-rgb: 20 87 80;
+  --brand-300:    #207e73;   --brand-300-rgb: 32 126 115;
+  --brand-500:    #12a594;   --brand-500-rgb: 18 165 148;
+  --brand-700:    #0eb39e;   --brand-700-rgb: 14 179 158;
+  --brand-900:    #0bd8b6;   --brand-900-rgb: 11 216 182;
+
+  --success-500:     #30a46c;   --success-500-rgb: 48 164 108;
+  --success-100:     #113b29;   --success-100-rgb: 17 59 41;
+  --success-700:     #3dd68c;   --success-700-rgb: 61 214 140;
+
+  --warning-500:     #ffc53d;   --warning-500-rgb: 255 197 61;
+  --warning-100:     #3f2700;   --warning-100-rgb: 63 39 0;
+  --warning-700:     #ffca16;   --warning-700-rgb: 255 202 22;
+
+  --danger-500:      #e5484d;   --danger-500-rgb: 229 72 77;
+  --danger-100:      #500f1c;   --danger-100-rgb: 80 15 28;
+  --danger-700:      #ff9592;   --danger-700-rgb: 255 149 146;
+
+  --info-500:        #12a594;   --info-500-rgb: 18 165 148;
+  --info-100:        #023b37;   --info-100-rgb: 2 59 55;
+  --info-700:        #0bd8b6;   --info-700-rgb: 11 216 182;
+
+  --xp-500:          #A78BFA;   --xp-500-rgb: 167 139 250;
+  --cert-500:        #FBBF24;   --cert-500-rgb: 251 191 36;
 }

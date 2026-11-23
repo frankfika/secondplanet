@@ -54,7 +54,7 @@ export function ResetPasswordPage() {
           <p className="mt-2 text-sm text-neutral-600">旧会话已全部退出，请使用新密码登录。</p>
           <Link
             to="/auth/login"
-            className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[#171717] px-5 py-2.5 text-sm font-semibold text-white"
+            className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-neutral-0"
           >
             前往登录
           </Link>
