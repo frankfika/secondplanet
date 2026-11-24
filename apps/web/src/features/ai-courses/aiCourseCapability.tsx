@@ -42,7 +42,7 @@ export function AiCourseCapabilityGuard({ children }: { children: ReactNode }) {
   if (capability.isPending) {
     return (
       <main className="flex min-h-[60vh] items-center justify-center bg-neutral-50 px-4 dark:bg-neutral-950">
-        <p role="status" className="text-sm text-neutral-700 dark:text-neutral-200">正在确认 AI 课程是否可用…</p>
+        <p role="status" className="text-sm text-neutral-700 dark:text-neutral-600">正在确认 AI 课程是否可用…</p>
       </main>
     );
   }

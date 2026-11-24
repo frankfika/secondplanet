@@ -162,7 +162,7 @@ export function PersonalLearningPage() {
   }, [tutorOpen]);
 
   if (project.isPending) return <div role="status" className="min-h-screen bg-neutral-100 p-6"><Skeleton className="h-16" /><div className="mt-4 grid gap-4 md:grid-cols-[280px_1fr]"><Skeleton className="h-[70vh]" /><Skeleton className="h-[70vh]" /></div></div>;
-  if (project.data?.status === 'archived') return <div className="flex min-h-[100dvh] items-center justify-center bg-neutral-100 px-4 text-center dark:bg-neutral-950"><div className="max-w-md"><h1 className="text-3xl font-semibold dark:text-white">这门课程已归档</h1><p className="mt-3 text-neutral-600 dark:text-neutral-300">恢复后才能继续学习、记录进度和使用课程导师。</p><Button className="mt-6" isLoading={restore.isPending} onClick={() => restore.mutate()}>恢复课程</Button>{restore.isError && <p role="alert" className="mt-3 text-sm text-red-700">恢复失败，请稍后重试。</p>}</div></div>;
+  if (project.data?.status === 'archived') return <div className="flex min-h-[100dvh] items-center justify-center bg-neutral-100 px-4 text-center dark:bg-neutral-950"><div className="max-w-md"><h1 className="text-3xl font-semibold dark:text-white">这门课程已归档</h1><p className="mt-3 text-neutral-600 dark:text-neutral-600">恢复后才能继续学习、记录进度和使用课程导师。</p><Button className="mt-6" isLoading={restore.isPending} onClick={() => restore.mutate()}>恢复课程</Button>{restore.isError && <p role="alert" className="mt-3 text-sm text-red-700">恢复失败，请稍后重试。</p>}</div></div>;
   if (project.isError || !project.data || (lessonId && !selected && canonicalVisibleLessonId(project.data.chapters, lessonId) === null)) return <div className="flex min-h-screen items-center justify-center bg-neutral-100 px-4 text-center"><div><h1 className="text-3xl font-semibold">找不到这个课时</h1><p className="mt-3 text-neutral-600">它不属于当前课程，或已经不可用。</p><Button className="mt-6" onClick={() => navigate('/ai-courses')}>返回我的课程</Button></div></div>;
   if (lessonId && !selected) return <div role="status" className="flex min-h-screen items-center justify-center"><LoaderCircle className="h-6 w-6 animate-spin" /><span className="ml-3">正在进入最近的有效课时…</span></div>;
   if (!lessonId || !selected) return <div role="status" className="flex min-h-screen items-center justify-center"><LoaderCircle className="h-6 w-6 animate-spin" /><span className="ml-3">正在进入课程…</span></div>;
@@ -183,12 +183,12 @@ export function PersonalLearningPage() {
         outlineClassName="overflow-y-auto bg-neutral-0 p-4"
         contentClassName="overflow-y-auto px-4 py-7 pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-8 md:py-10"
         outline={project.data.chapters.map((chapter, chapterIndex) => (
-          <section key={chapter.id} className="mb-6"><h2 className="px-3 text-xs font-semibold uppercase tracking-[0.12em] text-neutral-600 dark:text-neutral-300">{chapterIndex + 1}. {chapter.title}</h2><div className="mt-2 space-y-1">{chapter.lessons.filter((item) => !item.isHidden && !item.deletedAt).map((item) => <Link key={item.id} to={`/ai-courses/${projectId}/learn/${item.id}`} onClick={() => setMobileTab('lesson')} aria-current={item.id === lessonId ? 'page' : undefined} className={cn('block min-h-11 rounded-lg px-3 py-3 text-sm leading-5', item.id === lessonId ? 'bg-neutral-950 font-medium text-white' : 'text-neutral-700 hover:bg-neutral-100')}>{item.title}</Link>)}</div></section>
+          <section key={chapter.id} className="mb-6"><h2 className="px-3 text-xs font-semibold uppercase tracking-[0.12em] text-neutral-600 dark:text-neutral-600">{chapterIndex + 1}. {chapter.title}</h2><div className="mt-2 space-y-1">{chapter.lessons.filter((item) => !item.isHidden && !item.deletedAt).map((item) => <Link key={item.id} to={`/ai-courses/${projectId}/learn/${item.id}`} onClick={() => setMobileTab('lesson')} aria-current={item.id === lessonId ? 'page' : undefined} className={cn('block min-h-11 rounded-lg px-3 py-3 text-sm leading-5', item.id === lessonId ? 'bg-neutral-950 font-medium text-ink-fg' : 'text-neutral-700 hover:bg-neutral-100')}>{item.title}</Link>)}</div></section>
         ))}
         assistant={<ProjectTutorPanel projectId={projectId} lessonId={lessonId} />}
         content={<>
           <div className="mx-auto max-w-[760px]">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:text-neutral-300"><BookOpen className="h-4 w-4" />第 {currentIndex + 1} 节</div>
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:text-neutral-600"><BookOpen className="h-4 w-4" />第 {currentIndex + 1} 节</div>
             <h1 className="mt-3 text-3xl font-semibold tracking-[-0.035em] text-neutral-950 md:text-5xl">{selected.title}</h1>
             {selected.description && <p className="mt-4 text-base leading-7 text-neutral-600">{selected.description}</p>}
           </div>
@@ -202,7 +202,7 @@ export function PersonalLearningPage() {
 
           <nav className="mx-auto flex max-w-[760px] items-center justify-between border-t border-neutral-200 py-6" aria-label="课时切换">
             {previous ? <Link to={`/ai-courses/${projectId}/learn/${previous.id}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium"><ChevronLeft className="h-4 w-4" />上一节</Link> : <span />}
-            {next ? <span className="text-sm text-neutral-600 dark:text-neutral-300">完成本节后进入下一节<ChevronRight className="ml-1 inline h-4 w-4" /></span> : <span className="text-sm text-neutral-600 dark:text-neutral-300">已到课程末尾</span>}
+            {next ? <span className="text-sm text-neutral-600 dark:text-neutral-600">完成本节后进入下一节<ChevronRight className="ml-1 inline h-4 w-4" /></span> : <span className="text-sm text-neutral-600 dark:text-neutral-600">已到课程末尾</span>}
           </nav>
           <div className="sticky bottom-0 z-10 mx-auto flex min-h-14 max-w-[760px] items-center justify-end border-t border-neutral-200 bg-neutral-50/95 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur">
             {courseCompleted || project.data.status === 'completed' ? <div className="flex flex-wrap items-center justify-end gap-3"><a href="#personal-assessment" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">复习理解测试</a><Button onClick={() => navigate('/ai-courses')} leftIcon={<CheckCircle2 className="h-4 w-4" />}>课程已完成 · 回到学习中心</Button></div> : <Button isLoading={complete.isPending} onClick={() => complete.mutate()} leftIcon={<CheckCircle2 className="h-4 w-4" />}>{next ? '完成并进入下一节' : '完成本节'}</Button>}

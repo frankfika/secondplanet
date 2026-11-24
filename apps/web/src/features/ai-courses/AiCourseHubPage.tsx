@@ -145,7 +145,7 @@ export function AiCourseHubPage() {
         <div className="mx-auto max-w-7xl">
           <div className="grid items-end gap-8 lg:grid-cols-[1fr_420px]">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-neutral-950/10 bg-neutral-0/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] dark:border-white/20 dark:bg-neutral-900/70 dark:text-neutral-100">
+              <div className="inline-flex items-center gap-2 rounded-full border border-neutral-950/10 bg-neutral-0/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] dark:border-neutral-950/20 dark:bg-neutral-900/70 dark:text-neutral-950">
                 <Sparkles className="h-4 w-4" /> 课程工坊
               </div>
               <h1 className="mt-6 max-w-4xl text-4xl font-semibold tracking-[-0.045em] text-neutral-950 sm:text-5xl md:text-7xl md:tracking-[-0.055em]">
@@ -155,7 +155,7 @@ export function AiCourseHubPage() {
                 AI 先为你设计路径，再生成深度讲义、理解测试和个性化辅导。课程属于你，也跟着你的理解不断变化。
               </p>
             </div>
-            <div className="rounded-lg border border-neutral-950/10 bg-neutral-950 p-6 text-white shadow-2xl">
+            <div className="rounded-lg border border-neutral-950/10 bg-neutral-950 p-6 text-ink-fg shadow-2xl">
               <div className="flex items-center gap-3"><BookOpenCheck className="h-6 w-6" /><span className="font-semibold">一次完整学习闭环</span></div>
               <ol className="mt-5 space-y-4 text-sm text-white/70">
                 <li className="flex gap-3"><span className="text-white">01</span>提出问题，确认课程蓝图</li>
@@ -172,7 +172,7 @@ export function AiCourseHubPage() {
 
       <section className="mx-auto max-w-7xl px-4 py-12 md:px-8">
         {!showArchived && continueProject && (
-          <Link onClick={() => trackAiCourseEvent({ eventType: 'personal_next_step_clicked', metadata: { projectId: continueProject.id, action: 'hub_continue' } })} to={continueProject.status === 'planning' || continueProject.status === 'plan_ready' || continueProject.status === 'generating_first_lesson' || continueProject.status === 'failed' ? `/ai-courses/${continueProject.id}/plan` : continueProject.continueHref} className="mb-8 block rounded-lg bg-neutral-950 p-6 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 md:p-8">
+          <Link onClick={() => trackAiCourseEvent({ eventType: 'personal_next_step_clicked', metadata: { projectId: continueProject.id, action: 'hub_continue' } })} to={continueProject.status === 'planning' || continueProject.status === 'plan_ready' || continueProject.status === 'generating_first_lesson' || continueProject.status === 'failed' ? `/ai-courses/${continueProject.id}/plan` : continueProject.continueHref} className="mb-8 block rounded-lg bg-neutral-950 p-6 text-ink-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 md:p-8">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">继续学习</p>
             <div className="mt-3 flex items-end justify-between gap-4"><div><h2 className="text-2xl font-semibold md:text-3xl">{continueProject.course.title}</h2><p className="mt-2 text-sm text-white/70">{continueProject.activeLesson?.title ?? statusLabel[continueProject.status]}</p></div><ArrowRight className="h-6 w-6 shrink-0" aria-hidden="true" /></div>
           </Link>
@@ -224,7 +224,7 @@ export function AiCourseHubPage() {
         {(archive.isError || restore.isError) && <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-neutral-0 p-4 text-sm text-red-700">{mapAiCourseError(archive.error ?? restore.error).message}</p>}
       </section>
       <ConfirmDialog open={Boolean(archiveTarget)} onClose={() => setArchiveTarget(null)} onConfirm={() => archiveTarget ? archive.mutateAsync(archiveTarget.id) : undefined} title="归档这门课程？" description="归档会停止正在排队的生成任务，你可以稍后从归档列表恢复。" confirmText="确认归档" />
-      {undoProject && <div role="status" className="fixed bottom-20 left-1/2 z-40 flex w-[min(92vw,440px)] -translate-x-1/2 items-center justify-between gap-4 rounded-lg bg-neutral-950 px-4 py-3 text-sm text-white shadow-xl"><span className="truncate">已归档 {undoProject.course.title}</span><button type="button" className="min-h-11 shrink-0 font-semibold underline" onClick={() => restore.mutate(undoProject.id)}>撤销</button></div>}
+      {undoProject && <div role="status" className="fixed bottom-20 left-1/2 z-40 flex w-[min(92vw,440px)] -translate-x-1/2 items-center justify-between gap-4 rounded-lg bg-neutral-950 px-4 py-3 text-sm text-ink-fg shadow-xl"><span className="truncate">已归档 {undoProject.course.title}</span><button type="button" className="min-h-11 shrink-0 font-semibold underline" onClick={() => restore.mutate(undoProject.id)}>撤销</button></div>}
     </div>
   );
 }

@@ -73,7 +73,7 @@ export function HackathonListPage() {
       <section
         ref={heroRef}
         className={cn(
-          'border-b border-neutral-900 dark:border-neutral-700 bg-neutral-950 text-white overflow-hidden transition-[max-height,opacity] duration-300 ease-out',
+          'border-b border-neutral-900 dark:border-neutral-700 bg-neutral-950 text-ink-fg overflow-hidden transition-[max-height,opacity] duration-300 ease-out',
           isCollapsed ? 'max-h-0 opacity-0' : 'max-h-[1200px] opacity-100',
         )}
         aria-hidden={isCollapsed}
@@ -154,7 +154,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.prev}
                       disabled={!pagination.hasPrev}
-                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-100 border border-neutral-900 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-950 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-100 border border-neutral-900 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-950 hover:text-ink-fg disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
                     >
                       上一页
                     </button>
@@ -162,7 +162,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.next}
                       disabled={!pagination.hasNext}
-                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-100 border border-neutral-900 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-950 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-100 border border-neutral-900 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-950 hover:text-ink-fg disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
                     >
                       下一页
                     </button>

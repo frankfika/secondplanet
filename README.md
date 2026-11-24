@@ -104,7 +104,8 @@ Health endpoints:
 ├── apps/
 │   ├── api/                 NestJS production API (37 domain modules)
 │   ├── api-go/              experimental Go migration target
-│   └── web/                 React/Vite web application
+│   └── web/                 React/Vite web app — colors only via src/styles/tokens.css
+│                              (ink surfaces: bg-neutral-950 + text-ink-fg; see apps/web/DESIGN.md)
 ├── packages/
 │   └── shared-types/        shared TypeScript contracts
 ├── prisma/                  canonical schema and migrations

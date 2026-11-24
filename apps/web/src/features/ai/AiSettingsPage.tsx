@@ -147,7 +147,7 @@ export function AiSettingsPage() {
 
         <div className="mb-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-neutral-950 text-white">
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-neutral-950 text-ink-fg">
               <KeyRound className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
@@ -313,7 +313,7 @@ export function AiSettingsPage() {
                     type="button"
                     onClick={() => save.mutate()}
                     disabled={busy || isLoading}
-                    className="rounded-lg bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white hover:bg-neutral-950/85 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="rounded-lg bg-neutral-950 px-5 py-2.5 text-sm font-medium text-ink-fg hover:bg-neutral-950/85 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Plus className="mr-1 inline w-4 h-4" aria-hidden="true" />
                     {save.isPending ? '保存中…' : '保存并启用'}

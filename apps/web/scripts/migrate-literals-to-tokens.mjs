@@ -38,8 +38,12 @@ function walk(dir, out = []) {
   return out;
 }
 
-/** 反色底:在这类底上,白字必须跟着翻转 */
-const INVERTED_BG = /bg-neutral-(?:900|800|950)(?![\w-])/;
+/**
+ * 反色底:在这类底上,白字必须跟着翻转
+ * 注意:neutral-950 是「墨面」token,两个主题都是最深(#131210 / #0d0c0a),
+ * 不翻转 —— 它的白字用 text-ink-fg,由 migrate-ink-surface.mjs 处理。
+ */
+const INVERTED_BG = /bg-neutral-(?:900|800)(?![\w-])/;
 
 const stats = { whiteBg: 0, whiteText: 0, keptColored: 0, keptOverlay: 0 };
 const changed = [];

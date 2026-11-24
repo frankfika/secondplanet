@@ -55,7 +55,7 @@ export function AiGeneratePanel({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
+        className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
       >
         <Sparkles className="w-3.5 h-3.5" />
         AI 智能填充
@@ -158,7 +158,7 @@ export function AiGeneratePanel({
               type="button"
               onClick={handleGenerate}
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
             >
               {loading ? (
                 <>
@@ -176,7 +176,7 @@ export function AiGeneratePanel({
                 type="button"
                 onClick={handleApply}
                 disabled={applied}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
               >
                 {applied ? '✓ 已应用' : '应用到表单'}
               </button>

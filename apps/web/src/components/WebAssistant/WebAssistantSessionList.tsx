@@ -91,7 +91,7 @@ export function WebAssistantSessionList({
                       'flex flex-col gap-0.5',
                       'transition-colors',
                       isActive
-                        ? 'bg-neutral-950 text-white'
+                        ? 'bg-neutral-950 text-ink-fg'
                         : 'hover:bg-neutral-100 dark:hover:bg-neutral-200 text-neutral-900',
                     )}
                   >

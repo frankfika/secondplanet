@@ -184,7 +184,7 @@ export function AdminBadgesPage() {
             resetForm();
             setIsCreating(true);
           }}
-          className="inline-flex items-center gap-2 px-5 py-3 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
+          className="inline-flex items-center gap-2 px-5 py-3 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
         >
           <Plus className="w-4 h-4" /> 新增徽章
         </button>
@@ -342,7 +342,7 @@ export function AdminBadgesPage() {
           <div className="flex gap-2 mt-6 pt-4 border-t border-neutral-100">
             <button
               type="submit"
-              className="px-6 py-3 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
+              className="px-6 py-3 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
             >
               {editingId ? '更新' : '保存'}
             </button>
@@ -377,7 +377,7 @@ export function AdminBadgesPage() {
               {String(i + 1).padStart(2, '0')}
             </div>
             <div className="col-span-12 md:col-span-4 flex items-center gap-3 min-w-0">
-              <div className="shrink-0 w-9 h-9 bg-neutral-950 text-white flex items-center justify-center">
+              <div className="shrink-0 w-9 h-9 bg-neutral-950 text-ink-fg flex items-center justify-center">
                 <Award className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -405,14 +405,14 @@ export function AdminBadgesPage() {
             <div className="col-span-12 md:col-span-2 flex items-center justify-end gap-1">
               <button
                 onClick={() => startEdit(badge)}
-                className="p-2 hover:bg-neutral-950 hover:text-white transition-colors"
+                className="p-2 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
                 title="编辑"
               >
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setPendingDelete(badge)}
-                className="p-2 hover:bg-neutral-950 hover:text-white transition-colors"
+                className="p-2 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
                 title="删除"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -609,7 +609,7 @@ function RuleBuilder({
                   rules: [...rule.rules, emptyLeaf()],
                 })
               }
-              className="px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 hover:bg-neutral-950 hover:text-white transition-colors"
+              className="px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
               title="加叶子"
             >
               + 叶子
@@ -622,7 +622,7 @@ function RuleBuilder({
                   rules: [...rule.rules, { op: 'and', rules: [] }],
                 })
               }
-              className="px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 hover:bg-neutral-950 hover:text-white transition-colors"
+              className="px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
               title="加组合"
             >
               + 组合

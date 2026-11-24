@@ -139,11 +139,11 @@ export function AdminButton({
     'inline-flex items-center justify-center font-bold uppercase tracking-widest transition-colors disabled:opacity-50';
   const sizeCls = size === 'sm' ? 'px-4 py-2 text-[10px]' : 'px-6 py-3 text-xs';
   const variantCls = {
-    primary: 'bg-neutral-950 text-white hover:bg-neutral-950/85',
+    primary: 'bg-neutral-950 text-ink-fg hover:bg-neutral-950/85',
     secondary:
       'border border-neutral-900 text-neutral-900 hover:bg-neutral-100 dark:border-neutral-800 dark:text-neutral-900 dark:hover:bg-neutral-800',
     danger:
-      'border border-neutral-900 text-neutral-900 hover:bg-neutral-950 hover:text-white dark:border-neutral-800 dark:text-neutral-900',
+      'border border-neutral-900 text-neutral-900 hover:bg-neutral-950 hover:text-ink-fg dark:border-neutral-800 dark:text-neutral-900',
   }[variant];
   return (
     <button

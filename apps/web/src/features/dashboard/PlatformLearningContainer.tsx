@@ -244,7 +244,7 @@ function ChapterOutline({
                     isChapterDone
                       ? 'bg-success-500 text-white'
                       : isCurrentChapter
-                        ? 'bg-neutral-950 text-white'
+                        ? 'bg-neutral-950 text-ink-fg'
                         : 'bg-neutral-200 dark:bg-neutral-200 text-neutral-600 dark:text-neutral-600',
                   )}
                 >
@@ -278,7 +278,7 @@ function ChapterOutline({
                         className={cn(
                           'w-full flex items-center gap-2 p-2 rounded text-xs text-left transition-colors',
                           isCurrent
-                            ? 'bg-neutral-950 text-white hover:bg-neutral-950/85'
+                            ? 'bg-neutral-950 text-ink-fg hover:bg-neutral-950/85'
                             : isLocked
                               ? 'opacity-50 cursor-not-allowed text-neutral-600 dark:text-neutral-600'
                               : 'hover:bg-neutral-50 dark:hover:bg-neutral-50 text-neutral-900 dark:text-neutral-900',
@@ -423,7 +423,7 @@ export function NotesPanel({
           <button
             type="submit"
             disabled={!draft.trim() || createNote.isPending}
-            className="min-h-10 rounded-md bg-neutral-950 px-4 text-sm font-semibold text-white disabled:opacity-50"
+            className="min-h-10 rounded-md bg-neutral-950 px-4 text-sm font-semibold text-ink-fg disabled:opacity-50"
           >
             {createNote.isPending ? '保存中…' : '保存笔记'}
           </button>
@@ -535,7 +535,7 @@ function NoteItem({
             <button type="button" onClick={() => setEditing(false)} className="px-3 py-2 text-xs">
               取消
             </button>
-            <button type="submit" disabled={busy} className="rounded-md bg-neutral-950 px-3 py-2 text-xs text-white">
+            <button type="submit" disabled={busy} className="rounded-md bg-neutral-950 px-3 py-2 text-xs text-ink-fg">
               保存修改
             </button>
           </div>
@@ -914,7 +914,7 @@ function VideoCenter({
           <button
             onClick={() => onMarkComplete(currentLesson.id)}
             disabled={isCompleting || isCurrentCompleted}
-            className="min-h-11 min-w-11 px-3 sm:px-4 py-2 rounded-md bg-neutral-950 text-white text-xs sm:text-sm font-medium hover:bg-neutral-950/85 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center gap-1"
+            className="min-h-11 min-w-11 px-3 sm:px-4 py-2 rounded-md bg-neutral-950 text-ink-fg text-xs sm:text-sm font-medium hover:bg-neutral-950/85 disabled:opacity-50 disabled:cursor-not-allowed transition flex items-center justify-center gap-1"
           >
             {isCurrentCompleted ? '已完成' : isCompleting ? '提交中…' : '标记完成'}
           </button>
@@ -955,7 +955,7 @@ function CourseRagMessage({
           className={cn(
             'rounded-md px-3 py-2 text-sm leading-relaxed',
             isUser
-              ? 'rounded-br-sm bg-neutral-950 text-white'
+              ? 'rounded-br-sm bg-neutral-950 text-ink-fg'
               : 'rounded-bl-sm border border-neutral-200 bg-neutral-50 text-neutral-900',
           )}
         >
@@ -1166,7 +1166,7 @@ export function AiAssistant({
   return (
     <div className="flex h-full min-h-0 flex-col bg-neutral-0 dark:bg-neutral-100" aria-label="课程导师">
       <div className="flex shrink-0 items-center gap-3 border-b border-neutral-200 px-4 py-4">
-        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-neutral-950 text-white">
+        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-neutral-950 text-ink-fg">
           <Sparkles className="h-5 w-5" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
@@ -1512,7 +1512,7 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
           action={
             <a
               href="/courses"
-              className="inline-flex items-center gap-2 bg-neutral-950 text-white px-4 py-2 text-sm font-medium rounded-md hover:bg-neutral-950/85"
+              className="inline-flex items-center gap-2 bg-neutral-950 text-ink-fg px-4 py-2 text-sm font-medium rounded-md hover:bg-neutral-950/85"
             >
               浏览课程 <ArrowRight className="w-4 h-4" />
             </a>
@@ -1556,7 +1556,7 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
        * ============================================================ */}
       <button
         onClick={() => setAiDrawerOpen(true)}
-        className="fixed bottom-24 right-4 z-30 hidden h-12 w-12 items-center justify-center rounded-md bg-neutral-950 text-white transition-colors hover:bg-neutral-950/85 md:flex xl:hidden"
+        className="fixed bottom-24 right-4 z-30 hidden h-12 w-12 items-center justify-center rounded-md bg-neutral-950 text-ink-fg transition-colors hover:bg-neutral-950/85 md:flex xl:hidden"
         aria-label="打开课程导师"
       >
         <Sparkles className="w-5 h-5" />
@@ -1646,7 +1646,7 @@ function CompletionCard({
         <button
           type="button"
           onClick={onClose}
-          className="w-full mt-2 h-10 rounded-md bg-neutral-950 text-white text-sm font-medium hover:bg-neutral-950/85"
+          className="w-full mt-2 h-10 rounded-md bg-neutral-950 text-ink-fg text-sm font-medium hover:bg-neutral-950/85"
         >
           继续探索
         </button>

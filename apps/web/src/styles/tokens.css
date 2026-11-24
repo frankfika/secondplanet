@@ -24,18 +24,21 @@
 
 :root {
   /* === 中性阶:Radix Sand(暖灰) === */
-  --neutral-0:    #fdfdfc;   --neutral-0-rgb:  253 253 252;
-  --neutral-50:   #f9f9f8;   --neutral-50-rgb: 249 249 248;
-  --neutral-100:  #f1f0ef;   --neutral-100-rgb:241 240 239;
-  --neutral-200:  #e2e1de;   --neutral-200-rgb:226 225 222;
-  --neutral-300:  #dad9d6;   --neutral-300-rgb:218 217 214;
-  --neutral-400:  #bcbbb5;   --neutral-400-rgb:188 187 181;
-  --neutral-500:  #8d8d86;   --neutral-500-rgb:141 141 134;
-  --neutral-600:  #62605b;   --neutral-600-rgb:98 96 91;
-  --neutral-700:  #63635e;   --neutral-700-rgb:99 99 94;
-  --neutral-800:  #3a3a36;   --neutral-800-rgb:58 58 54;
-  --neutral-900:  #21201c;   --neutral-900-rgb:33 32 28;
-  --neutral-950:  #131210;   --neutral-950-rgb:19 18 16;
+  --neutral-0:      #fdfdfc;   --neutral-0-rgb:    253 253 252;
+  --neutral-50:     #f9f9f8;   --neutral-50-rgb:   249 249 248;
+  --neutral-100:    #f1f0ef;   --neutral-100-rgb:  241 240 239;
+  --neutral-200:    #e2e1de;   --neutral-200-rgb:  226 225 222;
+  --neutral-300:    #dad9d6;   --neutral-300-rgb:  218 217 214;
+  --neutral-400:    #bcbbb5;   --neutral-400-rgb:  188 187 181;
+  --neutral-500:    #8d8d86;   --neutral-500-rgb:  141 141 134;
+  --neutral-600:    #6f6d66;   --neutral-600-rgb:  111 109 102;
+  --neutral-700:    #63635e;   --neutral-700-rgb:  99 99 94;
+  --neutral-800:    #3a3a36;   --neutral-800-rgb:  58 58 54;
+  --neutral-900:    #21201c;   --neutral-900-rgb:  33 32 28;
+  --neutral-950:    #131210;   --neutral-950-rgb:  19 18 16;
+
+  /* 墨面(neutral-950)上的文字:两主题都恒亮 —— 墨色永远配浅字 */
+  --ink-fg:         #fdfdfc;   --ink-fg-rgb:  253 253 252;
 
   /* === 强调色:Radix Teal —— 只给主 CTA / 焦点环 / 进度条 / 激活态 === */
   --brand-50:     #e0f8f3;   --brand-50-rgb: 224 248 243;
@@ -113,18 +116,18 @@
  * CSS 选择器匹配出错导致 token 被错误覆盖。
  * ============================================================ */
 .light {
-  --neutral-0-rgb:  253 253 252;
-  --neutral-50-rgb: 249 249 248;
-  --neutral-100-rgb:241 240 239;
-  --neutral-200-rgb:226 225 222;
-  --neutral-300-rgb:218 217 214;
-  --neutral-400-rgb:188 187 181;
-  --neutral-500-rgb:141 141 134;
-  --neutral-600-rgb:111 109 102;
-  --neutral-700-rgb:99 99 94;
-  --neutral-800-rgb:58 58 54;
-  --neutral-900-rgb:33 32 28;
-  --neutral-950-rgb:19 18 16;
+  --neutral-0-rgb:      253 253 252;
+  --neutral-50-rgb:     249 249 248;
+  --neutral-100-rgb:    241 240 239;
+  --neutral-200-rgb:    226 225 222;
+  --neutral-300-rgb:    218 217 214;
+  --neutral-400-rgb:    188 187 181;
+  --neutral-500-rgb:    141 141 134;
+  --neutral-600-rgb:    111 109 102;
+  --neutral-700-rgb:    99 99 94;
+  --neutral-800-rgb:    58 58 54;
+  --neutral-900-rgb:    33 32 28;
+  --neutral-950-rgb:    19 18 16;
 }
 
 
@@ -136,20 +139,20 @@
  * 两个主题里 hover 都是「往中间抬一格」,不用写两套规则。
  * ============================================================ */
 .dark {
-  --neutral-0:    #191918;   --neutral-0-rgb:  25 25 24;
-  --neutral-50:   #111110;   --neutral-50-rgb: 17 17 16;
-  --neutral-100:  #222221;   --neutral-100-rgb:34 34 33;
-  --neutral-200:  #2a2a28;   --neutral-200-rgb:42 42 40;
-  --neutral-300:  #31312e;   --neutral-300-rgb:49 49 46;
-  --neutral-400:  #494844;   --neutral-400-rgb:73 72 68;
-  --neutral-500:  #62605b;   --neutral-500-rgb:98 96 91;
-  --neutral-600:  #8d8d86;   --neutral-600-rgb:141 141 134;
-  --neutral-700:  #b5b3ad;   --neutral-700-rgb:181 179 173;
-  --neutral-800:  #d4d2cd;   --neutral-800-rgb:212 210 205;
-  --neutral-900:  #eeeeec;   --neutral-900-rgb:238 238 236;
+  --neutral-0:      #191918;   --neutral-0-rgb:    25 25 24;
+  --neutral-50:     #111110;   --neutral-50-rgb:   17 17 16;
+  --neutral-100:    #222221;   --neutral-100-rgb:  34 34 33;
+  --neutral-200:    #2a2a28;   --neutral-200-rgb:  42 42 40;
+  --neutral-300:    #31312e;   --neutral-300-rgb:  49 49 46;
+  --neutral-400:    #494844;   --neutral-400-rgb:  73 72 68;
+  --neutral-500:    #62605b;   --neutral-500-rgb:  98 96 91;
+  --neutral-600:    #8d8d86;   --neutral-600-rgb:  141 141 134;
+  --neutral-700:    #b5b3ad;   --neutral-700-rgb:  181 179 173;
+  --neutral-800:    #d4d2cd;   --neutral-800-rgb:  212 210 205;
+  --neutral-900:    #eeeeec;   --neutral-900-rgb:  238 238 236;
   /* 950 两主题都是「最深」不是翻转色 —— 历史 dark: 变体把它当纯黑底用(dark:bg-neutral-950),
    * 翻成白底会让顶栏/页面底色在暗色模式变成白底白字。 */
-  --neutral-950:  #0d0c0a;   --neutral-950-rgb:13 12 10;
+  --neutral-950:    #0d0c0a;   --neutral-950-rgb:  13 12 10;
 
   --brand-50:     #023b37;   --brand-50-rgb: 2 59 55;
   --brand-100:    #145750;   --brand-100-rgb: 20 87 80;

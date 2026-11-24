@@ -192,7 +192,7 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
                 <span className="block mb-2">
                   {field.label || '未命名字段'}{field.required && <span className="text-red-600"> *</span>}
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-950 text-white text-[10px] font-bold uppercase tracking-widest">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest">
                   <Upload className="w-3.5 h-3.5" /> 上传文件
                 </span>
               </div>

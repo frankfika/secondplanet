@@ -62,7 +62,7 @@ export function MobileBlocked({
       </p>
       <button
         onClick={handleCopy}
-        className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-white rounded-md hover:bg-neutral-950/85 text-sm font-medium transition-colors min-h-[44px]"
+        className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg rounded-md hover:bg-neutral-950/85 text-sm font-medium transition-colors min-h-[44px]"
       >
         {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
         {copied ? '已复制' : '复制当前链接到桌面浏览器'}

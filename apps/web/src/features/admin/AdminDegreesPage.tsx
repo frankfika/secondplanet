@@ -228,7 +228,7 @@ export function AdminDegreesPage() {
             if (isFormOpen) resetForm();
             else setIsCreating(true);
           }}
-          className="inline-flex items-center gap-2 px-5 py-3 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
+          className="inline-flex items-center gap-2 px-5 py-3 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
         >
           <Plus className="w-4 h-4" /> {isFormOpen ? '取消' : '新增学位'}
         </button>
@@ -354,7 +354,7 @@ export function AdminDegreesPage() {
                       <button
                         type="button"
                         onClick={() => toggleCourse(cid)}
-                        className="p-1 hover:bg-neutral-950 hover:text-white"
+                        className="p-1 hover:bg-neutral-950 hover:text-ink-fg"
                         title="移除"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -460,14 +460,14 @@ export function AdminDegreesPage() {
               <button
                 onClick={() => startEdit(degree)}
                 disabled={isFormOpen && editingId === degree.id}
-                className="p-2 hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-30"
+                className="p-2 hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-30"
                 title="编辑"
               >
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setPendingDelete(degree)}
-                className="p-2 hover:bg-neutral-950 hover:text-white transition-colors"
+                className="p-2 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
                 title="删除"
               >
                 <Trash2 className="w-3.5 h-3.5" />

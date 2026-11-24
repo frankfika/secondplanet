@@ -135,7 +135,7 @@ const courseTypeLabel = (t: Course['courseType']) => {
 
 const courseTypeBadgeClass = (t: Course['courseType']) => {
   switch (t) {
-    case 'own': return 'bg-neutral-950 text-white';
+    case 'own': return 'bg-neutral-950 text-ink-fg';
     case 'partner': return 'bg-[#4B5563] text-white';
     case 'public': return 'border border-neutral-900 text-neutral-900';
     case 'third_party': return 'bg-neutral-100 text-neutral-900 border border-neutral-900';
@@ -377,7 +377,7 @@ export function CourseDetailPage() {
               <ArrowLeft className="h-3.5 w-3.5" /> 返回全部课程
             </Link>
             <div className="mb-5 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center px-2 py-0.5 bg-neutral-950 text-white text-[10px] font-bold uppercase tracking-widest">
+              <span className="inline-flex items-center px-2 py-0.5 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest">
                 {course.level}
               </span>
               {isFree ? (
@@ -417,8 +417,8 @@ export function CourseDetailPage() {
           </div>
 
           {/* Right: thumbnail + CTA */}
-          <div className="flex min-h-0 flex-col bg-neutral-950 text-white">
-            <div className="relative h-64 shrink-0 overflow-hidden border-b border-white/20 bg-neutral-950/85 sm:h-80 lg:h-[340px]">
+          <div className="flex min-h-0 flex-col bg-neutral-950 text-ink-fg">
+            <div className="relative h-64 shrink-0 overflow-hidden border-b border-ink-fg/20 bg-neutral-950/85 sm:h-80 lg:h-[340px]">
               <LazyImage
                 src={course.thumbnail}
                 alt={course.title}
@@ -560,7 +560,7 @@ export function CourseDetailPage() {
                           key={i}
                           className="flex items-start gap-3 p-4 border-b border-r border-neutral-900 hover:bg-neutral-0 transition-colors"
                         >
-                          <div className="shrink-0 w-7 h-7 bg-neutral-950 text-white text-[10px] font-bold flex items-center justify-center">
+                          <div className="shrink-0 w-7 h-7 bg-neutral-950 text-ink-fg text-[10px] font-bold flex items-center justify-center">
                             {String(i + 1).padStart(2, '0')}
                           </div>
                           <span className="text-sm font-medium leading-relaxed pt-1">{p}</span>
@@ -583,7 +583,7 @@ export function CourseDetailPage() {
                           to={`/instructors/${link.instructor.slug}`}
                           className="group flex items-start gap-4 border border-neutral-900 p-4 transition-colors hover:bg-neutral-0"
                         >
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-950 text-xl font-bold text-white">
+                          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-950 text-xl font-bold text-ink-fg">
                             {link.instructor.avatarUrl ? (
                               <img
                                 src={link.instructor.avatarUrl}
@@ -597,7 +597,7 @@ export function CourseDetailPage() {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                               <span className="text-base font-bold group-hover:underline">{link.instructor.name}</span>
-                              <span className="rounded-sm bg-neutral-950 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-white">
+                              <span className="rounded-sm bg-neutral-950 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-ink-fg">
                                 {link.role === 'mentor' ? '导师' : link.isPrimary ? '主讲' : '讲师'}
                               </span>
                             </div>
@@ -664,7 +664,7 @@ export function CourseDetailPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2">
                 {activeLesson && !activeLesson.isPreview && !isUnlocked ? (
-                  <div className="aspect-video bg-neutral-950 flex items-center justify-center text-white">
+                  <div className="aspect-video bg-neutral-950 flex items-center justify-center text-ink-fg">
                     <div className="text-center">
                       <Lock className="w-12 h-12 mx-auto mb-4" />
                       <h3 className="text-2xl font-bold tracking-tighter uppercase mb-2">报名后解锁</h3>
@@ -789,7 +789,7 @@ export function CourseDetailPage() {
                 <div className="border border-neutral-900">
                   {resourcesByChapter.map(({ chapter, lessons }, ci) => (
                     <div key={chapter.id} className={ci < resourcesByChapter.length - 1 ? 'border-b border-neutral-900' : ''}>
-                      <div className="p-4 bg-neutral-950 text-white">
+                      <div className="p-4 bg-neutral-950 text-ink-fg">
                         <div className="text-[10px] font-bold uppercase tracking-widest text-white/50 mb-1">
                           模块 {String(ci + 1).padStart(2, '0')}
                         </div>
@@ -801,7 +801,7 @@ export function CourseDetailPage() {
                             const locked = res.isLocked && !isUnlocked;
                             const content = (
                               <>
-                              <div className="shrink-0 w-9 h-9 bg-neutral-950 text-white flex items-center justify-center">
+                              <div className="shrink-0 w-9 h-9 bg-neutral-950 text-ink-fg flex items-center justify-center">
                                 {locked ? <Lock className="w-4 h-4" /> : resourceIcon(res.type)}
                               </div>
                               <div className="flex-1 min-w-0">
@@ -849,14 +849,14 @@ export function CourseDetailPage() {
                 {user ? (
                   <button
                     onClick={() => setPurchaseOpen(true)}
-                    className="px-6 py-3 bg-neutral-950 text-white font-bold uppercase tracking-widest text-xs hover:bg-neutral-950/85"
+                    className="px-6 py-3 bg-neutral-950 text-ink-fg font-bold uppercase tracking-widest text-xs hover:bg-neutral-950/85"
                   >
                     {isFree ? 'Free Enroll' : `Buy ¥${course.price}`}
                   </button>
                 ) : (
                   <Link
                     to="/auth/login"
-                    className="inline-flex px-6 py-3 bg-neutral-950 text-white font-bold uppercase tracking-widest text-xs hover:bg-neutral-950/85"
+                    className="inline-flex px-6 py-3 bg-neutral-950 text-ink-fg font-bold uppercase tracking-widest text-xs hover:bg-neutral-950/85"
                   >
                     Login
                   </Link>
@@ -904,14 +904,14 @@ export function CourseDetailPage() {
                       </div>
                       <div className="p-4 border-t border-neutral-900 flex flex-wrap gap-2">
                         {!user ? (
-                          <Link to="/auth/login" className="px-4 py-2 bg-neutral-950 text-white text-[10px] font-bold uppercase tracking-widest">
+                          <Link to="/auth/login" className="px-4 py-2 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest">
                             登录后开始
                           </Link>
                         ) : !started ? (
                           <button
                             onClick={() => startPracticeMutation.mutate(project.id)}
                             disabled={startPracticeMutation.isPending}
-                            className="px-4 py-2 bg-neutral-950 text-white text-[10px] font-bold uppercase tracking-widest disabled:opacity-50"
+                            className="px-4 py-2 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest disabled:opacity-50"
                           >
                             开始实践
                           </button>
@@ -929,7 +929,7 @@ export function CourseDetailPage() {
                               <button
                                 onClick={() => completePracticeMutation.mutate(project.id)}
                                 disabled={completePracticeMutation.isPending}
-                                className="px-4 py-2 bg-neutral-950 text-white text-[10px] font-bold uppercase tracking-widest disabled:opacity-50"
+                                className="px-4 py-2 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest disabled:opacity-50"
                               >
                                 标记完成
                               </button>
@@ -971,7 +971,7 @@ export function CourseDetailPage() {
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="px-3 py-1.5 border border-neutral-900 text-[10px] font-bold uppercase tracking-widest hover:bg-neutral-950 hover:text-white transition-colors"
+                className="px-3 py-1.5 border border-neutral-900 text-[10px] font-bold uppercase tracking-widest hover:bg-neutral-950 hover:text-ink-fg transition-colors"
               >
                 {tag}
               </span>
@@ -1051,7 +1051,7 @@ function ReviewsSection({
           <article key={r.id} className="border border-neutral-900 p-5 bg-neutral-0">
             <header className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-8 h-8 rounded-full bg-neutral-950 text-white text-xs font-bold uppercase flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-full bg-neutral-950 text-ink-fg text-xs font-bold uppercase flex items-center justify-center shrink-0">
                   {r.user.name.slice(0, 1)}
                 </span>
                 <div className="min-w-0">
@@ -1072,7 +1072,7 @@ function ReviewsSection({
                 type="button"
                 disabled={helpful.isPending}
                 onClick={() => helpful.mutate(r.id)}
-                className="text-[10px] font-bold uppercase tracking-widest border border-neutral-900 px-3 py-1.5 hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-50"
+                className="text-[10px] font-bold uppercase tracking-widest border border-neutral-900 px-3 py-1.5 hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-50"
               >
                 有用 ({r.helpful})
               </button>
@@ -1118,7 +1118,7 @@ function ReviewsSection({
               <button
                 type="submit"
                 disabled={creating.isPending || content.trim().length < 5}
-                className="w-full bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest py-3 disabled:opacity-50"
+                className="w-full bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest py-3 disabled:opacity-50"
               >
                 {creating.isPending ? '提交中…' : '提交评价'}
               </button>

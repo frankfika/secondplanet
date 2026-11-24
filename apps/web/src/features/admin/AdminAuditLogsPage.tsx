@@ -163,7 +163,7 @@ export function AdminAuditLogsPage() {
                 )}
               </div>
               <div className="col-span-12 md:col-span-2">
-                <span className="inline-flex px-2 py-0.5 bg-neutral-950 text-white text-[10px] font-bold uppercase tracking-widest font-mono">
+                <span className="inline-flex px-2 py-0.5 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest font-mono">
                   {log.action}
                 </span>
               </div>
@@ -195,14 +195,14 @@ export function AdminAuditLogsPage() {
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="px-3 py-2 border border-neutral-900 font-bold uppercase tracking-widest text-[10px] hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-30"
+              className="px-3 py-2 border border-neutral-900 font-bold uppercase tracking-widest text-[10px] hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-30"
             >
               上一页
             </button>
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages}
-              className="px-3 py-2 border border-neutral-900 font-bold uppercase tracking-widest text-[10px] hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-30"
+              className="px-3 py-2 border border-neutral-900 font-bold uppercase tracking-widest text-[10px] hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-30"
             >
               下一页
             </button>

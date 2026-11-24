@@ -43,7 +43,7 @@ function GenerationProgress({
   const active = Math.min(steps.length - 1, Math.floor((Math.max(0, progress) / 100) * steps.length));
   return (
     <div className="rounded-lg border border-neutral-200 bg-neutral-0 p-6 shadow-sm md:p-10">
-      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-neutral-950 text-white">
+      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-neutral-950 text-ink-fg">
         <LoaderCircle className="h-6 w-6 animate-spin motion-reduce:animate-none" />
       </div>
       <h2 className="mt-6 text-2xl font-semibold text-neutral-950">
@@ -56,7 +56,7 @@ function GenerationProgress({
       <p aria-live="polite" className="mt-3 text-sm font-medium text-neutral-800">{currentStep ?? steps[active]}</p>
       <ol className="mt-8 grid gap-3 md:grid-cols-2">
         {steps.map((step, index) => (
-          <li key={step} className={cn('flex items-center gap-3 rounded-lg border px-4 py-3 text-sm', index <= active ? 'border-neutral-950 bg-neutral-950 text-white' : 'border-neutral-200 text-neutral-500')}>
+          <li key={step} className={cn('flex items-center gap-3 rounded-lg border px-4 py-3 text-sm', index <= active ? 'border-neutral-950 bg-neutral-950 text-ink-fg' : 'border-neutral-200 text-neutral-500')}>
             <span className="flex h-6 w-6 items-center justify-center rounded-full border border-current text-xs">{index < active ? <Check className="h-3.5 w-3.5" /> : index + 1}</span>
             {step}
           </li>

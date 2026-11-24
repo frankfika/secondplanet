@@ -333,7 +333,7 @@ function GlobalSettingsTab() {
         <button
           onClick={handleSaveDraft}
           disabled={savingDraft}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
         >
           <Save className="w-3.5 h-3.5" /> {savingDraft ? '保存中…' : '保存草稿'}
         </button>
@@ -361,7 +361,7 @@ function GlobalSettingsTab() {
                 />
                 <button
                   onClick={addSiteKey}
-                  className="p-1.5 bg-neutral-950 text-white hover:bg-neutral-950/85 transition-colors"
+                  className="p-1.5 bg-neutral-950 text-ink-fg hover:bg-neutral-950/85 transition-colors"
                   title="新增"
                 >
                   <Plus className="w-4 h-4" />
@@ -384,7 +384,7 @@ function GlobalSettingsTab() {
                     <button
                       onClick={() => persistSiteRow(k)}
                       disabled={updateSiteKey.isPending}
-                      className="p-1.5 hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-50"
+                      className="p-1.5 hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-50"
                       title="保存此行"
                     >
                       <Save className="w-3.5 h-3.5" />
@@ -416,7 +416,7 @@ function GlobalSettingsTab() {
                 />
                 <button
                   onClick={addAppKey}
-                  className="p-1.5 bg-neutral-950 text-white hover:bg-neutral-950/85 transition-colors"
+                  className="p-1.5 bg-neutral-950 text-ink-fg hover:bg-neutral-950/85 transition-colors"
                   title="新增"
                 >
                   <Plus className="w-4 h-4" />
@@ -439,7 +439,7 @@ function GlobalSettingsTab() {
                     <button
                       onClick={() => persistAppRow(k)}
                       disabled={updateAppKey.isPending}
-                      className="p-1.5 hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-50"
+                      className="p-1.5 hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-50"
                       title="保存此行"
                     >
                       <Save className="w-3.5 h-3.5" />
@@ -603,7 +603,7 @@ function PageSettingsTab() {
           <button
             onClick={handleCreate}
             disabled={!newKey.trim() || createSetting.isPending}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest disabled:opacity-50"
           >
             <Plus className="w-3.5 h-3.5" /> 新增
           </button>
@@ -635,7 +635,7 @@ function PageSettingsTab() {
               <button
                 onClick={() => updateSetting.mutate({ key: row.key, value: tryParseJson(drafts[row.key] ?? '') })}
                 disabled={updateSetting.isPending}
-                className="p-2 hover:bg-neutral-950 hover:text-white disabled:opacity-50"
+                className="p-2 hover:bg-neutral-950 hover:text-ink-fg disabled:opacity-50"
                 title="保存此行"
               >
                 <Save className="w-3.5 h-3.5" />
@@ -829,7 +829,7 @@ function EnumsTab() {
           </select>
           <button
             onClick={creating ? cancelCreate : startCreate}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
             title="新增 enum value"
           >
             {creating ? <><X className="w-3.5 h-3.5" /> 取消</> : <><Plus className="w-3.5 h-3.5" /> 新增 value</>}
@@ -898,7 +898,7 @@ function EnumsTab() {
                     <button
                       onClick={submitCreate}
                       disabled={createEnum.isPending}
-                      className="p-1.5 hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-50"
+                      className="p-1.5 hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-50"
                       title="保存"
                     >
                       <Save className="w-3 h-3" />
@@ -952,14 +952,14 @@ function EnumsTab() {
                           <button
                             onClick={saveEdit}
                             disabled={updateEnum.isPending}
-                            className="p-1.5 hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-50"
+                            className="p-1.5 hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-50"
                             title="保存"
                           >
                             <Save className="w-3 h-3" />
                           </button>
                           <button
                             onClick={cancelEdit}
-                            className="p-1.5 hover:bg-neutral-950 hover:text-white transition-colors"
+                            className="p-1.5 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
                             title="取消"
                           >
                             <X className="w-3 h-3" />
@@ -981,7 +981,7 @@ function EnumsTab() {
                         <div className="col-span-1 flex items-center justify-end gap-1">
                           <button
                             onClick={() => beginEdit(it)}
-                            className="p-1.5 hover:bg-neutral-950 hover:text-white transition-colors"
+                            className="p-1.5 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
                             title="编辑"
                           >
                             <Edit2 className="w-3 h-3" />
@@ -1168,7 +1168,7 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
         <button
           onClick={creating ? cancelCreate : beginCreate}
           disabled={createMutation.isPending}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-white text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 disabled:opacity-50 transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 disabled:opacity-50 transition-colors"
         >
           {creating ? <><X className="w-3.5 h-3.5" /> 取消</> : <><Plus className="w-3.5 h-3.5" /> 新增</>}
         </button>
@@ -1185,7 +1185,7 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
       ) : (
         <div className="border-2 border-neutral-900 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-neutral-950 text-white">
+            <thead className="bg-neutral-950 text-ink-fg">
               <tr>
                 <th className="px-3 py-2 text-left font-bold uppercase tracking-widest">{primaryKey}</th>
                 {fields.map((f) => (
@@ -1224,7 +1224,7 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
                     <button
                       onClick={createRow}
                       disabled={createMutation.isPending}
-                      className="p-1 hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-50"
+                      className="p-1 hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-50"
                       title="保存"
                     >
                       <Save className="w-3.5 h-3.5" />
@@ -1256,7 +1256,7 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
                       <button
                         onClick={() => toggleActive(item)}
                         disabled={toggleMutation.isPending}
-                        className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest border-2 disabled:opacity-50 ${item.isActive !== false ? 'bg-neutral-950 text-white border-neutral-900' : 'border-neutral-900 text-neutral-900'}`}
+                        className={`px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest border-2 disabled:opacity-50 ${item.isActive !== false ? 'bg-neutral-950 text-ink-fg border-neutral-900' : 'border-neutral-900 text-neutral-900'}`}
                       >
                         {item.isActive !== false ? 'ON' : 'OFF'}
                       </button>
@@ -1264,16 +1264,16 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
                     <td className="px-3 py-2 text-right whitespace-nowrap">
                       {isEditing ? (
                         <>
-                          <button onClick={saveEdit} disabled={updateMutation.isPending} className="p-1 hover:bg-neutral-950 hover:text-white transition-colors disabled:opacity-50" title="保存">
+                          <button onClick={saveEdit} disabled={updateMutation.isPending} className="p-1 hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-50" title="保存">
                             <Save className="w-3.5 h-3.5" />
                           </button>
-                          <button onClick={cancelEdit} className="p-1 hover:bg-neutral-950 hover:text-white transition-colors" title="取消">
+                          <button onClick={cancelEdit} className="p-1 hover:bg-neutral-950 hover:text-ink-fg transition-colors" title="取消">
                             <X className="w-3.5 h-3.5" />
                           </button>
                         </>
                       ) : (
                         <>
-                          <button onClick={() => beginEdit(item)} className="p-1 hover:bg-neutral-950 hover:text-white transition-colors" title="编辑">
+                          <button onClick={() => beginEdit(item)} className="p-1 hover:bg-neutral-950 hover:text-ink-fg transition-colors" title="编辑">
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button onClick={() => requestRemove(item.id)} className="p-1 hover:bg-danger-100 hover:text-danger-500 transition-colors" title="删除">

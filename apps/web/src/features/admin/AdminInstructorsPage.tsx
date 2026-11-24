@@ -247,7 +247,7 @@ export function AdminInstructorsPage() {
             <button
               type="button"
               onClick={startCreate}
-              className="inline-flex items-center gap-2 bg-neutral-950 text-white px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
+              className="inline-flex items-center gap-2 bg-neutral-950 text-ink-fg px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
             >
               <Plus className="w-4 h-4" /> 新建讲师
             </button>
@@ -310,7 +310,7 @@ export function AdminInstructorsPage() {
                         <tr key={inst.id} className="border-t border-neutral-200 hover:bg-neutral-50">
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-3">
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-950 text-base font-bold text-white">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-950 text-base font-bold text-ink-fg">
                                 {inst.avatarUrl ? (
                                   <img src={inst.avatarUrl} alt={inst.name} className="h-full w-full object-cover" />
                                 ) : (
@@ -619,7 +619,7 @@ function InstructorFormView({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex items-center gap-2 bg-neutral-950 text-white px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
+          className="inline-flex items-center gap-2 bg-neutral-950 text-ink-fg px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
           {isSubmitting ? '提交中…' : isEditing ? '保存修改' : '创建讲师'}
@@ -769,7 +769,7 @@ function ExpertisesTab({
               setForm({ key: '', label: '', labelEn: '', orderIndex: 0 });
               setShowCreate(true);
             }}
-            className="inline-flex items-center gap-2 bg-neutral-950 text-white px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
+            className="inline-flex items-center gap-2 bg-neutral-950 text-ink-fg px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
           >
             <Plus className="w-4 h-4" /> 新建专长
           </button>
@@ -817,7 +817,7 @@ function ExpertisesTab({
             <button
               type="submit"
               disabled={createMut.isPending}
-              className="inline-flex items-center gap-1 bg-neutral-950 text-white px-3 py-1.5 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 disabled:opacity-50"
+              className="inline-flex items-center gap-1 bg-neutral-950 text-ink-fg px-3 py-1.5 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" /> 创建
             </button>

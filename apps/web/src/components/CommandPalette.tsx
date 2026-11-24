@@ -480,7 +480,7 @@ let runningIdx = matchedCommands.length;
                       'w-full text-left px-5 py-2 flex items-center justify-between gap-2',
                       'transition-colors',
                       selected
-                        ? 'bg-neutral-950 text-white'
+                        ? 'bg-neutral-950 text-ink-fg'
                         : 'text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-200',
                     )}
                   >
@@ -491,7 +491,7 @@ let runningIdx = matchedCommands.length;
                     <ArrowUpRight
                       className={cn(
                         'w-3.5 h-3.5 shrink-0',
-                        selected ? 'text-white/80' : 'text-neutral-400',
+                        selected ? 'text-ink-fg/80' : 'text-neutral-400',
                       )}
                     />
                   </button>

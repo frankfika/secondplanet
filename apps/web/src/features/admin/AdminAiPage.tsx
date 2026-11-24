@@ -207,7 +207,7 @@ export function AdminAiPage() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="font-bold uppercase">{PRESETS[row.provider as keyof typeof PRESETS]?.label ?? row.provider}</strong>
-                      {row.isActive && <span className="bg-neutral-950 px-2 py-0.5 text-[10px] font-bold uppercase text-white">Active</span>}
+                      {row.isActive && <span className="bg-neutral-950 px-2 py-0.5 text-[10px] font-bold uppercase text-ink-fg">Active</span>}
                       {row.verifiedAt ? (
                         <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
                           <CheckCircle2 className="h-4 w-4" /> Verified
@@ -225,7 +225,7 @@ export function AdminAiPage() {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" onClick={() => verifyMutation.mutate(row.provider)} disabled={verifyMutation.isPending}
-                      className="inline-flex items-center gap-1 border border-neutral-900 px-3 py-2 text-xs font-bold uppercase hover:bg-neutral-950 hover:text-white disabled:opacity-50">
+                      className="inline-flex items-center gap-1 border border-neutral-900 px-3 py-2 text-xs font-bold uppercase hover:bg-neutral-950 hover:text-ink-fg disabled:opacity-50">
                       <PlugZap className="h-4 w-4" /> Verify
                     </button>
                     <button type="button" onClick={() => edit(row)} className="inline-flex items-center gap-1 border border-neutral-900 px-3 py-2 text-xs font-bold uppercase hover:bg-neutral-100">
@@ -305,7 +305,7 @@ export function AdminAiPage() {
 
         <div className="mt-5 flex gap-2">
           <button type="submit" disabled={saveMutation.isPending}
-            className="bg-neutral-950 px-5 py-3 text-xs font-bold uppercase tracking-widest text-white disabled:opacity-50">
+            className="bg-neutral-950 px-5 py-3 text-xs font-bold uppercase tracking-widest text-ink-fg disabled:opacity-50">
             {saveMutation.isPending ? '保存中…' : editingProvider ? '保存修改' : '加密保存'}
           </button>
           {editingProvider && <button type="button" onClick={reset} className="border border-neutral-900 px-5 py-3 text-xs font-bold uppercase tracking-widest">取消</button>}
@@ -473,7 +473,7 @@ function RuntimeControlTab({
             if (personalDisabled && !confirm('确认临时关闭 AI 个人课程?学员侧最迟 30–60s 生效,进行中的生成会 503 失败。')) return;
             personalMutation.mutate();
           }}
-          className="bg-neutral-950 px-4 py-2 text-xs font-bold uppercase text-white disabled:opacity-50"
+          className="bg-neutral-950 px-4 py-2 text-xs font-bold uppercase text-ink-fg disabled:opacity-50"
           data-testid="runtime-personal-submit"
         >
           保存
@@ -509,7 +509,7 @@ function RuntimeControlTab({
               return;
             budgetMutation.mutate();
           }}
-          className="bg-neutral-950 px-4 py-2 text-xs font-bold uppercase text-white disabled:opacity-50"
+          className="bg-neutral-950 px-4 py-2 text-xs font-bold uppercase text-ink-fg disabled:opacity-50"
           data-testid="runtime-budget-submit"
         >
           {query.data.platformProviderBudgetDisabled ? '恢复平台 Provider 预算' : '临时关闭平台 Provider 预算'}
@@ -585,7 +585,7 @@ function MetricsTab() {
             data-testid={`metrics-window-${w}`}
             className={`px-4 py-2 text-xs font-bold uppercase border ${
               windowMinutes === w
-                ? 'bg-neutral-950 text-white border-neutral-900'
+                ? 'bg-neutral-950 text-ink-fg border-neutral-900'
                 : 'bg-neutral-0 text-neutral-700 border-neutral-300 hover:border-neutral-900'
             }`}
           >
@@ -719,7 +719,7 @@ function DlqTab() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <strong className="font-mono text-xs" data-testid={`dlq-row-${row.id}`}>{row.id}</strong>
-                      <span className="bg-neutral-950 px-2 py-0.5 text-[10px] font-bold uppercase text-white">{row.type}</span>
+                      <span className="bg-neutral-950 px-2 py-0.5 text-[10px] font-bold uppercase text-ink-fg">{row.type}</span>
                       {row.errorCode && (
                         <span className="border border-red-700 px-2 py-0.5 text-[10px] font-bold uppercase text-red-700">
                           {row.errorCode}
@@ -738,7 +738,7 @@ function DlqTab() {
                     }}
                     disabled={replayMutation.isPending}
                     data-testid={`dlq-replay-${row.id}`}
-                    className="border border-neutral-900 px-3 py-2 text-xs font-bold uppercase hover:bg-neutral-950 hover:text-white disabled:opacity-50"
+                    className="border border-neutral-900 px-3 py-2 text-xs font-bold uppercase hover:bg-neutral-950 hover:text-ink-fg disabled:opacity-50"
                   >
                     Replay
                   </button>
@@ -799,7 +799,7 @@ function AlertsTab() {
         onClick={() => evaluateMutation.mutate()}
         disabled={evaluateMutation.isPending}
         data-testid="alerts-evaluate"
-        className="bg-neutral-950 px-4 py-2 text-xs font-bold uppercase text-white disabled:opacity-50"
+        className="bg-neutral-950 px-4 py-2 text-xs font-bold uppercase text-ink-fg disabled:opacity-50"
       >
         {evaluateMutation.isPending ? '评估中…' : '评估告警'}
       </button>

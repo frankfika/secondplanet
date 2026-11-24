@@ -132,7 +132,7 @@ export function AdminEnterprisePage() {
               <div className="col-span-12 md:col-span-1 flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                 <button
                   onClick={() => setPendingDelete(inq)}
-                  className="p-2 hover:bg-neutral-950 hover:text-white transition-colors"
+                  className="p-2 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
                   title="删除"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

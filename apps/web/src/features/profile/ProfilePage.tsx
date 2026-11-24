@@ -150,7 +150,7 @@ export function ProfilePage() {
 
   return (
     <div className="min-h-[70dvh] bg-neutral-50 pb-24 text-neutral-900 md:pb-0">
-      <section className="border-b border-neutral-900 bg-neutral-950 text-white">
+      <section className="border-b border-neutral-900 bg-neutral-950 text-ink-fg">
         <div className="mx-auto max-w-7xl px-6 py-12 md:py-16">
           <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.3em] text-white/50">
             / 我的个人中心
@@ -274,7 +274,7 @@ export function ProfilePage() {
                 to={to}
                 className={`group flex min-h-[112px] items-start gap-4 p-5 transition-colors hover:bg-neutral-50 ${index < 3 ? 'lg:border-b' : ''} ${index < 4 ? 'sm:border-b lg:border-b-0' : ''} ${index % 2 === 0 ? 'sm:border-r' : ''} ${index % 3 !== 2 ? 'lg:border-r' : 'lg:border-r-0'} border-neutral-100`}
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-neutral-950 text-white">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-neutral-950 text-ink-fg">
                   <Icon className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -333,7 +333,7 @@ export function ProfilePage() {
                 )) : (
                   <div className="p-10 text-center">
                     <p className="mb-4 text-sm text-neutral-600">还没有报名课程</p>
-                    <Link to="/courses" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-neutral-950 px-4 py-2 text-xs font-bold uppercase tracking-widest text-white">
+                    <Link to="/courses" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-neutral-950 px-4 py-2 text-xs font-bold uppercase tracking-widest text-ink-fg">
                       浏览课程 <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>

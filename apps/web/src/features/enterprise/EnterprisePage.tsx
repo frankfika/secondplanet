@@ -246,7 +246,7 @@ export function EnterprisePage() {
       <section
         ref={heroRef}
         className={cn(
-          'border-b border-neutral-900 bg-neutral-950 text-white overflow-hidden transition-[max-height,opacity] duration-300 ease-out',
+          'border-b border-neutral-900 bg-neutral-950 text-ink-fg overflow-hidden transition-[max-height,opacity] duration-300 ease-out',
           isCollapsed ? 'max-h-0 opacity-0' : 'max-h-[1200px] opacity-100',
         )}
         aria-hidden={isCollapsed}
@@ -403,7 +403,7 @@ export function EnterprisePage() {
       </section>
 
       {/* ==================== INQUIRY FORM (SPLIT) ==================== */}
-      <section id="inquiry" className="border-b border-neutral-900 bg-neutral-950 text-white">
+      <section id="inquiry" className="border-b border-neutral-900 bg-neutral-950 text-ink-fg">
         <div className="grid grid-cols-1 lg:grid-cols-2">
           {/* Left: pitch */}
           <div className="p-10 md:p-16 lg:p-20 border-b lg:border-b-0 lg:border-r border-white/20 flex flex-col justify-center">
@@ -459,7 +459,7 @@ export function EnterprisePage() {
           <div className="p-10 md:p-16 lg:p-20 bg-neutral-50 text-neutral-900">
             {success ? (
               <div className="flex flex-col items-center justify-center h-full text-center">
-                <div className="w-16 h-16 bg-neutral-950 text-white flex items-center justify-center mb-6">
+                <div className="w-16 h-16 bg-neutral-950 text-ink-fg flex items-center justify-center mb-6">
                   <Check className="w-8 h-8" strokeWidth={3} />
                 </div>
                 <h3 className="text-3xl font-bold tracking-tighter mb-3 break-words">{t('company.contact.success.title', '收到!')}</h3>
@@ -563,7 +563,7 @@ export function EnterprisePage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full inline-flex items-center justify-between gap-6 bg-neutral-950 text-white px-6 py-5 font-bold uppercase tracking-wider text-sm hover:bg-neutral-950/85 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full inline-flex items-center justify-between gap-6 bg-neutral-950 text-ink-fg px-6 py-5 font-bold uppercase tracking-wider text-sm hover:bg-neutral-950/85 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span>{submitting ? t('company.contact.submitting', '提交中...') : t('company.contact.submit', '提交咨询')}</span>
                   <Send className="w-5 h-5" />

@@ -193,7 +193,7 @@ export function HackathonDetailPage() {
           </div>
 
           {/* Content */}
-          <div className="lg:col-span-5 p-6 md:p-12 lg:p-16 flex flex-col justify-center bg-neutral-950 text-white">
+          <div className="lg:col-span-5 p-6 md:p-12 lg:p-16 flex flex-col justify-center bg-neutral-950 text-ink-fg">
             <div className="flex items-center gap-2 mb-6 flex-wrap">
               <HackathonStatusBadge status={hackathon.status} className="border-white bg-neutral-0 text-neutral-900" />
             </div>
@@ -339,7 +339,7 @@ export function HackathonDetailPage() {
                   </BrutalPanel>
                 )}
                 {hackathon.registrationMode !== 'internal' && hackathon.registrationUrl && hackathon.status !== 'cancelled' && hackathon.status !== 'finished' && hackathon.status !== 'judging' && (
-                  <div className="border-2 border-neutral-900 dark:border-neutral-700 bg-neutral-950 text-white p-6 flex items-center justify-between gap-4">
+                  <div className="border-2 border-neutral-900 dark:border-neutral-700 bg-neutral-950 text-ink-fg p-6 flex items-center justify-between gap-4">
                     <div>
                       <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-white/70 mb-1">Ready to build?</div>
                       <div className="font-bold">报名后，按外部页面完成参赛登记</div>
@@ -353,7 +353,7 @@ export function HackathonDetailPage() {
               <div className="space-y-6">
                 {hackathon.prizes && (
                   <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100">
-                    <div className="bg-neutral-950 text-white p-4 flex items-center gap-2">
+                    <div className="bg-neutral-950 text-ink-fg p-4 flex items-center gap-2">
                       <span className="text-[10px] font-bold uppercase tracking-widest">{t('hackathon.prizes.label', 'Prizes')}</span>
                     </div>
                     <div className="p-5">
@@ -362,7 +362,7 @@ export function HackathonDetailPage() {
                   </div>
                 )}
                 <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100">
-                  <div className="bg-neutral-950 text-white p-4">
+                  <div className="bg-neutral-950 text-ink-fg p-4">
                     <span className="text-[10px] font-bold uppercase tracking-widest">{t('hackathon.judges.label', 'Judges')}</span>
                   </div>
                   <div className="p-5">
@@ -419,7 +419,7 @@ function CountStat({ label, value, icon }: { label: string; value: number; icon?
 function BrutalPanel({ label, title, children }: { label: string; title: string; children: React.ReactNode }) {
   return (
     <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100">
-      <div className="bg-neutral-950 text-white p-4 flex items-center justify-between">
+      <div className="bg-neutral-950 text-ink-fg p-4 flex items-center justify-between">
         <span className="text-[10px] font-bold uppercase tracking-widest">{label}</span>
         <span className="text-[10px] font-bold uppercase tracking-widest text-white/70">{title}</span>
       </div>

@@ -245,7 +245,7 @@ function CoursesSection() {
           </div>
           <Link
             to="/courses"
-            className="text-sm text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-white font-medium hidden sm:inline-flex items-center gap-1"
+            className="text-sm text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg font-medium hidden sm:inline-flex items-center gap-1"
           >
             浏览全部 <ArrowUpRight className="w-4 h-4" />
           </Link>
@@ -394,7 +394,7 @@ function DegreesSection() {
           </div>
           <Link
             to="/degrees"
-            className="text-sm text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-white font-medium hidden sm:inline-flex items-center gap-1"
+            className="text-sm text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg font-medium hidden sm:inline-flex items-center gap-1"
           >
             浏览全部 <ArrowUpRight className="w-4 h-4" />
           </Link>
@@ -512,7 +512,7 @@ function HackathonCard({ h }: { h: Hackathon }) {
       className="group block border border-neutral-900 hover:bg-neutral-100 transition overflow-hidden"
     >
       <div
-        className={`relative flex flex-col justify-end p-5 md:p-6 text-white ${
+        className={`relative flex flex-col justify-end p-5 md:p-6 text-ink-fg ${
           isActive ? 'bg-neutral-950' : 'bg-neutral-950/85'
         }`}
       >
@@ -593,7 +593,7 @@ function HackathonsSection() {
           </div>
           <Link
             to="/hackathons"
-            className="text-sm text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-white font-medium hidden sm:inline-flex items-center gap-1"
+            className="text-sm text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg font-medium hidden sm:inline-flex items-center gap-1"
           >
             全部赛事 <ArrowUpRight className="w-4 h-4" />
           </Link>
@@ -627,7 +627,7 @@ function HackathonsSection() {
               to={`/hackathons/${main.id}`}
               className="lg:col-span-2 block border border-neutral-900 overflow-hidden group hover:bg-neutral-100 transition"
             >
-              <div className="aspect-[2/1] bg-neutral-950 p-6 md:p-8 flex flex-col justify-end text-white">
+              <div className="aspect-[2/1] bg-neutral-950 p-6 md:p-8 flex flex-col justify-end text-ink-fg">
                 <span className="text-xs font-medium opacity-80">
                   {mainCountdown.phase === 'upcoming' && '⏰ '}
                   {mainCountdown.phase === 'active' && '🔴 LIVE · '}
@@ -653,7 +653,7 @@ function HackathonsSection() {
                     </span>
                   )}
                 </div>
-                <span className="text-sm px-4 py-2 bg-neutral-950 text-white font-medium group-hover:bg-neutral-800 transition">
+                <span className="text-sm px-4 py-2 bg-neutral-950 text-ink-fg font-medium group-hover:bg-neutral-800 transition">
                   {mainRegistered ? '我的参赛' : mainCountdown.phase === 'ended' ? '查看详情' : '前往报名'}
                 </span>
               </div>
@@ -690,7 +690,7 @@ function AiTutorSection() {
   return (
     <section className="py-16 md:py-24">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-neutral-950 p-8 md:p-16 text-white relative overflow-hidden">
+        <div className="bg-neutral-950 p-8 md:p-16 text-ink-fg relative overflow-hidden">
           <div className="relative grid md:grid-cols-2 gap-8 items-center">
             <div>
               <span className="text-xs px-2 py-0.5 bg-neutral-0/20 text-white font-medium">
@@ -720,7 +720,7 @@ function AiTutorSection() {
               </div>
               <div className="space-y-3">
                 <div className="flex gap-2 items-start">
-                  <div className="w-7 h-7 rounded-full bg-neutral-950 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                  <div className="w-7 h-7 rounded-full bg-neutral-950 text-ink-fg flex items-center justify-center text-xs font-bold flex-shrink-0">
                     我
                   </div>
                   <div className="text-sm bg-neutral-100 p-3 text-neutral-900">
@@ -934,7 +934,7 @@ function HeroPreviewCard() {
                   {c.title}
                 </div>
               </div>
-              <span className="text-xs px-2 py-0.5 bg-neutral-950 text-white whitespace-nowrap">
+              <span className="text-xs px-2 py-0.5 bg-neutral-950 text-ink-fg whitespace-nowrap">
                 {c.enrollmentCount} 人已报名
               </span>
             </div>
@@ -1015,7 +1015,7 @@ function HeroPreviewCard() {
       </Link>
       <div className="mt-3 p-3 bg-neutral-100 border border-neutral-900">
         <div className="flex items-start gap-2">
-          <div className="w-6 h-6 rounded-full bg-neutral-950 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+          <div className="w-6 h-6 rounded-full bg-neutral-950 flex items-center justify-center text-ink-fg text-xs font-bold flex-shrink-0">
             AI
           </div>
           <div className="text-sm text-neutral-900">

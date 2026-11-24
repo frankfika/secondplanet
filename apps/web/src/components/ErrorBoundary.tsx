@@ -91,7 +91,7 @@ function ErrorFallback({ error, reset }: { error: Error; reset: () => void }) {
           <button
             type="button"
             onClick={reset}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-neutral-950 text-white rounded-md hover:bg-neutral-950/85 transition-colors text-sm font-medium min-h-[44px]"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg rounded-md hover:bg-neutral-950/85 transition-colors text-sm font-medium min-h-[44px]"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             重试

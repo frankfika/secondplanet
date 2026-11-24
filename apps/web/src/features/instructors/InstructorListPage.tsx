@@ -105,7 +105,7 @@ export function InstructorListPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-white">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-ink-fg">
       <Seo
         title="讲师 · SecondPlanet"
         description="来自一线的 AI / 云 / 安全 / 产品 讲师 — 正在写代码、做产品的人，不是 PPT 复读机"
@@ -181,8 +181,8 @@ export function InstructorListPage() {
                     className={cn(
                       'flex h-9 items-center px-3 text-left text-sm transition-colors',
                       sort === o.key
-                        ? 'bg-neutral-950 text-white'
-                        : 'border border-neutral-200 text-neutral-700 hover:border-neutral-900 dark:border-neutral-800 dark:text-neutral-300',
+                        ? 'bg-neutral-950 text-ink-fg'
+                        : 'border border-neutral-200 text-neutral-700 hover:border-neutral-900 dark:border-neutral-800 dark:text-neutral-600',
                     )}
                   >
                     {o.label}
@@ -274,8 +274,8 @@ function Chip({ active, onClick, label }: { active: boolean; onClick: () => void
       className={cn(
         'inline-flex min-h-8 items-center px-3 py-1 text-xs font-semibold transition-colors',
         active
-          ? 'bg-neutral-950 text-white'
-          : 'border border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300',
+          ? 'bg-neutral-950 text-ink-fg'
+          : 'border border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-950',
       )}
     >
       {label}
@@ -290,7 +290,7 @@ function InstructorCard({ instructor }: { instructor: InstructorSummary }) {
       className="group flex h-full flex-col border border-neutral-200 bg-neutral-0 p-5 transition-colors hover:border-neutral-900 dark:border-neutral-800 dark:bg-neutral-900"
     >
       <div className="flex items-start gap-4">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-950 text-2xl font-bold text-white">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-950 text-2xl font-bold text-ink-fg">
           {instructor.avatarUrl ? (
             <img src={instructor.avatarUrl} alt={`${instructor.name} 的头像`} className="h-full w-full object-cover" />
           ) : (
@@ -308,14 +308,14 @@ function InstructorCard({ instructor }: { instructor: InstructorSummary }) {
       </div>
 
       {instructor.headline && (
-        <p className="mt-4 line-clamp-2 text-sm leading-6 text-neutral-700 dark:text-neutral-300">
+        <p className="mt-4 line-clamp-2 text-sm leading-6 text-neutral-700 dark:text-neutral-600">
           {instructor.headline}
         </p>
       )}
 
       <div className="mt-4 flex flex-wrap gap-1.5">
         {instructor.expertiseLinks.slice(0, 3).map(({ expertise }) => (
-          <span key={expertise.id} className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+          <span key={expertise.id} className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
             {expertise.label}
           </span>
         ))}

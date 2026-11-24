@@ -100,6 +100,8 @@ flowchart LR
 - **白盒 + 闭源友好**:mock 支付 / 退款在生产 503,真实业务依赖 webhook(未启用前关闭)
 - **可观测**:`/api/v1/health/ready` 暴露 mysql/redis/minio 三件套状态
 - **渐进式 Go 迁移**:`apps/api-go` 仅用于迁移验证；NestJS 是唯一生产 API。AI、URL 导入、对象存储和完整 E2E 未通过切流门禁前，禁止将流量路由到 Go 实现。
+- **设计 token 收口**:全站颜色只走 `apps/web/src/styles/tokens.css`（规则见 `apps/web/DESIGN.md`）。恒定深底（黑卡 / hero / toast）只用 `bg-neutral-950` + `text-ink-fg`（墨色永远配浅字，两主题恒亮）；其余 neutral 全部随主题翻转。`node apps/web/scripts/migrate-ink-surface.mjs --check` 校验表面/文字配对。
+- **字体自托管**:不依赖外部 CDN，`@fontsource` + 本地 Satoshi，OFL-1.1 已入扫描白名单。
 
 ---
 

@@ -55,7 +55,7 @@ export function HackathonCard({ hackathon, isOrganizer }: HackathonCardProps) {
         <div className="flex flex-wrap items-center gap-2 mb-2">
           <HackathonStatusBadge status={hackathon.status} />
           {hackathon.myRegistration?.status === 'registered' && (
-            <span className="inline-flex items-center px-2 py-0.5 bg-neutral-950 text-white text-[10px] font-bold uppercase tracking-widest">
+            <span className="inline-flex items-center px-2 py-0.5 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest">
               <I18nText k="hackathon.registered" default="已报名" />
             </span>
           )}

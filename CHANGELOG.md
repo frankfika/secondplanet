@@ -19,6 +19,20 @@
 - **README 中英文版同步单仓口径**：标题与简介去掉「企业版 / Community」分版表述，补仓库信息表（Git 地址、分支策略、许可证、治理文件）、`scripts/` 与 `.github/workflows/` 代码地图、`pnpm setup:demo` 与 `bash scripts/scan.sh` 门禁命令，并按实测回填指标（API 81 suites / 666 tests、Web 64 files / 339 tests、deploy 17/17、Prisma 索引 121、迁移 29、API domain 37）。
 - **安全**：`apps/api-go/docs/phase-1-milestone-report.md` 里误留的 refresh_token 改为 `<redacted>`（由新增的 `scripts/scan.sh` 扫出）。
 
+### Fix — 黑客松报名闭环
+
+- **评审中禁止报名**：`judging` / `finished` / `cancelled` 状态后端拒绝报名，前端详情页同步隐藏报名入口（此前详情页只挡了 `finished`/`cancelled`）。
+- **报名强制登录**：未登录点报名跳登录页，登录/注册完成后回跳原报名页；注册页补 `register=1` 深链直达。
+- **手机端**：列表页 hero 不再占满首屏、状态筛选栏不再被截断，报名按钮可直接点击跳转。
+
+### Changed — 视觉底座暗色模式修复（治本）
+
+- **背景**：`c630fa6` 把全站硬编码颜色迁到 design token 后，暗色阶整体反转（`neutral-900` 变主文字浅色 #eeeeec、`neutral-50` 变深色 #111110），历史 `dark:` 钉扎批量失效，axe 无障碍门禁连环报警。
+- **定下的规则**：**恒定深底只能用 `neutral-950`（两主题都是最深），其余 neutral 一律视为随主题翻转**。新增语义 token `--ink-fg`（`text-ink-fg`）：墨面上的文字两主题恒亮，「墨色永远配浅字」。
+- **落地**：全站黑卡 `bg-neutral-900` → `bg-neutral-950` 并配套 hover 修复；`text-neutral-0` / `dark:text-neutral-50` / `dark:border-neutral-50` 等旧阶钉扎全量清理；主按钮暗色 brand-700 是浅青，补 `dark:text-neutral-950`。
+- **门禁脚本**：新增 `apps/web/scripts/migrate-ink-surface.mjs`，按「墨面 / 翻转面 / 彩色底」三类表面校验文字 token 是否配对（`--check` 有违规即 exit 1，可进 CI）。
+- **字体全自托管**：`@fontsource/noto-sans-sc`、`@fontsource/jetbrains-mono`、本地 Satoshi（`apps/web/public/fonts/satoshi/`），OFL-1.1 加入扫描白名单。
+
 ---
 
 ## v1.11.0 (2026-11-06)

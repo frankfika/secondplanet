@@ -36,10 +36,10 @@
     line-height: 1.65;
   }
 
-  /* 暗色页底 = neutral-50(该 token 在暗色下是全表最深的一档 #111110)。
-     不用 neutral-950:它是「反色面」,暗色下会翻成浅面,拿来做页底会白屏。 */
+  /* 暗色页底 = neutral-950(墨面 token,两主题都是最深 #0d0c0a),
+     跟应用根节点的 dark:bg-neutral-950 一致,避免 overscroll 时闪出浅色。 */
   .dark body {
-    background-color: var(--neutral-50);
+    background-color: var(--neutral-950);
     color: var(--neutral-900);
   }
 

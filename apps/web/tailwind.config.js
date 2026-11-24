@@ -60,6 +60,8 @@ export default {
         info:    semantic('info'),
         xp:      duo('xp'),
         cert:    duo('cert'),
+        // 墨面(neutral-950)上的文字:两主题恒亮,不随主题翻
+        ink:     { fg: 'rgb(var(--ink-fg-rgb) / <alpha-value>)' },
       },
       fontFamily: {
         // 拉丁 Satoshi 在前,中文思源黑体兜底 —— 正文字体家族上限 2 个(见 DESIGN.md §3)

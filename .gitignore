@@ -93,3 +93,4 @@ apps/api-go/coverage.html
 # 本地工作区说明（仓库外的个人工作台文件）
 /WORKSPACE.md
 /*.code-workspace
+/test-results/

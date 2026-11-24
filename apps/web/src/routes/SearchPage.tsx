@@ -190,12 +190,12 @@ export function SearchPage() {
                   className={cn(
                     'px-3 py-1.5 text-xs font-bold uppercase tracking-widest transition-colors rounded-md',
                     active
-                      ? 'bg-neutral-950 text-white'
+                      ? 'bg-neutral-950 text-ink-fg'
                       : 'bg-transparent text-neutral-600 dark:text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-100',
                   )}
                 >
                   {t.label}
-                  <span className={cn('ml-1.5 font-mono', active ? 'text-white/80' : 'text-neutral-400')}>
+                  <span className={cn('ml-1.5 font-mono', active ? 'text-ink-fg/80' : 'text-neutral-400')}>
                     {count}
                   </span>
                 </button>
@@ -471,7 +471,7 @@ function InstructorResultCard({ item }: { item: SearchResult }) {
       to={item.href}
       className="group rounded-lg bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 hover:border-neutral-900 hover:shadow-md transition p-5 flex items-start gap-4"
     >
-      <div className="w-14 h-14 rounded-sm bg-neutral-950 flex items-center justify-center text-white text-xl font-bold shrink-0">
+      <div className="w-14 h-14 rounded-sm bg-neutral-950 flex items-center justify-center text-ink-fg text-xl font-bold shrink-0">
         {initial}
       </div>
       <div className="flex-1 min-w-0">

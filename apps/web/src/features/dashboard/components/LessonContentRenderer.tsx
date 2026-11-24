@@ -27,7 +27,7 @@ function Markdown({ children }: { children: string }) {
         ul: ({ children: content }) => <ul className="my-4 list-disc space-y-2 pl-6 leading-7 text-neutral-800">{content}</ul>,
         ol: ({ children: content }) => <ol className="my-4 list-decimal space-y-2 pl-6 leading-7 text-neutral-800">{content}</ol>,
         code: ({ children: content, className }) => className
-          ? <code className={cn('block overflow-x-auto rounded-lg bg-neutral-950 p-4 text-sm leading-6 text-white/90', className)}>{content}</code>
+          ? <code className={cn('block overflow-x-auto rounded-lg bg-neutral-950 p-4 text-sm leading-6 text-ink-fg/90', className)}>{content}</code>
           : <code className="rounded bg-neutral-100 px-1.5 py-0.5 text-[0.9em] text-neutral-950">{content}</code>,
         blockquote: ({ children: content }) => <blockquote className="my-5 border-l-4 border-neutral-300 pl-5 italic text-neutral-600">{content}</blockquote>,
       }}
@@ -60,7 +60,7 @@ export function LessonContentRenderer({ blocks }: { blocks: LessonBlock[] }) {
             return <BlockShell key={block.id} id={block.id} className={cn('my-8 rounded-lg border p-5', block.tone === 'warning' ? 'border-amber-300 bg-amber-50' : 'border-neutral-200 bg-neutral-50')}><div className="flex items-center gap-2 font-semibold text-neutral-950"><Icon className="h-5 w-5" />{block.title}</div><Markdown>{block.markdown}</Markdown></BlockShell>;
           }
           case 'example':
-            return <BlockShell key={block.id} id={block.id} className="my-8 rounded-lg bg-neutral-950 p-6 text-white"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">Worked example</p><h2 className="mt-2 text-xl font-semibold">{block.title}</h2><p className="mt-3 text-sm leading-6 text-white/70">{block.scenario}</p><ol className="mt-5 space-y-4">{block.walkthrough.map((step, index) => <li key={step} className="flex gap-3 text-sm leading-6"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-xs text-black">{index + 1}</span><span>{step}</span></li>)}</ol></BlockShell>;
+            return <BlockShell key={block.id} id={block.id} className="my-8 rounded-lg bg-neutral-950 p-6 text-ink-fg"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">Worked example</p><h2 className="mt-2 text-xl font-semibold">{block.title}</h2><p className="mt-3 text-sm leading-6 text-white/70">{block.scenario}</p><ol className="mt-5 space-y-4">{block.walkthrough.map((step, index) => <li key={step} className="flex gap-3 text-sm leading-6"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-0 text-xs text-neutral-900">{index + 1}</span><span>{step}</span></li>)}</ol></BlockShell>;
           case 'steps':
             return <BlockShell key={block.id} id={block.id} className="my-8"><h2 className="text-2xl font-semibold text-neutral-950">{block.title}</h2><div className="mt-4 space-y-3">{block.items.map((item, index) => <div key={`${block.id}-${index}`} className="rounded-lg border border-neutral-200 p-5"><h3 className="font-semibold text-neutral-950">{index + 1}. {item.title}</h3><Markdown>{item.markdown}</Markdown></div>)}</div></BlockShell>;
           case 'misconception':

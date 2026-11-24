@@ -240,14 +240,14 @@ export function LegalPage({
                   {contactEmail ? (
                     <a
                       href={`mailto:${contactEmail}`}
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-white text-sm font-bold uppercase tracking-wider hover:bg-neutral-950/85 transition-colors"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg text-sm font-bold uppercase tracking-wider hover:bg-neutral-950/85 transition-colors"
                     >
                       {contactEmail}
                     </a>
                   ) : (
                     <Link
                       to="/enterprise#inquiry"
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-white text-sm font-bold uppercase tracking-wider hover:bg-neutral-950/85 transition-colors"
+                      className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg text-sm font-bold uppercase tracking-wider hover:bg-neutral-950/85 transition-colors"
                     >
                       提交联系申请
                     </Link>

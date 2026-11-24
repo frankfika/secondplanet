@@ -56,9 +56,9 @@ const TONE_DOT: Record<Tone, string> = {
 };
 
 const TONE_CHIP: Record<Tone, string> = {
-  success: 'bg-neutral-950 text-white',
+  success: 'bg-neutral-950 text-ink-fg',
   warning: 'border border-neutral-900 text-neutral-900 bg-neutral-0',
-  danger: 'bg-neutral-950 text-white',
+  danger: 'bg-neutral-950 text-ink-fg',
   info: 'border border-neutral-900 text-neutral-900 bg-neutral-0',
   neutral: 'border border-neutral-400 text-neutral-600 bg-neutral-0',
 };
@@ -171,7 +171,7 @@ export function AdminDashboardPage() {
             <h3 className="text-xs font-bold uppercase tracking-widest">待办事项</h3>
             <Link
               to="/admin/enterprise"
-              className="text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-white px-1"
+              className="text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg px-1"
             >
               查看企业咨询 →
             </Link>
@@ -261,7 +261,7 @@ export function AdminDashboardPage() {
                 <span>审计日志:</span>
                 <Link
                   to="/admin/audit"
-                  className="text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-white px-1"
+                  className="text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg px-1"
                 >
                   查看 →
                 </Link>
@@ -270,7 +270,7 @@ export function AdminDashboardPage() {
           )}
           <Link
             to="/admin/courses"
-            className="mt-4 block text-center text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-white py-2 border border-neutral-900"
+            className="mt-4 block text-center text-[10px] font-bold uppercase tracking-widest text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg py-2 border border-neutral-900"
           >
             查看课程管理 →
           </Link>
