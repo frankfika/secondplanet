@@ -1,61 +1,69 @@
-/**
- * HomePage — P0-5 落地版
- *
- * 按 review/mocks/mock-home.html 的 8 段位顺序:
- *   1) hero(大标语 + 4 数据点 + 2 CTA + 右侧课程预览 mock)
- *   2) 热门课程(coursesApi 前 6)
- *   3) 学位路径(degreesApi 前 3)
- *   4) 黑客松(hackathonsApi 进行中 3 个,含倒计时)
- *   5) AI 助教 CTA(品牌宣言 + AI 聊天气泡)
- *   6) 讲师墙(4 个真实讲师, 走 /api/v1/instructors, 2026-08-04 接入)
- *   7) footer(4 列)
- *   8) AI 助教 FAB + mobile bottom tab — 实际放在 Layout
- *
- * 设计约束:
- *   - 全部用现成 Button / Card / Skeleton / EmptyState 4 个 P0-4 基础组件
- *   - 不写新组件 / 不引新依赖
- *   - 数据拉取 4xx/5xx 时,走 QueryErrorState 显示错误 + 重试(v1.5.0 修复:不再 silent fallback mock)
- *   - 暗色:用 token,跟随 <html class="dark">
- *
- * 备注:Layout 负责顶部 nav / theme toggle / FAB / bottom tab,
- * HomePage 只负责 8 段主体内容。
- */
-import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { Seo } from '../../components/Seo';
+import './home-flow.css';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import {
-  Clock,
-  User as UserIcon,
+  ArrowUp,
+  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+  Plus,
+  RotateCcw,
   Sparkles,
-  ArrowUpRight,
-  Star,
-  Trophy,
-  MapPin,
-  BookOpen,
-  GraduationCap,
-  Github,
-  PlayCircle,
+  Square,
 } from 'lucide-react';
-import { useMemo } from 'react';
-import api from '../../lib/api';
-import { instructorsApi } from '../../lib/instructorsApi';
-import { hackathonsApi } from '../../lib/hackathonsApi';
-import { participantApi, isActiveRegistration } from '../hackathons/participantApi';
-import { useAuthStore } from '../../stores/authStore';
-import { buttonClassName } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Seo } from '../../components/Seo';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { EmptyState } from '../../components/ui/EmptyState';
+import { buttonClassName } from '../../components/ui/Button';
 import { QueryErrorState } from '../../components/QueryErrorState';
-import { useSiteSettings, usePageSettings, useI18n, pickSite, pickPage } from '../../lib/cms';
-import { useCollapsibleHero } from '../../hooks/useCollapsibleHero';
+import { DAILY_PULSE_POSTS } from '../../components/AiTwitterPulseCard';
+import { CourseMatchCard } from './CourseMatchCard';
+import { OpenCsgXFeed } from './OpenCsgXFeed';
+import {
+  CourseCanvasView,
+  DegreeCanvasView,
+  HackathonCanvasView,
+  InlineAuthPanel,
+  InstructorCanvasView,
+  MySpaceCanvasView,
+  type LearnerMemory,
+} from './CanvasDetailViews';
+import api from '../../lib/api';
+import { chatApi, streamChatMessage, stripSourceMarkers, type ChatSource } from '../../lib/chatApi';
+import { instructorsApi, type InstructorSummary } from '../../lib/instructorsApi';
+import { hackathonsApi } from '../../lib/hackathonsApi';
+import { useAuthStore } from '../../stores/authStore';
 import { cn } from '../../lib/cn';
-import { firstCourseTag } from '../../lib/courseTags';
 
-const GITHUB_ORGANIZATION_URL = 'https://github.com/SecondPlanet';
+const MEMORY_STORAGE_KEY = 'sp_learner_memory';
+
+const DEFAULT_MEMORY: LearnerMemory = {
+  background: '有开发经验，正在转向 AI 应用工程',
+  tracks: ['AI Agent', 'RAG 检索'],
+  pace: '每周 6–10 小时',
+  notes: ['偏好动手跑通真实项目', '关注近期黑客松组队'],
+};
+
+function loadLearnerMemory(): LearnerMemory {
+  try {
+    const raw = localStorage.getItem(MEMORY_STORAGE_KEY);
+    if (!raw) return DEFAULT_MEMORY;
+    const parsed = JSON.parse(raw) as Partial<LearnerMemory>;
+    return {
+      background: parsed.background || DEFAULT_MEMORY.background,
+      tracks: Array.isArray(parsed.tracks) && parsed.tracks.length > 0 ? parsed.tracks : DEFAULT_MEMORY.tracks,
+      pace: parsed.pace || DEFAULT_MEMORY.pace,
+      notes: Array.isArray(parsed.notes) ? parsed.notes : DEFAULT_MEMORY.notes,
+    };
+  } catch {
+    return DEFAULT_MEMORY;
+  }
+}
 
 // =============================================================
-// 公共类型(贴近后端 schema,但不引 shared-types 避免循环依赖)
+// 数据类型定义
 // =============================================================
 interface Course {
   id: string;
@@ -95,11 +103,9 @@ interface Hackathon {
   maxTeamSize: number;
   minTeamSize: number;
   _count?: { registrations?: number };
+  myRegistration?: { id: string; status: string; reviewStatus?: string | null } | null;
 }
 
-// =============================================================
-// Site Stats (来自 GET /api/v1/site/stats — 公开 endpoint, 不用鉴权)
-// =============================================================
 interface SiteStats {
   activeLearners: number;
   totalCourses: number;
@@ -124,6 +130,8 @@ interface SiteStats {
 interface MyEnrollment {
   id: string;
   enrolledAt: string;
+  courseId?: string | null;
+  degreeId?: string | null;
   course: {
     id: string;
     title: string;
@@ -132,752 +140,245 @@ interface MyEnrollment {
     instructor: string;
     level: string;
   } | null;
+  degree?: {
+    id: string;
+    title: string;
+  } | null;
 }
 
-// 格式化大数字: 12400 -> "1.2万", 2400 -> "2,400"
-function formatStatNumber(n: number): string {
-  if (n >= 10000) {
-    const v = n / 10000;
-    return `${v >= 10 ? v.toFixed(0) : v.toFixed(1)}万`;
-  }
-  if (n >= 1000) {
-    return n.toLocaleString('en-US');
-  }
-  return n.toString();
+type DirectoryTab = 'hackathons' | 'courses' | 'instructors' | 'degrees' | 'updates';
+type CanvasViewMode = 'list' | 'hackathon' | 'course' | 'instructor' | 'degree' | 'me' | 'auth';
+
+interface CanvasRecommendationChip {
+  label: string;
+  meta: string;
+  mode: 'hackathon' | 'course' | 'instructor' | 'degree';
+  id: string;
+}
+
+interface ChatTurn {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  pending?: boolean;
+  streaming?: boolean;
+  showMatcher?: boolean;
+  chips?: CanvasRecommendationChip[];
 }
 
 // =============================================================
-// 倒计时 hook (两态: 距开始 / 距截止)
+// 倒计时 Hook
 // =============================================================
-interface CountdownState {
-  days: number;
-  hours: number;
-  minutes: number;
-  phase: 'upcoming' | 'active' | 'ended';
-  label: string;  // 中文 label: '距开始' / '距截止' / '已结束'
-}
-
-function useCountdown(
-  startDate: string | Date,
-  endDate?: string | Date,
-  deadline?: string | Date | null,
-): CountdownState {
+function useCountdown(startDate: string | Date, endDate?: string | Date, deadline?: string | Date | null) {
   return useMemo(() => {
     const start = new Date(startDate).getTime();
     const end = endDate ? new Date(endDate).getTime() : start + 7 * 24 * 3600 * 1000;
-    // ponytail: 若有报名截止,倒计时锚定报名截止(比活动结束更贴近用户决策)
     const registerEnd = deadline ? new Date(deadline).getTime() : undefined;
     const now = Date.now();
 
     let target: number;
-    let phase: 'upcoming' | 'active' | 'ended';
     let label: string;
+    let ended = false;
     if (now < start) {
       target = start;
-      phase = 'upcoming';
       label = '距开始';
     } else if (registerEnd !== undefined && now < registerEnd) {
       target = registerEnd;
-      phase = 'active';
       label = '距报名截止';
     } else if (now < end) {
       target = end;
-      phase = 'active';
       label = '距截止';
     } else {
       target = now;
-      phase = 'ended';
       label = '已结束';
+      ended = true;
     }
     const diff = Math.max(0, target - now);
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
     const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-    const minutes = Math.floor((diff / (1000 * 60)) % 60);
-    return { days, hours, minutes, phase, label };
+    return { days, hours, label, ended };
   }, [startDate, endDate, deadline]);
 }
 
 // =============================================================
-// 课程封面 fallback(按 tags 选 brutalist 实心底)
-// brutalist 不要渐变,统一 #171717 / #262626 黑灰硬边
+// 基于记忆 + 当前阅读上下文的轻对话引擎（只做判断和打开右侧画布，不塞长表单）
 // =============================================================
-function getCourseCoverBg(tags: string | undefined): string {
-  const t = (tags ?? '').toLowerCase();
-  if (t.includes('rag')) return 'bg-neutral-950';
-  if (t.includes('mlops') || t.includes('deploy')) return 'bg-neutral-950/85';
-  if (t.includes('fine') || t.includes('tune')) return 'bg-neutral-950';
-  if (t.includes('llm')) return 'bg-neutral-950';
-  return 'bg-neutral-950';
-}
+function buildPersonalChatReply(
+  query: string,
+  memory: LearnerMemory,
+  catalog: {
+    courses: Course[];
+    hackathons: Hackathon[];
+    degrees: Degree[];
+    instructors: InstructorSummary[];
+  },
+  activeItemTitle?: string,
+): { text: string; chips: CanvasRecommendationChip[] } {
+  const q = query.trim().toLowerCase();
+  const trackSummary = memory.tracks.join(' / ');
 
-// =============================================================
-// 4 段:热门课程
-// =============================================================
-function CoursesSection() {
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['home', 'courses'],
-    queryFn: async () => {
-      const { data: d } = await api.get<Course[]>('/api/v1/courses?sort=popular');
-      return d;
-    },
-    retry: 1,
-    staleTime: 60_000,
-  });
+  if (q.includes('今日') || q.includes('ai 精选') || q.includes('前沿') || q.includes('x ')) {
+    const top = DAILY_PULSE_POSTS[0];
+    const matchedCourse = catalog.courses.find((c) => c.title.toLowerCase().includes('agent') || c.title.toLowerCase().includes('mcp'));
+    return {
+      text: `今天的 @SecondPlanetAI 每日重点是「${top.tag}」：\n${top.summary}\n工程落地建议：${top.takeaway}`,
+      chips: matchedCourse
+        ? [{ label: `在右侧打开《${matchedCourse.title}》`, meta: `${matchedCourse.instructor} · ${matchedCourse.duration}`, mode: 'course', id: matchedCourse.id }]
+        : [],
+    };
+  }
 
-  // CMS-driven copy
-  const { t } = useI18n();
-  const { data: homePages } = usePageSettings('home', ['courses_subhead']);
-
-  // 失败 / 空 → 渲染 EmptyState(无 mock fallback)
-  const courses = data ?? [];
-
-  return (
-    <section className="py-16 md:py-24 bg-neutral-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between mb-8 md:mb-10 gap-4">
-          <div>
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900">
-              {t('section.courses.title', '热门课程')}
-            </h2>
-            <p className="mt-2 text-neutral-600 text-sm md:text-base">
-              {pickPage(homePages, 'courses_subhead', 'zh-CN', t('section.courses.sub', '每门课 4-8 周,学完一个可被验证的能力'))}
-            </p>
-          </div>
-          <Link
-            to="/courses"
-            className="text-sm text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg font-medium hidden sm:inline-flex items-center gap-1"
-          >
-            浏览全部 <ArrowUpRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        {isLoading ? (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <Card key={i} padding="none" className="overflow-hidden">
-                <Skeleton variant="rectangle" className="aspect-video w-full rounded-none" />
-                <div className="p-5 space-y-3">
-                  <Skeleton variant="text" />
-                  <Skeleton variant="text" count={2} />
-                </div>
-              </Card>
-            ))}
-          </div>
-        ) : isError ? (
-          <QueryErrorState error={error} onRetry={() => void refetch()} />
-        ) : courses.length === 0 ? (
-          <EmptyState
-            icon={<BookOpen className="w-6 h-6" />}
-            title={t('course.empty.title', '暂无课程')}
-            description={t('course.empty.desc', '课程正在准备中,稍后再来看看吧。')}
-            action={
-              <Link to="/courses" className={buttonClassName({ variant: 'primary', size: 'md' })}>
-                {t('course.card.browse_all', '浏览全部课程')}
-              </Link>
-            }
-          />
-        ) : (
-          <>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {courses.slice(0, 6).map((course) => (
-                <Link
-                  key={course.id}
-                  to={`/courses/${course.id}`}
-                  className="group block bg-neutral-50 border border-neutral-900 hover:bg-neutral-100 transition overflow-hidden"
-                >
-                  <div
-                    className={`aspect-video ${getCourseCoverBg(course.tags)} relative flex items-end p-4 overflow-hidden`}
-                  >
-                    {/* P0-fix (2026-10-15): 渲染课程封面图,与 /courses 列表保持一致。
-                        CSP img-src 已放行 picsum.photos + fastly.picsum.photos */}
-                    {course.thumbnail && (
-                      <img
-                        src={course.thumbnail}
-                        alt={`${course.title} 封面`}
-                        loading="lazy"
-                        className="absolute inset-0 w-full h-full object-cover"
-                      />
-                    )}
-                    {firstCourseTag(course.tags) && (
-                      <span className="absolute top-3 left-3 z-[2] text-xs px-2 py-0.5 bg-neutral-0/90 font-medium text-neutral-900">
-                        {firstCourseTag(course.tags)}
-                      </span>
-                    )}
-                    <span className="absolute top-3 right-3 z-[2] text-xs px-2 py-0.5 bg-cert-500 text-white font-medium">
-                      {course.level}
-                    </span>
-                  </div>
-                  <div className="p-5">
-                    <h3 className="font-semibold text-lg text-neutral-900 line-clamp-2">
-                      {course.title}
-                    </h3>
-                    <p className="mt-2 text-sm text-neutral-600 line-clamp-2">
-                      {course.description}
-                    </p>
-                    <div className="mt-4 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 text-neutral-600">
-                        <span className="flex items-center gap-1">
-                          <UserIcon className="w-3.5 h-3.5" />
-                          {course.instructor}
-                        </span>
-                        <span>·</span>
-                        <span className="font-mono flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5" />
-                          {course.duration}
-                        </span>
-                      </div>
-                      {course.reviewCount > 0 ? (
-                        <div className="flex items-center gap-1 text-warning-500" title={`${course.reviewCount} 条评价`}>
-                          <Star className="w-3.5 h-3.5 fill-current" />
-                          <span className="font-mono">{course.rating.toFixed(1)}</span>
-                        </div>
-                      ) : (
-                        <span className="text-neutral-500">暂无评分</span>
-                      )}
-                    </div>
-                    <div className="mt-3 flex items-center justify-between">
-                      {course.costType === 'free' ? (
-                        <span className="text-xs text-success-500 font-medium">免费</span>
-                      ) : course.costType === 'charity' ? (
-                        <span className="text-xs text-warning-500 font-medium">公益</span>
-                      ) : (
-                        <span className="text-sm font-mono font-medium text-neutral-900">
-                          ¥ {Number(course.price).toFixed(0)}
-                        </span>
-                      )}
-                      <span className="text-xs text-neutral-900 underline underline-offset-2 font-medium inline-flex items-center gap-1">
-                        立即试看 <ArrowUpRight className="w-3 h-3" />
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-    </section>
-  );
-}
-
-// =============================================================
-// 5 段:学位路径
-// =============================================================
-function DegreesSection() {
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['home', 'degrees'],
-    queryFn: async () => {
-      const { data: d } = await api.get<Degree[]>('/api/v1/degrees');
-      return d;
-    },
-    retry: 1,
-    staleTime: 60_000,
-  });
-
-  // CMS-driven copy
-  const { t } = useI18n();
-  const { data: homePages } = usePageSettings('home', ['degrees_subhead']);
-
-  const degrees = data ?? [];
-
-  return (
-    <section className="py-16 md:py-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-8 md:mb-10 flex items-end justify-between gap-4">
-          <div>
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900">
-              {t('section.degrees.title', '学位路径')}
-            </h2>
-            <p className="mt-2 text-neutral-600 text-sm md:text-base">
-              {pickPage(homePages, 'degrees_subhead', 'zh-CN', t('section.degrees.sub', '不是又一张证书,是可被验证的能力图谱'))}
-            </p>
-          </div>
-          <Link
-            to="/degrees"
-            className="text-sm text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg font-medium hidden sm:inline-flex items-center gap-1"
-          >
-            浏览全部 <ArrowUpRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        {isLoading ? (
-          <div className="grid md:grid-cols-3 gap-6">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Card key={i} padding="lg">
-                <Skeleton variant="rectangle" className="w-12 h-12" />
-                <div className="mt-4 space-y-2">
-                  <Skeleton variant="text" />
-                  <Skeleton variant="text" count={2} />
-                </div>
-              </Card>
-            ))}
-          </div>
-        ) : isError ? (
-          <QueryErrorState error={error} onRetry={() => void refetch()} />
-        ) : degrees.length === 0 ? (
-          <EmptyState
-            icon={<GraduationCap className="w-6 h-6" />}
-            title={t('degree.empty.title', '暂无学位')}
-            description={t('degree.empty.desc', '学位路径正在准备中。')}
-            action={
-              <Link to="/degrees" className={buttonClassName({ variant: 'primary', size: 'md' })}>
-                {t('degree.empty.cta', '了解学位')}
-              </Link>
-            }
-          />
-        ) : (
-          <div className="grid md:grid-cols-3 gap-6">
-            {degrees.slice(0, 3).map((degree, i) => {
-              return (
-                <Link
-                  key={degree.id}
-                  to={`/degrees/${degree.id}`}
-                  className="block border border-neutral-900 p-6 transition hover:bg-neutral-100"
-                >
-                  <div className="flex items-center justify-between">
-                    <div
-                      className={`w-12 h-12 flex items-center justify-center text-2xl font-bold font-mono ${
-                        i === 2
-                          ? 'bg-cert-100 text-cert-500'
-                          : 'bg-neutral-100 text-neutral-900'
-                      }`}
-                    >
-                      {String(i + 1).padStart(2, '0')}
-                    </div>
-                  </div>
-                  <h3 className="mt-4 text-xl font-semibold text-neutral-900">
-                    {degree.title}
-                  </h3>
-                  <p className="mt-2 text-sm text-neutral-600">{degree.description}</p>
-                  <ul className="mt-4 space-y-2 text-sm">
-                    {(degree.courses ?? []).slice(0, 4).map((c) => (
-                      <li key={c.id} className="flex items-center gap-2 text-neutral-900">
-                        <span
-                          className={`w-1.5 h-1.5 ${
-                            i === 2 ? 'bg-cert-500' : 'bg-neutral-950'
-                          }`}
-                        />
-                        {c.title}
-                      </li>
-                    ))}
-                    {(degree.courses?.length ?? 0) > 4 && (
-                      <li className="flex items-center gap-2 text-neutral-400">
-                        <span className="w-1.5 h-1.5 bg-neutral-100" />...
-                      </li>
-                    )}
-                  </ul>
-                  <div className="mt-6 flex items-center justify-between">
-                    <span className="text-xs text-neutral-600">
-                      {degree.stats?.courseCount ?? 0} 门课 · {degree.stats?.estimatedHours ?? 0} 小时
-                    </span>
-                    <span className="text-sm text-neutral-900 underline underline-offset-2 font-medium inline-flex items-center gap-1">
-                      了解 <ArrowUpRight className="w-3 h-3" />
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-// =============================================================
-// 6 段:黑客松
-// =============================================================
-function useMyRegistration(hackathonId: string) {
-  const user = useAuthStore((s) => s.user);
-  return useQuery({
-    queryKey: ['hackathon-registration', hackathonId],
-    queryFn: () => participantApi.getMyRegistration(hackathonId),
-    enabled: !!user && !!hackathonId,
-    staleTime: 60_000,
-    retry: 0,
-  });
-}
-
-function HackathonCard({ h }: { h: Hackathon }) {
-  const countdown = useCountdown(h.startDate, h.endDate, h.registerDeadline);
-  const { data: registration } = useMyRegistration(h.id);
-  const registered = isActiveRegistration(registration);
-  const startDate = new Date(h.startDate);
-  const isActive = h.status === 'active';
-  const dateLabel = startDate.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
-
-  return (
-    <Link
-      to={`/hackathons/${h.id}`}
-      className="group block border border-neutral-900 hover:bg-neutral-100 transition overflow-hidden"
-    >
-      <div
-        className={`relative flex flex-col justify-end p-5 md:p-6 text-ink-fg ${
-          isActive ? 'bg-neutral-950' : 'bg-neutral-950/85'
-        }`}
-      >
-        <span className="text-xs font-medium opacity-80">
-          {isActive ? '🔴 LIVE' : '即将开始'} · {dateLabel}
-        </span>
-        <h3 className="mt-2 text-lg md:text-xl font-bold leading-tight line-clamp-2">
-          {h.title}
-        </h3>
-        {countdown.phase !== 'ended' && (
-          <p className="mt-1 text-xs font-mono opacity-90">
-            {countdown.label} {countdown.days} 天 {countdown.hours} 小时
-          </p>
-        )}
-        {countdown.phase === 'ended' && (
-          <p className="mt-1 text-xs font-mono opacity-90">已结束</p>
-        )}
-      </div>
-      <div className="p-4 bg-neutral-50">
-        <p className="text-xs text-neutral-600 line-clamp-2 mb-2">{h.description}</p>
-        <div className="flex items-center justify-between text-[10px] text-neutral-600">
-          <span className="flex items-center gap-1">
-            <Trophy className="w-3 h-3" />
-            {h._count?.registrations ?? 0} 人报名
-          </span>
-          <span className="text-neutral-900 underline underline-offset-2 font-medium inline-flex items-center gap-1">
-            {registered ? '我的参赛' : countdown.phase === 'ended' ? '查看详情' : '前往报名'} <ArrowUpRight className="w-3 h-3" />
-          </span>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-function HackathonsSection() {
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['home', 'hackathons'],
-    queryFn: async () => {
-      const now = Date.now();
-      const upcoming = await hackathonsApi.getAll({ status: 'upcoming' });
-      // 服务端 filtering 以 status=active 为准,可能漏掉数据里标 active 但已过期的场; 这里统一按结束时间再滤一次
-      const active = (await hackathonsApi.getAll({ status: 'active' }))
-        .filter((h) => now <= new Date(h.endDate).getTime())
-        .sort((a, b) => new Date(a.registerDeadline ?? a.startDate).getTime() - new Date(b.registerDeadline ?? b.startDate).getTime());
-      return [...active, ...upcoming].slice(0, 3) as Hackathon[];
-    },
-    retry: 1,
-    staleTime: 60_000,
-  });
-
-  // CMS-driven copy
-  const { t } = useI18n();
-  const { data: homePages } = usePageSettings('home', ['hackathons_subhead']);
-
-  const hackathons = data ?? [];
-
-  const main = hackathons[0];
-  const small = hackathons.slice(1, 3);
-  const mainCountdown = useCountdown(
-    main?.startDate ?? new Date(),
-    main?.endDate,
-    main?.registerDeadline,
-  );
-  const { data: mainRegistration } = useMyRegistration(main?.id ?? '');
-  const mainRegistered = isActiveRegistration(mainRegistration);
-
-  return (
-    <section className="py-16 md:py-24 bg-neutral-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between mb-8 md:mb-10 gap-4">
-          <div>
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900">
-              {t('section.hackathons.title', '黑客松进行中')}
-            </h2>
-            <p className="mt-2 text-neutral-600 text-sm md:text-base">
-              {pickPage(homePages, 'hackathons_subhead', 'zh-CN', t('section.hackathons.sub', '社区、竞赛、激励 —— 让你的能力被看见'))}
-            </p>
-          </div>
-          <Link
-            to="/hackathons"
-            className="text-sm text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg font-medium hidden sm:inline-flex items-center gap-1"
-          >
-            全部赛事 <ArrowUpRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        {isLoading ? (
-          <div className="grid lg:grid-cols-3 gap-6">
-            <Card className="lg:col-span-2" padding="none">
-              <Skeleton variant="rectangle" className="aspect-[2/1] w-full rounded-t-lg" />
-              <div className="p-5">
-                <Skeleton variant="text" count={2} />
-              </div>
-            </Card>
-            <div className="space-y-4">
-              <Skeleton variant="rectangle" className="h-32 w-full" />
-              <Skeleton variant="rectangle" className="h-32 w-full" />
-            </div>
-          </div>
-        ) : isError ? (
-          <QueryErrorState error={error} onRetry={() => void refetch()} />
-        ) : hackathons.length === 0 ? (
-          <EmptyState
-            icon={<Trophy className="w-6 h-6" />}
-            title={t('hackathon.empty.title', '暂无黑客松')}
-            description={t('hackathon.empty.desc', '下一场黑客松正在筹备中,敬请期待。')}
-          />
-        ) : (
-          <div className="grid lg:grid-cols-3 gap-6">
-            {/* 主卡 */}
-            <Link
-              to={`/hackathons/${main.id}`}
-              className="lg:col-span-2 block border border-neutral-900 overflow-hidden group hover:bg-neutral-100 transition"
-            >
-              <div className="aspect-[2/1] bg-neutral-950 p-6 md:p-8 flex flex-col justify-end text-ink-fg">
-                <span className="text-xs font-medium opacity-80">
-                  {mainCountdown.phase === 'upcoming' && '⏰ '}
-                  {mainCountdown.phase === 'active' && '🔴 LIVE · '}
-                  {mainCountdown.phase === 'ended' && '已结束'}
-                  {mainCountdown.phase !== 'ended' &&
-                    `${mainCountdown.label} ${mainCountdown.days} 天 ${mainCountdown.hours} 小时 ${mainCountdown.minutes} 分`}
-                </span>
-                <h3 className="mt-2 text-2xl md:text-3xl font-bold leading-tight">
-                  {main.title}
-                </h3>
-                <p className="mt-2 opacity-90 text-sm md:text-base line-clamp-2">
-                  {main.description}
-                </p>
-              </div>
-              <div className="p-5 flex items-center justify-between bg-neutral-50">
-                <div className="flex items-center gap-3 text-xs text-neutral-600">
-                  <span className="flex items-center gap-1">
-                    <UsersMini /> {main._count?.registrations ?? 0} 人已报名
-                  </span>
-                  {main.location && (
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3 h-3" /> {main.location}
-                    </span>
-                  )}
-                </div>
-                <span className="text-sm px-4 py-2 bg-neutral-950 text-ink-fg font-medium group-hover:bg-neutral-800 transition">
-                  {mainRegistered ? '我的参赛' : mainCountdown.phase === 'ended' ? '查看详情' : '前往报名'}
-                </span>
-              </div>
-            </Link>
-            {/* 小卡 */}
-            <div className="space-y-4">
-              {small.length > 0 ? (
-                small.map((h) => <HackathonCard key={h.id} h={h} />)
-              ) : (
-                <Card padding="lg">
-                  <p className="text-sm text-neutral-600 text-center">暂无其他赛事</p>
-                </Card>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-// 临时小图标 - 用 Users 替代但宽度更窄
-function UsersMini() {
-  return <UserIcon className="w-3 h-3" />;
-}
-
-// =============================================================
-// 7 段:AI 助教 CTA
-// =============================================================
-function AiTutorSection() {
-  // CMS-driven copy
-  const { t } = useI18n();
-  const { data: homePages } = usePageSettings('home', ['aitutor_subhead', 'aitutor_chip']);
-  return (
-    <section className="py-16 md:py-24">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-neutral-950 p-8 md:p-16 text-ink-fg relative overflow-hidden">
-          <div className="relative grid md:grid-cols-2 gap-8 items-center">
-            <div>
-              <span className="text-xs px-2 py-0.5 bg-neutral-0/20 text-white font-medium">
-                {pickPage(homePages, 'aitutor_chip', 'zh-CN', t('section.ai.chip', '贯穿全程'))}
-              </span>
-              <h2 className="mt-4 text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight">
-                {t('section.ai.title', 'AI 助手，不在抽屉里')}
-              </h2>
-              <p className="mt-4 opacity-90 leading-relaxed">
-                {pickPage(homePages, 'aitutor_subhead', 'zh-CN', t('section.ai.sub', '每节课、每个项目、每个问题旁边都有它 —— 知道你在学什么,能引用你学过的内容,会用苏格拉底式反问而不只是给答案。'))}
-              </p>
-              <Link to="/dashboard/learning" className="inline-block mt-6">
-                <span className="px-6 py-3 bg-neutral-0 text-neutral-900 font-medium hover:bg-neutral-100 transition inline-flex items-center gap-2">
-                  体验 AI 助手 <ArrowUpRight className="w-4 h-4" />
-                </span>
-              </Link>
-            </div>
-            {/* 聊天气泡 — 明确标注"产品示例"避免误导 */}
-            <div className="bg-neutral-0 p-5 border border-neutral-900">
-              <div className="flex items-center justify-between mb-3">
-                <div className="text-xs opacity-70 font-mono text-neutral-600">
-                  LESSON · Agent 基础
-                </div>
-                <span className="text-[10px] font-mono text-neutral-400 uppercase tracking-widest">
-                  产品示例
-                </span>
-              </div>
-              <div className="space-y-3">
-                <div className="flex gap-2 items-start">
-                  <div className="w-7 h-7 rounded-full bg-neutral-950 text-ink-fg flex items-center justify-center text-xs font-bold flex-shrink-0">
-                    我
-                  </div>
-                  <div className="text-sm bg-neutral-100 p-3 text-neutral-900">
-                    这节课的 ReAct 循环,哪一步最容易出 bug?
-                  </div>
-                </div>
-                <div className="flex gap-2 items-start">
-                  <div className="w-7 h-7 rounded-full bg-cert-500 flex items-center justify-center text-xs font-bold flex-shrink-0">
-                    AI
-                  </div>
-                  <div className="text-sm bg-neutral-100 p-3 text-neutral-900">
-                    <p>通常是"观察"那一步:Agent 拿到工具结果后,容易直接答而不是先判断要不要再调一次工具。</p>
-                    <p className="mt-2 text-neutral-600 text-xs">📎 引用:这节课 Lesson 2 · ReAct 循环</p>
-                  </div>
-                </div>
-              </div>
-              <p className="mt-3 text-[10px] text-neutral-400 text-center">
-                — 示例对话,真实聊天登录后即可使用 —
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// =============================================================
-// 8 段:讲师墙 (2026-08-04 升级: 改用真 /api/v1/instructors 数据)
-// =============================================================
-function InstructorsSection() {
-  // 直接拉讲师列表 (新数据源, 替换老 string 聚合)
-  const { data: instructorData, isLoading } = useQuery({
-    queryKey: ['home', 'instructors'],
-    queryFn: () => instructorsApi.list({ limit: 4, sort: 'orderIndex' }),
-    retry: 1,
-    staleTime: 60_000,
-  });
-
-  // CMS-driven copy
-  const { t } = useI18n();
-  const { data: homePages } = usePageSettings('home', ['instructors_subhead']);
-
-  // 取前 4 个, 4 宫格 cover 走 brand token (跟老版视觉一致, 不通过 CMS 配)
-  const palette = [
-    { cover: 'bg-neutral-950' },
-    { cover: 'bg-neutral-950/85' },
-    { cover: 'bg-neutral-950' },
-    { cover: 'bg-neutral-950/85' },
-  ];
-  const instructors = useMemo(() => {
-    const items = instructorData?.items ?? [];
-    return items.slice(0, 4).map((inst, i) => ({
-      id: inst.id,
-      slug: inst.slug,
-      name: inst.name,
-      title: inst.title ?? t('home.instructor.title_fallback', '课程讲师'),
-      avatarUrl: inst.avatarUrl,
-      initials: inst.name.charAt(0),
-      cover: palette[i]?.cover ?? palette[0].cover,
+  if (q.includes('黑客松') || q.includes('报名') || q.includes('赛题') || q.includes('组队')) {
+    const chips: CanvasRecommendationChip[] = catalog.hackathons.slice(0, 2).map((h) => ({
+      label: h.title,
+      meta: `${h.location || '线上'} · ${h._count?.registrations ?? 0} 人报名`,
+      mode: 'hackathon',
+      id: h.id,
     }));
-  }, [instructorData, t]);
-
-  if (isLoading) {
-    // 加载状态: 显示 4 个灰圈占位
-    return (
-      <section className="py-16 md:py-24 bg-neutral-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900">
-            {t('section.instructors.title', '来自一线的讲师')}
-          </h2>
-          <p className="mt-2 text-neutral-600 text-sm md:text-base">{t('section.instructors.loading', '讲师加载中…')}</p>
-        </div>
-      </section>
-    );
+    const mainTitle = catalog.hackathons[0]?.title;
+    return {
+      text: mainTitle
+        ? `结合你「${memory.background}」的背景，优先推荐直接报名「${mainTitle}」。你可以在右侧完整看到赛制、组队人数并提交报名表——填表过程中随时在这里问我切题思路。`
+        : '近期赛事正在排期更新，稍后可留意右侧黑客松目录。',
+      chips,
+    };
   }
 
-  if (instructors.length === 0) {
-    return null;
+  if (q.includes('讲师') || q.includes('老师')) {
+    const chips: CanvasRecommendationChip[] = catalog.instructors.slice(0, 3).map((i) => ({
+      label: i.name,
+      meta: i.title ?? '一线工程讲师',
+      mode: 'instructor',
+      id: i.slug,
+    }));
+    return {
+      text: '站内讲师均来自一线 AI 工程团队，点击下方任意一位即可在右侧查看完整履历与全部主讲课程：',
+      chips,
+    };
   }
 
-  return (
-    <section className="py-16 md:py-24 bg-neutral-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-8 md:mb-10 flex items-end justify-between gap-4">
-          <div>
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900">
-              {t('section.instructors.title', '来自一线的讲师')}
-            </h2>
-            <p className="mt-2 text-neutral-600 text-sm md:text-base">
-              {pickPage(homePages, 'instructors_subhead', 'zh-CN', t('section.instructors.sub', '不是 PPT 复读机,是正在写代码、正在做产品的人'))}
-            </p>
-          </div>
-          <Link
-            to="/instructors"
-            className="hidden md:inline-flex items-center gap-2 text-sm font-semibold text-neutral-900 hover:underline shrink-0"
-          >
-            查看全部 <ArrowUpRight className="w-4 h-4" />
-          </Link>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {instructors.map((inst) => (
-            <Link
-              key={inst.id}
-              to={`/instructors/${inst.slug}`}
-              className="text-center group block"
-            >
-              <div
-                className={`w-20 h-20 md:w-24 md:h-24 mx-auto rounded-full ${inst.cover} flex items-center justify-center text-white text-2xl font-bold overflow-hidden`}
-              >
-                {inst.avatarUrl ? (
-                  <img src={inst.avatarUrl} alt={`${inst.name} 头像`} className="h-full w-full object-cover" />
-                ) : (
-                  inst.initials
-                )}
-              </div>
-              <h3 className="mt-3 font-semibold text-neutral-900 group-hover:underline">
-                {inst.name}
-              </h3>
-              <p className="text-xs text-neutral-600 mt-1 line-clamp-2">{inst.title}</p>
-            </Link>
-          ))}
-        </div>
-        <div className="mt-8 md:hidden text-center">
-          <Link to="/instructors" className="inline-flex items-center gap-2 text-sm font-semibold text-neutral-900 hover:underline">
-            查看全部讲师 <ArrowUpRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
+  if (q.includes('学位') || q.includes('路径') || q.includes('体系')) {
+    const chips: CanvasRecommendationChip[] = catalog.degrees.slice(0, 3).map((d) => ({
+      label: d.title,
+      meta: `${d.stats?.courseCount ?? 0} 门课 · ${d.stats?.estimatedHours ?? 0}h`,
+      mode: 'degree',
+      id: d.id,
+    }));
+    return {
+      text: `按你「${memory.pace}」的投入节奏，学位会把关联课程串成作品集。点下方任意学位即可在右侧看全部课程顺序：`,
+      chips,
+    };
+  }
+
+  // 默认按 query + memory + activeContext 推荐课程并可在右侧打开
+  const keywords = [
+    ...q.split(/[\s,，、；;]+/).filter((t) => t.length >= 2),
+    ...memory.tracks.map((t) => t.toLowerCase()),
+  ];
+
+  const scored = catalog.courses
+    .map((c) => {
+      const hay = `${c.title} ${c.description} ${c.tags} ${c.instructor}`.toLowerCase();
+      let score = c.costType === 'free' ? 2 : 0;
+      for (const kw of keywords) {
+        if (hay.includes(kw)) score += 6;
+      }
+      if (q.includes('免费') && c.costType === 'free') score += 10;
+      if (activeItemTitle && hay.includes(activeItemTitle.slice(0, 6).toLowerCase())) score += 4;
+      return { course: c, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+
+  const chips: CanvasRecommendationChip[] = scored.map(({ course }) => ({
+    label: course.title,
+    meta: `${course.instructor} · ${course.duration}`,
+    mode: 'course',
+    id: course.id,
+  }));
+
+  return {
+    text: activeItemTitle
+      ? `关于你右侧正在看的《${activeItemTitle}》，结合你「${memory.background}」和「${trackSummary}」偏好，可以重点对照下方关联课程推进实战；有具体章节疑问直接发给我即可。`
+      : `结合你「${memory.background}」与「${trackSummary}」偏好（${memory.pace}），先挑下面这几门最贴近你当前阶段的实战课，点任意一条在右侧直接展开完整大纲并报名：`,
+    chips,
+  };
 }
 
 // =============================================================
-// 9 段:Footer
+// 主组件：个人学习悬浮工作区（4 档响应式 + 零外链 + 单一视觉焦点）
 // =============================================================
-// =============================================================
-// 注:SiteFooter 已提升到 main Layout (components/Layout.tsx),
-//     所有页共享同一个 footer, 不再在 HomePage 单独渲染。
-// =============================================================
-// HERO 段: 站点统计 + 当前 term + 课程预览(分登录态)
-// =============================================================
-function useSiteStats() {
-  return useQuery({
+const DIRECTORY_TABS: Array<{ key: DirectoryTab; label: string }> = [
+  { key: 'hackathons', label: '黑客松' },
+  { key: 'courses', label: '课程' },
+  { key: 'instructors', label: '讲师' },
+  { key: 'degrees', label: '学位' },
+  { key: 'updates', label: '动态' },
+];
+
+export function HomePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const user = useAuthStore((s) => s.user);
+  const queryClient = useQueryClient();
+
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const chatSessionIdRef = useRef<string | null>(null);
+
+  // URL 参数驱动右侧画布状态（支持浏览器前进/后退/分享，全程停在 /）
+  const rawTab = searchParams.get('tab') as DirectoryTab | null;
+  const activeTab: DirectoryTab =
+    rawTab && ['hackathons', 'courses', 'instructors', 'degrees', 'updates'].includes(rawTab)
+      ? rawTab
+      : 'hackathons';
+  const rawView = searchParams.get('view') as CanvasViewMode | null;
+  const viewMode: CanvasViewMode =
+    rawView && ['list', 'hackathon', 'course', 'instructor', 'degree', 'me', 'auth'].includes(rawView)
+      ? rawView
+      : 'list';
+  const selectedId = searchParams.get('id') ?? '';
+
+  const [filterText, setFilterText] = useState('');
+  const [showAllRows, setShowAllRows] = useState(false);
+  const [paneLayout, setPaneLayout] = useState<'split' | 'chat-only' | 'canvas-only'>('split');
+  const [inspireOpen, setInspireOpen] = useState(false);
+  const [mobilePane, setMobilePane] = useState<'chat' | 'canvas'>('chat');
+
+  const [authReason, setAuthReason] = useState<string | undefined>(undefined);
+  const [autoOpenSignupForId, setAutoOpenSignupForId] = useState<string | null>(null);
+  const [returnTargetAfterAuth, setReturnTargetAfterAuth] = useState<{
+    tab: DirectoryTab;
+    view: CanvasViewMode;
+    id?: string;
+    autoOpenSignup?: boolean;
+  } | null>(null);
+
+  const [memory, setMemory] = useState<LearnerMemory>(loadLearnerMemory);
+  const [alertsEnabled, setAlertsEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('sp_update_alerts_enabled') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const [messages, setMessages] = useState<ChatTurn[]>([]);
+  const [input, setInput] = useState('');
+  const [streaming, setStreaming] = useState(false);
+
+  // 数据拉取（完全沿用原有 API 契约）
+  const statsQuery = useQuery({
     queryKey: ['site', 'stats'],
     queryFn: async () => {
       const { data } = await api.get<SiteStats>('/api/v1/site/stats');
       return data;
     },
-    staleTime: 5 * 60_000, // 5 min — 站点统计不必每分钟拉
+    staleTime: 5 * 60_000,
     retry: 1,
   });
-}
 
-function useMyEnrollment() {
-  const user = useAuthStore((s) => s.user);
-  return useQuery({
+  const enrollmentsQuery = useQuery({
     queryKey: ['home', 'my-enrollment', user?.id],
     queryFn: async () => {
       const { data } = await api.get<MyEnrollment[]>('/api/v1/enrollments/me');
@@ -887,274 +388,1326 @@ function useMyEnrollment() {
     retry: 1,
     staleTime: 60_000,
   });
-}
 
-function HeroPreviewCard() {
-  // 已登录: 显示用户真实学习进度(取最近一个 enrollment)
-  const user = useAuthStore((s) => s.user);
-  const { data: enrollments, isLoading: eLoading } = useMyEnrollment();
-  const { data: stats } = useSiteStats();
+  const coursesQuery = useQuery({
+    queryKey: ['home', 'courses'],
+    queryFn: async () => {
+      const { data } = await api.get<Course[]>('/api/v1/courses?sort=popular');
+      return data;
+    },
+    retry: 1,
+    staleTime: 60_000,
+  });
 
-  // 未登录: 显示 featured course + "产品示例"标注
-  if (!user) {
-    const c = stats?.featuredCourse;
-    if (!c) {
-      // skeleton 状态
-      return (
-        <Card variant="elevated" padding="md" className="relative">
-          <Skeleton variant="text" className="w-32 h-3" />
-          <div className="mt-4 space-y-3">
-            <Skeleton variant="rectangle" className="h-16 w-full" />
-            <Skeleton variant="rectangle" className="h-16 w-full" />
-          </div>
-        </Card>
-      );
+  const hackathonsQuery = useQuery({
+    queryKey: ['home', 'hackathons', user?.id],
+    queryFn: async () => {
+      const now = Date.now();
+      const upcoming = await hackathonsApi.getAll({ status: 'upcoming' });
+      const active = (await hackathonsApi.getAll({ status: 'active' }))
+        .filter((h) => now <= new Date(h.endDate).getTime())
+        .sort(
+          (a, b) =>
+            new Date(a.registerDeadline ?? a.startDate).getTime() -
+            new Date(b.registerDeadline ?? b.startDate).getTime(),
+        );
+      return [...active, ...upcoming] as Hackathon[];
+    },
+    retry: 1,
+    staleTime: 60_000,
+  });
+
+  const degreesQuery = useQuery({
+    queryKey: ['home', 'degrees'],
+    queryFn: async () => {
+      const { data } = await api.get<Degree[]>('/api/v1/degrees');
+      return data;
+    },
+    retry: 1,
+    staleTime: 60_000,
+  });
+
+  const instructorsQuery = useQuery({
+    queryKey: ['home', 'instructors'],
+    queryFn: () => instructorsApi.list({ limit: 20, sort: 'orderIndex' }),
+    retry: 1,
+    staleTime: 60_000,
+  });
+
+  const courses = coursesQuery.data ?? [];
+  const hackathons = hackathonsQuery.data ?? [];
+  const degrees = degreesQuery.data ?? [];
+  const instructors = instructorsQuery.data?.items ?? [];
+  const mainHackathon = hackathons[0];
+  const mainCountdown = useCountdown(
+    mainHackathon?.startDate ?? new Date(),
+    mainHackathon?.endDate,
+    mainHackathon?.registerDeadline,
+  );
+
+  // URL 状态导航 helper（全站零跳页，全部在当前 / 完成）
+  const setCanvasRoute = useCallback(
+    (next: { tab?: DirectoryTab; view?: CanvasViewMode; id?: string }) => {
+      const params = new URLSearchParams(searchParams);
+      if (next.tab) params.set('tab', next.tab);
+      if (next.view && next.view !== 'list') params.set('view', next.view);
+      else params.delete('view');
+      if (next.id) params.set('id', next.id);
+      else params.delete('id');
+      setSearchParams(params);
+      setPaneLayout((prev) => (prev === 'chat-only' ? 'split' : prev));
+      setMobilePane('canvas');
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const openEntityInCanvas = useCallback(
+    (mode: 'hackathon' | 'course' | 'instructor' | 'degree', id: string) => {
+      const tabMap: Record<typeof mode, DirectoryTab> = {
+        hackathon: 'hackathons',
+        course: 'courses',
+        instructor: 'instructors',
+        degree: 'degrees',
+      };
+      setCanvasRoute({ tab: tabMap[mode], view: mode, id });
+    },
+    [setCanvasRoute],
+  );
+
+  const resetToLanding = useCallback(() => {
+    abortRef.current?.abort();
+    setStreaming(false);
+    setMessages([]);
+    setPaneLayout('split');
+    setInspireOpen(false);
+    setMobilePane('chat');
+    setSearchParams({});
+  }, [setSearchParams]);
+
+  const updateMemory = useCallback((updater: (prev: LearnerMemory) => LearnerMemory) => {
+    setMemory((prev) => {
+      const next = updater(prev);
+      try {
+        localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  const toggleAlerts = () => {
+    const next = !alertsEnabled;
+    setAlertsEnabled(next);
+    try {
+      localStorage.setItem('sp_update_alerts_enabled', next ? '1' : '0');
+    } catch {
+      // ignore
     }
-    return (
-      <Card variant="elevated" padding="md" className="relative">
-        <div className="flex items-center gap-2 mb-4">
-          <div className="w-2 h-2 rounded-full bg-danger-500" />
-          <div className="w-2 h-2 rounded-full bg-warning-500" />
-          <div className="w-2 h-2 rounded-full bg-success-500" />
-          <span className="ml-2 text-xs text-neutral-600 font-mono">
-            secondplanet.cc / learn
-          </span>
+  };
+
+  const handleRequireAuth = useCallback(
+    (reason: string, options?: { autoOpenSignup?: boolean }) => {
+      setAuthReason(reason);
+      setReturnTargetAfterAuth({
+        tab: activeTab,
+        view: viewMode === 'auth' ? 'list' : viewMode,
+        id: selectedId || undefined,
+        autoOpenSignup: options?.autoOpenSignup,
+      });
+      setCanvasRoute({ view: 'auth' });
+    },
+    [activeTab, selectedId, setCanvasRoute, viewMode],
+  );
+
+  // 当前右侧查看的条目标题（用于左栏动态感知上下文）
+  const activeContextTitle = useMemo(() => {
+    if (viewMode === 'course' && selectedId) {
+      return courses.find((c) => c.id === selectedId)?.title ?? statsQuery.data?.featuredCourse?.title;
+    }
+    if (viewMode === 'hackathon' && selectedId) {
+      return hackathons.find((h) => h.id === selectedId)?.title;
+    }
+    if (viewMode === 'instructor' && selectedId) {
+      return instructors.find((i) => i.slug === selectedId)?.name;
+    }
+    if (viewMode === 'degree' && selectedId) {
+      return degrees.find((d) => d.id === selectedId)?.title;
+    }
+    return undefined;
+  }, [courses, degrees, hackathons, instructors, selectedId, statsQuery.data?.featuredCourse?.title, viewMode]);
+
+  const scrollChatBottom = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      const el = chatScrollRef.current;
+      if (el && typeof el.scrollTo === 'function') {
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      }
+    });
+  }, []);
+
+  const openMatcherInChat = useCallback(() => {
+    const stamp = Date.now();
+    setMessages((prev) => [
+      ...prev,
+      { id: `u-m-${stamp}`, role: 'user', text: '30 秒帮我匹配学习方向' },
+      {
+        id: `a-m-${stamp}`,
+        role: 'assistant',
+        text: '选好这 3 个问题，我会把结论自动存进你的学习记忆，并挑出最适合的课程与黑客松：',
+        showMatcher: true,
+      },
+    ]);
+    setMobilePane('chat');
+    scrollChatBottom();
+  }, [scrollChatBottom]);
+
+  const ask = useCallback(
+    async (rawText: string) => {
+      const q = rawText.trim();
+      if (!q || streaming) return;
+
+      if (q.includes('30 秒') || q.includes('3 步') || q.includes('匹配路线') || q.includes('帮我选方向')) {
+        setInput('');
+        openMatcherInChat();
+        return;
+      }
+
+      abortRef.current?.abort();
+      const ac = new AbortController();
+      abortRef.current = ac;
+
+      const userId = `u-${Date.now()}`;
+      const botId = `a-${Date.now() + 1}`;
+      setInput('');
+      setStreaming(true);
+      setMobilePane('chat');
+      setMessages((prev) => [
+        ...prev,
+        { id: userId, role: 'user', text: q },
+        { id: botId, role: 'assistant', text: '', pending: true, streaming: true },
+      ]);
+      scrollChatBottom();
+
+      // 已登录：带上记忆上下文和当前右栏焦点，走真实 SSE 对话流
+      if (user) {
+        try {
+          let sessionId = chatSessionIdRef.current;
+          if (!sessionId) {
+            const session = await chatApi.createSession(q.slice(0, 32));
+            sessionId = session.sessionId;
+            chatSessionIdRef.current = sessionId;
+          }
+          const contextNote = `（用户学习记忆：${memory.background}；关注：${memory.tracks.join('、')}；节奏：${memory.pace}${activeContextTitle ? `；当前右侧正在查看：《${activeContextTitle}》` : ''}）`;
+          let accumulated = '';
+          let done = false;
+          let streamErr: string | null = null;
+
+          await streamChatMessage(
+            sessionId,
+            `${q}\n${contextNote}`,
+            {
+              onDelta: (text) => {
+                accumulated += text;
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === botId
+                      ? { ...m, pending: false, streaming: true, text: stripSourceMarkers(accumulated) }
+                      : m,
+                  ),
+                );
+              },
+              onDone: (ev) => {
+                done = true;
+                const local = buildPersonalChatReply(q, memory, { courses, hackathons, degrees, instructors }, activeContextTitle);
+                const sseChips: CanvasRecommendationChip[] = (ev.sources ?? [])
+                  .filter((s: ChatSource) => s.type === 'course' || s.type === 'degree' || s.type === 'hackathon')
+                  .map((s: ChatSource) => ({
+                    label: s.title,
+                    meta: s.type === 'course' ? '课程' : s.type === 'degree' ? '学位' : '黑客松',
+                    mode: s.type as 'course' | 'degree' | 'hackathon',
+                    id: s.id,
+                  }));
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === botId
+                      ? {
+                          ...m,
+                          pending: false,
+                          streaming: false,
+                          text: stripSourceMarkers(ev.content || accumulated) || local.text,
+                          chips: sseChips.length > 0 ? sseChips : local.chips,
+                        }
+                      : m,
+                  ),
+                );
+              },
+              onError: (ev) => {
+                streamErr = ev.message || '回答失败';
+              },
+            },
+            ac.signal,
+          );
+          if (streamErr) throw new Error(streamErr);
+          if (done) {
+            setStreaming(false);
+            scrollChatBottom();
+            return;
+          }
+        } catch (err) {
+          if ((err as Error)?.name === 'AbortError') {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === botId ? { ...m, pending: false, streaming: false } : m)),
+            );
+            setStreaming(false);
+            return;
+          }
+        }
+      }
+
+      // 访客态或未配置 AI Key 时：基于个人记忆 + 真实站内数据平滑流式回复
+      const local = buildPersonalChatReply(q, memory, { courses, hackathons, degrees, instructors }, activeContextTitle);
+      const chars = Array.from(local.text);
+      let idx = 0;
+      const step = Math.max(2, Math.ceil(chars.length / 20));
+
+      const pump = () => {
+        if (ac.signal.aborted) {
+          setMessages((prev) =>
+            prev.map((m) => (m.id === botId ? { ...m, pending: false, streaming: false } : m)),
+          );
+          setStreaming(false);
+          return;
+        }
+        idx = Math.min(chars.length, idx + step);
+        const partial = chars.slice(0, idx).join('');
+        const finished = idx >= chars.length;
+
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === botId
+              ? {
+                  ...m,
+                  pending: false,
+                  streaming: !finished,
+                  text: partial,
+                  ...(finished ? { chips: local.chips } : {}),
+                }
+              : m,
+          ),
+        );
+        if (finished) {
+          setStreaming(false);
+          scrollChatBottom();
+        } else {
+          window.setTimeout(pump, 16);
+        }
+      };
+
+      window.setTimeout(pump, 100);
+    },
+    [activeContextTitle, courses, degrees, hackathons, instructors, memory, openMatcherInChat, scrollChatBottom, streaming, user],
+  );
+
+  // `/` 快捷聚焦，Esc 中断流
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && streaming) {
+        abortRef.current?.abort();
+        return;
+      }
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      e.preventDefault();
+      inputRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [streaming]);
+
+  // 已参与 / 已报名的条目集合（登录后自动置顶展示）
+  const enrollments = useMemo(() => enrollmentsQuery.data ?? [], [enrollmentsQuery.data]);
+  const enrolledCourseIds = useMemo(
+    () => new Set(enrollments.map((e) => e.course?.id ?? e.courseId).filter(Boolean) as string[]),
+    [enrollments],
+  );
+  const enrolledDegreeIds = useMemo(
+    () => new Set(enrollments.map((e) => e.degree?.id ?? e.degreeId).filter(Boolean) as string[]),
+    [enrollments],
+  );
+  const myInstructorNames = useMemo(
+    () => new Set(enrollments.map((e) => e.course?.instructor).filter(Boolean) as string[]),
+    [enrollments],
+  );
+  const registeredHackathonMap = useMemo(() => {
+    const map = new Map<string, { status: string; reviewStatus?: string | null }>();
+    for (const h of hackathons) {
+      if (h.myRegistration && h.myRegistration.status === 'registered') {
+        map.set(h.id, h.myRegistration);
+      }
+    }
+    return map;
+  }, [hackathons]);
+
+  const primaryCourseEnrollment = useMemo(() => enrollments.find((e) => !!e.course) ?? null, [enrollments]);
+  const primaryRegisteredHackathon = useMemo(
+    () => hackathons.find((h) => registeredHackathonMap.has(h.id)) ?? null,
+    [hackathons, registeredHackathonMap],
+  );
+  const primaryRegisteredCountdown = useCountdown(
+    primaryRegisteredHackathon?.startDate ?? new Date(),
+    primaryRegisteredHackathon?.endDate,
+    primaryRegisteredHackathon?.registerDeadline,
+  );
+
+  // 过滤右侧简洁目录行（已报名 / 在学 / 跟学过的条目自动排到最前）
+  const filteredRows = useMemo(() => {
+    const q = filterText.trim().toLowerCase();
+    let rows: Array<{
+      id: string;
+      mode: 'hackathon' | 'course' | 'instructor' | 'degree';
+      title: string;
+      meta: string;
+      participated: boolean;
+      badge?: string;
+    }> = [];
+
+    if (activeTab === 'hackathons') {
+      const list = q
+        ? hackathons.filter((h) => `${h.title} ${h.location ?? ''}`.toLowerCase().includes(q))
+        : hackathons;
+      rows = list.map((h) => {
+        const reg = registeredHackathonMap.get(h.id);
+        const badge = reg
+          ? reg.reviewStatus === 'pending'
+            ? '已报名 · 待审核'
+            : reg.reviewStatus === 'rejected'
+              ? '需补充报名'
+              : '已报名'
+          : undefined;
+        return {
+          id: h.id,
+          mode: 'hackathon' as const,
+          title: h.title,
+          meta: `${h.status === 'active' ? '进行中' : '即将开放'} · ${h._count?.registrations ?? 0} 人报名`,
+          participated: !!reg,
+          badge,
+        };
+      });
+    } else if (activeTab === 'courses') {
+      const list = q
+        ? courses.filter((c) => `${c.title} ${c.instructor} ${c.tags}`.toLowerCase().includes(q))
+        : courses;
+      rows = list.map((c) => {
+        const isEnrolled = enrolledCourseIds.has(c.id);
+        return {
+          id: c.id,
+          mode: 'course' as const,
+          title: c.title,
+          meta: `${c.instructor} · ${c.duration} · ${c.costType === 'free' ? '免费' : `¥${Number(c.price).toFixed(0)}`}`,
+          participated: isEnrolled,
+          badge: isEnrolled ? '在学' : undefined,
+        };
+      });
+    } else if (activeTab === 'instructors') {
+      const list = q
+        ? instructors.filter((i) => `${i.name} ${i.title ?? ''} ${i.company ?? ''}`.toLowerCase().includes(q))
+        : instructors;
+      rows = list.map((i) => {
+        const followed = myInstructorNames.has(i.name);
+        return {
+          id: i.slug,
+          mode: 'instructor' as const,
+          title: i.name,
+          meta: `${i.title ?? '工程讲师'}${i.company ? ` · ${i.company}` : ''}`,
+          participated: followed,
+          badge: followed ? '我跟学过' : undefined,
+        };
+      });
+    } else {
+      const list = q ? degrees.filter((d) => d.title.toLowerCase().includes(q)) : degrees;
+      rows = list.map((d) => {
+        const joined = enrolledDegreeIds.has(d.id);
+        return {
+          id: d.id,
+          mode: 'degree' as const,
+          title: d.title,
+          meta: `${d.stats?.courseCount ?? 0} 门课 · ${d.stats?.estimatedHours ?? 0}h`,
+          participated: joined,
+          badge: joined ? '已加入' : undefined,
+        };
+      });
+    }
+
+    return [...rows].sort((a, b) => Number(b.participated) - Number(a.participated));
+  }, [
+    activeTab,
+    courses,
+    degrees,
+    enrolledCourseIds,
+    enrolledDegreeIds,
+    filterText,
+    hackathons,
+    instructors,
+    myInstructorNames,
+    registeredHackathonMap,
+  ]);
+
+  const myRows = useMemo(() => (user ? filteredRows.filter((r) => r.participated) : []), [filteredRows, user]);
+  const discoverRows = useMemo(
+    () => (user ? filteredRows.filter((r) => !r.participated) : filteredRows),
+    [filteredRows, user],
+  );
+  const visibleDiscoverRows = showAllRows ? discoverRows : discoverRows.slice(0, 4);
+
+  const activeSectionTitle: Record<DirectoryTab, string> = {
+    hackathons: '黑客松',
+    courses: '实战课程',
+    instructors: '一线讲师',
+    degrees: '系统学位',
+    updates: '官方动态',
+  };
+
+  const myGroupTitle: Record<DirectoryTab, string> = {
+    hackathons: '我报名的黑客松',
+    courses: '我在学的课程',
+    instructors: '我跟学的讲师',
+    degrees: '我在读的学位',
+    updates: '官方动态',
+  };
+
+  // 右侧画布主体渲染（宽屏右栏 / 窄屏单栏切换共用唯一 DOM 实例，跨断点零状态丢失）
+  const renderRightCanvas = () => (
+    <div className="sp-right-pane">
+      {/* 居中磨砂胶囊导航 + 左侧展开对话（仅左侧收起时） / 右侧收起右侧（仅双栏时） */}
+      <div className="sp-right-topbar">
+        <div className="sp-desktop-only items-center justify-start justify-self-start">
+          {paneLayout === 'canvas-only' && (
+            <button
+              type="button"
+              onClick={() => setPaneLayout('split')}
+              aria-label="展开对话"
+              title="恢复双栏"
+              className="sp-pill-toggle-btn sp-desktop-only"
+            >
+              <PanelLeftOpen className="w-3.5 h-3.5 text-brand-700" />
+              <span>展开对话</span>
+            </button>
+          )}
         </div>
-        <div className="text-[10px] font-mono text-neutral-600 mb-2 uppercase tracking-widest">
-          产品示例 · Featured course
+        <div className="sp-glass-tabs" role="tablist" aria-label="发现目录切换">
+          {DIRECTORY_TABS.map((t) => {
+            const active = viewMode === 'list' && activeTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setFilterText('');
+                  setShowAllRows(false);
+                  setCanvasRoute({ tab: t.key, view: 'list' });
+                }}
+                className={cn(
+                  'px-3 py-1 rounded-full text-xs whitespace-nowrap transition-colors',
+                  active
+                    ? 'bg-neutral-0 text-neutral-900 font-semibold shadow-sm'
+                    : 'text-neutral-600 hover:text-neutral-900',
+                )}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            aria-pressed={viewMode === 'me'}
+            onClick={() => setCanvasRoute({ view: 'me' })}
+            className={cn(
+              'px-3 py-1 rounded-full text-xs whitespace-nowrap transition-colors',
+              viewMode === 'me'
+                ? 'bg-neutral-0 text-neutral-900 font-semibold shadow-sm'
+                : 'text-neutral-600 hover:text-neutral-900',
+            )}
+          >
+            我的
+          </button>
         </div>
-        <div className="space-y-3">
-          <div className="p-3 bg-neutral-50 border border-neutral-900">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="text-xs text-neutral-600 font-medium">
-                  {c.level.toUpperCase()} · {c.duration}
+
+        <div className="sp-desktop-only items-center justify-end gap-1.5 justify-self-end">
+          {paneLayout === 'split' && (
+            <button
+              type="button"
+              onClick={() => setPaneLayout('chat-only')}
+              aria-label="收起右侧"
+              title="收起右侧，专注对话"
+              className="sp-circle-btn"
+            >
+              <PanelRightClose className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="sp-right-scroll sp-scroll">
+        {viewMode === 'list' && activeTab === 'updates' && (
+          <div className="sp-right-content-width">
+            <OpenCsgXFeed
+              onAskAbout={(prompt) => {
+                setPaneLayout('split');
+                setMobilePane('chat');
+                void ask(prompt);
+              }}
+            />
+          </div>
+        )}
+
+        {viewMode === 'list' && activeTab !== 'updates' && (
+          <div className="sp-pane-enter space-y-5 sp-right-content-width">
+            {/* 区块标题 + 轻量搜索筛选 */}
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-bold text-neutral-900 tracking-tight">
+                {activeSectionTitle[activeTab]}
+              </h2>
+              <input
+                type="search"
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+                placeholder="筛选…"
+                aria-label="筛选当前目录"
+                className="w-32 sm:w-44 px-3 py-1.5 rounded-full bg-neutral-0/80 border border-neutral-0/90 text-xs text-neutral-900 outline-none focus:border-brand-500 shadow-sm"
+              />
+            </div>
+
+            {!user && (
+              <div className="sp-login-hint-bar">
+                <span className="truncate">登录后自动置顶你报名的黑客松与在学课程</span>
+                <button
+                  type="button"
+                  onClick={() => handleRequireAuth('登录后可将你报名的黑客松与在学课程自动置顶显示')}
+                  className="text-xs font-semibold text-brand-700 hover:underline shrink-0"
+                >
+                  立即登录 ›
+                </button>
+              </div>
+            )}
+
+            {/* 已参与条目置顶区（登录后且有报名/在学记录时优先展示在最前面） */}
+            {user && myRows.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs text-brand-700 px-1">
+                  <span className="font-semibold">{myGroupTitle[activeTab]}</span>
+                  <span className="font-mono">{myRows.length} 项</span>
                 </div>
-                <div className="mt-1 font-medium text-neutral-900 truncate">
-                  {c.title}
+                <div className="sp-glass-group">
+                  {myRows.map((row) => (
+                    <button
+                      key={`my-${row.mode}-${row.id}`}
+                      type="button"
+                      onClick={() => openEntityInCanvas(row.mode, row.id)}
+                      className="sp-list-row"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="sp-row-title text-sm font-semibold text-neutral-900 truncate transition-colors">
+                            {row.title}
+                          </span>
+                          {row.badge && <span className="sp-status-badge">{row.badge}</span>}
+                        </div>
+                        <div className="text-xs text-neutral-500 font-mono mt-0.5 truncate">{row.meta}</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+                    </button>
+                  ))}
                 </div>
               </div>
-              <span className="text-xs px-2 py-0.5 bg-neutral-950 text-ink-fg whitespace-nowrap">
-                {c.enrollmentCount} 人已报名
-              </span>
+            )}
+
+            {/* 1. 今日焦点卡（已参与用户优先显示进行中赛事/在学课程） */}
+            <div className="space-y-2">
+              <div className="text-xs font-medium text-neutral-600 px-1">
+                {activeTab === 'hackathons' && user && primaryRegisteredHackathon
+                  ? '我的参赛焦点'
+                  : user && primaryCourseEnrollment?.course
+                    ? '继续我的学习'
+                    : '今日焦点'}
+              </div>
+              {activeTab === 'hackathons' && user && primaryRegisteredHackathon ? (
+                <div className="sp-focal-card space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                    <span className="inline-flex items-center gap-1.5 text-brand-700 font-semibold">
+                      <span className="sp-live-dot" />
+                      <span>已报名 · 参赛准备中</span>
+                    </span>
+                    <span className="text-neutral-500">
+                      {primaryRegisteredCountdown.ended
+                        ? '已结束'
+                        : `${primaryRegisteredCountdown.label} ${primaryRegisteredCountdown.days} 天 ${primaryRegisteredCountdown.hours} 小时`}
+                    </span>
+                  </div>
+                  <h1 className="text-xl font-bold tracking-tight text-neutral-900 leading-snug">
+                    {primaryRegisteredHackathon.title}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-neutral-600 line-clamp-2 leading-relaxed">
+                    {primaryRegisteredHackathon.description}
+                  </p>
+                  <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => openEntityInCanvas('hackathon', primaryRegisteredHackathon.id)}
+                      className={buttonClassName({ variant: 'primary', size: 'md' })}
+                    >
+                      进入参赛工作台
+                    </button>
+                    <span className="text-xs text-neutral-500 font-mono">
+                      {primaryRegisteredHackathon._count?.registrations ?? 0} 人已报名 ·{' '}
+                      {primaryRegisteredHackathon.location || '线上'}
+                    </span>
+                  </div>
+                </div>
+              ) : user && primaryCourseEnrollment?.course ? (
+                <div className="sp-focal-card space-y-3">
+                  <div className="flex items-center justify-between text-xs font-mono text-brand-700">
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <span className="sp-live-dot" />
+                      <span>最近学到</span>
+                    </span>
+                    <span className="text-neutral-500">{primaryCourseEnrollment.course.duration}</span>
+                  </div>
+                  <h1 className="text-xl font-bold tracking-tight text-neutral-900 leading-snug">
+                    {primaryCourseEnrollment.course.title}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-neutral-600">
+                    主讲：{primaryCourseEnrollment.course.instructor} · 随时继续看章节，或在左侧向小星发问
+                  </p>
+                  <div className="pt-1 flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => openEntityInCanvas('course', primaryCourseEnrollment.course!.id)}
+                      className={buttonClassName({ variant: 'primary', size: 'md' })}
+                    >
+                      继续学习
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaneLayout((prev) => (prev === 'canvas-only' ? 'split' : prev));
+                        void ask(`我上次在学《${primaryCourseEnrollment.course!.title}》，帮我回顾关键思路`);
+                      }}
+                      className="text-xs font-medium text-neutral-500 hover:text-brand-700 transition-colors"
+                    >
+                      让小星串讲回顾 ›
+                    </button>
+                  </div>
+                </div>
+              ) : hackathonsQuery.isLoading ? (
+                <div className="sp-focal-card">
+                  <Skeleton variant="rectangle" className="h-32 w-full rounded-xl" />
+                </div>
+              ) : mainHackathon ? (
+                <div className="sp-focal-card space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                    <span className="inline-flex items-center gap-1.5 text-brand-700 font-semibold">
+                      <span className="sp-live-dot" />
+                      <span>黑客松开放中</span>
+                    </span>
+                    <span className="text-neutral-500">
+                      {mainCountdown.ended
+                        ? '已结束'
+                        : `${mainCountdown.label} ${mainCountdown.days} 天 ${mainCountdown.hours} 小时`}
+                    </span>
+                  </div>
+
+                  <h1 className="text-xl font-bold tracking-tight text-neutral-900 leading-snug">
+                    {mainHackathon.title}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-neutral-600 line-clamp-2 leading-relaxed">
+                    {mainHackathon.description}
+                  </p>
+
+                  <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAutoOpenSignupForId(mainHackathon.id);
+                        openEntityInCanvas('hackathon', mainHackathon.id);
+                      }}
+                      className={buttonClassName({ variant: 'primary', size: 'md' })}
+                    >
+                      立即报名
+                    </button>
+                    <span className="text-xs text-neutral-500 font-mono">
+                      {mainHackathon._count?.registrations ?? 0} 人已报名 · {mainHackathon.location || '线上'}
+                    </span>
+                  </div>
+                </div>
+              ) : statsQuery.data?.featuredCourse ? (
+                <div className="sp-focal-card space-y-3">
+                  <div className="text-xs font-mono text-brand-700 font-semibold">推荐实战课</div>
+                  <h1 className="text-xl font-bold text-neutral-900">
+                    {statsQuery.data.featuredCourse.title}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-neutral-600 line-clamp-2">
+                    {statsQuery.data.featuredCourse.description}
+                  </p>
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => openEntityInCanvas('course', statsQuery.data!.featuredCourse!.id)}
+                      className={buttonClassName({ variant: 'primary', size: 'md' })}
+                    >
+                      查看完整大纲
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>
-            <p className="mt-2 text-xs text-neutral-600 line-clamp-2">{c.description}</p>
+
+            {/* 2. 柔白分组浮层目录（其余发现条目） */}
+            {(discoverRows.length > 0 || filteredRows.length === 0 || (activeTab === 'courses' && coursesQuery.isError)) && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs text-neutral-600 px-1">
+                  <span className="font-medium">
+                    {user && myRows.length > 0 ? `探索更多${activeSectionTitle[activeTab]}` : `全部${activeSectionTitle[activeTab]}`}
+                  </span>
+                  {discoverRows.length > 0 && <span className="font-mono text-neutral-500">{discoverRows.length} 项</span>}
+                </div>
+
+                {activeTab === 'courses' && coursesQuery.isError ? (
+                  <QueryErrorState error={coursesQuery.error} onRetry={() => void coursesQuery.refetch()} />
+                ) : filteredRows.length === 0 ? (
+                  <div className="sp-glass-group py-8 text-center text-xs text-neutral-500">当前筛选下暂无条目</div>
+                ) : (
+                  <div className="sp-glass-group">
+                    {visibleDiscoverRows.map((row) => (
+                      <button
+                        key={`${row.mode}-${row.id}`}
+                        type="button"
+                        onClick={() => openEntityInCanvas(row.mode, row.id)}
+                        className="sp-list-row"
+                      >
+                        <div className="min-w-0">
+                          <div className="sp-row-title text-sm font-semibold text-neutral-900 truncate transition-colors">
+                            {row.title}
+                          </div>
+                          <div className="text-xs text-neutral-500 font-mono mt-0.5 truncate">{row.meta}</div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+                      </button>
+                    ))}
+
+                    {discoverRows.length > 4 && (
+                      <div className="px-3.5 py-2 border-t border-neutral-200/45">
+                        <button
+                          type="button"
+                          onClick={() => setShowAllRows((v) => !v)}
+                          className="text-xs font-medium text-brand-700 hover:underline"
+                        >
+                          {showAllRows ? '收起列表' : `展开全部 ${discoverRows.length} 项`}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-        </div>
-        <div className="mt-4 flex items-center justify-between">
-          <Link
-            to={`/courses/${c.id}`}
-            className="text-sm text-neutral-900 underline underline-offset-2 font-medium inline-flex items-center gap-1"
-          >
-            立即试看 <ArrowUpRight className="w-3 h-3" />
-          </Link>
-          <Link
-            to="/login"
-            className="text-xs text-neutral-600 hover:text-neutral-900"
-          >
-            登录查看你的进度
-          </Link>
-        </div>
-      </Card>
-    );
-  }
+        )}
 
-  // 已登录: 显示最近一个 enrollment 真实进度
-  if (eLoading) {
-    return (
-      <Card variant="elevated" padding="md" className="relative">
-        <Skeleton variant="text" className="w-32 h-3" />
-        <div className="mt-4 space-y-3">
-          <Skeleton variant="rectangle" className="h-16 w-full" />
-          <Skeleton variant="rectangle" className="h-16 w-full" />
-        </div>
-      </Card>
-    );
-  }
+        {viewMode === 'course' && selectedId && (
+          <div className="sp-detail-surface sp-pane-enter sp-right-content-width">
+            <CourseCanvasView
+              courseId={selectedId}
+              isCanvasMaximized={paneLayout === 'canvas-only'}
+              onToggleCanvasMaximize={() =>
+                setPaneLayout((prev) => (prev === 'canvas-only' ? 'split' : 'canvas-only'))
+              }
+              onBack={() => {
+                setPaneLayout('split');
+                setCanvasRoute({ tab: 'courses', view: 'list' });
+              }}
+              onOpenInstructor={(slug) => openEntityInCanvas('instructor', slug)}
+              onAskAbout={(prompt) => {
+                setPaneLayout('split');
+                setMobilePane('chat');
+                void ask(prompt);
+              }}
+              onRequireAuth={handleRequireAuth}
+              onEnrolled={(title) =>
+                updateMemory((prev) => ({
+                  ...prev,
+                  notes: [`已加入课程：《${title}》`, ...prev.notes.filter((n) => !n.includes(title))].slice(0, 6),
+                }))
+              }
+            />
+          </div>
+        )}
 
-  const recent = enrollments?.[0];
-  if (!recent || !recent.course) {
-    return (
-      <Card variant="elevated" padding="md" className="relative">
-        <div className="text-center py-6">
-          <div className="text-sm text-neutral-600 mb-3">还没有选课,先去逛逛吧</div>
-          <Link to="/courses" className={buttonClassName({ variant: 'primary', size: 'sm' })}>
-            浏览课程
-          </Link>
-        </div>
-      </Card>
-    );
-  }
+        {viewMode === 'hackathon' && selectedId && (
+          <div className="sp-detail-surface sp-pane-enter sp-right-content-width">
+            <HackathonCanvasView
+              hackathonId={selectedId}
+              autoOpenSignup={autoOpenSignupForId === selectedId}
+              onConsumeAutoOpen={() => setAutoOpenSignupForId(null)}
+              learnerMemory={memory}
+              onBack={() => {
+                setAutoOpenSignupForId(null);
+                setPaneLayout('split');
+                setCanvasRoute({ tab: 'hackathons', view: 'list' });
+              }}
+              onAskAbout={(prompt) => {
+                setPaneLayout('split');
+                setMobilePane('chat');
+                void ask(prompt);
+              }}
+              onRequireAuth={handleRequireAuth}
+              onRegistered={(title) => {
+                void queryClient.invalidateQueries({ queryKey: ['home', 'hackathons'] });
+                updateMemory((prev) => ({
+                  ...prev,
+                  notes: [`已报名黑客松：${title}`, ...prev.notes.filter((n) => !n.includes(title))].slice(0, 6),
+                }));
+              }}
+            />
+          </div>
+        )}
+
+        {viewMode === 'instructor' && selectedId && (
+          <div className="sp-detail-surface sp-pane-enter sp-right-content-width">
+            <InstructorCanvasView
+              slug={selectedId}
+              onBack={() => {
+                setPaneLayout('split');
+                setCanvasRoute({ tab: 'instructors', view: 'list' });
+              }}
+              onOpenCourse={(courseId) => openEntityInCanvas('course', courseId)}
+              onAskAbout={(prompt) => {
+                setPaneLayout('split');
+                setMobilePane('chat');
+                void ask(prompt);
+              }}
+            />
+          </div>
+        )}
+
+        {viewMode === 'degree' && selectedId && (
+          <div className="sp-detail-surface sp-pane-enter sp-right-content-width">
+            <DegreeCanvasView
+              degreeId={selectedId}
+              onBack={() => {
+                setPaneLayout('split');
+                setCanvasRoute({ tab: 'degrees', view: 'list' });
+              }}
+              onOpenCourse={(courseId) => openEntityInCanvas('course', courseId)}
+              onAskAbout={(prompt) => {
+                setPaneLayout('split');
+                setMobilePane('chat');
+                void ask(prompt);
+              }}
+            />
+          </div>
+        )}
+
+        {viewMode === 'me' && (
+          <div className="sp-detail-surface sp-pane-enter sp-right-content-width">
+            <MySpaceCanvasView
+              memory={memory}
+              updateMemory={updateMemory}
+              alertsEnabled={alertsEnabled}
+              onToggleAlerts={toggleAlerts}
+              onBack={() => {
+                setPaneLayout('split');
+                setCanvasRoute({ view: 'list' });
+              }}
+              onOpenCourse={(courseId) => openEntityInCanvas('course', courseId)}
+              onOpenAuth={() => handleRequireAuth('登录后可将选课与偏好记录跨设备保留')}
+              onAskAbout={(prompt) => {
+                setPaneLayout('split');
+                setMobilePane('chat');
+                void ask(prompt);
+              }}
+            />
+          </div>
+        )}
+
+        {viewMode === 'auth' && (
+          <div className="sp-detail-surface sp-pane-enter sp-right-content-width">
+            <InlineAuthPanel
+              reason={authReason}
+              onSuccess={() => {
+                const target = returnTargetAfterAuth;
+                setReturnTargetAfterAuth(null);
+                if (target && target.view !== 'list' && target.id) {
+                  if (target.autoOpenSignup && target.view === 'hackathon') {
+                    setAutoOpenSignupForId(target.id);
+                  }
+                  setCanvasRoute({ tab: target.tab, view: target.view, id: target.id });
+                } else {
+                  setCanvasRoute({ view: 'me' });
+                }
+              }}
+              onCancel={() => {
+                const target = returnTargetAfterAuth;
+                setReturnTargetAfterAuth(null);
+                if (target) {
+                  setCanvasRoute({ tab: target.tab, view: target.view, id: target.id });
+                } else {
+                  setCanvasRoute({ view: 'list' });
+                }
+              }}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
   return (
-    <Card variant="elevated" padding="md" className="relative">
-      <div className="flex items-center gap-2 mb-4">
-        <div className="w-2 h-2 rounded-full bg-success-500" />
-        <span className="ml-2 text-xs text-neutral-600 font-mono">
-          secondplanet.cc / my-learning
-        </span>
-      </div>
-      <div className="text-[10px] font-mono text-neutral-600 mb-2 uppercase tracking-widest">
-        继续上次 · {recent.course.level}
-      </div>
-      <Link
-        to={`/courses/${recent.course.id}`}
-        className="block p-3 bg-neutral-50 border border-neutral-900 hover:bg-neutral-100 transition"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-xs text-neutral-600 font-medium">
-              {recent.course.instructor} · {recent.course.duration}
-            </div>
-            <div className="mt-1 font-medium text-neutral-900 truncate">
-              {recent.course.title}
-            </div>
-          </div>
-          <PlayCircle className="w-5 h-5 text-neutral-900 flex-shrink-0" />
-        </div>
-      </Link>
-      <div className="mt-3 p-3 bg-neutral-100 border border-neutral-900">
-        <div className="flex items-start gap-2">
-          <div className="w-6 h-6 rounded-full bg-neutral-950 flex items-center justify-center text-ink-fg text-xs font-bold flex-shrink-0">
-            AI
-          </div>
-          <div className="text-sm text-neutral-900">
-            <div className="text-xs text-neutral-600 mb-1">AI 助手 · 准备就绪</div>
-            想从上次的位置继续? 或者直接提问。
-          </div>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
-// 主页面
-// =============================================================
-export function HomePage() {
-  // 站点统计: 用于 hero KPI + term label
-  const { data: stats } = useSiteStats();
-  const heroStats = useMemo(
-    () => [
-      { num: formatStatNumber(stats?.activeLearners ?? 0), label: '在读学员' },
-      { num: formatStatNumber(stats?.totalCourses ?? 0), label: '系统化课程' },
-      { num: formatStatNumber(stats?.totalProjects ?? 0), label: '已完成项目' },
-      { num: formatStatNumber(stats?.totalDegrees ?? 0), label: '学位' },
-    ],
-    [stats],
-  );
-  const termLabel = stats?.currentTermLabel ?? '';
-  const hackathonCount = stats?.activeHackathonCount ?? 0;
-
-  // CMS-driven copy (site_settings.brand.hero.* + page_settings.home.*)
-  // 全部文案 hook 以 CMS API / 数据库为权威来源。
-  const { data: heroSite } = useSiteSettings([
-    'brand.hero.headline',
-    'brand.hero.subheadline',
-    'brand.hero.term_default',
-    'brand.hero.cta_primary',
-    'brand.hero.cta_secondary',
-    'brand.hero.badge_template',
-  ]);
-  const headline = pickSite(heroSite, 'brand.hero.headline', 'zh-CN', '学完仍然不会做?\n让 AI 时代的能力\n可被看见。');
-  const subheadline = pickSite(heroSite, 'brand.hero.subheadline', 'zh-CN', '课程 + 学位 + 实践项目 + 黑客松 + AI 助手 —— 一条连续的学习回路,不是又一个视频站。');
-  const termDefault = pickSite(heroSite, 'brand.hero.term_default', 'zh-CN', '2026 夏季 · 开放报名');
-  const ctaPrimary = pickSite(heroSite, 'brand.hero.cta_primary', 'zh-CN', '免费开始');
-  const ctaSecondary = pickSite(heroSite, 'brand.hero.cta_secondary', 'zh-CN', '了解学位路径');
-  // 把 headline 切成 3 行(line1 / line2 / line3),line2 加下划线
-  const headlineLines = headline.split('\n');
-  // 构造 badge 字符串
-  const badgeLive = pickSite(heroSite, 'brand.hero.badge_template', 'zh-CN', '{count} 场黑客松进行中')
-    .replace('{count}', String(hackathonCount));
-  const badgeText = termLabel
-    ? `${termLabel} · ${hackathonCount > 0 ? badgeLive : '开放报名'}`
-    : termDefault;
-
-  // 向下滚 → 收起顶部 hero, 向上滚 → 展开 (iOS Safari / Twitter 风格)
-  const { ref: heroRef, isCollapsed } = useCollapsibleHero<HTMLElement>({ threshold: 120 });
-
-  return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 transition-colors">
+    <div className="sp-shell text-neutral-900">
       <Seo
-        title={pickSite(heroSite, 'brand.hero.headline', 'zh-CN', 'SecondPlanet — AI 时代的能力可被看见').replace(/\n/g, ' ')}
-        description={subheadline.replace(/\n/g, ' ')}
+        title="SecondPlanet — 个人 AI 学习空间"
+        description="用实战课程与真实黑客松，把 AI 能力做成看得见的作品。"
         path="/"
       />
-      {/* 1 段:HERO (collapsible on scroll) */}
-      <section
-        ref={heroRef}
+
+      {/* ============================================================
+       * 窗外极简顶部品牌栏（小 Logo + 窄屏切换 + 我的/登录）
+       * ============================================================ */}
+      <header className="sp-brand-bar">
+        <button
+          type="button"
+          onClick={resetToLanding}
+          className="inline-flex items-center gap-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 transition-colors"
+          aria-label="SecondPlanet 回到初始对话"
+        >
+          <span className="w-5 h-5 rounded-full bg-brand-700 text-ink-fg flex items-center justify-center">
+            <Sparkles className="w-3 h-3" />
+          </span>
+          <span className="tracking-tight font-semibold text-neutral-800">SecondPlanet</span>
+        </button>
+
+        {/* 手机端（< 860px）：对话 | 发现 双态原生切换 */}
+        <div className="min-[860px]:hidden inline-flex items-center rounded-full bg-neutral-0 border border-neutral-200/80 p-0.5 text-xs shadow-sm">
+          <button
+            type="button"
+            onClick={() => setMobilePane('chat')}
+            className={cn(
+              'px-3 py-1 rounded-full transition-colors',
+              mobilePane === 'chat' ? 'bg-neutral-900 text-neutral-0 font-semibold' : 'text-neutral-600',
+            )}
+          >
+            对话
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobilePane('canvas')}
+            className={cn(
+              'px-3 py-1 rounded-full transition-colors',
+              mobilePane === 'canvas' ? 'bg-neutral-900 text-neutral-0 font-semibold' : 'text-neutral-600',
+            )}
+          >
+            发现
+          </button>
+        </div>
+
+        {/* 右侧：唯一「我的 / 登录」入口 */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCanvasRoute({ view: 'me' })}
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-0 border border-neutral-200/80 text-xs font-medium text-neutral-700 hover:border-brand-500 shadow-sm transition-colors"
+          >
+            {user ? (
+              <>
+                <span className="w-4 h-4 rounded-full bg-brand-700 text-ink-fg text-[10px] font-bold flex items-center justify-center">
+                  {user.name.charAt(0).toUpperCase()}
+                </span>
+                <span>{user.name}</span>
+              </>
+            ) : (
+              <span>我的 / 登录</span>
+            )}
+          </button>
+        </div>
+      </header>
+
+      {/* ============================================================
+       * 居中左右双圆角悬浮面板（>=860px 默认并排，左右右上角与课程播放器互为 toggle）
+       * ============================================================ */}
+      <div
         className={cn(
-          'relative transition-[max-height,opacity] duration-300 ease-out',
-          isCollapsed ? 'max-h-0 opacity-0 overflow-hidden' : 'max-h-[1600px] opacity-100',
+          'sp-window',
+          paneLayout === 'chat-only' && 'is-right-collapsed',
+          paneLayout === 'canvas-only' && 'is-left-collapsed',
+          mobilePane === 'chat' ? 'is-mobile-chat' : 'is-mobile-canvas',
         )}
-        aria-hidden={isCollapsed}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 lg:py-32">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            {/* 左侧文字 */}
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-neutral-100 text-neutral-900 text-xs font-medium mb-6">
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-950" />
-                {badgeText}
-              </div>
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.1] text-neutral-900">
-                {headlineLines[0] ?? headline}
-                <br />
-                <span className="underline decoration-2 underline-offset-[0.32em]">{headlineLines[1] ?? ''}</span>
-                <br />
-                {headlineLines[2] ?? ''}
-              </h1>
-              <p className="mt-6 text-lg text-neutral-600 max-w-xl">
-                {subheadline}
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link to="/courses" className={buttonClassName({ variant: 'primary', size: 'lg' })}>
-                  <Sparkles className="w-5 h-5" aria-hidden="true" />
-                  <span>{ctaPrimary}</span>
-                </Link>
-                <Link to="/degrees" className={buttonClassName({ variant: 'secondary', size: 'lg' })}>
-                  <span>{ctaSecondary}</span>
-                  <ArrowUpRight className="w-5 h-5" aria-hidden="true" />
-                </Link>
-                <a
-                  href={GITHUB_ORGANIZATION_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonClassName({ variant: 'secondary', size: 'lg' })}
-                  aria-label="在 GitHub 查看 SecondPlanet 组织主页（新窗口打开）"
-                >
-                  <Github className="h-5 w-5" aria-hidden="true" />
-                  <span>GitHub 主页</span>
-                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                </a>
-              </div>
-              <div className="mt-10 md:mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4 md:gap-6 max-w-xl">
-                {heroStats.map((s) => (
-                  <div key={s.label}>
-                    <div className="text-2xl md:text-3xl font-bold font-mono text-neutral-900">
-                      {s.num}
-                    </div>
-                    <div className="text-xs text-neutral-600 mt-1">{s.label}</div>
-                  </div>
-                ))}
-              </div>
+        {/* 左栏：轻盈个人对话流（柔雾底色 + 悬浮白卡片） */}
+        <section className="sp-left-pane" aria-label="AI 个人学习对话">
+          <div className="sp-left-header">
+            <div />
+            <div className="sp-companion-pill">
+              <span className="w-5 h-5 rounded-full bg-brand-700 text-ink-fg flex items-center justify-center">
+                <Sparkles className="w-3 h-3" />
+              </span>
+              <span>小星</span>
             </div>
-            {/* 右侧:登录态分支 — 未登录看 featured course, 登录后看真实学习进度 */}
-            <div className="relative">
-              <HeroPreviewCard />
+            <div className="flex items-center justify-end gap-1.5">
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={resetToLanding}
+                  aria-label="新对话"
+                  title="新对话"
+                  className="sp-circle-btn"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {paneLayout === 'chat-only' ? (
+                <button
+                  type="button"
+                  onClick={() => setPaneLayout('split')}
+                  aria-label="展开右侧"
+                  title="展开右侧工作区"
+                  className="sp-pill-toggle-btn sp-desktop-only"
+                >
+                  <PanelRightOpen className="w-3.5 h-3.5 text-brand-700" />
+                  <span>展开右侧</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setPaneLayout('canvas-only')}
+                  aria-label="收起左侧"
+                  title="收起左侧，放大右侧"
+                  className="sp-circle-btn sp-desktop-only"
+                >
+                  <PanelLeftClose className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
-        </div>
-      </section>
 
-      <CoursesSection />
-      <DegreesSection />
-      <HackathonsSection />
-      <AiTutorSection />
-      <InstructorsSection />
-      {/* footer 提升到 main Layout, 见 components/Layout.tsx */}
+          <div ref={chatScrollRef} className="sp-scroll flex-1 min-h-0 overflow-y-auto flex flex-col">
+            {messages.length === 0 ? (
+              <div className="sp-left-inner flex-1 flex flex-col justify-center">
+                {/* 精简引导开场：1 句轻量问候 + 1 条 30 秒匹配路线入口 */}
+                <div className="sp-feed-card">
+                  <p className="text-sm text-neutral-900 leading-relaxed">
+                    {user
+                      ? `你好，${user.name}。今天想学什么，或者聊聊哪个方向？`
+                      : '你好，我是小星。告诉我你想学什么，我帮你挑课或规划路线。'}
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={openMatcherInChat}
+                    className="sp-inline-action-card"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-8 h-8 rounded-lg bg-brand-50 text-brand-700 flex items-center justify-center shrink-0">
+                        <Sparkles className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-neutral-900 truncate">
+                          30 秒匹配我的学习路线
+                        </div>
+                        <div className="text-[11px] text-neutral-500 truncate mt-0.5">
+                          根据基础与每周时间，筛出最适合的方向
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-neutral-400 shrink-0" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="sp-left-inner space-y-4">
+                {messages.map((m) =>
+                  m.role === 'user' ? (
+                    <div key={m.id} className="flex flex-col items-end">
+                      <div className="sp-msg-user">{m.text}</div>
+                    </div>
+                  ) : (
+                    <div key={m.id} className="space-y-2.5">
+                      <div className="sp-msg-assistant">
+                        {m.pending ? (
+                          <span className="sp-dots" aria-label="小星思考中">
+                            <i />
+                            <i />
+                            <i />
+                          </span>
+                        ) : (
+                          <p className="whitespace-pre-line">
+                            {m.text}
+                            {m.streaming && <span className="sp-caret" aria-hidden="true" />}
+                          </p>
+                        )}
+                      </div>
+
+                      {m.showMatcher && (
+                        <CourseMatchCard
+                          courses={courses}
+                          hackathons={hackathons}
+                          onComplete={(summary) =>
+                            updateMemory((prev) => ({
+                              ...prev,
+                              background: summary.stageLabel,
+                              pace: summary.paceLabel.split(' · ')[0] || prev.pace,
+                              notes: [`已测评主攻：${summary.trackLabel}`, ...prev.notes].slice(0, 5),
+                            }))
+                          }
+                          onAskPlan={(prompt) => void ask(prompt)}
+                        />
+                      )}
+
+                      {m.chips && m.chips.length > 0 && (
+                        <div className="space-y-1.5 pt-0.5">
+                          {m.chips.map((chip) => (
+                            <button
+                              key={`${chip.mode}-${chip.id}`}
+                              type="button"
+                              onClick={() => openEntityInCanvas(chip.mode, chip.id)}
+                              className="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-neutral-0 hover:bg-brand-50/70 border border-neutral-200/70 text-left shadow-sm transition-colors"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-neutral-900 truncate">{chip.label}</div>
+                                <div className="text-[11px] text-neutral-500 font-mono truncate">{chip.meta}</div>
+                              </div>
+                              <span className="text-[11px] font-medium text-brand-700 shrink-0">打开详情 ›</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ),
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 左栏底部：右上角「+ 灵感」悬浮胶囊 + 柔白输入框 */}
+          <div className="sp-left-composer-area shrink-0 space-y-2">
+            {inspireOpen && (
+              <div className="flex flex-wrap gap-1.5 px-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInspireOpen(false);
+                    openMatcherInChat();
+                  }}
+                  className="sp-brief-pill"
+                >
+                  30 秒匹配路线
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInspireOpen(false);
+                    setCanvasRoute({ tab: 'hackathons', view: 'list' });
+                    void ask('最近有哪些黑客松适合我参加并直接报名？');
+                  }}
+                  className="sp-brief-pill"
+                >
+                  带我挑黑客松并报名
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInspireOpen(false);
+                    setCanvasRoute({ tab: 'courses', view: 'list' });
+                    void ask('推荐一门适合我的实战课');
+                  }}
+                  className="sp-brief-pill"
+                >
+                  推荐适合我的实战课
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2 px-1">
+              {activeContextTitle ? (
+                <button
+                  type="button"
+                  onClick={() => void ask(`围绕我现在看的《${activeContextTitle}》，给我几条实操建议`)}
+                  className="text-xs text-brand-700 font-medium hover:underline truncate max-w-[240px]"
+                >
+                  聊聊《{activeContextTitle}》
+                </button>
+              ) : (
+                <span />
+              )}
+
+              <button
+                type="button"
+                onClick={() => setInspireOpen((v) => !v)}
+                className="sp-inspire-pill"
+              >
+                <Sparkles className="w-3 h-3 text-brand-700" />
+                <span>灵感</span>
+              </button>
+            </div>
+
+            <form
+              className="sp-pill-composer"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (streaming) {
+                  abortRef.current?.abort();
+                  return;
+                }
+                void ask(input);
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setInspireOpen((v) => !v)}
+                aria-label="展开快捷灵感"
+                className="text-neutral-400 hover:text-brand-700 transition-colors shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+
+              <textarea
+                ref={inputRef}
+                rows={1}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    void ask(input);
+                  }
+                }}
+                placeholder={
+                  activeContextTitle
+                    ? `问小星关于《${activeContextTitle}》的问题…`
+                    : '和小星聊聊选课、学习路线或黑客松…'
+                }
+                aria-label="向小星发送消息"
+              />
+
+              <button
+                type="submit"
+                className="sp-send-orb"
+                disabled={!streaming && !input.trim()}
+                aria-label={streaming ? '停止生成' : '发送消息'}
+                title={streaming ? '停止生成' : '发送消息'}
+              >
+                {streaming ? <Square className="w-3.5 h-3.5" /> : <ArrowUp className="w-4 h-4" />}
+              </button>
+            </form>
+          </div>
+        </section>
+
+        {/* 右栏画布唯一 DOM 实例 */}
+        <section className="sp-pane-canvas-slot min-w-0 min-h-0 h-full overflow-hidden" aria-label="发现与完整操作画布">
+          {renderRightCanvas()}
+        </section>
+      </div>
     </div>
   );
 }
-
-// 显式避免未使用的引用警告(在某些 strict 模式下)
-// (none — all imports used)

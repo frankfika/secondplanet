@@ -69,11 +69,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       )}
       <div
         className={cn(
-          'relative flex items-center rounded-md border transition-colors',
-          'bg-neutral-0',
+          'relative flex items-center rounded-xl border transition-colors',
+          'bg-neutral-50/70 focus-within:bg-neutral-0',
           hasError
-            ? 'border-danger-500 focus-within:ring-2 focus-within:ring-danger-500/30'
-            : 'border-neutral-300 hover:border-neutral-400 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/30',
+            ? 'border-danger-500 focus-within:ring-2 focus-within:ring-danger-500/20'
+            : 'border-neutral-200 hover:border-neutral-300 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20',
           disabled && 'opacity-50 cursor-not-allowed',
         )}
       >

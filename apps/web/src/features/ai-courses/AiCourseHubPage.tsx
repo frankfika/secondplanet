@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpenCheck, Clock3, MoreHorizontal, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, Clock3, MoreHorizontal, Plus, Sparkles } from 'lucide-react';
 import { aiCoursesApi } from './aiCoursesApi';
 import { aiCourseKeys } from './queryKeys';
 import type { LearningProjectListItem } from './aiCourses.types';
@@ -66,7 +66,7 @@ function ProjectCard({ project, onArchive }: { project: LearningProjectListItem;
           <span>{project.masteryLabel ?? `${progress}%`}</span>
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100">
-          <div className="h-full rounded-full bg-neutral-950 transition-[width]" style={{ width: `${progress}%` }} />
+          <div className="h-full rounded-full bg-brand-500 transition-[width]" style={{ width: `${progress}%` }} />
         </div>
         <Link
           to={destination}
@@ -141,40 +141,25 @@ export function AiCourseHubPage() {
 
   return (
     <div className="min-h-screen bg-neutral-100 pb-24 dark:bg-neutral-950 dark:text-neutral-900 [&_.bg-white]:dark:bg-neutral-100 [&_.border-neutral-200]:dark:border-neutral-400 [&_.text-neutral-950]:dark:text-neutral-900 [&_.text-neutral-600]:dark:text-neutral-800 [&_.text-neutral-500]:dark:text-neutral-800">
-      <section className="border-b border-neutral-200 bg-info-100 px-4 py-14 dark:border-neutral-700 dark:bg-[#152A43] md:px-8 md:py-20">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid items-end gap-8 lg:grid-cols-[1fr_420px]">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-neutral-950/10 bg-neutral-0/60 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] dark:border-neutral-950/20 dark:bg-neutral-900/70 dark:text-neutral-950">
-                <Sparkles className="h-4 w-4" /> 课程工坊
-              </div>
-              <h1 className="mt-6 max-w-4xl text-4xl font-semibold tracking-[-0.045em] text-neutral-950 sm:text-5xl md:text-7xl md:tracking-[-0.055em]">
-                把每一个好问题，<br />变成自己的课程。
-              </h1>
-              <p className="mt-6 max-w-2xl text-base leading-7 text-neutral-700 dark:text-white/80 md:text-lg">
-                AI 先为你设计路径，再生成深度讲义、理解测试和个性化辅导。课程属于你，也跟着你的理解不断变化。
-              </p>
-            </div>
-            <div className="rounded-lg border border-neutral-950/10 bg-neutral-950 p-6 text-ink-fg shadow-2xl">
-              <div className="flex items-center gap-3"><BookOpenCheck className="h-6 w-6" /><span className="font-semibold">一次完整学习闭环</span></div>
-              <ol className="mt-5 space-y-4 text-sm text-white/70">
-                <li className="flex gap-3"><span className="text-white">01</span>提出问题，确认课程蓝图</li>
-                <li className="flex gap-3"><span className="text-white">02</span>阅读逐节生成的深度讲义</li>
-                <li className="flex gap-3"><span className="text-white">03</span>测试理解，让 AI 定位薄弱点</li>
-              </ol>
-              <Button onClick={() => navigate('/ai-courses/new')} variant="secondary" fullWidth className="mt-6" leftIcon={<Plus className="h-4 w-4" />}>
-                创建一门新课程
-              </Button>
-            </div>
+      <section className="border-b border-neutral-200/70 bg-gradient-to-b from-brand-50/70 via-neutral-0 to-neutral-0 px-4 py-12 dark:border-neutral-700 dark:from-brand-50/20 dark:via-neutral-950 dark:to-neutral-950 md:px-8 md:py-16">
+        <div className="mx-auto max-w-5xl text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-0/80 px-3.5 py-1 text-xs font-medium text-brand-700 shadow-sm dark:bg-neutral-100">
+            <Sparkles className="h-3.5 w-3.5" /> AI 私教课工坊
           </div>
+          <h1 className="mt-5 text-4xl font-normal tracking-tight text-neutral-950 sm:text-5xl md:text-6xl leading-[1.15]">
+            把每一个好问题，<span className="text-brand-700">变成专属课程。</span>
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-neutral-600">
+            AI 先为你规划可编辑路径，再逐节生成深度讲义、理解小测与一对一追问辅导。
+          </p>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 md:px-8">
+      <section className="mx-auto max-w-6xl px-4 py-10 md:px-8">
         {!showArchived && continueProject && (
-          <Link onClick={() => trackAiCourseEvent({ eventType: 'personal_next_step_clicked', metadata: { projectId: continueProject.id, action: 'hub_continue' } })} to={continueProject.status === 'planning' || continueProject.status === 'plan_ready' || continueProject.status === 'generating_first_lesson' || continueProject.status === 'failed' ? `/ai-courses/${continueProject.id}/plan` : continueProject.continueHref} className="mb-8 block rounded-lg bg-neutral-950 p-6 text-ink-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 md:p-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">继续学习</p>
-            <div className="mt-3 flex items-end justify-between gap-4"><div><h2 className="text-2xl font-semibold md:text-3xl">{continueProject.course.title}</h2><p className="mt-2 text-sm text-white/70">{continueProject.activeLesson?.title ?? statusLabel[continueProject.status]}</p></div><ArrowRight className="h-6 w-6 shrink-0" aria-hidden="true" /></div>
+          <Link onClick={() => trackAiCourseEvent({ eventType: 'personal_next_step_clicked', metadata: { projectId: continueProject.id, action: 'hub_continue' } })} to={continueProject.status === 'planning' || continueProject.status === 'plan_ready' || continueProject.status === 'generating_first_lesson' || continueProject.status === 'failed' ? `/ai-courses/${continueProject.id}/plan` : continueProject.continueHref} className="mb-8 block rounded-3xl border border-brand-300/50 bg-gradient-to-r from-brand-50 via-neutral-0 to-neutral-0 p-6 text-neutral-900 shadow-sm hover:border-brand-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 md:p-7">
+            <p className="text-xs font-medium text-brand-700">继续上次的学习</p>
+            <div className="mt-2 flex items-end justify-between gap-4"><div><h2 className="text-xl font-medium md:text-2xl text-neutral-900">{continueProject.course.title}</h2><p className="mt-1 text-sm text-neutral-600">{continueProject.activeLesson?.title ?? statusLabel[continueProject.status]}</p></div><ArrowRight className="h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" /></div>
           </Link>
         )}
         {!showArchived && (

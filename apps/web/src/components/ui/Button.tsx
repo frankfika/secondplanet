@@ -29,7 +29,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const baseClass =
-  'inline-flex items-center justify-center gap-2 font-medium rounded-md ' +
+  'inline-flex items-center justify-center gap-2 font-medium rounded-full ' +
   'transition-colors duration-150 select-none whitespace-nowrap ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 ' +
   'focus-visible:ring-offset-neutral-0 dark:focus-visible:ring-offset-neutral-950 ' +
@@ -38,12 +38,12 @@ const baseClass =
 const variantClass: Record<ButtonVariant, string> = {
   // 主 CTA:全站唯一强调色落点
   primary:
-    // 暗色 brand-700/900 翻成浅青,白字只有 2.63:1,文字随主题翻深
-    'bg-brand-700 text-white dark:text-neutral-950 hover:bg-brand-900 active:bg-brand-700 ' +
-    'disabled:bg-neutral-100 disabled:text-neutral-400',
+    // 暗色 brand-700/900 翻成浅青,文字随主题翻深
+    'bg-brand-700 text-ink-fg dark:text-neutral-950 hover:bg-brand-900 active:bg-brand-700 shadow-sm font-semibold ' +
+    'disabled:bg-neutral-100 disabled:text-neutral-400 disabled:shadow-none',
   // 次 CTA:中性描边,不抢主行动
   secondary:
-    'bg-neutral-0 text-neutral-900 border border-neutral-300 hover:bg-neutral-100 hover:border-neutral-400 ' +
+    'bg-neutral-0 text-neutral-900 border border-neutral-200 hover:bg-neutral-50 hover:border-neutral-300 ' +
     'dark:bg-neutral-0 dark:text-neutral-900 ' +
     'disabled:bg-neutral-100 disabled:text-neutral-400 disabled:border-neutral-200',
   // 三级:纯文字,强调色只给链接级操作

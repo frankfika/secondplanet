@@ -44,10 +44,10 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     <div
       ref={ref}
       className={cn(
-        'rounded-lg transition-[border-color,box-shadow]',
+        'rounded-2xl transition-[border-color,box-shadow]',
         variantClass[variant],
         paddingClass[padding],
-        hoverable && 'hover:border-neutral-300 hover:shadow-sm cursor-pointer',
+        hoverable && 'hover:border-brand-300 hover:shadow-md cursor-pointer',
         className,
       )}
       {...rest}

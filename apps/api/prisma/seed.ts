@@ -1,7 +1,12 @@
-import { PrismaClient, UserRole, CourseLevel, CostType, CourseStatus, HackathonStatus, RegistrationStatus, TeamRole, SubmissionStatus } from '@prisma/client';
+import { Prisma, PrismaClient, UserRole, CourseLevel, CostType, CourseStatus, HackathonStatus, RegistrationMode, RegistrationStatus, ReviewStatus, TeamRole, SubmissionStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
+
+function makeCoverSvg(tag: string, title: string, bgHex = '#064E3B', accentHex = '#4FD1A5'): string {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='800' height='450' viewBox='0 0 800 450'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='${bgHex}'/><stop offset='100%' stop-color='#0F172A'/></linearGradient></defs><rect width='800' height='450' fill='url(#g)'/><circle cx='690' cy='80' r='160' fill='${accentHex}' fill-opacity='0.14'/><circle cx='640' cy='380' r='110' fill='${accentHex}' fill-opacity='0.10'/><rect x='40' y='40' width='720' height='370' rx='24' fill='none' stroke='${accentHex}' stroke-opacity='0.35' stroke-width='2'/><text x='64' y='190' font-family='monospace' font-size='16' fill='${accentHex}' letter-spacing='4'>SECONDPLANET · ${tag}</text><text x='64' y='246' font-family='sans-serif' font-weight='700' font-size='32' fill='#FFFFFF'>${title}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
 
 export async function seed() {
   const isProduction = process.env.NODE_ENV === 'production';
@@ -429,7 +434,7 @@ export async function seed() {
       instructor: '林晓峰',
       level: CourseLevel.Beginner,
       duration: '30 分钟',
-      thumbnail: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23262626%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20CLOUD%3C/text%3E%3C/svg%3E',
+      thumbnail: makeCoverSvg('CLOUD', '云图：理解云计算', '#0B4F6C', '#4FD1A5'),
       tags: JSON.stringify(['基础设施', '概念']),
       costType: CostType.free,
       price: 0,
@@ -480,6 +485,199 @@ export async function seed() {
         ],
       },
     },
+    {
+      title: 'AI Agent 工程实战：从 ReAct 到 MCP 工具编排',
+      description: '从零构建能自主规划、调用外部工具并具备错误恢复能力的生产级智能体。',
+      learningPoints: JSON.stringify(['ReAct 决策回路与 Function Calling 原理', 'MCP (Model Context Protocol) 标准化工具接入', '多步任务状态管理、记忆机制与护栏设计', 'Agent 端到端评测与线上可观测性']),
+      instructor: 'Neo',
+      level: CourseLevel.Beginner,
+      duration: '6 周',
+      thumbnail: makeCoverSvg('AGENT · MCP', 'AI Agent 工程实战', '#064E3B', '#4FD1A5'),
+      tags: JSON.stringify(['Agent', 'MCP', 'LLM']),
+      costType: CostType.free,
+      price: 0,
+      status: CourseStatus.published,
+      chapters: {
+        create: [
+          {
+            title: '第 1 章：智能体决策回路',
+            description: '拆解 Agent 如何从对话走向行动',
+            orderIndex: 0,
+            lessons: {
+              create: [
+                {
+                  title: '1.1 从 Prompt 到 ReAct 循环',
+                  description: '用最小代码跑通 Thought-Action-Observation 闭环',
+                  videoUrl: 'https://www.youtube.com/embed/aircAruvnKk',
+                  videoDuration: 1500,
+                  orderIndex: 0,
+                  isPreview: true,
+                  resources: {
+                    create: [
+                      { title: 'ReAct 最小实现源码', url: 'https://github.com/SecondPlanet', type: 'code' as const },
+                    ],
+                  },
+                },
+                {
+                  title: '1.2 MCP 协议与工具 Schema 设计',
+                  description: '一次封装，跨模型跨客户端复用工具能力',
+                  videoUrl: 'https://www.youtube.com/embed/aircAruvnKk',
+                  videoDuration: 1650,
+                  orderIndex: 1,
+                  isPreview: true,
+                },
+              ],
+            },
+          },
+          {
+            title: '第 2 章：记忆、恢复与评测闭环',
+            orderIndex: 1,
+            lessons: {
+              create: [
+                {
+                  title: '2.1 防止工具死锁与参数幻觉',
+                  videoUrl: 'https://www.youtube.com/embed/aircAruvnKk',
+                  videoDuration: 1800,
+                  orderIndex: 0,
+                  isPreview: false,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      title: '企业级 RAG 知识库与混合检索系统',
+      description: '攻克文档切分、BM25 + 向量混合召回、Rerank 重排与引用溯源评测。',
+      learningPoints: JSON.stringify(['多格式长文档解析与语义 Chunking 策略', 'BM25 + 稠密向量混合检索架构', 'Cross-Encoder Rerank 与相关性调优', '自动化忠实度评测（RAGAS 实战）']),
+      instructor: '陈思远',
+      level: CourseLevel.Intermediate,
+      duration: '5 周',
+      thumbnail: makeCoverSvg('HYBRID RAG', '企业级 RAG 知识库', '#065F46', '#7CE8C3'),
+      tags: JSON.stringify(['RAG', '检索', 'LLM']),
+      costType: CostType.free,
+      price: 0,
+      status: CourseStatus.published,
+      chapters: {
+        create: [
+          {
+            title: '第 1 章：文档切片与向量索引直觉',
+            orderIndex: 0,
+            lessons: {
+              create: [
+                {
+                  title: '1.1 为什么 80% 的 RAG 效果差在切片',
+                  videoUrl: 'https://www.youtube.com/embed/aircAruvnKk',
+                  videoDuration: 1400,
+                  orderIndex: 0,
+                  isPreview: true,
+                  resources: {
+                    create: [
+                      { title: 'Chunking 对比实验集', url: 'https://github.com/SecondPlanet', type: 'code' as const },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            title: '第 2 章：混合检索与重排序上线',
+            orderIndex: 1,
+            lessons: {
+              create: [
+                {
+                  title: '2.1 RRF 融合排序与引用溯源',
+                  videoUrl: 'https://www.youtube.com/embed/aircAruvnKk',
+                  videoDuration: 1700,
+                  orderIndex: 0,
+                  isPreview: false,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      title: '开源大模型 LoRA 微调与 vLLM 高并发部署',
+      description: '掌握什么时候该微调、如何构建高质量指令集，并在单卡完成训练与 vLLM 服务上线。',
+      learningPoints: JSON.stringify(['指令数据集清洗与偏好对齐流程', 'LoRA / QLoRA 显存预算与超参实战', 'AWQ / FP8 量化压缩', 'vLLM Prefix Caching 与吞吐压测']),
+      instructor: 'Alice 博士',
+      level: CourseLevel.Advanced,
+      duration: '6 周',
+      thumbnail: makeCoverSvg('LORA · VLLM', '大模型微调与部署', '#0F3D3E', '#34D399'),
+      tags: JSON.stringify(['微调', 'vLLM', '部署']),
+      costType: CostType.paid,
+      price: 199,
+      status: CourseStatus.published,
+      chapters: {
+        create: [
+          {
+            title: '第 1 章：微调边界与数据工程',
+            orderIndex: 0,
+            lessons: {
+              create: [
+                {
+                  title: '1.1 Prompt vs RAG vs 微调决策树',
+                  videoUrl: 'https://www.youtube.com/embed/aircAruvnKk',
+                  videoDuration: 1500,
+                  orderIndex: 0,
+                  isPreview: true,
+                },
+              ],
+            },
+          },
+          {
+            title: '第 2 章：vLLM 推理引擎高并发实战',
+            orderIndex: 1,
+            lessons: {
+              create: [
+                {
+                  title: '2.1 Continuous Batching 与延迟优化',
+                  videoUrl: 'https://www.youtube.com/embed/aircAruvnKk',
+                  videoDuration: 1900,
+                  orderIndex: 0,
+                  isPreview: false,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      title: '多模态 AI 应用开发：视觉、语音与实时交互',
+      description: '将图像理解、实时语音流式对话与结构化界面结合，打造次世代 AI 原生体验。',
+      learningPoints: JSON.stringify(['视觉大模型 Prompt 与版面理解', 'WebSocket 低延迟双向语音交互', '多模态结构化输出与 UI 协同', '实时交互应用评测与成本控制']),
+      instructor: '林晓峰',
+      level: CourseLevel.Intermediate,
+      duration: '4 周',
+      thumbnail: makeCoverSvg('MULTIMODAL', '多模态 AI 应用开发', '#087A55', '#A7F3D0'),
+      tags: JSON.stringify(['多模态', 'Agent', '实战']),
+      costType: CostType.paid,
+      price: 149,
+      status: CourseStatus.published,
+      chapters: {
+        create: [
+          {
+            title: '第 1 章：视觉理解与结构化提取',
+            orderIndex: 0,
+            lessons: {
+              create: [
+                {
+                  title: '1.1 多模态输入与结构化 Schema 约束',
+                  videoUrl: 'https://www.youtube.com/embed/aK4N1-CJkVc',
+                  videoDuration: 1350,
+                  orderIndex: 0,
+                  isPreview: true,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
   ];
 
   const courses = [];
@@ -522,6 +720,15 @@ export async function seed() {
   // Create sample nano degrees
   const degreeInputs = [
     {
+      title: 'AI Agent 全栈工程师',
+      description: '从 ReAct/MCP 工具编排、企业级 RAG 到微调推理部署的系统化工程路径。',
+      learningPoints: JSON.stringify(['掌握 ReAct 与 MCP 工具协议并独立交付任务型 Agent', '构建生产可用混合检索 RAG 与自动化评测体系', '独立完成 LoRA 微调与 vLLM 高并发服务部署', '交付 3 个可公开演示的完整工程代表作']),
+      price: 699,
+      icon: 'bot',
+      costType: CostType.free,
+      status: CourseStatus.published,
+    },
+    {
       title: '数字安全卫士',
       description: '成为每个人都信赖的技术守护者。',
       learningPoints: JSON.stringify(['构建个人与企业的数字防御体系', '掌握基础渗透测试工具', '分析并响应网络安全事件', '获得 SecondPlanet 认证初级安全分析师资格']),
@@ -550,11 +757,15 @@ export async function seed() {
   // Link courses to degrees
   await prisma.degreeCourse.createMany({
     data: [
-      { degreeId: degrees[0].id, courseId: courses[0].id, orderIndex: 0 },
-      { degreeId: degrees[0].id, courseId: courses[4].id, orderIndex: 1 },
-      { degreeId: degrees[1].id, courseId: courses[1].id, orderIndex: 0 },
-      { degreeId: degrees[1].id, courseId: courses[3].id, orderIndex: 1 },
-      { degreeId: degrees[1].id, courseId: courses[5].id, orderIndex: 2 },
+      { degreeId: degrees[0].id, courseId: courses[6].id, orderIndex: 0 },
+      { degreeId: degrees[0].id, courseId: courses[7].id, orderIndex: 1 },
+      { degreeId: degrees[0].id, courseId: courses[8].id, orderIndex: 2 },
+      { degreeId: degrees[0].id, courseId: courses[9].id, orderIndex: 3 },
+      { degreeId: degrees[1].id, courseId: courses[0].id, orderIndex: 0 },
+      { degreeId: degrees[1].id, courseId: courses[4].id, orderIndex: 1 },
+      { degreeId: degrees[2].id, courseId: courses[1].id, orderIndex: 0 },
+      { degreeId: degrees[2].id, courseId: courses[3].id, orderIndex: 1 },
+      { degreeId: degrees[2].id, courseId: courses[5].id, orderIndex: 2 },
     ],
   });
 
@@ -562,15 +773,30 @@ export async function seed() {
 
   const now = new Date();
   const addDays = (d: number) => new Date(now.getTime() + d * 24 * 60 * 60 * 1000);
-  const addHours = (h: number) => new Date(now.getTime() + h * 60 * 60 * 1000);
+
+  const agentHackathonFields = [
+    { id: 'nickname', label: '姓名或昵称', type: 'text', required: true, placeholder: '例如：林深 / Alex', maxLength: 60 },
+    { id: 'track', label: '参赛赛道', type: 'select', required: true, options: ['个人效率 Agent', 'RAG 知识库', '多模态交互', '开源工具链'] },
+    { id: 'skills', label: '擅长技术栈', type: 'multiselect', required: true, options: ['Python', 'TypeScript', 'LangGraph / MCP', 'vLLM / PyTorch', '产品设计'] },
+    { id: 'idea', label: '项目构想简述', type: 'textarea', required: true, maxLength: 500, placeholder: '简单描述你打算在 48 小时内构建的 Agent 应用' },
+    { id: 'github', label: 'GitHub 或作品集链接', type: 'url', required: false, placeholder: 'https://github.com/yourname' },
+  ];
+
+  const quickHackathonFields = [
+    { id: 'nickname', label: '姓名或昵称', type: 'text', required: true, placeholder: '你的参赛称呼', maxLength: 60 },
+    { id: 'track', label: '方向选择', type: 'select', required: true, options: ['智能体工作流', '知识库应用', '垂直行业 Copilot'] },
+    { id: 'idea', label: '计划交付内容', type: 'textarea', required: true, maxLength: 500, placeholder: '简述方案目标与亮点' },
+  ];
 
   const hackathonsData = [
     {
       title: 'AI Agent 创意马拉松',
-      description: '在 48 小时内，基于大模型能力构建一个能解决实际问题的 AI Agent。\n\n赛道包括：个人效率助手、企业流程自动化、创意内容生成。',
-      bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20AGENT-HACK%3C/text%3E%3C/svg%3E',
-      registrationUrl: 'https://github.com/SecondPlanet',
-      registrationLabel: '立即报名',
+      description: '在 48 小时内，基于大模型与 MCP 工具能力构建一个能解决真实问题的 AI Agent。\n\n赛道包括：个人效率 Agent、RAG 知识库、多模态交互、开源工具链。',
+      bannerUrl: makeCoverSvg('HACKATHON · AGENT', 'AI Agent 创意马拉松', '#064E3B', '#4FD1A5'),
+      registrationUrl: null,
+      registrationLabel: null,
+      registrationMode: RegistrationMode.internal,
+      registrationFields: agentHackathonFields as unknown as Prisma.InputJsonValue,
       status: HackathonStatus.upcoming,
       startDate: addDays(7),
       endDate: addDays(9),
@@ -579,32 +805,34 @@ export async function seed() {
       minTeamSize: 2,
       maxTeamSize: 4,
       location: '线上',
-      rules: '1. 所有代码需在比赛期间编写\n2. 允许使用开源框架与 API\n3. 最终提交需包含 Demo 视频与仓库链接',
+      rules: '1. 所有核心代码需在比赛期间编写\n2. 允许使用开源框架、MCP 工具与主流大模型 API\n3. 最终提交需包含在线可体验 Demo 或 3 分钟演示视频与代码仓库链接',
       submissionRequirements: '可访问的作品 Demo 链接\n代码仓库链接（含 README）\n3 分钟以内演示视频\n作品说明与团队成员信息',
-      prizes: '一等奖：¥10,000\n二等奖：¥5,000\n三等奖：¥2,000',
+      prizes: '一等奖：¥10,000 + 云端算力券\n二等奖：¥5,000\n三等奖：¥2,000',
     },
     {
       title: 'LLM 应用开发大赛',
       description: '从 0 到 1 打造基于大语言模型的创新应用，展示你的工程与产品能力。',
-      bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23262626%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20LLM-APP%3C/text%3E%3C/svg%3E',
-      registrationUrl: 'https://github.com/SecondPlanet',
-      registrationLabel: '前往参赛页',
+      bannerUrl: makeCoverSvg('HACKATHON · LLM APP', 'LLM 应用开发大赛', '#087A55', '#A7F3D0'),
+      registrationUrl: null,
+      registrationLabel: null,
+      registrationMode: RegistrationMode.internal,
+      registrationFields: quickHackathonFields as unknown as Prisma.InputJsonValue,
       status: HackathonStatus.active,
       startDate: addDays(-1),
       endDate: addDays(2),
-      registerDeadline: addHours(-2),
+      registerDeadline: addDays(2),
       submissionDeadline: addDays(2),
       minTeamSize: 1,
       maxTeamSize: 5,
       location: '北京 + 线上',
-      rules: '1. 必须使用至少一种开源 LLM\n2. 提交需包含可运行的 Demo\n3. 评委由技术与产品专家组成',
+      rules: '1. 必须使用至少一种开源或托管 LLM\n2. 提交需包含可运行的 Demo\n3. 评委由一线工程师与 AI 产品负责人组成',
       submissionRequirements: '线上可访问的 Demo\n代码仓库或技术方案\n使用的模型与数据说明\n产品演示视频',
       prizes: '最佳应用：¥15,000\n最佳创意：¥8,000\n最佳技术实现：¥5,000',
     },
     {
       title: '多模态 Hackathon',
       description: '探索文本、图像、音频与视频的跨模态 AI 能力，创造下一代多模态体验。',
-      bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20MULTIMODAL%3C/text%3E%3C/svg%3E',
+      bannerUrl: makeCoverSvg('HACKATHON · MULTIMODAL', '多模态 Hackathon', '#0F3D3E', '#34D399'),
       registrationUrl: 'https://github.com/SecondPlanet',
       status: HackathonStatus.judging,
       startDate: addDays(-5),
@@ -621,7 +849,7 @@ export async function seed() {
     {
       title: '开源模型微调挑战',
       description: '使用公开数据集对开源大模型进行微调，在指定评测任务上取得最好效果。',
-      bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20FINETUNE%3C/text%3E%3C/svg%3E',
+      bannerUrl: makeCoverSvg('HACKATHON · FINETUNE', '开源模型微调挑战', '#0B4F6C', '#4FD1A5'),
       registrationUrl: 'https://github.com/SecondPlanet',
       status: HackathonStatus.finished,
       startDate: addDays(-45),
@@ -638,8 +866,11 @@ export async function seed() {
     {
       title: 'RAG 系统构建赛',
       description: '为企业知识库场景构建高效、准确的 RAG（检索增强生成）系统。',
-      bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20RAG%3C/text%3E%3C/svg%3E',
-      registrationUrl: 'https://github.com/SecondPlanet',
+      bannerUrl: makeCoverSvg('HACKATHON · RAG', 'RAG 系统构建赛', '#065F46', '#7CE8C3'),
+      registrationUrl: null,
+      registrationLabel: null,
+      registrationMode: RegistrationMode.internal,
+      registrationFields: quickHackathonFields as unknown as Prisma.InputJsonValue,
       status: HackathonStatus.upcoming,
       startDate: addDays(14),
       endDate: addDays(16),
@@ -655,7 +886,7 @@ export async function seed() {
     {
       title: 'AI 教育工具创新赛',
       description: '设计面向 K12 或职场学习的 AI 教育工具，让知识传递更高效。',
-      bannerUrl: 'data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27800%27%20height%3D%27400%27%3E%3Crect%20width%3D%27800%27%20height%3D%27400%27%20fill%3D%27%23171717%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2724%27%20width%3D%27752%27%20height%3D%27352%27%20fill%3D%27none%27%20stroke%3D%27%23F5F4F0%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2748%27%20y%3D%27208%27%20font-family%3D%27monospace%27%20font-size%3D%2728%27%20fill%3D%27%23F5F4F0%27%20letter-spacing%3D%278%27%3ESECONDPLANET%3C/text%3E%3Ctext%20x%3D%2748%27%20y%3D%27244%27%20font-family%3D%27monospace%27%20font-size%3D%2714%27%20fill%3D%27%23A8A6A0%27%20letter-spacing%3D%274%27%3ECOURSE%20COVER%20%C2%B7%20EDU-AI%3C/text%3E%3C/svg%3E',
+      bannerUrl: makeCoverSvg('HACKATHON · EDU-AI', 'AI 教育工具创新赛', '#1E293B', '#4FD1A5'),
       registrationUrl: 'https://github.com/SecondPlanet',
       status: HackathonStatus.cancelled,
       startDate: addDays(21),
@@ -690,6 +921,26 @@ export async function seed() {
         },
       },
     });
+
+    if (h.status === HackathonStatus.active) {
+      await prisma.hackathonRegistration.create({
+        data: {
+          hackathonId: hackathon.id,
+          userId: student.id,
+          status: RegistrationStatus.registered,
+          reviewStatus: ReviewStatus.approved,
+          reviewedById: admin.id,
+          reviewedAt: new Date(),
+          reviewNote: '初审通过，祝比赛顺利！',
+          formSnapshot: h.registrationFields ?? undefined,
+          answers: {
+            nickname: '测试学员',
+            track: '智能体工作流',
+            idea: '构建支持自动调试与引用溯源的开发助手工作流。',
+          } as Prisma.InputJsonValue,
+        },
+      });
+    }
 
     if (
       h.status === HackathonStatus.active ||

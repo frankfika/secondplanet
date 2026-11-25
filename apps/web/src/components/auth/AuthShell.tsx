@@ -13,13 +13,12 @@
  */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { GraduationCap, Moon, Sun, ArrowLeft } from 'lucide-react';
+import { Sparkles, Moon, Sun, ArrowLeft } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { cn } from '../../lib/cn';
 import api from '../../lib/api';
-import { useList, useSiteSettings, pickSite } from '../../lib/cms';
-import type { Testimonial } from '../../lib/cmsApi';
+import { useSiteSettings, pickSite } from '../../lib/cms';
 import { useThemeStore } from '../../stores/themeStore';
 
 interface SiteStats {
@@ -56,17 +55,17 @@ export function AuthShell({ children }: { children: ReactNode }) {
     retry: 1,
   });
 
-  // CMS-driven brand copy. Testimonials come from their real managed table.
+  // CMS-driven brand copy.
   const { data: siteData } = useSiteSettings([
     'brand.auth.shell_headline',
     'brand.auth.shell_sub_template',
+    'brand.nav.back_home',
   ]);
-  const { data: testimonials } = useList<Testimonial>('testimonials');
   const shellHeadline = pickSite(
     siteData,
     'brand.auth.shell_headline',
     'zh-CN',
-    '学完仍然不会做?\n让 AI 时代的能力\n可被看见。',
+    '学完仍然不会做？\n让 AI 时代的能力\n可被看见。',
   );
   const shellSubTpl = pickSite(
     siteData,
@@ -76,14 +75,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
   );
   const shellSub = stats
     ? shellSubTpl.replace('{count}', formatStatNumber(stats.activeLearners))
-    : shellSubTpl.replace('{count}', '工程师、创业者、CTO');
-  const testimonial = testimonials?.find((item) => item.isActive);
-
-  // 把 shellHeadline 切成 3 行(line2 加下划线)
-  const headlineLines = shellHeadline.split('\n');
+    : shellSubTpl.replace('{count}', '数千');
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
+    <div className="min-h-screen bg-gradient-to-b from-brand-50/70 via-neutral-0 to-neutral-50 dark:from-neutral-50 dark:via-neutral-50 dark:to-neutral-50 text-neutral-900 flex flex-col">
       <Helmet>
         <title>{shellHeadline.replace(/\n/g, ' ')}</title>
         <meta name="description" content={shellSub} />
@@ -91,107 +86,44 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <meta property="og:description" content={shellSub} />
         <meta property="og:type" content="website" />
       </Helmet>
-      {/* 顶部导航(精简) */}
-      <header className="border-b border-neutral-200 dark:border-neutral-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-md bg-neutral-950 flex items-center justify-center text-ink-fg font-bold text-sm">
-              <GraduationCap className="w-4 h-4" />
+      {/* 极简轻盈顶栏 */}
+      <header className="px-4 sm:px-6 pt-4">
+        <div className="max-w-5xl mx-auto h-12 flex items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-2">
+            <div className="w-6 h-6 rounded-full bg-brand-500 flex items-center justify-center text-ink-fg">
+              <Sparkles className="w-3.5 h-3.5" />
             </div>
-            <span className="font-semibold text-lg">SecondPlanet</span>
+            <span className="font-medium tracking-tight text-[15px] text-neutral-900">SecondPlanet</span>
           </Link>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={toggle}
-              className="p-2 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors"
+              className="p-2 rounded-full text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100/80 transition-colors"
               aria-label={theme === 'dark' ? '切换到亮色' : '切换到暗色'}
             >
               {theme === 'dark' ? (
-                <Sun className="w-5 h-5" />
+                <Sun className="w-4 h-4" />
               ) : (
-                <Moon className="w-5 h-5" />
+                <Moon className="w-4 h-4" />
               )}
             </button>
             <Link
               to="/"
-              className="text-sm text-neutral-600 dark:text-neutral-600 hover:text-neutral-900 transition-colors"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100/80 transition-colors"
             >
-              <ArrowLeft className="w-4 h-4 inline-block mr-1" />
+              <ArrowLeft className="w-3.5 h-3.5" />
               {pickSite(siteData, 'brand.nav.back_home', 'zh-CN', '返回首页')}
             </Link>
           </div>
         </div>
       </header>
 
-      {/* 主体:左右分屏 */}
-      <main className="min-h-[calc(100vh-4rem)] grid lg:grid-cols-2">
-        {/* 左侧:品牌宣言 + 数据 */}
-        <section className="hidden lg:flex flex-col justify-between p-12 bg-neutral-950 text-ink-fg relative overflow-hidden">
-          <div className="relative">
-            <Link to="/" className="inline-flex items-center gap-2 mb-12">
-              <div className="w-10 h-10 rounded-md bg-neutral-0 flex items-center justify-center text-neutral-900 font-bold">
-                <GraduationCap className="w-5 h-5" />
-              </div>
-              <span className="font-semibold text-lg">SecondPlanet</span>
-            </Link>
-            <h1 className="text-4xl xl:text-display-lg font-bold leading-[1.1]">
-              {headlineLines[0] ?? shellHeadline}
-              <br />
-              <span className="opacity-90">{headlineLines[1] ?? ''}</span>
-              <br />
-              {headlineLines[2] ?? ''}
-            </h1>
-            <p className="mt-6 text-lg opacity-90 max-w-md">
-              {shellSub}
-            </p>
-          </div>
-
-          <div className="relative space-y-6">
-            <div className="grid grid-cols-3 gap-6 max-w-md">
-              <div>
-                <div className="text-3xl font-bold font-mono">
-                  {stats ? formatStatNumber(stats.activeLearners) : '—'}
-                </div>
-                <div className="text-xs opacity-80 mt-1">在读学员</div>
-              </div>
-              <div>
-                <div className="text-3xl font-bold font-mono">
-                  {stats ? formatStatNumber(stats.totalCourses) : '—'}
-                </div>
-                <div className="text-xs opacity-80 mt-1">系统化课程</div>
-              </div>
-              <div>
-                <div className="text-3xl font-bold font-mono">
-                  {stats ? formatStatNumber(stats.totalProjects) : '—'}
-                </div>
-                <div className="text-xs opacity-80 mt-1">完成项目</div>
-              </div>
-            </div>
-            {testimonial && (
-              <blockquote className="p-5 rounded-lg bg-neutral-0/10 backdrop-blur-sm border border-white/20">
-                <p className="mb-2 text-[10px] font-mono uppercase tracking-widest opacity-50">
-                  学员故事 · 学习反馈
-                </p>
-                <p className="text-sm leading-relaxed">“{testimonial.quote}”</p>
-                <div className="mt-3 flex items-center gap-2 text-xs">
-                  <div className="w-7 h-7 rounded-full bg-cert-500 text-white flex items-center justify-center font-bold text-xs">
-                    {(testimonial.avatar || testimonial.name.charAt(0)).toUpperCase()}
-                  </div>
-                  <div>
-                    <div className="font-medium">{testimonial.name}</div>
-                    <div className="opacity-70">{testimonial.title}</div>
-                  </div>
-                </div>
-              </blockquote>
-            )}
-          </div>
-        </section>
-
-        {/* 右侧:表单容器 */}
-        <section className="flex items-center justify-center p-6 sm:p-12 bg-neutral-50 dark:bg-neutral-950">
-          <div className="w-full max-w-md">{children}</div>
-        </section>
+      {/* 主体:居中日光磨砂单卡片 (TodayAI / Apple 极简风格) */}
+      <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
+        <div className="w-full max-w-[420px] rounded-[28px] border border-neutral-200/80 bg-neutral-0/90 backdrop-blur-xl p-7 sm:p-9 shadow-lg">
+          {children}
+        </div>
       </main>
     </div>
   );
@@ -199,10 +131,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
 /**
  * AuthTabSwitcher — 登录/注册 双 tab(共享组件)
- *
- * 行为:
- *   - 当前 tab 高亮 + shadow-sm(spec §2.5)
- *   - 切换时改 URL query ?tab=login|register
  */
 export function AuthTabSwitcher({
   current,
@@ -215,18 +143,18 @@ export function AuthTabSwitcher({
 }) {
   const linkClass = (active: boolean) =>
     cn(
-      'flex-1 py-2 rounded-md text-sm font-medium transition-colors duration-150 text-center',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900',
+      'flex-1 py-2 rounded-full text-sm font-medium transition-colors duration-150 text-center',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
       active
-        ? 'bg-neutral-0 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-900 shadow-sm'
-        : 'text-neutral-600 dark:text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-900',
+        ? 'bg-neutral-0 text-neutral-900 shadow-sm'
+        : 'text-neutral-500 hover:text-neutral-900',
     );
 
   return (
     <div
       role="tablist"
       aria-label="登录 / 注册"
-      className="flex items-center gap-1 p-1 rounded-lg bg-neutral-100 dark:bg-neutral-100 mb-8"
+      className="flex items-center gap-1 p-1 rounded-full bg-neutral-100/90 mb-7"
     >
       <Link
         to={loginHref}

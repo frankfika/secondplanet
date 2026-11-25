@@ -109,22 +109,22 @@ export function CourseQuestionComposer({
         }
       }}
       className={cn(
-        'rounded-[28px] border border-neutral-200 bg-neutral-0 shadow-[0_24px_80px_rgba(var(--neutral-900-rgb),0.08)]',
-        compact ? 'p-5 md:p-7' : 'p-6 md:p-9',
+        'rounded-lg border border-neutral-200 bg-neutral-0 shadow-md',
+        compact ? 'p-5 md:p-7' : 'p-6 md:p-8',
       )}
     >
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-neutral-600">
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-700">
         <Sparkles className="h-4 w-4" aria-hidden="true" />
         课程工坊
       </div>
-      <label htmlFor="course-question" className="mt-4 block text-xl font-semibold text-neutral-950 md:text-2xl">
+      <label htmlFor="course-question" className="mt-3 block text-xl font-semibold text-neutral-900 md:text-2xl">
         你真正想学会什么？
       </label>
-      <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-600">
+      <p className="mt-1.5 max-w-2xl text-sm leading-6 text-neutral-600">
         可以是一道问题、一本书或一个主题。AI 会先设计可编辑的课程蓝图，经你确认后再逐节生成讲义。
       </p>
 
-      <div className="mt-5 rounded-lg border border-neutral-200 bg-neutral-50 p-1 focus-within:border-neutral-950 focus-within:ring-4 focus-within:ring-neutral-950/5 dark:bg-neutral-200">
+      <div className="mt-5 rounded-lg border border-neutral-300 bg-neutral-50 p-1 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 transition-[border-color,box-shadow]">
         <textarea
           id="course-question"
           value={question}
@@ -185,10 +185,10 @@ export function CourseQuestionComposer({
               aria-pressed={goalType === goal.value}
               onClick={() => setGoalType(goal.value)}
               className={cn(
-                'min-h-11 rounded-lg border px-3 text-sm transition',
+                'min-h-11 rounded-md border px-3 text-sm font-medium transition-colors',
                 goalType === goal.value
-                  ? 'border-neutral-950 bg-neutral-950 text-ink-fg'
-                  : 'border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-neutral-400 dark:text-neutral-800',
+                  ? 'border-brand-700 bg-brand-700 text-ink-fg'
+                  : 'border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-brand-300 hover:text-neutral-900 dark:text-neutral-800',
               )}
             >
               {goal.label}

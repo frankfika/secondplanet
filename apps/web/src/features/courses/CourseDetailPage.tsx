@@ -366,59 +366,59 @@ export function CourseDetailPage() {
           },
         }}
       />
-      {/* Hero — split white + black */}
-      <section className="border-b border-neutral-900 px-0 lg:px-6">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 border-x-0 border-neutral-900 lg:grid-cols-2 lg:border-x">
-          <div className="flex flex-col justify-center border-b border-neutral-900 bg-neutral-0 p-7 sm:p-10 lg:border-b-0 lg:border-r lg:p-12 xl:p-14">
+      {/* Hero — clean Coursera-style split */}
+      <section className="border-b border-neutral-200 bg-neutral-0 dark:bg-neutral-50">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 lg:grid-cols-12 gap-8 px-4 sm:px-6 lg:px-8 py-8 lg:py-12 items-start">
+          <div className="lg:col-span-7 flex flex-col justify-center">
             <Link
               to="/courses"
-              className="mb-7 inline-flex w-fit items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-600 transition-colors hover:text-neutral-900"
+              className="mb-5 inline-flex w-fit items-center gap-1.5 text-xs font-medium text-neutral-600 transition-colors hover:text-brand-700"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> 返回全部课程
             </Link>
-            <div className="mb-5 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center px-2 py-0.5 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest">
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-900 dark:bg-brand-100 text-xs font-medium">
                 {course.level}
               </span>
               {isFree ? (
-                <span className="inline-flex items-center px-2 py-0.5 border border-neutral-900 text-neutral-900 text-[10px] font-bold uppercase tracking-widest">
-                  Free
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-100 text-success-700 text-xs font-medium">
+                  免费
                 </span>
               ) : (
-                <span className="inline-flex items-center px-2 py-0.5 border border-neutral-900 text-neutral-900 text-[10px] font-bold uppercase tracking-widest">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-900 font-mono text-xs font-semibold">
                   ¥{course.price}
                 </span>
               )}
-              <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${courseTypeBadgeClass(course.courseType)}`}>
+              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${courseTypeBadgeClass(course.courseType)}`}>
                 {courseTypeLabel(course.courseType)}
               </span>
             </div>
-            <h1 className="mb-5 break-words text-4xl font-bold leading-[0.96] tracking-tighter sm:text-5xl">
+            <h1 className="mb-4 break-words text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl text-neutral-900">
               {course.title}
             </h1>
-            <p className="mb-8 max-w-2xl text-base leading-7 text-neutral-600 sm:text-lg">
+            <p className="mb-6 max-w-2xl text-base leading-relaxed text-neutral-600">
               {course.description}
             </p>
 
-            <div className="grid grid-cols-3 border-t border-neutral-900">
-              <div className="border-r border-neutral-900 py-4 sm:py-5">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">Duration</div>
-                <div className="text-2xl font-bold tracking-tighter">{course.duration}</div>
+            <div className="grid grid-cols-3 rounded-lg border border-neutral-200 bg-neutral-50 divide-x divide-neutral-200">
+              <div className="p-4">
+                <div className="text-xs text-neutral-500 mb-1">时长</div>
+                <div className="text-lg sm:text-xl font-bold font-mono tracking-tight text-neutral-900">{course.duration}</div>
               </div>
-              <div className="border-r border-neutral-900 py-4 pl-4 sm:py-5 sm:pl-5">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">Lessons</div>
-                <div className="text-2xl font-bold tracking-tighter">{totalLessons}</div>
+              <div className="p-4">
+                <div className="text-xs text-neutral-500 mb-1">课时</div>
+                <div className="text-lg sm:text-xl font-bold font-mono tracking-tight text-neutral-900">{totalLessons}</div>
               </div>
-              <div className="py-4 pl-4 sm:py-5 sm:pl-5">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">Resources</div>
-                <div className="text-2xl font-bold tracking-tighter">{totalResources}</div>
+              <div className="p-4">
+                <div className="text-xs text-neutral-500 mb-1">资源</div>
+                <div className="text-lg sm:text-xl font-bold font-mono tracking-tight text-neutral-900">{totalResources}</div>
               </div>
             </div>
           </div>
 
-          {/* Right: thumbnail + CTA */}
-          <div className="flex min-h-0 flex-col bg-neutral-950 text-ink-fg">
-            <div className="relative h-64 shrink-0 overflow-hidden border-b border-ink-fg/20 bg-neutral-950/85 sm:h-80 lg:h-[340px]">
+          {/* Right: thumbnail + CTA card */}
+          <div className="lg:col-span-5 flex min-h-0 flex-col rounded-xl border border-neutral-200 bg-neutral-0 text-neutral-900 overflow-hidden shadow-lg">
+            <div className="relative h-56 shrink-0 overflow-hidden border-b border-neutral-200 bg-brand-50 dark:bg-brand-100/30 sm:h-64">
               <LazyImage
                 src={course.thumbnail}
                 alt={course.title}
@@ -426,21 +426,21 @@ export function CourseDetailPage() {
                 eager
                 className="object-cover"
                 fallback={
-                  <div className="flex h-full w-full flex-col items-center justify-center bg-neutral-950/85 px-8 text-center">
-                    <BookOpen className="h-12 w-12 text-white/25" />
-                    <p className="mt-4 max-w-sm text-sm font-semibold text-white/50">{course.title}</p>
+                  <div className="flex h-full w-full flex-col items-center justify-center bg-brand-50 dark:bg-brand-100/30 px-8 text-center">
+                    <BookOpen className="h-12 w-12 text-brand-700/40" />
+                    <p className="mt-4 max-w-sm text-sm font-semibold text-neutral-600">{course.title}</p>
                   </div>
                 }
               />
             </div>
-            <div className="flex flex-1 flex-col gap-4 p-7 sm:p-8 lg:p-9">
+            <div className="flex flex-1 flex-col gap-4 p-6">
               {user && courseProgress ? (
-                <div className="flex items-center gap-4 border border-white/20 p-4">
-                  <ProgressRing percent={courseProgress.percent} size={64} strokeWidth={6} />
+                <div className="flex items-center gap-4 rounded-lg border border-neutral-200 bg-neutral-50 p-3.5">
+                  <ProgressRing percent={courseProgress.percent} size={56} strokeWidth={5} />
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-white/50">Progress</div>
-                    <div className="text-lg font-bold tracking-tight">
-                      {courseProgress.completedLessons}/{courseProgress.totalLessons} Lessons
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-neutral-500">学习进度</div>
+                    <div className="text-base font-semibold tracking-tight text-neutral-900">
+                      {courseProgress.completedLessons}/{courseProgress.totalLessons} 课时
                     </div>
                   </div>
                 </div>
@@ -449,7 +449,7 @@ export function CourseDetailPage() {
               {enrolled ? (
                 <Link
                   to={`/learning/${id}`}
-                  className="inline-flex items-center justify-between gap-3 border border-white px-6 py-4 font-bold uppercase tracking-widest text-sm hover:bg-neutral-0/10 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-700 text-ink-fg px-6 py-3 font-medium text-sm hover:bg-brand-900 transition-colors"
                 >
                   <CheckIcon className="w-4 h-4" /> 已报名，立即学习
                 </Link>
@@ -458,41 +458,40 @@ export function CourseDetailPage() {
                   href={course.externalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-between gap-3 bg-neutral-0 text-neutral-900 px-6 py-4 font-bold uppercase tracking-widest text-sm hover:bg-neutral-100 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-700 text-ink-fg px-6 py-3 font-medium text-sm hover:bg-brand-900 transition-colors"
                 >
-                  <span>前往学习 →</span>
+                  <span>前往学习</span>
                   <ArrowUpRight className="w-4 h-4" />
                 </a>
               ) : user ? (
                 <button
                   onClick={() => setPurchaseOpen(true)}
-                  className="inline-flex items-center justify-between gap-3 bg-neutral-0 text-neutral-900 px-6 py-4 font-bold uppercase tracking-widest text-sm hover:bg-neutral-100 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-700 text-ink-fg px-6 py-3 font-medium text-sm hover:bg-brand-900 transition-colors"
                 >
-                  <span>{isFree ? 'Free Enroll' : `Buy ¥${course.price}`}</span>
+                  <span>{isFree ? '免费加入学习' : `立即购买 ¥${course.price}`}</span>
                   <ArrowUpRight className="w-4 h-4" />
                 </button>
               ) : (
                 <Link
                   to="/login"
-                  className="inline-flex items-center justify-between gap-3 bg-neutral-0 text-neutral-900 px-6 py-4 font-bold uppercase tracking-widest text-sm hover:bg-neutral-100 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-700 text-ink-fg px-6 py-3 font-medium text-sm hover:bg-brand-900 transition-colors"
                 >
-                  <span>Login to Enroll</span>
+                  <span>登录后加入课程</span>
                   <ArrowUpRight className="w-4 h-4" />
                 </Link>
               )}
 
-              <div className="text-[10px] font-bold uppercase tracking-widest text-white/40 pt-2 flex items-center gap-2 flex-wrap">
+              <div className="text-xs text-neutral-500 pt-1 flex items-center gap-2 flex-wrap">
                 <UserIcon className="w-3.5 h-3.5" />
-                {/* 2026-08-04: 多讲师/导师挂载 (新表) — course.instructor 字符串作为 fallback */}
                 {course.courseLinks && course.courseLinks.length > 0 ? (
                   course.courseLinks.map((link) => (
                     <Link
                       key={link.id}
                       to={`/instructors/${link.instructor.slug}`}
-                      className="text-white/60 hover:text-white underline-offset-4 hover:underline"
+                      className="text-neutral-700 hover:text-brand-700 underline-offset-4 hover:underline font-medium"
                     >
                       {link.instructor.name}
-                      {link.role === 'mentor' && <span className="ml-1 text-white/40">(导师)</span>}
+                      {link.role === 'mentor' && <span className="ml-1 text-neutral-400">(导师)</span>}
                     </Link>
                   ))
                 ) : (
@@ -505,7 +504,7 @@ export function CourseDetailPage() {
       </section>
 
       {/* Tabs bar — P1-3 用公共 Tabs,加 role/aria-selected */}
-      <section className="border-b border-neutral-900 bg-neutral-0 sticky top-16 z-40">
+      <section className="border-b border-neutral-200 bg-neutral-0 sticky top-16 z-40">
         <div className="max-w-7xl mx-auto px-6 flex overflow-x-auto scrollbar-hide">
           <Tabs<'overview' | 'video' | 'resources' | 'practices' | 'reviews'>
             value={activeTab}
@@ -524,12 +523,12 @@ export function CourseDetailPage() {
               },
             ]}
             idPrefix="course-detail"
-            className="flex divide-x divide-neutral-100"
+            className="flex gap-1"
             itemClassName={(_, active) =>
-              `py-4 px-5 text-xs font-bold uppercase tracking-widest transition-colors flex items-center gap-2 shrink-0 focus:outline-none focus:ring-2 focus:ring-neutral-900 ${
+              `py-3.5 px-4 text-xs sm:text-sm font-medium transition-colors flex items-center gap-2 shrink-0 border-b-2 -mb-px ${
                 active
-                  ? 'text-neutral-900 border-b-2 border-neutral-900 -mb-px'
-                  : 'text-neutral-600 hover:text-neutral-900'
+                  ? 'text-brand-700 border-brand-700 font-semibold'
+                  : 'text-neutral-600 border-transparent hover:text-neutral-900'
               }`
             }
           />
@@ -537,33 +536,33 @@ export function CourseDetailPage() {
       </section>
 
       {/* Tab content */}
-      <section className="border-b border-neutral-900">
-        <div className="max-w-7xl mx-auto px-6 py-12">
+      <section className="border-b border-neutral-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <TabPanel value={activeTab} tabKey="overview" idPrefix="course-detail">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2 space-y-8">
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-3">
-                    / 01 Overview
+                  <div className="text-xs font-semibold uppercase tracking-wider text-brand-700 mb-2">
+                    课程简介
                   </div>
-                  <p className="text-lg leading-relaxed">{course.description}</p>
+                  <p className="text-base md:text-lg leading-relaxed text-neutral-800">{course.description}</p>
                 </div>
 
                 {learningPoints.length > 0 && (
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-3">
-                      / 02 What You Will Learn
+                    <div className="text-xs font-semibold uppercase tracking-wider text-brand-700 mb-3">
+                      你将掌握的能力
                     </div>
-                    <div className="grid sm:grid-cols-2 gap-0 border-t border-l border-neutral-900">
+                    <div className="grid sm:grid-cols-2 gap-3">
                       {learningPoints.map((p, i) => (
                         <div
                           key={i}
-                          className="flex items-start gap-3 p-4 border-b border-r border-neutral-900 hover:bg-neutral-0 transition-colors"
+                          className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-0 p-4"
                         >
-                          <div className="shrink-0 w-7 h-7 bg-neutral-950 text-ink-fg text-[10px] font-bold flex items-center justify-center">
+                          <div className="shrink-0 w-7 h-7 rounded-md bg-brand-50 dark:bg-brand-100 text-brand-700 text-xs font-mono font-bold flex items-center justify-center">
                             {String(i + 1).padStart(2, '0')}
                           </div>
-                          <span className="text-sm font-medium leading-relaxed pt-1">{p}</span>
+                          <span className="text-sm font-medium leading-relaxed pt-0.5 text-neutral-900">{p}</span>
                         </div>
                       ))}
                     </div>
@@ -573,17 +572,17 @@ export function CourseDetailPage() {
                 {/* 2026-08-04: 讲师/导师介绍区块 — 来自 courseLinks 表 */}
                 {course.courseLinks && course.courseLinks.length > 0 && (
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-3">
-                      / 03 Instructors & Mentors
+                    <div className="text-xs font-semibold uppercase tracking-wider text-brand-700 mb-3">
+                      讲师与导师
                     </div>
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                       {course.courseLinks.map((link) => (
                         <Link
                           key={link.id}
                           to={`/instructors/${link.instructor.slug}`}
-                          className="group flex items-start gap-4 border border-neutral-900 p-4 transition-colors hover:bg-neutral-0"
+                          className="group flex items-start gap-4 rounded-lg border border-neutral-200 bg-neutral-0 p-4 transition-[border-color,box-shadow] hover:border-brand-300 hover:shadow-sm"
                         >
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-950 text-xl font-bold text-ink-fg">
+                          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-700 text-xl font-bold text-ink-fg">
                             {link.instructor.avatarUrl ? (
                               <img
                                 src={link.instructor.avatarUrl}
@@ -596,8 +595,8 @@ export function CourseDetailPage() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <span className="text-base font-bold group-hover:underline">{link.instructor.name}</span>
-                              <span className="rounded-sm bg-neutral-950 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-ink-fg">
+                              <span className="text-base font-semibold group-hover:text-brand-700 transition-colors">{link.instructor.name}</span>
+                              <span className="rounded-full bg-brand-50 dark:bg-brand-100 px-2 py-0.5 text-[11px] font-medium text-brand-900">
                                 {link.role === 'mentor' ? '导师' : link.isPrimary ? '主讲' : '讲师'}
                               </span>
                             </div>
@@ -616,7 +615,7 @@ export function CourseDetailPage() {
                                 {link.instructor.expertiseLinks.slice(0, 3).map(({ expertise }) => (
                                   <span
                                     key={expertise.id}
-                                    className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-700"
+                                    className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-neutral-700"
                                   >
                                     {expertise.label}
                                   </span>
@@ -624,7 +623,7 @@ export function CourseDetailPage() {
                               </div>
                             )}
                           </div>
-                          <ArrowUpRight className="h-4 w-4 shrink-0 text-neutral-400 group-hover:text-neutral-900" />
+                          <ArrowUpRight className="h-4 w-4 shrink-0 text-neutral-400 group-hover:text-brand-700" />
                         </Link>
                       ))}
                     </div>
@@ -634,22 +633,22 @@ export function CourseDetailPage() {
 
               {/* Sidebar: chapters list */}
               <div>
-                <div className="border border-neutral-900 bg-neutral-0">
-                  <div className="p-4 border-b border-neutral-900">
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">课程模块</div>
-                    <div className="text-lg font-bold mt-1">{course.chapters.length} Modules</div>
+                <div className="rounded-lg border border-neutral-200 bg-neutral-0 overflow-hidden">
+                  <div className="p-4 border-b border-neutral-200 bg-neutral-50/70">
+                    <div className="text-xs font-medium text-neutral-500">课程大纲</div>
+                    <div className="text-base font-semibold mt-0.5 text-neutral-900">{course.chapters.length} 个模块</div>
                   </div>
-                  <div>
+                  <div className="divide-y divide-neutral-200/70">
                     {course.chapters.map((chapter, i) => (
                       <div
                         key={chapter.id}
-                        className={`p-4 ${i < course.chapters.length - 1 ? 'border-b border-neutral-100' : ''} hover:bg-neutral-50 transition-colors`}
+                        className="p-4 hover:bg-neutral-50 transition-colors"
                       >
-                        <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">
+                        <div className="text-[11px] font-mono text-brand-700 mb-1">
                           模块 {String(i + 1).padStart(2, '0')}
                         </div>
-                        <div className="text-sm font-bold tracking-tight leading-snug">{chapter.title}</div>
-                        <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mt-1">
+                        <div className="text-sm font-semibold tracking-tight leading-snug text-neutral-900">{chapter.title}</div>
+                        <div className="text-xs text-neutral-500 mt-1">
                           {chapter.lessons.length} 课时
                         </div>
                       </div>
@@ -664,30 +663,30 @@ export function CourseDetailPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2">
                 {activeLesson && !activeLesson.isPreview && !isUnlocked ? (
-                  <div className="aspect-video bg-neutral-950 flex items-center justify-center text-ink-fg">
-                    <div className="text-center">
-                      <Lock className="w-12 h-12 mx-auto mb-4" />
-                      <h3 className="text-2xl font-bold tracking-tighter uppercase mb-2">报名后解锁</h3>
-                      <p className="text-sm text-white/50 mb-6">报名后立即获得完整学习权限</p>
+                  <div className="aspect-video rounded-lg bg-neutral-950 flex items-center justify-center text-ink-fg">
+                    <div className="text-center px-6">
+                      <Lock className="w-10 h-10 mx-auto mb-3 text-brand-300" />
+                      <h3 className="text-xl font-bold tracking-tight mb-2">报名后解锁完整课程</h3>
+                      <p className="text-sm text-white/60 mb-6">加入课程后即可观看全部视频与配套资源</p>
                       {user ? (
                         <button
                           onClick={() => setPurchaseOpen(true)}
-                          className="px-6 py-3 bg-neutral-0 text-neutral-900 font-bold uppercase tracking-widest text-xs hover:bg-neutral-100"
+                          className="px-6 py-2.5 rounded-md bg-brand-700 text-ink-fg font-medium text-sm hover:bg-brand-900 transition-colors"
                         >
-                          {isFree ? 'Free Enroll' : `Buy ¥${course.price}`}
+                          {isFree ? '免费加入学习' : `立即购买 ¥${course.price}`}
                         </button>
                       ) : (
                         <Link
                           to="/login"
-                          className="px-6 py-3 bg-neutral-0 text-neutral-900 font-bold uppercase tracking-widest text-xs hover:bg-neutral-100"
+                          className="px-6 py-2.5 rounded-md bg-brand-700 text-ink-fg font-medium text-sm hover:bg-brand-900 transition-colors"
                         >
-                          Login
+                          登录后解锁
                         </Link>
                       )}
                     </div>
                   </div>
                 ) : activeLesson?.videoUrl ? (
-                  <div className="aspect-video bg-neutral-950 border border-neutral-900 overflow-hidden relative">
+                  <div className="aspect-video rounded-lg bg-neutral-950 border border-neutral-200 overflow-hidden relative">
                     {isDirectVideoUrl(activeLesson.videoUrl) ? (
                       <video src={activeLesson.videoUrl} title={activeLesson.title} className="w-full h-full" controls playsInline />
                     ) : (
@@ -704,7 +703,7 @@ export function CourseDetailPage() {
                           href={activeLesson.videoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="absolute top-3 right-3 z-10 bg-neutral-0 text-neutral-900 px-3 py-2 text-[10px] font-bold uppercase tracking-widest border border-neutral-900"
+                          className="absolute top-3 right-3 z-10 rounded-md bg-neutral-0/95 text-neutral-900 px-3 py-1.5 text-xs font-medium border border-neutral-200 shadow-sm hover:bg-neutral-0"
                         >
                           无法播放？新窗口打开 ↗
                         </a>
@@ -712,23 +711,23 @@ export function CourseDetailPage() {
                     )}
                   </div>
                 ) : (
-                  <div className="aspect-video bg-neutral-0 border border-neutral-900 flex items-center justify-center text-neutral-600">
+                  <div className="aspect-video rounded-lg bg-neutral-0 border border-neutral-200 flex items-center justify-center text-neutral-500">
                     <div className="text-center">
                       <PlayCircle className="w-10 h-10 mx-auto mb-2 text-neutral-400" />
-                      选择左侧课时开始观看
+                      <span className="text-sm">选择右侧课时开始观看</span>
                     </div>
                   </div>
                 )}
               </div>
 
               <div className="lg:col-span-1">
-                <div className="border border-neutral-900 bg-neutral-0">
-                  <div className="p-4 border-b border-neutral-900">
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">课程模块 · 课时</div>
+                <div className="rounded-lg border border-neutral-200 bg-neutral-0 overflow-hidden">
+                  <div className="p-4 border-b border-neutral-200 bg-neutral-50/70">
+                    <div className="text-xs font-semibold text-neutral-700">课程目录</div>
                   </div>
                   {course.chapters.map((chapter) => (
-                    <div key={chapter.id} className="border-b border-neutral-100 last:border-b-0">
-                      <div className="px-4 py-3 bg-neutral-50 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+                    <div key={chapter.id} className="border-b border-neutral-200/70 last:border-b-0">
+                      <div className="px-4 py-2.5 bg-neutral-50 text-xs font-medium text-neutral-600">
                         {chapter.title}
                       </div>
                       {chapter.lessons.map((lesson) => {
@@ -738,8 +737,8 @@ export function CourseDetailPage() {
                         return (
                           <div
                             key={lesson.id}
-                            className={`flex items-center gap-2 px-3 py-2.5 border-t border-neutral-100 ${
-                              active ? 'bg-neutral-950 text-white' : 'hover:bg-neutral-50'
+                            className={`flex items-center gap-2 px-3 py-2.5 border-t border-neutral-200/60 transition-colors ${
+                              active ? 'bg-brand-50 text-brand-900 dark:bg-brand-100' : 'hover:bg-neutral-50'
                             }`}
                           >
                             <button

@@ -149,32 +149,32 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="min-h-[70dvh] bg-neutral-50 pb-24 text-neutral-900 md:pb-0">
-      <section className="border-b border-neutral-900 bg-neutral-950 text-ink-fg">
-        <div className="mx-auto max-w-7xl px-6 py-12 md:py-16">
-          <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.3em] text-white/50">
-            / 我的个人中心
+    <div className="min-h-[70dvh] bg-neutral-50 pb-24 text-neutral-900 md:pb-12">
+      <section className="border-b border-neutral-200 bg-neutral-0 dark:bg-neutral-50 text-neutral-900">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 md:py-14">
+          <div className="mb-3 text-xs font-mono uppercase tracking-wider text-brand-700">
+            我的个人中心
           </div>
           <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-            <div className="flex items-center gap-5 md:gap-6">
+            <div className="flex items-center gap-5">
               {user?.avatarUrl ? (
-                <img src={user.avatarUrl} alt="个人头像" className="h-20 w-20 shrink-0 rounded-md bg-neutral-0 object-cover md:h-24 md:w-24" />
+                <img src={user.avatarUrl} alt="个人头像" className="h-18 w-18 shrink-0 rounded-xl bg-neutral-100 object-cover md:h-20 md:w-20 ring-2 ring-neutral-200" />
               ) : (
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-md bg-neutral-0 text-3xl font-bold text-neutral-900 md:h-24 md:w-24 md:text-4xl">
+                <div className="flex h-18 w-18 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-2xl font-bold text-ink-fg md:h-20 md:w-20 md:text-3xl shadow-md">
                   {user?.name.charAt(0).toUpperCase()}
                 </div>
               )}
               <div className="min-w-0">
-                <h1 className="truncate text-3xl font-bold leading-none tracking-tighter md:text-5xl">
+                <h1 className="truncate text-2xl font-bold leading-tight tracking-tight md:text-4xl text-neutral-900">
                   {user?.name}
                 </h1>
-                <p className="mt-2 truncate text-sm text-white/60">{user?.email}</p>
-                <div className="mt-3 flex items-center gap-2">
-                  <span className="inline-flex border border-white/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest">
+                <p className="mt-1 truncate text-sm text-neutral-600">{user?.email}</p>
+                <div className="mt-2.5 flex items-center gap-2">
+                  <span className="inline-flex rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-700">
                     {user?.role === 'admin' ? '管理员' : '学员'}
                   </span>
                   {points && (
-                    <span className="inline-flex bg-neutral-0 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-neutral-900">
+                    <span className="inline-flex rounded-full bg-brand-700 px-2.5 py-0.5 text-xs font-mono font-semibold text-ink-fg">
                       Lv.{points.level}
                     </span>
                   )}
@@ -189,7 +189,7 @@ export function ProfilePage() {
                   setProfileMessage(null);
                   setIsEditing((value) => !value);
                 }}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-white/30 px-4 py-2.5 text-xs font-bold uppercase tracking-widest transition-colors hover:bg-neutral-0 hover:text-neutral-900"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-neutral-300 bg-neutral-0 px-3.5 py-2 text-xs font-medium text-neutral-900 transition-colors hover:bg-neutral-100"
               >
                 {isEditing ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
                 {isEditing ? '取消编辑' : '编辑资料'}
@@ -197,7 +197,7 @@ export function ProfilePage() {
               {user?.role === 'admin' && (
                 <Link
                   to="/admin"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md border border-white/30 px-4 py-2.5 text-xs font-bold uppercase tracking-widest transition-colors hover:bg-neutral-0 hover:text-neutral-900"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-neutral-300 bg-neutral-0 px-3.5 py-2 text-xs font-medium text-neutral-900 transition-colors hover:bg-neutral-100"
                 >
                   <Settings className="h-3.5 w-3.5" /> 管理后台
                 </Link>
@@ -205,16 +205,16 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-neutral-0 px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-neutral-900 transition-colors hover:bg-neutral-100"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md bg-neutral-100 px-3.5 py-2 text-xs font-medium text-neutral-900 transition-colors hover:bg-neutral-200"
               >
                 <LogOut className="h-3.5 w-3.5" /> 退出登录
               </button>
             </div>
           </div>
           {isEditing && (
-            <form onSubmit={handleSaveProfile} className="mt-6 grid gap-3 rounded-md border border-white/20 bg-neutral-0/10 p-4 sm:grid-cols-[1fr_auto] sm:items-end">
+            <form onSubmit={handleSaveProfile} className="mt-6 grid gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4 sm:grid-cols-[1fr_auto] sm:items-end">
               <label className="block">
-                <span className="mb-2 block text-xs font-bold">显示姓名</span>
+                <span className="mb-2 block text-xs font-medium text-neutral-700">显示姓名</span>
                 <input
                   value={draftName}
                   onChange={(event) => setDraftName(event.target.value)}
@@ -222,12 +222,12 @@ export function ProfilePage() {
                   required
                   className="min-h-[44px] w-full rounded-md border border-neutral-300 bg-neutral-0 px-3 text-[16px] sm:text-sm font-medium text-neutral-900 outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
                 />
-                <span className="mt-1 block text-[11px] text-white/60">登录邮箱不可在这里修改：{user?.email}</span>
+                <span className="mt-1 block text-[11px] text-neutral-500">登录邮箱不可在这里修改：{user?.email}</span>
               </label>
               <button
                 type="submit"
                 disabled={profileBusy || !draftName.trim()}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-neutral-0 px-5 text-xs font-bold uppercase tracking-widest text-neutral-900 disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-brand-700 px-5 text-xs font-medium text-ink-fg hover:bg-brand-900 disabled:opacity-50"
               >
                 <Save className="h-3.5 w-3.5" /> {profileBusy ? '保存中…' : '保存修改'}
               </button>
@@ -241,44 +241,43 @@ export function ProfilePage() {
         </div>
       </section>
 
-      <section className="border-b border-neutral-900 bg-neutral-0">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 md:grid-cols-4">
+      <section className="border-b border-neutral-200 bg-neutral-0">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 md:grid-cols-4 divide-x divide-neutral-200">
           {[
             { icon: BookOpen, label: '已完成课时', value: stats?.totalCompletedLessons ?? 0 },
             { icon: Flame, label: '连续学习', value: `${stats?.streakDays ?? 0} 天` },
             { icon: Award, label: '已获徽章', value: `${unlockedBadges}/${badges.length}` },
             { icon: UserIcon, label: '我的积分', value: points?.points ?? 0 },
-          ].map(({ icon: Icon, label, value }, index) => (
+          ].map(({ icon: Icon, label, value }) => (
             <div
               key={label}
-              className={`p-5 md:p-8 ${index % 2 === 0 ? 'border-r' : ''} ${index < 2 ? 'border-b md:border-b-0' : ''} md:border-r md:last:border-r-0 border-neutral-900`}
+              className="p-5 md:p-6"
             >
-              <Icon className="mb-3 h-5 w-5 text-neutral-600" />
-              <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-neutral-600">{label}</div>
-              <div className="text-3xl font-bold tracking-tighter md:text-4xl">{value}</div>
+              <Icon className="mb-2 h-4 w-4 text-brand-700" />
+              <div className="mb-1 text-xs text-neutral-500">{label}</div>
+              <div className="text-2xl font-bold font-mono tracking-tight md:text-3xl text-neutral-900">{value}</div>
             </div>
           ))}
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-6 px-6 py-10 md:py-12">
-        <section className="border border-neutral-900 bg-neutral-0">
-          <div className="border-b border-neutral-900 p-5">
-            <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">/ 01 个人服务</div>
-            <h2 className="mt-1 text-xl font-bold tracking-tight">我的空间</h2>
+      <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+        <section className="rounded-xl border border-neutral-200 bg-neutral-0 overflow-hidden">
+          <div className="border-b border-neutral-200 px-5 py-4">
+            <h2 className="text-base font-semibold tracking-tight text-neutral-900">我的空间</h2>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3">
-            {personalLinks.map(({ to, label, description, icon: Icon }, index) => (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:gap-px bg-neutral-200">
+            {personalLinks.map(({ to, label, description, icon: Icon }) => (
               <Link
                 key={to}
                 to={to}
-                className={`group flex min-h-[112px] items-start gap-4 p-5 transition-colors hover:bg-neutral-50 ${index < 3 ? 'lg:border-b' : ''} ${index < 4 ? 'sm:border-b lg:border-b-0' : ''} ${index % 2 === 0 ? 'sm:border-r' : ''} ${index % 3 !== 2 ? 'lg:border-r' : 'lg:border-r-0'} border-neutral-100`}
+                className="group flex min-h-[96px] items-start gap-3.5 bg-neutral-0 p-5 transition-colors hover:bg-neutral-50"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-neutral-950 text-ink-fg">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 dark:bg-brand-100 text-brand-700">
                   <Icon className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1 font-bold tracking-tight">
+                  <span className="flex items-center gap-1 font-semibold text-sm text-neutral-900 group-hover:text-brand-700 transition-colors">
                     {label}<ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </span>
                   <span className="mt-1 block text-xs leading-5 text-neutral-600">{description}</span>
@@ -294,26 +293,22 @@ export function ProfilePage() {
               <LevelPanel points={points} />
             )}
 
-            <section className="border border-neutral-900 bg-neutral-0">
-              <div className="flex items-center justify-between border-b border-neutral-900 p-5">
+            <section className="rounded-xl border border-neutral-200 bg-neutral-0 overflow-hidden">
+              <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
                 <div>
-                  <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">/ 02 学习活动</div>
-                  <h2 className="mt-1 text-xl font-bold tracking-tight">最近 52 周</h2>
+                  <h2 className="text-base font-semibold tracking-tight text-neutral-900">最近 52 周学习活动</h2>
                 </div>
               </div>
               <div className="overflow-x-auto p-5">
-                {stats ? <ActivityGrid data={stats.activity ?? []} /> : <div className="h-24 animate-pulse rounded-md bg-neutral-50" />}
+                {stats ? <ActivityGrid data={stats.activity ?? []} /> : <div className="h-24 animate-pulse rounded-md bg-neutral-100" />}
               </div>
             </section>
 
-            <section className="border border-neutral-900 bg-neutral-0">
-              <div className="flex items-center justify-between border-b border-neutral-900 p-5">
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">/ 03 学习进度</div>
-                  <h2 className="mt-1 text-xl font-bold tracking-tight">我的课程</h2>
-                </div>
-                <Link to="/dashboard" className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest hover:underline">
-                  进入学习中心 <ArrowUpRight className="h-3 w-3" />
+            <section className="rounded-xl border border-neutral-200 bg-neutral-0 overflow-hidden">
+              <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
+                <h2 className="text-base font-semibold tracking-tight text-neutral-900">我的课程</h2>
+                <Link to="/dashboard" className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-900">
+                  进入学习中心 <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
               <div>
@@ -333,7 +328,7 @@ export function ProfilePage() {
                 )) : (
                   <div className="p-10 text-center">
                     <p className="mb-4 text-sm text-neutral-600">还没有报名课程</p>
-                    <Link to="/courses" className="inline-flex min-h-[44px] items-center gap-2 rounded-md bg-neutral-950 px-4 py-2 text-xs font-bold uppercase tracking-widest text-ink-fg">
+                    <Link to="/courses" className="inline-flex min-h-[40px] items-center gap-2 rounded-md bg-brand-700 px-4 py-2 text-xs font-medium text-ink-fg hover:bg-brand-900 transition-colors">
                       浏览课程 <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
@@ -342,17 +337,16 @@ export function ProfilePage() {
             </section>
           </div>
 
-          <section className="h-fit border border-neutral-900 bg-neutral-0 lg:col-span-1">
-            <div className="border-b border-neutral-900 p-5">
-              <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">/ 04 我的徽章</div>
-              <div className="mt-1 flex items-end justify-between">
-                <h2 className="text-xl font-bold tracking-tight">徽章墙</h2>
-                <div className="text-2xl font-bold tracking-tighter">{unlockedBadges}<span className="ml-1 text-sm text-neutral-400">/{badges.length}</span></div>
+          <section className="h-fit rounded-xl border border-neutral-200 bg-neutral-0 overflow-hidden lg:col-span-1">
+            <div className="border-b border-neutral-200 px-5 py-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-semibold tracking-tight text-neutral-900">徽章墙</h2>
+                <div className="text-xl font-bold font-mono tracking-tight text-neutral-900">{unlockedBadges}<span className="ml-1 text-xs text-neutral-400">/{badges.length}</span></div>
               </div>
             </div>
             <div className="p-5">
               {badges.length > 0 ? (
-                <div className="grid grid-cols-3 gap-2">{badges.map((badge) => <BadgeItem key={badge.id} badge={badge} />)}</div>
+                <div className="grid grid-cols-3 gap-2.5">{badges.map((badge) => <BadgeItem key={badge.id} badge={badge} />)}</div>
               ) : (
                 <p className="py-6 text-center text-sm text-neutral-600">继续学习，解锁你的第一枚徽章</p>
               )}
@@ -369,25 +363,25 @@ function LevelPanel({ points }: { points: UserPoints }) {
   const percent = Math.min(100, Math.max(0, ((points.points - points.currentLevelPoints) / range) * 100));
 
   return (
-    <section className="border-2 border-neutral-900 bg-neutral-0">
-      <div className="flex items-end justify-between gap-4 border-b border-neutral-900 p-6">
+    <section className="rounded-xl border border-neutral-200 bg-neutral-0 overflow-hidden">
+      <div className="flex items-end justify-between gap-4 border-b border-neutral-200 p-6">
         <div>
-          <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-neutral-600">/ 我的等级</div>
-          <div className="text-5xl font-bold leading-none tracking-tighter md:text-6xl">Lv.{points.level}</div>
+          <div className="mb-2 text-xs font-medium text-brand-700">我的等级</div>
+          <div className="text-4xl font-bold font-mono leading-none tracking-tight md:text-5xl text-neutral-900">Lv.{points.level}</div>
         </div>
         <div className="text-right">
-          <div className="text-3xl font-bold tracking-tighter md:text-4xl">{points.points}</div>
-          <div className="mt-1 text-[10px] font-bold uppercase tracking-widest text-neutral-600">累计积分</div>
+          <div className="text-2xl font-bold font-mono tracking-tight md:text-3xl text-neutral-900">{points.points}</div>
+          <div className="mt-1 text-xs text-neutral-500">累计积分</div>
         </div>
       </div>
       <div className="p-6">
-        <div className="mb-2 flex justify-between text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+        <div className="mb-2 flex justify-between text-xs font-mono text-neutral-500">
           <span>{points.currentLevelPoints} pts</span><span>{points.nextLevelPoints} pts</span>
         </div>
-        <div className="h-3 overflow-hidden bg-neutral-100">
-          <div className="h-full bg-neutral-950 transition-[width] duration-700" style={{ width: `${percent}%` }} />
+        <div className="h-2.5 rounded-full overflow-hidden bg-neutral-100">
+          <div className="h-full rounded-full bg-brand-500 transition-[width] duration-700" style={{ width: `${percent}%` }} />
         </div>
-        <p className="mt-3 text-[10px] font-bold uppercase tracking-widest">距升级还需 {points.pointsToNextLevel} 积分</p>
+        <p className="mt-3 text-xs text-neutral-600">距升级还需 <span className="font-mono font-semibold text-neutral-900">{points.pointsToNextLevel}</span> 积分</p>
       </div>
     </section>
   );
@@ -405,9 +399,9 @@ function ActivityGrid({ data }: { data: Array<{ date: string; count: number }> }
   });
   const level = (count: number) => {
     if (count === 0) return 'bg-neutral-100';
-    if (count <= maxCount * 0.33) return 'bg-neutral-950/35';
-    if (count <= maxCount * 0.66) return 'bg-neutral-950/65';
-    return 'bg-neutral-950';
+    if (count <= maxCount * 0.33) return 'bg-brand-100';
+    if (count <= maxCount * 0.66) return 'bg-brand-500/70';
+    return 'bg-brand-700';
   };
 
   return (
@@ -417,8 +411,8 @@ function ActivityGrid({ data }: { data: Array<{ date: string; count: number }> }
           <span key={day.date} title={`${day.date}：完成 ${day.count} 个课时`} className={`h-2.5 w-2.5 rounded-[2px] ${level(day.count)}`} />
         ))}
       </div>
-      <div className="mt-3 flex items-center justify-end gap-1.5 text-[10px] text-neutral-600">
-        <span>少</span><span className="h-3 w-3 bg-neutral-100" /><span className="h-3 w-3 bg-neutral-950/35" /><span className="h-3 w-3 bg-neutral-950/65" /><span className="h-3 w-3 bg-neutral-950" /><span>多</span>
+      <div className="mt-3 flex items-center justify-end gap-1.5 text-[10px] text-neutral-500">
+        <span>少</span><span className="h-3 w-3 rounded-[2px] bg-neutral-100" /><span className="h-3 w-3 rounded-[2px] bg-brand-100" /><span className="h-3 w-3 rounded-[2px] bg-brand-500/70" /><span className="h-3 w-3 rounded-[2px] bg-brand-700" /><span>多</span>
       </div>
     </div>
   );
@@ -430,14 +424,14 @@ function BadgeItem({ badge }: { badge: BadgeWithStatus }) {
 
   return (
     <div
-      className={`relative border-2 border-neutral-900 p-2.5 ${badge.unlocked ? 'bg-white' : achieved ? 'bg-amber-50' : 'bg-neutral-50 opacity-65'}`}
+      className={`relative rounded-lg border p-3 ${badge.unlocked ? 'border-brand-300 bg-neutral-0' : achieved ? 'border-warning-500/50 bg-warning-100/50' : 'border-neutral-200 bg-neutral-50 opacity-65'}`}
       title={achieved ? `${badge.description}（条件已达成，等待系统发放）` : badge.description}
     >
-      <div className={`mb-2 flex h-8 w-8 items-center justify-center ${badge.unlocked ? 'bg-neutral-950 text-white' : 'bg-neutral-100 grayscale'}`}>
+      <div className={`mb-2 flex h-8 w-8 items-center justify-center rounded-md ${badge.unlocked ? 'bg-brand-700 text-ink-fg' : 'bg-neutral-100 text-neutral-400'}`}>
         <Award className="h-4 w-4" aria-hidden="true" />
       </div>
-      <div className="line-clamp-1 text-[10px] font-bold leading-tight">{badge.name}</div>
-      <div className="mt-1 text-[9px] font-bold uppercase tracking-wider text-neutral-600">
+      <div className="line-clamp-1 text-xs font-semibold leading-tight text-neutral-900">{badge.name}</div>
+      <div className="mt-1 text-[10px] font-medium text-neutral-500">
         {badge.unlocked ? '已解锁' : achieved ? '条件已达成' : `${displayProgress}/${badge.target}`}
       </div>
     </div>

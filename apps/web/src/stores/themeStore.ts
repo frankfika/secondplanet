@@ -60,9 +60,8 @@ export function initThemeFromStorage(): Theme {
   } catch {
     /* localStorage 不可用 */
   }
-  const prefersDark =
-    window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const initial: Theme = prefersDark ? 'dark' : 'light';
+  // 默认日光亮色优先（TodayAI / OpenCSG 轻盈亮色基准），仅用户主动切换时进入暗色
+  const initial: Theme = 'light';
   applyTheme(initial);
   useThemeStore.setState({ theme: initial });
   return initial;

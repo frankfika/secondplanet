@@ -99,9 +99,9 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
     return (
       <div
         className={cn(
-          'relative flex items-center bg-neutral-0 border border-neutral-300 rounded-md',
-          'transition-colors hover:border-neutral-400',
-          'focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/30',
+          'relative flex items-center bg-neutral-0 border border-neutral-200 rounded-full shadow-sm',
+          'transition-colors hover:border-neutral-300',
+          'focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20',
           fullWidth && 'w-full',
           disabled && 'opacity-50 cursor-not-allowed',
           className,

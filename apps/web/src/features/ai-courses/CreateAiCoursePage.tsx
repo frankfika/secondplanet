@@ -94,6 +94,7 @@ export function CreateAiCoursePage() {
           )}
         </div>
         <CourseQuestionComposer
+          initialQuestion={searchParams.get('q') ?? ''}
           submitting={create.isPending || Boolean(retryAt)}
           error={error?.message ?? null}
           errorActionHref={error?.feedbackHref}

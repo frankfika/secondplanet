@@ -161,7 +161,7 @@ export function LoginPage() {
       {/* 邮箱密码表单 */}
       <form className="space-y-4" onSubmit={onSubmit} noValidate>
         {submitError && (
-          <p role="alert" className="flex items-center gap-2 border border-red-700 bg-red-50 px-3 py-2.5 text-sm text-red-700">
+          <p role="alert" className="flex items-center gap-2 rounded-lg border border-danger-500/30 bg-danger-100 px-3 py-2.5 text-sm text-danger-700">
             <AlertCircle className="h-4 w-4 shrink-0" /> {submitError}
           </p>
         )}
@@ -187,9 +187,9 @@ export function LoginPage() {
             </label>
             <Link
               to="/auth/forgot"
-              className="text-xs text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg"
+              className="text-xs text-brand-700 hover:text-brand-900 font-medium transition-colors"
             >
-              {t('auth.forgot', '忘记密码?')}
+              {t('auth.forgot', '忘记密码？')}
             </Link>
           </div>
           <Input
@@ -233,10 +233,10 @@ export function LoginPage() {
 
       {/* 切换链接 */}
       <p className="mt-6 text-center text-sm text-neutral-600 dark:text-neutral-600">
-        {t('auth.no_account', '还没有账号?')}{' '}
+        {t('auth.no_account', '还没有账号？')}{' '}
         <Link
           to="/auth/register"
-          className="text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg font-medium"
+          className="text-brand-700 hover:text-brand-900 font-medium transition-colors"
         >
           {t('auth.signup_link', '免费注册 →')}
         </Link>
@@ -278,14 +278,14 @@ function AuthHeader({ page }: { page: 'login' | 'register' }) {
     t(page === 'login' ? 'auth.sub_login' : 'auth.sub_register', page === 'login' ? '继续你的 AI 时代学习路径' : '注册后立即开始学习 AI 课程'),
   );
   return (
-    <header>
+    <div className="mb-6">
       <Seo
         title={h1}
         description={sub}
         path="/auth/login"
       />
-      <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-900">{h1}</h1>
-      <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-600">{sub}</p>
-    </header>
+      <h1 className="text-2xl font-medium tracking-tight text-neutral-900">{h1}</h1>
+      <p className="mt-1.5 text-sm text-neutral-600">{sub}</p>
+    </div>
   );
 }

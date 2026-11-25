@@ -1,13 +1,12 @@
 /**
- * HomePage — 首页测试
- * 关注 8 段位中的核心数据段:
- *   1) Hero:大标语 + 4 KPI(万级格式化) + term/黑客松徽章 + 双 CTA + GitHub 链接
- *   2) 未登录右侧 featured course 预览卡
- *   3) 热门课程 / 学位路径 / 黑客松 / 讲师墙 四个数据段
- * 数据全部来自 mock 的 api / hackathonsApi / instructorsApi。
+ * HomePage — 个人学习悬浮工作区测试
+ * 验证：
+ *   1) 极简首屏 + 单一主焦点（进行中黑客松或继续学习）+ 零外链
+ *   2) 真实 API 拉取（site/stats, courses, degrees, hackathons active+upcoming, instructors）
+ *   3) 零跳转：点击焦点/列表在右侧画布原地展开详情，点击「我的 / 登录」打开个人空间
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HelmetProvider } from 'react-helmet-async';
@@ -50,6 +49,14 @@ const COURSE = {
   tags: 'rag, llm',
   rating: 4.8,
   reviewCount: 12,
+  chapters: [
+    {
+      id: 'ch1',
+      title: '第一章：混合检索基础',
+      orderIndex: 1,
+      lessons: [{ id: 'l1', title: 'BM25 与向量召回', orderIndex: 1, isPreview: true }],
+    },
+  ],
 };
 
 const DEGREE = {
@@ -74,32 +81,27 @@ const HACKATHON = {
   maxTeamSize: 4,
   minTeamSize: 1,
   _count: { registrations: 30 },
+  registrationFields: [],
 };
 
-const INSTRUCTOR = { id: 'i1', slug: 'wang', name: '王老师', title: '一线大模型工程师', avatarUrl: null };
+const INSTRUCTOR = {
+  id: 'i1',
+  slug: 'wang',
+  name: '王老师',
+  title: '一线大模型工程师',
+  avatarUrl: null,
+  expertiseLinks: [],
+  _count: { courseLinks: 1 },
+};
 
 vi.mock('../../lib/hackathonsApi', () => ({
-  hackathonsApi: { getAll: vi.fn() },
+  hackathonsApi: { getAll: vi.fn(), getById: vi.fn() },
 }));
 vi.mock('../../lib/instructorsApi', () => ({
-  instructorsApi: { list: vi.fn() },
+  instructorsApi: { list: vi.fn(), getBySlug: vi.fn() },
 }));
-
-vi.mock('../../lib/cms', () => ({
-  useSiteSettings: () => ({ data: undefined }),
-  usePageSettings: () => ({ data: undefined }),
-  useList: () => ({ data: undefined }),
-  useEnum: () => ({ data: [], getLabel: (v: string) => v, getColor: () => undefined, getIcon: () => undefined }),
-  useI18n: () => ({ t: (_k: string, fb: string) => fb }),
-  pickPage: (_d: unknown, _k: string, _l: string, fb: string) => fb,
-  pickSite: (_d: unknown, _k: string, _l: string, fb: string) => fb,
-  createT: () => (_k: string, fb: string) => fb,
-  pickLocalized: (v: string) => v,
-  safeNavPath: (p: string) => p,
-}));
-
 vi.mock('../../lib/api', () => ({
-  default: { get: vi.fn() },
+  default: { get: vi.fn(), post: vi.fn() },
 }));
 
 import api from '../../lib/api';
@@ -123,6 +125,7 @@ beforeEach(() => {
   useAuthStore.setState({ user: null });
   vi.mocked(api.get).mockReset();
   vi.mocked(api.get).mockImplementation(async (url: string) => {
+    if (url.includes('/api/v1/courses/c1')) return { data: COURSE };
     if (url.includes('/api/v1/courses')) return { data: [COURSE] };
     if (url.includes('/api/v1/degrees')) return { data: [DEGREE] };
     if (url.includes('/api/v1/site/stats')) return { data: STATS };
@@ -131,68 +134,136 @@ beforeEach(() => {
   vi.mocked(hackathonsApi.getAll).mockImplementation(async (params?: { status?: string }) =>
     params?.status === 'upcoming' ? ([] as never) : ([HACKATHON] as never),
   );
+  vi.mocked(hackathonsApi.getById).mockResolvedValue(HACKATHON as never);
   vi.mocked(instructorsApi.list).mockResolvedValue({ items: [INSTRUCTOR] } as never);
+  vi.mocked(instructorsApi.getBySlug).mockResolvedValue({
+    ...INSTRUCTOR,
+    bio: '长期从事智能体与检索系统研发',
+    courseLinks: [{ id: 'cl1', role: 'instructor', isPrimary: true, course: COURSE }],
+  } as never);
 });
 
 describe('HomePage', () => {
-  it('Hero:大标语 + 4 KPI(万级格式化)', async () => {
-    renderHome();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('让 AI 时代的能力');
-    expect(await screen.findByText('1.2万')).toBeInTheDocument(); // 12400 → 1.2万
-    expect(screen.getByText('在读学员')).toBeInTheDocument();
-    expect(screen.getByText('系统化课程')).toBeInTheDocument();
-    expect(screen.getByText('已完成项目')).toBeInTheDocument();
-    expect(screen.getByText('学位')).toBeInTheDocument();
-  });
-
-  it('Hero:term 徽章拼接黑客松数量,CTA 与 GitHub 链接指向正确', async () => {
-    renderHome();
-    expect(await screen.findByText('2026 夏季 · 2 场黑客松进行中')).toBeInTheDocument();
-    const cta = screen.getByRole('link', { name: /免费开始/ });
-    expect(cta).toHaveAttribute('href', '/courses');
-    expect(screen.getByRole('link', { name: /了解学位路径/ })).toHaveAttribute('href', '/degrees');
-    expect(
-      screen.getByRole('link', { name: /在 GitHub 查看 SecondPlanet 组织主页/ }),
-    ).toHaveAttribute('href', 'https://github.com/SecondPlanet');
-  });
-
-  it('未登录:右侧预览卡展示 featured course(产品示例)', async () => {
-    renderHome();
-    expect(await screen.findByText('产品示例 · Featured course')).toBeInTheDocument();
-    expect(screen.getByText('RAG 从零到一')).toBeInTheDocument();
-    expect(screen.getByText('1200 人已报名')).toBeInTheDocument();
-    const previewLinks = screen.getAllByRole('link', { name: /立即试看/ });
-    expect(previewLinks[0]).toHaveAttribute('href', '/courses/c-feat');
-    expect(screen.getByRole('link', { name: '登录查看你的进度' })).toHaveAttribute('href', '/login');
-  });
-
-  it('热门课程段:课程卡 + 免费标记 + 评分', async () => {
-    renderHome();
-    expect((await screen.findAllByText('RAG 实战营')).length).toBeGreaterThan(0);
-    expect(screen.getByText('免费')).toBeInTheDocument();
-    expect(screen.getByText('4.8')).toBeInTheDocument();
-    expect(screen.getByText('热门课程')).toBeInTheDocument();
-  });
-
-  it('学位路径段:学位卡渲染', async () => {
-    renderHome();
-    expect(await screen.findByText('AI 应用工程师学位')).toBeInTheDocument();
-    expect(screen.getByText('学位路径')).toBeInTheDocument();
-  });
-
-  it('黑客松段:进行中赛事 + 倒计时标签', async () => {
-    renderHome();
-    expect(await screen.findByText('AI Agent 极客周')).toBeInTheDocument();
+  it('渲染轻盈首屏、小品牌标志、个人问候且无任何离站外链', async () => {
+    const { container } = renderHome();
+    expect(screen.getByRole('button', { name: /SecondPlanet/ })).toBeInTheDocument();
+    expect(screen.getByText(/你好，我是小星/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'AI Agent 极客周' })).toBeInTheDocument();
     expect(screen.getByText(/距开始 \d+ 天/)).toBeInTheDocument();
+    expect(container.querySelectorAll('a[href]').length).toBe(0);
     expect(hackathonsApi.getAll).toHaveBeenCalledWith({ status: 'active' });
     expect(hackathonsApi.getAll).toHaveBeenCalledWith({ status: 'upcoming' });
   });
 
-  it('讲师墙:讲师卡与详情链接', async () => {
+  it('零跳转：点击焦点黑客松「立即报名」原地切换为完整黑客松详情与流程', async () => {
     renderHome();
-    expect((await screen.findAllByText('王老师')).length).toBeGreaterThan(0);
+    expect(await screen.findByRole('heading', { level: 1, name: 'AI Agent 极客周' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '立即报名' }));
+    expect(await screen.findByText('黑客松完整流程')).toBeInTheDocument();
+    expect(hackathonsApi.getById).toHaveBeenCalledWith('h1');
+    expect(screen.getByRole('button', { name: /返回目录/ })).toBeInTheDocument();
+  });
+
+  it('右侧目录切换：课程 / 讲师 / 学位正常渲染并支持点击原地展开详情', async () => {
+    renderHome();
+    await screen.findByRole('heading', { level: 1, name: 'AI Agent 极客周' });
+
+    fireEvent.click(screen.getByRole('tab', { name: '课程' }));
+    expect(await screen.findByText('RAG 实战营')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('RAG 实战营'));
+    expect(await screen.findByText('完整课程')).toBeInTheDocument();
+    expect(await screen.findByText(/第一章：混合检索基础/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /返回目录/ }));
+    fireEvent.click(screen.getByRole('tab', { name: '讲师' }));
+    expect(await screen.findByText('王老师')).toBeInTheDocument();
     expect(screen.getByText('一线大模型工程师')).toBeInTheDocument();
-    const instLink = screen.getAllByRole('link').find((l) => l.getAttribute('href') === '/instructors/wang');
-    expect(instLink).toBeDefined();
+  });
+
+  it('点击「我的 / 登录」打开个人学习与偏好空间', async () => {
+    renderHome();
+    fireEvent.click(screen.getByRole('button', { name: /我的 \/ 登录/ }));
+    expect(await screen.findByText('我的学习与偏好')).toBeInTheDocument();
+    expect(screen.getByText('个人学习偏好与记忆')).toBeInTheDocument();
+  });
+
+  it('引导开场卡片简洁不暴露冗余记忆，且支持左右对称收起/展开与课程全宽播放', async () => {
+    const { container } = renderHome();
+    expect(screen.getByText('30 秒匹配我的学习路线')).toBeInTheDocument();
+    expect(screen.queryByText(/已记住偏好/)).toBeNull();
+    expect(screen.queryByText(/今日简报/)).toBeNull();
+
+    const win = container.querySelector('.sp-window');
+    expect(win).not.toHaveClass('is-right-collapsed');
+    expect(win).not.toHaveClass('is-left-collapsed');
+
+    fireEvent.click(screen.getByRole('button', { name: '收起右侧' }));
+    expect(win).toHaveClass('is-right-collapsed');
+
+    fireEvent.click(screen.getByRole('button', { name: '展开右侧' }));
+    expect(win).not.toHaveClass('is-right-collapsed');
+
+    fireEvent.click(screen.getByRole('button', { name: '收起左侧' }));
+    expect(win).toHaveClass('is-left-collapsed');
+
+    fireEvent.click(screen.getByRole('button', { name: '展开对话' }));
+    expect(win).not.toHaveClass('is-left-collapsed');
+
+    fireEvent.click(screen.getByRole('tab', { name: '动态' }));
+    expect(await screen.findByText('@OpenCsg 官方动态')).toBeInTheDocument();
+    expect(container.querySelectorAll('a[href]').length).toBe(0);
+
+    fireEvent.click(screen.getByRole('tab', { name: '课程' }));
+    fireEvent.click(await screen.findByText('RAG 实战营'));
+    fireEvent.click(await screen.findByText(/BM25 与向量召回/));
+    fireEvent.click(screen.getByRole('button', { name: '全宽播放' }));
+    expect(win).toHaveClass('is-left-collapsed');
+
+    fireEvent.click(screen.getByRole('button', { name: '恢复双栏' }));
+    expect(win).not.toHaveClass('is-left-collapsed');
+  });
+
+  it('登录后自动将已报名的黑客松与在学课程置顶展示并带状态徽章', async () => {
+    useAuthStore.setState({
+      user: { id: 'u1', email: 'student@test.com', name: '张同学', role: 'STUDENT' } as never,
+    });
+    const enrolledCourse = { ...COURSE, id: 'c2', title: 'AI Agent 实战营' };
+    const registeredHackathon = {
+      ...HACKATHON,
+      id: 'h2',
+      title: 'MCP 黑客松冲刺',
+      myRegistration: { id: 'r1', status: 'registered', reviewStatus: 'approved' },
+    };
+
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('/api/v1/enrollments/me')) {
+        return {
+          data: [
+            {
+              id: 'en1',
+              courseId: 'c2',
+              enrolledAt: new Date().toISOString(),
+              course: enrolledCourse,
+            },
+          ],
+        };
+      }
+      if (url.includes('/api/v1/courses')) return { data: [COURSE, enrolledCourse] };
+      if (url.includes('/api/v1/degrees')) return { data: [DEGREE] };
+      if (url.includes('/api/v1/site/stats')) return { data: STATS };
+      return { data: [] };
+    });
+    vi.mocked(hackathonsApi.getAll).mockImplementation(async (params?: { status?: string }) =>
+      params?.status === 'upcoming' ? ([] as never) : ([HACKATHON, registeredHackathon] as never),
+    );
+
+    renderHome();
+    expect(await screen.findByText('我报名的黑客松')).toBeInTheDocument();
+    expect(screen.getByText('已报名')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '进入参赛工作台' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: '课程' }));
+    expect(await screen.findByText('我在学的课程')).toBeInTheDocument();
+    expect(screen.getByText('在学')).toBeInTheDocument();
   });
 });

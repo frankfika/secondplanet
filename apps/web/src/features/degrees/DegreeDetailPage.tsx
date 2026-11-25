@@ -158,68 +158,68 @@ export function DegreeDetailPage() {
         } : undefined}
       />
       {/* Top action bar */}
-      <section className="bg-neutral-50 border-b border-neutral-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <section className="bg-neutral-0 border-b border-neutral-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
           <Link
             to="/degrees"
-            className="inline-flex items-center gap-2 text-xs text-neutral-600 hover:text-neutral-900 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-brand-700 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> {back}
           </Link>
         </div>
       </section>
 
-      {/* Hero — split white + black */}
-      <section className="border-b border-neutral-900">
-        <div className="grid grid-cols-1 lg:grid-cols-2">
-          <div className="p-8 md:p-12 lg:p-16 bg-neutral-50 border-b lg:border-b-0 lg:border-r border-neutral-900 flex flex-col justify-center">
-            <div className="flex items-center gap-2 mb-6 flex-wrap">
-              <span className="inline-flex items-center px-2 py-0.5 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest">
+      {/* Hero — modern Coursera-style split */}
+      <section className="border-b border-neutral-200 bg-neutral-0 dark:bg-neutral-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="lg:col-span-7 flex flex-col justify-center">
+            <div className="flex items-center gap-2 mb-4 flex-wrap">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-900 dark:bg-brand-100 text-xs font-medium">
                 Nano Degree
               </span>
               {isFree ? (
-                <span className="inline-flex items-center px-2 py-0.5 border border-neutral-900 text-neutral-900 text-[10px] font-bold uppercase tracking-widest">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-100 text-success-700 text-xs font-medium">
                   Free
                 </span>
               ) : (
-                <span className="inline-flex items-center px-2 py-0.5 border border-neutral-900 text-neutral-900 text-[10px] font-bold uppercase tracking-widest">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-900 font-mono text-xs font-semibold">
                   ¥{degree.price}
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
-                <Sparkles className="w-3 h-3" /> {degree.stats?.estimatedHours ?? 0}h
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-mono text-neutral-600">
+                <Sparkles className="w-3.5 h-3.5 text-brand-700" /> {degree.stats?.estimatedHours ?? 0}h
               </span>
             </div>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tighter leading-[0.95] mb-6 break-words">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight leading-tight mb-4 break-words text-neutral-900">
               {degree.title}
             </h1>
-            <p className="text-neutral-600 text-lg leading-relaxed mb-8 max-w-2xl">
+            <p className="text-neutral-600 text-base md:text-lg leading-relaxed mb-6 max-w-2xl">
               {degree.description}
             </p>
 
-            <div className="grid grid-cols-4 border-t border-neutral-900">
-              <div className="py-5 border-r border-neutral-900">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">{t('degree.stats.courses', 'Courses')}</div>
-                <div className="text-2xl font-bold tracking-tighter">{degree.stats?.courseCount ?? degree.courses.length}</div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 rounded-lg border border-neutral-200 bg-neutral-50 divide-x divide-neutral-200">
+              <div className="p-4">
+                <div className="text-xs text-neutral-500 mb-1">{t('degree.stats.courses', 'Courses')}</div>
+                <div className="text-xl font-bold font-mono tracking-tight text-neutral-900">{degree.stats?.courseCount ?? degree.courses.length}</div>
               </div>
-              <div className="py-5 border-r border-neutral-900">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">{t('degree.stats.lessons', 'Lessons')}</div>
-                <div className="text-2xl font-bold tracking-tighter">{degree.stats?.totalLessons ?? 0}</div>
+              <div className="p-4">
+                <div className="text-xs text-neutral-500 mb-1">{t('degree.stats.lessons', 'Lessons')}</div>
+                <div className="text-xl font-bold font-mono tracking-tight text-neutral-900">{degree.stats?.totalLessons ?? 0}</div>
               </div>
-              <div className="py-5 border-r border-neutral-900">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">{t('degree.stats.learners', 'Learners')}</div>
-                <div className="text-2xl font-bold tracking-tighter">{degree.stats?.totalLearners ?? 0}</div>
+              <div className="p-4">
+                <div className="text-xs text-neutral-500 mb-1">{t('degree.stats.learners', 'Learners')}</div>
+                <div className="text-xl font-bold font-mono tracking-tight text-neutral-900">{degree.stats?.totalLearners ?? 0}</div>
               </div>
-              <div className="py-5">
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">{t('degree.stats.hours', 'Hours')}</div>
-                <div className="text-2xl font-bold tracking-tighter">{degree.stats?.estimatedHours ?? 0}</div>
+              <div className="p-4">
+                <div className="text-xs text-neutral-500 mb-1">{t('degree.stats.hours', 'Hours')}</div>
+                <div className="text-xl font-bold font-mono tracking-tight text-neutral-900">{degree.stats?.estimatedHours ?? 0}</div>
               </div>
             </div>
           </div>
 
           {/* Right: thumbnail + CTA */}
-          <div className="bg-neutral-950 text-ink-fg flex flex-col">
-            <div className="aspect-[16/10] border-b border-ink-fg/20 overflow-hidden bg-neutral-950/85">
+          <div className="lg:col-span-5 rounded-xl border border-neutral-200 bg-neutral-0 text-neutral-900 flex flex-col overflow-hidden shadow-lg">
+            <div className="aspect-[16/10] border-b border-neutral-200 overflow-hidden bg-brand-50 dark:bg-brand-100/30">
               {degree.thumbnail ? (
                 <LazyImage
                   src={degree.thumbnail}
@@ -229,19 +229,19 @@ export function DegreeDetailPage() {
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
-                  <GraduationCap className="w-16 h-16 text-white/30" />
+                  <GraduationCap className="w-16 h-16 text-brand-700/40" />
                 </div>
               )}
             </div>
-            <div className="p-8 md:p-12 flex flex-col gap-4">
+            <div className="p-6 flex flex-col gap-3">
               {enrolled ? (
-                <div className="inline-flex items-center justify-between gap-3 border border-white px-6 py-4 font-bold uppercase tracking-widest text-sm">
+                <div className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-700 text-ink-fg px-6 py-3 font-medium text-sm">
                   <CheckCircle2 className="w-4 h-4" /> {t('degree.enrolled', '已报名,继续学习')}
                 </div>
               ) : user ? (
                 <button
                   onClick={() => setPurchaseOpen(true)}
-                  className="inline-flex items-center justify-between gap-3 bg-neutral-0 text-neutral-900 px-6 py-4 font-bold uppercase tracking-widest text-sm hover:bg-neutral-100 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-700 text-ink-fg px-6 py-3 font-medium text-sm hover:bg-brand-900 transition-colors"
                 >
                   <span>{isFree ? t('degree.cta.enroll', 'Free Enroll') : t('degree.cta.buy', 'Buy ¥{price}').replace('{price}', String(degree.price))}</span>
                   <ArrowUpRight className="w-4 h-4" />
@@ -249,13 +249,13 @@ export function DegreeDetailPage() {
               ) : (
                 <Link
                   to="/login"
-                  className="inline-flex items-center justify-between gap-3 bg-neutral-0 text-neutral-900 px-6 py-4 font-bold uppercase tracking-widest text-sm hover:bg-neutral-100 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-700 text-ink-fg px-6 py-3 font-medium text-sm hover:bg-brand-900 transition-colors"
                 >
                   <span>{t('degree.cta.login', 'Login to Enroll')}</span>
                   <ArrowUpRight className="w-4 h-4" />
                 </Link>
               )}
-              <div className="text-[10px] font-bold uppercase tracking-widest text-white/40 pt-2">
+              <div className="text-xs text-neutral-500 text-center pt-1">
                 {degree.courses.length} 门课程 · {degree.stats?.totalLessons ?? 0} 课时
               </div>
             </div>
@@ -264,7 +264,7 @@ export function DegreeDetailPage() {
       </section>
 
       {/* Tabs — P1-3 用公共 Tabs,加 role/aria-selected */}
-      <section className="border-b border-neutral-900 bg-neutral-50 sticky top-16 z-40">
+      <section className="border-b border-neutral-200 bg-neutral-0 sticky top-16 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto scrollbar-hide">
           <Tabs<'overview' | 'courses'>
             value={activeTab}
@@ -275,9 +275,9 @@ export function DegreeDetailPage() {
               { key: 'courses', label: `${t('degrees.detail.tabs.courses', '课程')} (${degree.courses.length})`, icon: PlayCircle },
             ]}
             idPrefix="degree-detail"
-            className="flex divide-x divide-neutral-900"
+            className="flex gap-1"
             itemClassName={(_, active) =>
-              `py-4 px-5 text-xs font-bold uppercase tracking-widest transition-colors flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-neutral-900 ${
+              `py-3.5 px-4 text-xs sm:text-sm font-medium transition-colors flex items-center gap-2 border-b-2 -mb-px ${
                 active
                   ? 'text-neutral-900 border-b-2 border-neutral-900 -mb-px'
                   : 'text-neutral-600 hover:text-neutral-900'

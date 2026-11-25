@@ -51,7 +51,7 @@ export function MyLearningHomePage() {
                   <div className="flex items-center justify-between"><span className={item.kind === 'ai_personal' ? 'rounded-full bg-info-100 px-3 py-1 text-xs font-semibold' : 'rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold'}>{item.kind === 'ai_personal' ? 'AI 自建课程' : '平台课程'}</span><ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" aria-hidden="true" /></div>
                   <h2 className="mt-7 text-2xl font-semibold tracking-tight text-neutral-950">{item.title}</h2>
                   <div className="mt-8 flex items-center justify-between text-xs text-neutral-500"><span>学习进度</span><span>{progress}%</span></div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100" role="progressbar" aria-label={`${item.title}学习进度`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div className="h-full rounded-full bg-neutral-950" style={{ width: `${progress}%` }} /></div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100" role="progressbar" aria-label={`${item.title}学习进度`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div className="h-full rounded-full bg-brand-500" style={{ width: `${progress}%` }} /></div>
                 </Link>
               );})}
             </div>

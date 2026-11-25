@@ -69,11 +69,10 @@ function useNavItems(aiCoursesEnabled: boolean): Array<{ label: string; path: st
     return filterAiCourseNavigation(withAiCourse, aiCoursesEnabled);
   }
   const defaults = [
-    { label: '课程工坊', path: '/ai-courses' },
-    { label: '课程', path: '/courses' },
-    { label: '学位', path: '/degrees' },
-    { label: '黑客松', path: '/hackathons' },
-    { label: '企业培训', path: '/enterprise' },
+    { label: '探索课程', path: '/courses' },
+    { label: '能力路径', path: '/degrees' },
+    { label: '实战黑客松', path: '/hackathons' },
+    { label: 'AI 私教课', path: '/ai-courses' },
   ];
   return filterAiCourseNavigation(defaults, aiCoursesEnabled);
 }
@@ -104,7 +103,7 @@ function useFooterColumns(aiCoursesEnabled: boolean): Array<{ title: string; lin
         { label: '课程', path: '/courses' },
         { label: '学位', path: '/degrees' },
         { label: '黑客松', path: '/hackathons' },
-        { label: '企业培训', path: '/enterprise' },
+        { label: 'AI 定制课', path: '/ai-courses' },
       ],
     },
     {
@@ -141,6 +140,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const openWebAssistant = useWebAssistantStore((s) => s.openDrawer);
   // 移动 tab "AI" 入口的 active 高亮(走 drawer.open 判定)
   const isAssistantOpen = useWebAssistantStore((s) => s.open);
+  const isHome = location.pathname === '/';
   const aiCourseCapability = useAiCourseCapability();
   // Loading and errors fail closed so rollout links never flash before the
   // public capability (including runtime kill switch) is known.
@@ -195,7 +195,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 pb-[calc(4.5rem+env(safe-area-inset-bottom))] font-sans text-neutral-900 dark:bg-neutral-950 dark:text-neutral-900 md:pb-0">
+    <div
+      className={cn(
+        'min-h-screen bg-neutral-50 font-sans text-neutral-900 dark:bg-neutral-50 dark:text-neutral-900 md:pb-0',
+        !isHome && 'pb-[calc(4.5rem+env(safe-area-inset-bottom))]',
+      )}
+    >
       {/* 跳到主内容: 键盘用户第一个 Tab 即可跳过导航 */}
       <a
         href="#main-content"
@@ -204,76 +209,97 @@ export function Layout({ children }: { children: React.ReactNode }) {
         跳到主内容
       </a>
       {/* ============================================================
-       * 顶部 nav(P0-4 结构,只加 theme toggle 按钮)
+       * 顶部极简磨砂无边框导航 (Today.ai / Apple 风格)
        * ============================================================ */}
-      <header className="sticky top-0 z-50 bg-neutral-50/95 backdrop-blur-md border-b border-neutral-200 dark:bg-neutral-950/95 dark:border-neutral-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex shrink-0 items-center gap-2 font-bold text-lg tracking-tighter">
-            <span className="w-7 h-7 bg-neutral-950 flex items-center justify-center text-ink-fg rounded-md">
-              <GraduationCap className="w-4 h-4" />
+      {!isHome && (
+        <header className="sticky top-0 z-50 bg-neutral-50/85 dark:bg-neutral-50/85 backdrop-blur-xl border-b border-neutral-200/40">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <Link to="/" className="inline-flex shrink-0 items-center gap-2 text-base tracking-tight group">
+            <span className="w-7 h-7 bg-brand-500 flex items-center justify-center text-ink-fg rounded-full transition-transform group-hover:scale-105">
+              <Sparkles className="w-3.5 h-3.5" />
             </span>
-            <span className="whitespace-nowrap text-[15px] uppercase text-neutral-900 dark:text-neutral-900 sm:text-lg">SecondPlanet</span>
+            <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-neutral-900">
+              SecondPlanet
+            </span>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-1 text-sm font-bold">
-            {navItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                aria-current={isActive(item.path) ? 'page' : undefined}
-                className="px-3 py-2 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors uppercase tracking-wider text-[12px]"
-              >
-                {item.label}
-              </Link>
-            ))}
+          <nav className="hidden lg:flex items-center justify-center gap-7 text-sm" aria-label="主导航">
+            {navItems.map((item) => {
+              const active = isActive(item.path);
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'transition-colors whitespace-nowrap py-1',
+                    active
+                      ? 'text-brand-700 font-semibold'
+                      : 'text-neutral-600 hover:text-neutral-900 font-normal',
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
-          {/* P1-2: 顶部搜索框(md+ 显 / mobile 隐) — 点击 / focus 调出 CommandPalette */}
-          <button
-            type="button"
-            onClick={() => setIsSearchOpen(true)}
-            aria-label="打开搜索(⌘K)"
-            className={cn(
-              'hidden xl:flex items-center gap-2',
-              'flex-1 max-w-md mx-4 h-9 px-3',
-              'rounded-md border border-neutral-200',
-              'bg-neutral-100 dark:bg-neutral-100',
-              'text-neutral-600 dark:text-neutral-600',
-              'hover:border-neutral-900 hover:bg-neutral-0 dark:hover:bg-neutral-0',
-              'transition-colors text-left text-sm',
-            )}
-          >
-            <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="flex-1 truncate">搜索课程 / 讲师 / 技能</span>
-            <kbd className="hidden lg:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono rounded border border-neutral-200 text-neutral-600 dark:text-neutral-600">
-              ⌘K
-            </kbd>
-          </button>
+          <div className="flex items-center justify-end gap-1.5">
+            <IconButton
+              variant="default"
+              onClick={() => setIsSearchOpen(true)}
+              aria-label="打开搜索(⌘K)"
+              title="搜索(⌘K)"
+            >
+              <Search className="w-4 h-4" />
+            </IconButton>
 
-          <div className="flex items-center gap-1">
+            <IconButton
+              variant="default"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? '切换为亮色' : '切换为暗色'}
+              title={theme === 'dark' ? '切换为亮色' : '切换为暗色'}
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </IconButton>
+
             {user ? (
               <>
-                {/* P1-3 修复:头像/名字 < sm 也显示(只显头像,名字 >= sm 显) */}
+                <Link
+                  to="/dashboard"
+                  className={cn(
+                    'hidden md:inline-flex shrink-0 whitespace-nowrap items-center px-2.5 py-1.5 text-sm transition-colors',
+                    isActive('/dashboard')
+                      ? 'text-brand-700 font-semibold'
+                      : 'text-neutral-600 hover:text-neutral-900',
+                  )}
+                >
+                  我的学习
+                </Link>
                 <Link
                   to="/profile"
-                  className="flex items-center gap-2 text-sm font-bold px-2 sm:px-3 py-2 min-h-[44px] hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors"
+                  className="flex shrink-0 whitespace-nowrap items-center gap-2 text-xs font-medium pl-1 pr-2 py-1 min-h-[36px] rounded-full hover:bg-neutral-100/80 transition-colors"
                   aria-label={`个人中心:${user.name}`}
                 >
-                  <div className="w-7 h-7 bg-neutral-950 flex items-center justify-center text-ink-fg text-xs font-bold rounded-md">
+                  <div className="w-6 h-6 bg-brand-700 flex items-center justify-center text-ink-fg text-xs font-semibold rounded-full shrink-0">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
-                  <span className="hidden sm:inline text-neutral-900 dark:text-neutral-900">
+                  <span className="hidden sm:inline whitespace-nowrap text-neutral-900">
                     {user.name}
                   </span>
                 </Link>
                 {user.role === 'admin' && (
                   <Link
                     to="/admin"
-                    className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors text-neutral-900 dark:text-neutral-900"
+                    className="p-2 min-h-[36px] min-w-[36px] rounded-full flex items-center justify-center hover:bg-neutral-100 transition-colors text-neutral-600 hover:text-neutral-900"
                     title="管理后台"
                     aria-label="管理后台"
                   >
-                    <Settings className="w-5 h-5" />
+                    <Settings className="w-4 h-4" />
                   </Link>
                 )}
                 <IconButton
@@ -283,43 +309,26 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   title="退出登录"
                   aria-label="退出登录"
                 >
-                  <LogOut className="w-5 h-5" />
+                  <LogOut className="w-4 h-4" />
                 </IconButton>
               </>
             ) : (
-              <Link
-                to="/login"
-                className="flex items-center gap-1.5 text-xs sm:text-sm font-medium bg-brand-700 text-ink-fg px-3 sm:px-4 py-2 min-h-[44px] hover:bg-brand-900 transition-colors rounded-md"
-                aria-label="登录"
-              >
-                <UserIcon className="w-4 h-4" /> <span className="hidden xs:inline sm:hidden">登</span><span className="hidden sm:inline">登录</span>
-              </Link>
+              <div className="flex items-center gap-2 ml-1">
+                <Link
+                  to="/login"
+                  className="hidden sm:inline-flex items-center px-2.5 py-1.5 text-sm text-neutral-600 hover:text-neutral-900 transition-colors whitespace-nowrap"
+                >
+                  登录
+                </Link>
+                <Link
+                  to="/auth/register"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium bg-neutral-900 text-neutral-0 px-4 py-1.5 min-h-[36px] hover:bg-brand-700 hover:text-ink-fg transition-colors rounded-full whitespace-nowrap shadow-sm"
+                  aria-label="免费注册"
+                >
+                  <span>开始使用</span>
+                </Link>
+              </div>
             )}
-
-            {/* P1-2: mobile 搜索图标按钮(md 以下点击也调出 CommandPalette) */}
-            <IconButton
-              variant="default"
-              className="xl:hidden"
-              onClick={() => setIsSearchOpen(true)}
-              aria-label="打开搜索"
-              title="搜索(⌘K)"
-            >
-              <Search className="w-5 h-5" />
-            </IconButton>
-
-            {/* P0-5 新增:theme toggle 按钮(admin 入口前) */}
-            <IconButton
-              variant="default"
-              onClick={toggleTheme}
-              aria-label={theme === 'dark' ? '切换为亮色' : '切换为暗色'}
-              title={theme === 'dark' ? '切换为亮色' : '切换为暗色'}
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-5 h-5" />
-              ) : (
-                <Moon className="w-5 h-5" />
-              )}
-            </IconButton>
 
             <IconButton
               variant="default"
@@ -335,32 +344,40 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
 
         {isMobileMenuOpen && (
-          <div id="mobile-primary-menu" className="lg:hidden border-t border-neutral-200 bg-neutral-50 dark:bg-neutral-950">
-            {navItems.map((item) => (
-              <Link
-                key={item.path}
-                to={item.path}
-                aria-current={isActive(item.path) ? 'page' : undefined}
-                className="block px-6 py-3 text-sm font-bold uppercase tracking-wider text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-100 border-b border-neutral-200"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                {item.label}
-              </Link>
-            ))}
+          <div id="mobile-primary-menu" className="lg:hidden mx-auto max-w-6xl border-t border-neutral-200/70 bg-neutral-0/95 backdrop-blur-md px-4 py-2 space-y-1">
+            {navItems.map((item) => {
+              const active = isActive(item.path);
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'block px-3 py-2.5 rounded-md text-sm font-medium transition-colors',
+                    active
+                      ? 'bg-brand-50 text-brand-900 dark:bg-brand-100'
+                      : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100',
+                  )}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
             {!user && (
               <Link
                 to="/login"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="block px-6 py-3 text-sm font-bold uppercase tracking-wider text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-100 border-b border-neutral-200"
+                className="block px-3 py-2.5 rounded-md text-sm font-medium text-brand-700 hover:bg-neutral-100"
               >
-                登录
+                登录 / 注册
               </Link>
             )}
             {user && (
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="block w-full border-b border-neutral-200 px-6 py-3 text-left text-sm font-bold uppercase tracking-wider text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-100"
+                className="block w-full rounded-md px-3 py-2.5 text-left text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
               >
                 退出登录
               </button>
@@ -368,6 +385,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         )}
       </header>
+      )}
 
       <main id="main-content" tabIndex={-1} className="focus:outline-none">
         {/* P0-6 + 后续懒加载路由 fallback — 顶部 nav 不闪,主区域显示骨架 */}
@@ -384,7 +402,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* ============================================================
        * 公共 footer (P1 统一: 从 HomePage SiteFooter 提升, 所有页共享)
        * ============================================================ */}
-      <SiteFooter aiCoursesEnabled={aiCoursesEnabled} />
+      {!isHome && <SiteFooter aiCoursesEnabled={aiCoursesEnabled} />}
 
 
       {/* ============================================================
@@ -394,33 +412,37 @@ export function Layout({ children }: { children: React.ReactNode }) {
        * mobile:bottom-20(在 bottom tab 之上)
        * md+:bottom-6
        * ============================================================ */}
-      <button
-        type="button"
-        onClick={handleOpenWebAssistant}
-        className="fixed right-6 bottom-6 hidden h-14 w-14 items-center justify-center rounded-md bg-neutral-950 text-ink-fg transition-colors hover:bg-neutral-950/85 md:flex z-40"
-        aria-label="打开 AI 网页助手"
-        title="AI 网页助手"
-        data-testid="web-assistant-fab"
-      >
-        <Sparkles className="w-6 h-6" />
-      </button>
+      {!isHome && (
+        <button
+          type="button"
+          onClick={handleOpenWebAssistant}
+          className="fixed right-6 bottom-6 hidden h-11 px-4 items-center justify-center gap-2 rounded-full bg-neutral-0/90 backdrop-blur-xl border border-neutral-200 text-neutral-900 shadow-md transition-colors hover:border-brand-300 md:flex z-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+          aria-label="打开 AI 网页助手"
+          title="AI 网页助手"
+          data-testid="web-assistant-fab"
+        >
+          <span className="w-2.5 h-2.5 rounded-full bg-brand-500" />
+          <span className="text-xs font-medium">Ask Agent</span>
+        </button>
+      )}
 
       {/* ============================================================
        * 移动端 bottom tab(< 768px 显示)
        * 5 宫格:首页 / 课程 / 学习 / AI 助手 / 我的
        * 当前路由高亮 #171717 (brutalist 主色)
        * ============================================================ */}
-      <nav
-        className={cn(
-          'md:hidden fixed bottom-0 inset-x-0 z-50 bg-neutral-0/95 dark:bg-neutral-100/95 backdrop-blur border-t border-neutral-200',
-          // UX-AUDIT-2026-09-11 C-12: WebAssistant 抽屉打开时隐藏 bottom tab，避免
-          // (a) 抽屉下方还能看到 5 宫格形成两层 "AI 高亮" 视觉冗余
-          // (b) mobile bottom sheet 顶部 20vh 透出底层页面
-          isAssistantOpen && 'hidden',
-        )}
-        aria-label="主导航"
-        aria-hidden={isAssistantOpen || undefined}
-      >
+      {!isHome && (
+        <nav
+          className={cn(
+            'md:hidden fixed bottom-0 inset-x-0 z-50 bg-neutral-0/95 dark:bg-neutral-100/95 backdrop-blur border-t border-neutral-200',
+            // UX-AUDIT-2026-09-11 C-12: WebAssistant 抽屉打开时隐藏 bottom tab，避免
+            // (a) 抽屉下方还能看到 5 宫格形成两层 "AI 高亮" 视觉冗余
+            // (b) mobile bottom sheet 顶部 20vh 透出底层页面
+            isAssistantOpen && 'hidden',
+          )}
+          aria-label="主导航"
+          aria-hidden={isAssistantOpen || undefined}
+        >
         <div className="grid grid-cols-5 py-2 pb-[env(safe-area-inset-bottom)]">
           <BottomTabLink
             to="/"
@@ -447,17 +469,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
             onClick={handleOpenWebAssistant}
             active={isAssistantOpen}
           />
-          <BottomTabLink
-            // Always target the protected route. AuthGuard waits for session
-            // hydration and preserves the return path for signed-out users;
-            // choosing /login from transient store state races hard reloads.
-            to="/profile"
-            label="我的"
-            icon={UserIcon}
-            active={isActive('/profile') || isActive('/login')}
-          />
-        </div>
-      </nav>
+            <BottomTabLink
+              // Always target the protected route. AuthGuard waits for session
+              // hydration and preserves the return path for signed-out users;
+              // choosing /login from transient store state races hard reloads.
+              to="/profile"
+              label="我的"
+              icon={UserIcon}
+              active={isActive('/profile') || isActive('/login')}
+            />
+          </div>
+        </nav>
+      )}
 
       {/* ============================================================
        * P1-9+: 全站 AI 网页助手 floating chat drawer
@@ -491,7 +514,7 @@ function BottomTabLink({
       to={to}
       className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] min-w-[48px] py-1.5 px-2 transition-colors ${
         active
-          ? 'text-neutral-900'
+          ? 'text-brand-700 font-semibold'
           : 'text-neutral-600 dark:text-neutral-600 hover:text-neutral-900'
       }`}
       aria-current={active ? 'page' : undefined}
@@ -510,7 +533,7 @@ function MobileAssistantTab({ onClick, active }: { onClick: () => void; active: 
       aria-label="打开 AI 网页助手"
       data-testid="web-assistant-mobile-tab"
       className={`flex min-h-[48px] min-w-[48px] flex-col items-center justify-center gap-0.5 px-2 py-1.5 transition-colors ${
-        active ? 'text-neutral-900' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-600'
+        active ? 'text-brand-700 font-semibold' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-600'
       }`}
     >
       <Sparkles className="h-5 w-5" />
@@ -553,27 +576,27 @@ function SiteFooter({ aiCoursesEnabled }: { aiCoursesEnabled: boolean }) {
     siteData,
     'brand.footer.tagline',
     'zh-CN',
-    '学完仍然不会做?让 AI 时代的能力可被看见。',
+    '学完仍然不会做？让 AI 时代的能力可被看见。',
   );
   const versionTag = `v${__APP_VERSION__} · built for AI era`;
   return (
-    <footer className="pt-12 pb-28 md:py-12 border-t border-neutral-200 bg-neutral-50 dark:bg-neutral-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <footer className="pt-12 pb-28 md:py-12 border-t border-neutral-200/80 bg-neutral-50/70 dark:bg-neutral-100">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           <div className="col-span-2">
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-md bg-neutral-950 flex items-center justify-center text-ink-fg font-bold text-sm">
-                S
+              <div className="w-6 h-6 rounded-full bg-brand-500 flex items-center justify-center text-ink-fg text-sm">
+                <Sparkles className="w-3.5 h-3.5" />
               </div>
-              <span className="font-semibold text-neutral-900">SecondPlanet</span>
+              <span className="font-medium tracking-tight text-neutral-900">SecondPlanet</span>
             </div>
-            <p className="text-sm text-neutral-600 max-w-xs">
+            <p className="text-sm text-neutral-600 max-w-xs leading-relaxed">
               {tagline}
             </p>
           </div>
           {columns.map((col) => (
             <div key={col.title}>
-              <h4 className="text-sm font-semibold mb-3 text-neutral-900">{col.title}</h4>
+              <h4 className="text-sm font-medium mb-3 text-neutral-900">{col.title}</h4>
               <ul className="space-y-2 text-sm text-neutral-600">
                 {col.links.map((link) => {
                   // 外链 (http/https) 用 <a>,内链用 <Link>
@@ -603,7 +626,7 @@ function SiteFooter({ aiCoursesEnabled }: { aiCoursesEnabled: boolean }) {
             </div>
           ))}
         </div>
-        <div className="mt-8 pt-8 border-t border-neutral-200 text-xs text-neutral-600 flex flex-wrap items-center justify-between gap-4">
+        <div className="mt-8 pt-8 md:pr-36 border-t border-neutral-200/80 text-xs text-neutral-500 flex flex-wrap items-center justify-between gap-4">
           {(() => {
             // 备案号走 env 注入；未配置时不展示未完成态或虚假号码。
             const platformName =

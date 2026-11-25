@@ -196,6 +196,46 @@ describe('RegistrationForm', () => {
       }),
     );
   });
+
+  it('canvas 模式支持单选胶囊、实时必填进度、自动预填与本地草稿恢复', async () => {
+    const onSuccess = vi.fn();
+    renderWithProviders(
+      <RegistrationForm
+        hackathonId="h-canvas"
+        fields={FIELDS}
+        variant="canvas"
+        enableDraft
+        initialPrefill={{ name: '林深', track: 'AI' }}
+        onSuccess={onSuccess}
+      />,
+    );
+
+    expect(screen.getByText(/已按资料预填/)).toBeInTheDocument();
+    expect(screen.getByText(/填写进度：2 \/ 3 项必填/)).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'AI' })).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Web' }));
+    expect(screen.getByRole('radio', { name: 'Web' })).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'JS' }));
+    expect(screen.getByText(/已就绪（3 \/ 3 项必填已完成）/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/简介/), { target: { value: 'MCP demo' } });
+    expect(screen.getByText('8 / 100')).toBeInTheDocument();
+
+    submitRegistration();
+    await waitFor(() =>
+      expect(hackathonsApi.register).toHaveBeenCalledWith('h-canvas', {
+        answers: expect.objectContaining({
+          name: '林深',
+          track: 'Web',
+          skills: ['JS'],
+          bio: 'MCP demo',
+        }),
+      }),
+    );
+    expect(localStorage.getItem('sp_hackathon_reg_draft_h-canvas')).toBeNull();
+  });
 });
 
 describe('TeamSection', () => {

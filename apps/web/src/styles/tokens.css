@@ -23,30 +23,30 @@
  */
 
 :root {
-  /* === 中性阶:Radix Sand(暖灰) === */
-  --neutral-0:      #fdfdfc;   --neutral-0-rgb:    253 253 252;
-  --neutral-50:     #f9f9f8;   --neutral-50-rgb:   249 249 248;
-  --neutral-100:    #f1f0ef;   --neutral-100-rgb:  241 240 239;
-  --neutral-200:    #e2e1de;   --neutral-200-rgb:  226 225 222;
-  --neutral-300:    #dad9d6;   --neutral-300-rgb:  218 217 214;
-  --neutral-400:    #bcbbb5;   --neutral-400-rgb:  188 187 181;
-  --neutral-500:    #8d8d86;   --neutral-500-rgb:  141 141 134;
-  --neutral-600:    #6f6d66;   --neutral-600-rgb:  111 109 102;
-  --neutral-700:    #63635e;   --neutral-700-rgb:  99 99 94;
-  --neutral-800:    #3a3a36;   --neutral-800-rgb:  58 58 54;
-  --neutral-900:    #21201c;   --neutral-900-rgb:  33 32 28;
-  --neutral-950:    #131210;   --neutral-950-rgb:  19 18 16;
+  /* === 中性阶:Sunlit Eucalyptus-Paper & Deep Forest-Ink（清透浅纸面 + 极高对比度纯白浮层） === */
+  --neutral-0:      #ffffff;   --neutral-0-rgb:    255 255 255;
+  --neutral-50:     #f3f7f5;   --neutral-50-rgb:   243 247 245;
+  --neutral-100:    #e7efeb;   --neutral-100-rgb:  231 239 235;
+  --neutral-200:    #d5e2dc;   --neutral-200-rgb:  213 226 220;
+  --neutral-300:    #b7cac1;   --neutral-300-rgb:  183 202 193;
+  --neutral-400:    #7c9288;   --neutral-400-rgb:  124 146 136;
+  --neutral-500:    #52685f;   --neutral-500-rgb:  82 104 95;
+  --neutral-600:    #3a4f46;   --neutral-600-rgb:  58 79 70;
+  --neutral-700:    #273931;   --neutral-700-rgb:  39 57 49;
+  --neutral-800:    #1a2922;   --neutral-800-rgb:  26 41 34;
+  --neutral-900:    #0f1f18;   --neutral-900-rgb:  15 31 24;
+  --neutral-950:    #08120e;   --neutral-950-rgb:  8 18 14;
 
-  /* 墨面(neutral-950)上的文字:两主题都恒亮 —— 墨色永远配浅字 */
-  --ink-fg:         #fdfdfc;   --ink-fg-rgb:  253 253 252;
+  /* 墨面(neutral-950)上的文字:两主题都恒亮 */
+  --ink-fg:         #ffffff;   --ink-fg-rgb:  255 255 255;
 
-  /* === 强调色:Radix Teal —— 只给主 CTA / 焦点环 / 进度条 / 激活态 === */
-  --brand-50:     #e0f8f3;   --brand-50-rgb: 224 248 243;
-  --brand-100:    #ccf3ea;   --brand-100-rgb: 204 243 234;
-  --brand-300:    #83cdc1;   --brand-300-rgb: 131 205 193;
-  --brand-500:    #0d9b8a;   --brand-500-rgb: 13 155 138;
-  --brand-700:    #007a68;   --brand-700-rgb: 0 122 104;
-  --brand-900:    #0d3d38;   --brand-900-rgb: 13 61 56;
+  /* === 强调色:OpenCSG 通透清亮翡翠绿 (#10B981 / #059669 / #065F46) === */
+  --brand-50:     #e8fbf2;   --brand-50-rgb: 232 251 242;
+  --brand-100:    #c6f6df;   --brand-100-rgb: 198 246 223;
+  --brand-300:    #5ee3a8;   --brand-300-rgb: 94 227 168;
+  --brand-500:    #10b981;   --brand-500-rgb: 16 185 129;
+  --brand-700:    #059669;   --brand-700-rgb: 5 150 105;
+  --brand-900:    #065f46;   --brand-900-rgb: 6 95 70;
 
   /* === 语义色:Radix green / amber / red === */
   --success-500:     #30a46c;   --success-500-rgb: 48 164 108;
@@ -61,10 +61,10 @@
   --danger-100:      #feebec;   --danger-100-rgb: 254 235 236;
   --danger-700:      #ce2c31;   --danger-700-rgb: 206 44 49;
 
-  /* info 复用 teal —— 全站只有一族冷色强调,避免第二个色相打架 */
-  --info-500:        #0d9b8a;   --info-500-rgb: 13 155 138;
-  --info-100:        #e0f8f3;   --info-100-rgb: 224 248 243;
-  --info-700:        #0d3d38;   --info-700-rgb: 13 61 56;
+  /* info 同步清亮翡翠绿 */
+  --info-500:        #10b981;   --info-500-rgb: 16 185 129;
+  --info-100:        #ecfdf5;   --info-100-rgb: 236 253 245;
+  --info-700:        #047857;   --info-700-rgb: 4 120 87;
 
   /* 学习专用色:积分 / 等级(紫)、证书 / 学位(金)——功能性区分,不做装饰 */
   --xp-500:           #8B5CF6;   --xp-500-rgb: 139 92 246;
@@ -95,7 +95,6 @@
   --space-32:  8rem;
 
   /* === 圆角 === */
-  /* 卡片 12 / 按钮 8 / 小徽章 6 / 药丸 9999。不用胶囊按钮。 */
   --radius-sm:   0.375rem;
   --radius-md:   0.5rem;
   --radius-lg:   0.75rem;
@@ -104,30 +103,28 @@
   --radius-3xl:  2rem;
   --radius-full: 9999px;
 
-  /* === 阴影:两级封顶,层级主要靠表面阶梯 + 发丝描边 === */
-  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.04);
-  --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.08);
-  --shadow-lg: 0 12px 32px -8px rgb(0 0 0 / 0.12);
+  /* === 阴影:立体微弥散层次 === */
+  --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04);
+  --shadow-md: 0 8px 24px -4px rgb(15 23 42 / 0.08), 0 2px 6px -2px rgb(15 23 42 / 0.04);
+  --shadow-lg: 0 20px 44px -10px rgb(6 78 59 / 0.12), 0 4px 12px -4px rgb(15 23 42 / 0.06);
 }
 
 /* ============================================================
  * Light 模式显式选择器 (P1-fix 2026-10-16)
- * 与 :root 块保持一致 — 防止某些浏览器 / 缓存场景下
- * CSS 选择器匹配出错导致 token 被错误覆盖。
  * ============================================================ */
 .light {
-  --neutral-0-rgb:      253 253 252;
-  --neutral-50-rgb:     249 249 248;
-  --neutral-100-rgb:    241 240 239;
-  --neutral-200-rgb:    226 225 222;
-  --neutral-300-rgb:    218 217 214;
-  --neutral-400-rgb:    188 187 181;
-  --neutral-500-rgb:    141 141 134;
-  --neutral-600-rgb:    111 109 102;
-  --neutral-700-rgb:    99 99 94;
-  --neutral-800-rgb:    58 58 54;
-  --neutral-900-rgb:    33 32 28;
-  --neutral-950-rgb:    19 18 16;
+  --neutral-0-rgb:      255 255 255;
+  --neutral-50-rgb:     243 247 245;
+  --neutral-100-rgb:    231 239 235;
+  --neutral-200-rgb:    213 226 220;
+  --neutral-300-rgb:    183 202 193;
+  --neutral-400-rgb:    124 146 136;
+  --neutral-500-rgb:    82 104 95;
+  --neutral-600-rgb:    58 79 70;
+  --neutral-700-rgb:    39 57 49;
+  --neutral-800-rgb:    26 41 34;
+  --neutral-900-rgb:    15 31 24;
+  --neutral-950-rgb:    8 18 14;
 }
 
 
@@ -139,27 +136,26 @@
  * 两个主题里 hover 都是「往中间抬一格」,不用写两套规则。
  * ============================================================ */
 .dark {
-  --neutral-0:      #191918;   --neutral-0-rgb:    25 25 24;
-  --neutral-50:     #111110;   --neutral-50-rgb:   17 17 16;
-  --neutral-100:    #222221;   --neutral-100-rgb:  34 34 33;
-  --neutral-200:    #2a2a28;   --neutral-200-rgb:  42 42 40;
-  --neutral-300:    #31312e;   --neutral-300-rgb:  49 49 46;
-  --neutral-400:    #494844;   --neutral-400-rgb:  73 72 68;
-  --neutral-500:    #62605b;   --neutral-500-rgb:  98 96 91;
-  --neutral-600:    #8d8d86;   --neutral-600-rgb:  141 141 134;
-  --neutral-700:    #b5b3ad;   --neutral-700-rgb:  181 179 173;
-  --neutral-800:    #d4d2cd;   --neutral-800-rgb:  212 210 205;
-  --neutral-900:    #eeeeec;   --neutral-900-rgb:  238 238 236;
-  /* 950 两主题都是「最深」不是翻转色 —— 历史 dark: 变体把它当纯黑底用(dark:bg-neutral-950),
-   * 翻成白底会让顶栏/页面底色在暗色模式变成白底白字。 */
-  --neutral-950:    #0d0c0a;   --neutral-950-rgb:  13 12 10;
+  --neutral-0:      #18181d;   --neutral-0-rgb:    24 24 29;
+  --neutral-50:     #111115;   --neutral-50-rgb:   17 17 21;
+  --neutral-100:    #202028;   --neutral-100-rgb:  32 32 40;
+  --neutral-200:    #2b2b36;   --neutral-200-rgb:  43 43 54;
+  --neutral-300:    #383846;   --neutral-300-rgb:  56 56 70;
+  --neutral-400:    #6c6c7d;   --neutral-400-rgb:  108 108 125;
+  --neutral-500:    #858596;   --neutral-500-rgb:  133 133 150;
+  --neutral-600:    #a1a1b0;   --neutral-600-rgb:  161 161 176;
+  --neutral-700:    #d4d4df;   --neutral-700-rgb:  212 212 223;
+  --neutral-800:    #e4e4ec;   --neutral-800-rgb:  228 228 236;
+  --neutral-900:    #f4f4f6;   --neutral-900-rgb:  244 244 246;
+  /* 950 两主题都是「最深」不是翻转色 */
+  --neutral-950:    #09090b;   --neutral-950-rgb:  9 9 11;
 
-  --brand-50:     #023b37;   --brand-50-rgb: 2 59 55;
-  --brand-100:    #145750;   --brand-100-rgb: 20 87 80;
-  --brand-300:    #207e73;   --brand-300-rgb: 32 126 115;
-  --brand-500:    #12a594;   --brand-500-rgb: 18 165 148;
-  --brand-700:    #0eb39e;   --brand-700-rgb: 14 179 158;
-  --brand-900:    #0bd8b6;   --brand-900-rgb: 11 216 182;
+  --brand-50:     #062e29;   --brand-50-rgb: 6 46 41;
+  --brand-100:    #0c4a43;   --brand-100-rgb: 12 74 67;
+  --brand-300:    #1c8b7f;   --brand-300-rgb: 28 139 127;
+  --brand-500:    #14b882;   --brand-500-rgb: 20 184 130;
+  --brand-700:    #34d399;   --brand-700-rgb: 52 211 153;
+  --brand-900:    #6ee7b7;   --brand-900-rgb: 110 231 183;
 
   --success-500:     #30a46c;   --success-500-rgb: 48 164 108;
   --success-100:     #113b29;   --success-100-rgb: 17 59 41;
@@ -173,9 +169,9 @@
   --danger-100:      #500f1c;   --danger-100-rgb: 80 15 28;
   --danger-700:      #ff9592;   --danger-700-rgb: 255 149 146;
 
-  --info-500:        #12a594;   --info-500-rgb: 18 165 148;
-  --info-100:        #023b37;   --info-100-rgb: 2 59 55;
-  --info-700:        #0bd8b6;   --info-700-rgb: 11 216 182;
+  --info-500:        #10b981;   --info-500-rgb: 16 185 129;
+  --info-100:        #062e22;   --info-100-rgb: 6 46 34;
+  --info-700:        #6ee7b7;   --info-700-rgb: 110 231 183;
 
   --xp-500:          #A78BFA;   --xp-500-rgb: 167 139 250;
   --cert-500:        #FBBF24;   --cert-500-rgb: 251 191 36;

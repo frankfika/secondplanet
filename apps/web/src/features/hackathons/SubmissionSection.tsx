@@ -11,7 +11,7 @@ import { extractErrorMessage } from '../../lib/apiError';
 import { AttachmentUpload } from './AttachmentUpload';
 import { participantApi, type ParticipantSubmission, type SubmissionPayload } from './participantApi';
 
-export function SubmissionSection({ hackathonId, deadline }: { hackathonId: string; deadline: string | Date }) {
+export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = false }: { hackathonId: string; deadline: string | Date; embeddedInCanvas?: boolean }) {
   const user = useAuthStore((state) => state.user);
   const [editor, setEditor] = useState<ParticipantSubmission | 'new' | null>(null);
   const { data: submissions = [], isLoading } = useQuery({
@@ -50,31 +50,71 @@ export function SubmissionSection({ hackathonId, deadline }: { hackathonId: stri
   };
 
   return (
-    <section className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100" aria-labelledby="submission-section-title">
-      <div className="flex items-center justify-between gap-4 border-b-2 border-neutral-900 dark:border-neutral-700 p-5">
+    <section
+      className={
+        embeddedInCanvas
+          ? 'space-y-4'
+          : 'rounded-2xl border border-neutral-200 bg-neutral-0 dark:bg-neutral-100 shadow-sm overflow-hidden'
+      }
+      aria-labelledby="submission-section-title"
+    >
+      <div
+        className={
+          embeddedInCanvas
+            ? 'flex items-center justify-between gap-3'
+            : 'flex items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-700 bg-brand-50/60 px-6 py-4'
+        }
+      >
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600">/ Submission</div>
-          <h2 id="submission-section-title" className="mt-1 text-xl font-bold tracking-tight">我的作品</h2>
+          {!embeddedInCanvas && <div className="text-[11px] font-mono text-brand-700">Submission</div>}
+          <h2 id="submission-section-title" className={embeddedInCanvas ? 'text-sm font-bold text-neutral-900' : 'mt-0.5 text-lg font-semibold tracking-tight text-neutral-900'}>我的作品</h2>
         </div>
         {canEdit && <Button size="sm" onClick={() => setEditor('new')}><Plus className="w-4 h-4" /> 新建草稿</Button>}
       </div>
-      <div className="p-5">
+      <div className={embeddedInCanvas ? '' : 'p-6'}>
         <p className="mb-4 text-xs text-neutral-600">{canEdit ? '截止前可保存草稿、编辑并提交；附件仅你和组织者可下载。' : '提交已截止，作品现为只读状态。'}</p>
+        {embeddedInCanvas && editor ? (
+          <div className="mb-4 rounded-2xl border border-brand-300/70 bg-neutral-50/70">
+            <div className="flex items-center justify-between px-4 pt-4">
+              <h3 className="text-sm font-semibold text-neutral-900">
+                {editor === 'new' ? '新建作品草稿' : '编辑作品'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditor(null)}
+                className="text-xs text-neutral-500 hover:text-neutral-800"
+              >
+                取消
+              </button>
+            </div>
+            <SubmissionEditor
+              key={editor === 'new' ? 'new' : editor.id}
+              hackathonId={hackathonId}
+              submission={editor === 'new' ? null : editor}
+              teamId={editor === 'new' ? myTeam?.id : editor.teamId || undefined}
+              saving={saveMutation.isPending}
+              onSave={(id, payload) => saveMutation.mutate({ id, payload })}
+              onDownload={download}
+              onCancel={() => setEditor(null)}
+            />
+          </div>
+        ) : null}
+
         {isLoading ? <p className="text-sm text-neutral-600">加载作品中…</p> : submissions.length === 0 ? (
-          <div className="border border-dashed border-neutral-400 p-8 text-center">
-            <FileCheck2 className="mx-auto mb-3 w-6 h-6 text-neutral-600" />
+          <div className="rounded-2xl border border-dashed border-neutral-300 p-8 text-center">
+            <FileCheck2 className="mx-auto mb-3 w-6 h-6 text-brand-700" />
             <p className="text-sm text-neutral-600">还没有作品草稿。</p>
           </div>
         ) : (
           <div className="space-y-4">
             {submissions.map((submission) => (
-              <article key={submission.id} className="border border-neutral-900 dark:border-neutral-700 p-5">
+              <article key={submission.id} className="rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50/50 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <span className={`inline-block px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${submission.status === 'draft' ? 'bg-neutral-100 text-neutral-600' : 'bg-neutral-950 text-white'}`}>
+                    <span className={`inline-block rounded-full px-3 py-0.5 text-xs font-semibold ${submission.status === 'draft' ? 'bg-neutral-200 text-neutral-700' : 'bg-brand-700 text-ink-fg'}`}>
                       {submission.status === 'draft' ? '草稿' : '已提交'}
                     </span>
-                    <h3 className="mt-3 text-xl font-bold tracking-tight">{submission.title}</h3>
+                    <h3 className="mt-3 text-xl font-semibold tracking-tight text-neutral-900">{submission.title}</h3>
                   </div>
                   {canEdit && (
                     <div className="flex flex-wrap gap-2">
@@ -86,45 +126,48 @@ export function SubmissionSection({ hackathonId, deadline }: { hackathonId: stri
                 <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-neutral-700">{submission.description}</p>
                 <SubmissionLinks submission={submission} />
                 {!!submission.attachments?.length && (
-                  <ul className="mt-4 border border-neutral-200 divide-y divide-neutral-200">
+                  <ul className="mt-4 rounded-xl border border-neutral-200 divide-y divide-neutral-200 bg-neutral-0">
                     {submission.attachments?.map((file, index) => (
-                      <li key={file.key} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                      <li key={file.key} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
                         <span className="truncate">{file.name}</span>
-                        <button type="button" onClick={() => download(submission.id, index)} className="shrink-0 font-bold underline underline-offset-2">下载附件</button>
+                        <button type="button" onClick={() => download(submission.id, index)} className="shrink-0 font-semibold text-brand-700 underline underline-offset-2">下载附件</button>
                       </li>
                     ))}
                   </ul>
                 )}
-                {submission.feedback && <p className="mt-4 border-l-2 border-neutral-900 pl-3 text-xs text-neutral-600">评审反馈{submission.scoredBy?.name ? `（${submission.scoredBy.name}）` : ''}：{submission.feedback}</p>}
+                {submission.feedback && <p className="mt-4 rounded-r-xl border-l-2 border-brand-500 bg-brand-50/70 pl-3 py-2 text-xs text-neutral-700">评审反馈{submission.scoredBy?.name ? `（${submission.scoredBy.name}）` : ''}：{submission.feedback}</p>}
               </article>
             ))}
           </div>
         )}
       </div>
-      <Drawer open={!!editor} onClose={() => setEditor(null)} title={editor === 'new' ? '新建作品草稿' : '编辑作品'} width={640}>
-        {editor && (
-          <SubmissionEditor
-            key={editor === 'new' ? 'new' : editor.id}
-            hackathonId={hackathonId}
-            submission={editor === 'new' ? null : editor}
-            teamId={editor === 'new' ? myTeam?.id : editor.teamId || undefined}
-            saving={saveMutation.isPending}
-            onSave={(id, payload) => saveMutation.mutate({ id, payload })}
-            onDownload={download}
-          />
-        )}
-      </Drawer>
+      {!embeddedInCanvas && (
+        <Drawer open={!!editor} onClose={() => setEditor(null)} title={editor === 'new' ? '新建作品草稿' : '编辑作品'} width={640}>
+          {editor && (
+            <SubmissionEditor
+              key={editor === 'new' ? 'new' : editor.id}
+              hackathonId={hackathonId}
+              submission={editor === 'new' ? null : editor}
+              teamId={editor === 'new' ? myTeam?.id : editor.teamId || undefined}
+              saving={saveMutation.isPending}
+              onSave={(id, payload) => saveMutation.mutate({ id, payload })}
+              onDownload={download}
+            />
+          )}
+        </Drawer>
+      )}
     </section>
   );
 }
 
-function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onDownload }: {
+function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onDownload, onCancel }: {
   hackathonId: string;
   submission: ParticipantSubmission | null;
   teamId?: string;
   saving: boolean;
   onSave: (id: string | undefined, payload: SubmissionPayload) => void;
   onDownload: (submissionId: string, index: number) => void;
+  onCancel?: () => void;
 }) {
   const [title, setTitle] = useState(submission?.title ?? '');
   const [description, setDescription] = useState(submission?.description ?? '');
@@ -160,9 +203,9 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
   return (
     <form onSubmit={save} noValidate className="space-y-5 p-5">
       <EditorInput label="作品标题" required value={title} onChange={(value) => { setTitle(value); setFieldErrors((e) => ({ ...e, title: undefined })); }} maxLength={120} error={fieldErrors.title} />
-      <label className="block text-xs font-bold uppercase tracking-wider">作品介绍 *
-        <textarea required aria-invalid={!!fieldErrors.description} aria-describedby={fieldErrors.description ? 'submission-desc-error' : undefined} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setFieldErrors((e) => ({ ...e, description: undefined })); }} className="mt-2 min-h-36 w-full resize-y border border-neutral-400 bg-neutral-0 dark:bg-neutral-100 px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-neutral-900 aria-[invalid=true]:border-red-700" />
-        {fieldErrors.description && <span id="submission-desc-error" role="alert" className="mt-1 block text-xs font-normal normal-case tracking-normal text-red-700">{fieldErrors.description}</span>}
+      <label className="block text-xs font-semibold text-neutral-800">作品介绍 *
+        <textarea required aria-invalid={!!fieldErrors.description} aria-describedby={fieldErrors.description ? 'submission-desc-error' : undefined} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setFieldErrors((e) => ({ ...e, description: undefined })); }} className="mt-2 min-h-36 w-full resize-y rounded-xl border border-neutral-300 bg-neutral-0 dark:bg-neutral-100 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 aria-[invalid=true]:border-danger-500" />
+        {fieldErrors.description && <span id="submission-desc-error" role="alert" className="mt-1 block text-xs font-normal text-danger-700">{fieldErrors.description}</span>}
       </label>
       <EditorInput label="演示地址" type="url" value={demoUrl} onChange={setDemoUrl} placeholder="https://…" />
       <EditorInput label="代码仓库" type="url" value={repoUrl} onChange={setRepoUrl} placeholder="https://…" />
@@ -179,6 +222,11 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
       />
       <Button type="submit" size="lg" fullWidth isLoading={saving}>{submission?.status === 'submitted' ? '保存修改' : '保存草稿'}</Button>
       {submission?.status !== 'submitted' && <p className="text-center text-xs text-neutral-600">保存后，在作品卡片点击“提交作品”完成正式提交。</p>}
+      {onCancel && (
+        <button type="button" onClick={onCancel} className="w-full py-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-800">
+          收起编辑器
+        </button>
+      )}
     </form>
   );
 }
@@ -186,9 +234,9 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
 function EditorInput({ label, value, onChange, error, ...props }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; maxLength?: number; placeholder?: string; error?: string }) {
   const errorId = `${label}-error`;
   return (
-    <label className="block text-xs font-bold uppercase tracking-wider">{label}{props.required && ' *'}
-      <input {...props} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!error} aria-describedby={error ? errorId : undefined} className="mt-2 w-full border border-neutral-400 bg-neutral-0 dark:bg-neutral-100 px-3 py-2.5 text-sm font-normal normal-case tracking-normal outline-none focus:ring-2 focus:ring-neutral-900 aria-[invalid=true]:border-red-700" />
-      {error && <span id={errorId} role="alert" className="mt-1 block text-xs font-normal normal-case tracking-normal text-red-700">{error}</span>}
+    <label className="block text-xs font-semibold text-neutral-800">{label}{props.required && ' *'}
+      <input {...props} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!error} aria-describedby={error ? errorId : undefined} className="mt-2 w-full rounded-xl border border-neutral-300 bg-neutral-0 dark:bg-neutral-100 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 aria-[invalid=true]:border-danger-500" />
+      {error && <span id={errorId} role="alert" className="mt-1 block text-xs font-normal text-danger-700">{error}</span>}
     </label>
   );
 }
@@ -202,7 +250,7 @@ function SubmissionLinks({ submission }: { submission: ParticipantSubmission }) 
   if (!links.length) return null;
   return (
     <div className="mt-4 flex flex-wrap gap-2">
-      {links.map(([label, url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 border border-neutral-900 px-3 py-1.5 text-xs font-bold hover:bg-neutral-100 dark:hover:bg-neutral-800">{label}<ArrowUpRight className="w-3 h-3" /></a>)}
+      {links.map(([label, url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-neutral-0 px-3.5 py-1.5 text-xs font-semibold text-neutral-800 hover:border-brand-500 hover:text-brand-700 transition-colors">{label}<ArrowUpRight className="w-3 h-3" /></a>)}
     </div>
   );
 }

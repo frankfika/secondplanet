@@ -50,7 +50,6 @@ import { Button } from '../../components/ui/Button';
 import { QueryErrorState } from '../../components/QueryErrorState';
 import { cn } from '../../lib/cn';
 import { useEnum, useList, usePageSettings, useI18n, pickPage } from '../../lib/cms';
-import { useCollapsibleHero } from '../../hooks/useCollapsibleHero';
 import { usePagination } from '../../hooks/usePagination';
 import { firstCourseTag, parseCourseTags } from '../../lib/courseTags';
 
@@ -150,9 +149,6 @@ export function CourseListPage() {
   const { t } = useI18n();
   const coursesH1 = pickPage(pageData, 'list.h1', 'zh-CN', t('courses.list.h1', '课程大厅'));
 
-  // 向下滚 → 收起顶部 hero (含搜索框), 向上滚 → 展开 (iOS Safari / Twitter 风格)
-  const { ref: heroRef, isCollapsed } = useCollapsibleHero<HTMLElement>({ threshold: 120 });
-
   const [input, setInput] = useState(urlQ);
   const [debouncedQ, setDebouncedQ] = useState(urlQ);
   const [costFilter, setCostFilter] = useState<Set<Course['costType']>>(new Set());
@@ -235,20 +231,6 @@ export function CourseListPage() {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   }, [courses]);
 
-  const instructorOptions = useMemo(() => {
-    if (!courses) return [];
-    const counts = new Map<string, number>();
-    for (const c of courses) {
-      // 优先用 courseLinks 里挂的讲师, fallback 老字符串字段
-      const names = (c.courseLinks ?? []).map((l) => l.instructor.name);
-      if (names.length === 0 && c.instructor) names.push(c.instructor);
-      for (const n of names) {
-        counts.set(n, (counts.get(n) ?? 0) + 1);
-      }
-    }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  }, [courses]);
-
   const clearAll = () => {
     setCostFilter(new Set());
     setSelectedLevels(new Set());
@@ -267,150 +249,202 @@ export function CourseListPage() {
     (minRating > 0 ? 1 : 0);
 
   return (
-    <div className="bg-neutral-50 min-h-screen text-neutral-900">
+    <div className="bg-neutral-0 dark:bg-neutral-50 min-h-screen text-neutral-900">
       <Seo
         title={coursesH1}
         description="从系统化课程中找到你的下一步"
         path="/courses"
       />
-      {/* Header banner (collapsible on scroll) */}
-      <section
-        ref={heroRef}
-        className={cn(
-          'border-b border-neutral-900 bg-neutral-50 transition-[max-height,opacity] duration-300 ease-out',
-          isCollapsed ? 'max-h-0 opacity-0 overflow-hidden' : 'max-h-[1200px] opacity-100',
-        )}
-        aria-hidden={isCollapsed}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12">
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-neutral-900">
+      {/* Header banner — TodayAI 居中日光风格 */}
+      <section className="bg-gradient-to-b from-brand-50/60 via-neutral-0 to-neutral-0 dark:from-brand-50/20 dark:via-neutral-50 dark:to-neutral-50 border-b border-neutral-200/60">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 md:pt-14 md:pb-12 text-center">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-neutral-0/90 border border-neutral-200/80 text-xs text-neutral-600 mb-4 shadow-sm">
+            <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
+            <span>系统化工程课程</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight text-neutral-900">
             {coursesH1}
           </h1>
-          <p className="mt-2 text-sm md:text-base text-neutral-600">
+          <p className="mt-2.5 text-sm md:text-base text-neutral-600">
             {courses
               ? pickPage(pageData, 'list.sub_template', 'zh-CN', t('courses.list.sub', '从 {count} 门系统化课程中找到你的下一步'))
                   .replace('{count}', String(courses.length))
-              : pickPage(pageData, 'list.loading', 'zh-CN', t('common.loading', '加载课程中...'))}
+              : isError
+                ? '课程服务暂时不可用，请稍后重试'
+                : pickPage(pageData, 'list.loading', 'zh-CN', t('common.loading', '加载课程中...'))}
           </p>
 
-          {/* 搜索框(URL 同步) — P1-3 用 SearchInput 加 aria-label */}
+          {/* 居中胶囊搜索框(URL 同步) */}
           <form
             onSubmit={(e) => e.preventDefault()}
-            className="mt-6 max-w-2xl"
+            className="mt-6 max-w-xl mx-auto"
           >
             <SearchInput
               size="lg"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={pickPage(pageData, 'list.search_placeholder', 'zh-CN', t('courses.list.search_placeholder', '搜索课程 / 讲师 / 技能'))}
-              rightAddon={
-                <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono border border-neutral-900 text-neutral-900">
-                  ⌘K
-                </kbd>
-              }
               ariaLabel={t('courses.list.search_placeholder', '搜索课程 / 讲师 / 技能')}
               fullWidth
             />
           </form>
 
-          {/* 热门关键词 chips */}
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-neutral-600">{pickPage(pageData, 'list.hot_label', 'zh-CN', t('courses.list.hot_label', '热门:'))}</span>
+          {/* 热门关键词 + AI 定制快捷入口 */}
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <span className="text-xs text-neutral-400">{pickPage(pageData, 'list.hot_label', 'zh-CN', t('courses.list.hot_label', '热门:'))}</span>
             {hotKeywords.map((kw) => (
               <button
                 key={kw}
+                type="button"
                 onClick={() => setInput(kw)}
-                className="px-2.5 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-900 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
+                className="px-3 py-1 rounded-full text-xs bg-neutral-0 border border-neutral-200/80 text-neutral-600 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-300/60 transition-colors"
               >
                 {kw}
               </button>
             ))}
+            <span className="mx-1 text-neutral-300">|</span>
+            <Link
+              to="/ai-courses/new"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-900 transition-colors"
+            >
+              没找到？让 Agent 定制专属课 <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* 主体:左侧筛选 + 右侧列表 */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* mobile 筛选按钮(默认折叠) */}
-        <div className="lg:hidden mb-4 flex flex-wrap items-center justify-between gap-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setMobileFiltersOpen(true)}
-            leftIcon={<FilterIcon className="w-4 h-4" />}
-          >
-            {t('courses.filter.title', '筛选')} {activeFilterCount > 0 && `(${activeFilterCount})`}
-          </Button>
-          <label className="flex items-center gap-2 text-xs text-neutral-600">
-            排序
-            <select
-              aria-label="课程排序"
-              value={sort}
-              onChange={(event) => setSort(event.target.value as SortKey)}
-              className="min-h-10 border border-neutral-900 bg-neutral-50 px-2 text-sm text-neutral-900"
+      {/* 主体:去侧边栏！单行轻盈胶囊筛选条 + 全宽三列卡片网格 */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+        {/* 顶部一排横向胶囊筛选 + 排序 */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* 收费类型胶囊(保留原生 checkbox 无障碍语义以兼容键盘与单测) */}
+            {(['free', 'paid', 'charity'] as const).map((k) => {
+              const active = costFilter.has(k);
+              const labelText =
+                k === 'free'
+                  ? t('course.cost.free', '免费')
+                  : k === 'paid'
+                    ? t('course.cost.paid', '付费')
+                    : t('course.cost.charity', '公益');
+              return (
+                <label
+                  key={k}
+                  className={cn(
+                    'inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors select-none',
+                    active
+                      ? 'bg-brand-500 text-ink-fg shadow-sm'
+                      : 'bg-neutral-50 border border-neutral-200 text-neutral-600 hover:border-brand-300 hover:text-neutral-900',
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={active}
+                    onChange={(e) => {
+                      const next = new Set(costFilter);
+                      if (e.target.checked) next.add(k);
+                      else next.delete(k);
+                      setCostFilter(next);
+                    }}
+                  />
+                  <span>{labelText}</span>
+                </label>
+              );
+            })}
+
+            {/* 分类/热门标签胶囊 */}
+            {CATEGORIES.slice(0, 4).map((cat) => {
+              const active = selectedTags.has(cat.key);
+              return (
+                <button
+                  key={cat.key}
+                  type="button"
+                  onClick={() => {
+                    const next = new Set(selectedTags);
+                    if (active) next.delete(cat.key);
+                    else next.add(cat.key);
+                    setSelectedTags(next);
+                  }}
+                  className={cn(
+                    'px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors',
+                    active
+                      ? 'bg-neutral-900 text-neutral-0'
+                      : 'bg-neutral-50 border border-neutral-200 text-neutral-600 hover:border-neutral-300 hover:text-neutral-900',
+                  )}
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
+
+            {/* 折叠式「更多筛选」按钮 */}
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((v) => !v)}
+              aria-expanded={mobileFiltersOpen}
+              className={cn(
+                'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors',
+                mobileFiltersOpen || activeFilterCount > costFilter.size
+                  ? 'bg-brand-50 text-brand-900 border border-brand-300/60'
+                  : 'bg-neutral-50 border border-neutral-200 text-neutral-600 hover:text-neutral-900',
+              )}
             >
-              <option value="popular">最热门</option>
-              <option value="recent">最新</option>
-              <option value="rating">评分</option>
-            </select>
-          </label>
-          <div className="text-sm text-neutral-600">
-            {isLoading ? t('common.loading.dots', '加载中…') : `${t('common.found.label', '共找到')} ${sorted.length} ${t('common.units.courses', '门课程')}`}
+              <FilterIcon className="w-3.5 h-3.5" />
+              <span>{t('courses.filter.title', '更多筛选')}</span>
+              {activeFilterCount > 0 && <span className="font-mono">({activeFilterCount})</span>}
+              {mobileFiltersOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={clearAll}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs text-neutral-500 hover:text-neutral-900 transition-colors"
+              >
+                <XIcon className="w-3.5 h-3.5" />
+                <span>{t('courses.list.clear_all', '清除全部筛选')}</span>
+              </button>
+            )}
+          </div>
+
+          {/* 右侧计数 + 排序选择 */}
+          <div className="flex items-center gap-3">
+            {!isError && (
+              <span className="text-xs text-neutral-500">
+                {isLoading
+                  ? t('common.loading.dots', '加载中…')
+                  : `${t('common.found.label', '共找到')} ${sorted.length} ${t('common.units.courses', '门课程')}`}
+              </span>
+            )}
+            <label className="inline-flex items-center gap-1.5 text-xs text-neutral-500">
+              <span>{pickPage(pageData, 'list.sort_label', 'zh-CN', t('courses.list.sort_label', '排序：'))}</span>
+              <select
+                aria-label="课程排序"
+                value={sort}
+                onChange={(event) => setSort(event.target.value as SortKey)}
+                className="h-8 rounded-full border border-neutral-200 bg-neutral-0 px-3.5 py-0 leading-normal text-xs font-medium text-neutral-800 outline-none focus:border-brand-500 cursor-pointer"
+              >
+                <option value="popular">最热门</option>
+                <option value="recent">最新</option>
+                <option value="rating">评分</option>
+              </select>
+            </label>
           </div>
         </div>
 
-        <div className="grid lg:grid-cols-[280px_1fr] gap-8">
-          {/* 左侧筛选侧栏 — < lg 时用 fixed 弹层,≥ lg 时 sticky in-flow */}
-          <aside
-            className={cn(
-              'space-y-6',
-              'lg:sticky lg:top-24 lg:self-start lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2',
-              mobileFiltersOpen
-                ? 'fixed inset-0 z-[150] lg:static lg:z-auto overflow-y-auto bg-neutral-50 p-5 lg:p-0'
-                : 'hidden lg:block',
-            )}
-          >
-            {/* mobile 弹层关闭按钮 — lg 时 hidden */}
-            <div className="flex items-center justify-between mb-4 lg:hidden">
-              <h3 className="text-base font-bold flex items-center gap-2">
-                <FilterIcon className="w-4 h-4 text-neutral-900" />
-                {t('courses.filter.title', '筛选')} {activeFilterCount > 0 && `(${activeFilterCount})`}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-                className="p-1.5 rounded-md text-neutral-600 hover:bg-neutral-100"
-                aria-label="关闭筛选"
-              >
-                <XIcon className="w-4 h-4" />
-              </button>
-            </div>
-            <FilterSection title={t("courses.filter.category", "分类")} defaultOpen>
-              {CATEGORIES.map((cat) => (
-                <label key={cat.key} className="flex items-center gap-2 text-sm py-1 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="rounded"
-                    checked={selectedTags.has(cat.key)}
-                    onChange={(e) => {
-                      const next = new Set(selectedTags);
-                      if (e.target.checked) next.add(cat.key);
-                      else next.delete(cat.key);
-                      setSelectedTags(next);
-                    }}
-                  />
-                  <span>{cat.label}</span>
-                </label>
-              ))}
-            </FilterSection>
-
-            <FilterSection title={t("courses.filter.level", "难度")} defaultOpen>
-              <div className="grid grid-cols-2 gap-2">
+        {/* 展开的高级筛选面板（默认收起，保持页面轻盈无负担） */}
+        {mobileFiltersOpen && (
+          <div className="mb-8 rounded-3xl border border-neutral-200/80 bg-neutral-50/70 p-5 sm:p-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div>
+              <div className="text-xs font-medium text-neutral-500 mb-2.5">{t('courses.filter.level', '难度')}</div>
+              <div className="flex flex-wrap gap-1.5">
                 {LEVELS.map((lv) => {
                   const active = selectedLevels.has(lv);
                   return (
                     <button
                       key={lv}
+                      type="button"
                       onClick={() => {
                         const next = new Set(selectedLevels);
                         if (active) next.delete(lv);
@@ -418,10 +452,10 @@ export function CourseListPage() {
                         setSelectedLevels(next);
                       }}
                       className={cn(
-                        'px-3 py-1.5 text-xs transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900',
+                        'px-3 py-1 rounded-full text-xs font-medium transition-colors',
                         active
-                          ? 'bg-neutral-950 text-ink-fg'
-                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-950 hover:text-ink-fg',
+                          ? 'bg-brand-500 text-ink-fg'
+                          : 'bg-neutral-0 border border-neutral-200 text-neutral-600 hover:text-neutral-900',
                       )}
                     >
                       {levelLabel(lv)}
@@ -429,189 +463,57 @@ export function CourseListPage() {
                   );
                 })}
               </div>
-            </FilterSection>
+            </div>
 
-            <FilterSection title={t("courses.filter.duration", "时长")} defaultOpen>
-              {(Object.keys(DURATION_LABELS) as Array<ReturnType<typeof durationBucket>>).map((dk) => {
-                const active = selectedDurations.has(dk);
-                return (
-                  <label key={dk} className="flex items-center gap-2 text-sm py-1 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="duration"
-                      checked={active}
-                      onChange={() => {
+            <div>
+              <div className="text-xs font-medium text-neutral-500 mb-2.5">{t('courses.filter.duration', '时长')}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {(Object.keys(DURATION_LABELS) as Array<ReturnType<typeof durationBucket>>).map((dk) => {
+                  const active = selectedDurations.has(dk);
+                  return (
+                    <button
+                      key={dk}
+                      type="button"
+                      onClick={() => {
                         const next = new Set(selectedDurations);
                         if (active) next.delete(dk);
                         else next.add(dk);
                         setSelectedDurations(next);
                       }}
-                    />
-                    <span>{DURATION_LABELS[dk]}</span>
-                  </label>
-                );
-              })}
-            </FilterSection>
-
-            <FilterSection title={t("courses.filter.cost", "收费")} defaultOpen>
-              {(['free', 'paid', 'charity'] as const).map((k) => {
-                const active = costFilter.has(k);
-                return (
-                  <label key={k} className="flex items-center gap-2 text-sm py-1 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      className="rounded"
-                      checked={active}
-                      onChange={(e) => {
-                        const next = new Set(costFilter);
-                        if (e.target.checked) next.add(k);
-                        else next.delete(k);
-                        setCostFilter(next);
-                      }}
-                    />
-                    <span>
-                      {k === 'free' ? t('course.cost.free', '免费') : k === 'paid' ? t('course.cost.paid', '付费') : t('course.cost.charity', '公益')}
-                    </span>
-                  </label>
-                );
-              })}
-            </FilterSection>
-
-            {tagOptions.length > 0 && (
-              <FilterSection title={t("courses.filter.tag", "标签")}>
-                {tagOptions.map(([t, count]) => {
-                  const active = selectedTags.has(t);
-                  return (
-                    <label key={t} className="flex items-center gap-2 text-sm py-1 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        className="rounded"
-                        checked={active}
-                        onChange={(e) => {
-                          const next = new Set(selectedTags);
-                          if (e.target.checked) next.add(t);
-                          else next.delete(t);
-                          setSelectedTags(next);
-                        }}
-                      />
-                      <span className="flex-1 truncate">{t}</span>
-                      <span className="ml-auto text-xs text-neutral-400 font-mono">{count}</span>
-                    </label>
+                      className={cn(
+                        'px-3 py-1 rounded-full text-xs font-medium transition-colors',
+                        active
+                          ? 'bg-brand-500 text-ink-fg'
+                          : 'bg-neutral-0 border border-neutral-200 text-neutral-600 hover:text-neutral-900',
+                      )}
+                    >
+                      {DURATION_LABELS[dk]}
+                    </button>
                   );
                 })}
-              </FilterSection>
-            )}
-
-            {instructorOptions.length > 0 && (
-              <FilterSection title={t("courses.filter.instructor", "讲师")}>
-                {instructorOptions.map(([name, count]) => {
-                  const active = selectedInstructors.has(name);
-                  return (
-                    <label key={name} className="flex items-center gap-2 text-sm py-1 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        className="rounded"
-                        checked={active}
-                        onChange={(e) => {
-                          const next = new Set(selectedInstructors);
-                          if (e.target.checked) next.add(name);
-                          else next.delete(name);
-                          setSelectedInstructors(next);
-                        }}
-                      />
-                      <span className="flex-1 truncate">{name}</span>
-                      <span className="ml-auto text-xs text-neutral-400 font-mono">{count}</span>
-                    </label>
-                  );
-                })}
-              </FilterSection>
-            )}
-
-            <FilterSection title={t("courses.filter.rating", "评分")} defaultOpen>
-              {[
-                { v: 0, label: '全部' },
-                { v: 5, label: '★ 5.0' },
-                { v: 4, label: '★ 4.0+' },
-                { v: 3, label: '★ 3.0+' },
-              ].map((opt) => {
-                const active = minRating === opt.v;
-                return (
-                  <label key={opt.v} className="flex items-center gap-2 text-sm py-1 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="rating"
-                      checked={active}
-                      onChange={() => setMinRating(opt.v as 0 | 3 | 4 | 5)}
-                    />
-                    <span className={opt.v > 0 ? 'text-warning-500' : ''}>{opt.label}</span>
-                  </label>
-                );
-              })}
-            </FilterSection>
-
-            <button
-              onClick={clearAll}
-              className="w-full px-3 py-2 text-sm border border-neutral-900 text-neutral-900 hover:bg-neutral-950 hover:text-ink-fg transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
-            >
-              {t('courses.list.clear_all', '清除全部筛选')}
-            </button>
-
-            {/* mobile 完成按钮 — lg 隐藏 */}
-            {mobileFiltersOpen && (
-              <Button
-                variant="primary"
-                size="md"
-                className="w-full mt-4 lg:hidden"
-                onClick={() => setMobileFiltersOpen(false)}
-              >
-                {t('courses.list.view_n_courses', '查看 {count} 门课程').replace('{count}', String(sorted.length))}
-              </Button>
-            )}
-          </aside>
-
-          {/* mobile 筛选遮罩 — lg 隐藏 */}
-          {mobileFiltersOpen && (
-            <button
-              type="button"
-              aria-label="关闭筛选"
-              onClick={() => setMobileFiltersOpen(false)}
-              className="lg:hidden fixed inset-0 z-[140] bg-neutral-950/50/70 backdrop-blur-sm -m-4 sm:-m-6 lg:m-0"
-            />
-          )}
-
-          {/* 右侧列表 */}
-          <div>
-            {/* 顶部排序条 + 计数(desktop) */}
-            <div className="hidden lg:flex flex-wrap items-center justify-between gap-3 mb-6">
-              <div className="text-sm text-neutral-600">
-                {t('common.found.label', '共找到')}{' '}
-                <span className="font-mono font-medium text-neutral-900">
-                  {sorted.length}
-                </span>{' '}
-                {t('common.units.courses', '门课程')}
-                {activeFilterCount > 0 && (
-                  <span className="ml-2 text-neutral-900">
-                    ({activeFilterCount} {t('common.filter_count', '个筛选')})
-                  </span>
-                )}
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-neutral-600">{pickPage(pageData, 'list.sort_label', 'zh-CN', t('courses.list.sort_label', '排序:'))}</span>
+            </div>
+
+            <div>
+              <div className="text-xs font-medium text-neutral-500 mb-2.5">{t('courses.filter.rating', '评分')}</div>
+              <div className="flex flex-wrap gap-1.5">
                 {[
-                  { v: 'popular', label: '最热门' },
-                  { v: 'recent', label: '最新' },
-                  { v: 'rating', label: '评分' },
+                  { v: 0, label: '全部' },
+                  { v: 5, label: '★ 5.0' },
+                  { v: 4, label: '★ 4.0+' },
+                  { v: 3, label: '★ 3.0+' },
                 ].map((opt) => {
-                  const active = sort === opt.v;
+                  const active = minRating === opt.v;
                   return (
                     <button
                       key={opt.v}
-                      onClick={() => setSort(opt.v as SortKey)}
+                      type="button"
+                      onClick={() => setMinRating(opt.v as 0 | 3 | 4 | 5)}
                       className={cn(
-                        'px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900',
+                        'px-3 py-1 rounded-full text-xs font-medium transition-colors',
                         active
-                          ? 'bg-neutral-950 text-ink-fg'
-                          : 'bg-neutral-100 text-neutral-900 hover:bg-neutral-950 hover:text-ink-fg',
+                          ? 'bg-brand-500 text-ink-fg'
+                          : 'bg-neutral-0 border border-neutral-200 text-neutral-600 hover:text-neutral-900',
                       )}
                     >
                       {opt.label}
@@ -621,57 +523,90 @@ export function CourseListPage() {
               </div>
             </div>
 
-            {/* 课程网格 */}
-            {isError ? (
-              <QueryErrorState error={error} onRetry={refetch} />
-            ) : isLoading ? (
-              <div className="grid sm:grid-cols-2 gap-5">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <Card key={i} padding="none" className="overflow-hidden">
-                    <Skeleton variant="rectangle" className="aspect-video w-full rounded-none" />
-                    <div className="p-5 space-y-3">
-                      <Skeleton variant="text" />
-                      <Skeleton variant="text" count={2} />
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            ) : sorted.length === 0 ? (
-              <EmptyState
-                icon={<SearchIcon className="w-6 h-6" />}
-                title={debouncedQ
-                  ? pickPage(pageData, 'list.empty_title_template', 'zh-CN', t('courses.list.empty_title_template', '没找到「{query}」相关课程'))
-                      .replace('{query}', debouncedQ)
-                  : pickPage(pageData, 'list.empty_title', 'zh-CN', t('courses.list.empty_title', '没有匹配的课程'))}
-                description={pickPage(pageData, 'list.empty_desc', 'zh-CN', t('courses.list.empty_desc', '试试调整筛选条件,或清空后重新搜索'))}
-                action={
-                  <Button variant="primary" size="md" onClick={clearAll}>
-                    {pickPage(pageData, 'list.clear_filters', 'zh-CN', t('courses.list.clear_filters', '清除筛选'))}
-                  </Button>
-                }
-              />
-            ) : (
-              <>
-                <div className="grid sm:grid-cols-2 gap-5">
-                  {pagination.pageItems.map((course) => (
-                    <CourseCardLink key={course.id} course={course} />
-                  ))}
+            {tagOptions.length > 0 && (
+              <div>
+                <div className="text-xs font-medium text-neutral-500 mb-2.5">{t('courses.filter.tag', '技术标签')}</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {tagOptions.map(([tag]) => {
+                    const active = selectedTags.has(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => {
+                          const next = new Set(selectedTags);
+                          if (active) next.delete(tag);
+                          else next.add(tag);
+                          setSelectedTags(next);
+                        }}
+                        className={cn(
+                          'px-2.5 py-1 rounded-full text-xs transition-colors',
+                          active
+                            ? 'bg-brand-500 text-ink-fg'
+                            : 'bg-neutral-0 border border-neutral-200 text-neutral-600 hover:text-neutral-900',
+                        )}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })}
                 </div>
-                {pagination.totalPages > 1 && (
-                  <PaginationControl
-                    currentPage={pagination.currentPage}
-                    totalPages={pagination.totalPages}
-                    total={pagination.total}
-                    onPrev={pagination.prev}
-                    onNext={pagination.next}
-                    onGoto={pagination.goto}
-                  />
-                )}
-              </>
+              </div>
             )}
           </div>
+        )}
+
+        {/* 全宽三列课程网格 */}
+        <div>
+          {isError ? (
+            <QueryErrorState error={error} onRetry={refetch} />
+          ) : isLoading ? (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Card key={i} padding="none" className="overflow-hidden">
+                  <Skeleton variant="rectangle" className="aspect-video w-full rounded-none" />
+                  <div className="p-5 space-y-3">
+                    <Skeleton variant="text" />
+                    <Skeleton variant="text" count={2} />
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : sorted.length === 0 ? (
+            <EmptyState
+              icon={<SearchIcon className="w-6 h-6" />}
+              title={debouncedQ
+                ? pickPage(pageData, 'list.empty_title_template', 'zh-CN', t('courses.list.empty_title_template', '没找到「{query}」相关课程'))
+                    .replace('{query}', debouncedQ)
+                : pickPage(pageData, 'list.empty_title', 'zh-CN', t('courses.list.empty_title', '没有匹配的课程'))}
+              description={pickPage(pageData, 'list.empty_desc', 'zh-CN', t('courses.list.empty_desc', '试试调整筛选条件,或清空后重新搜索'))}
+              action={
+                <Button variant="primary" size="md" onClick={clearAll}>
+                  {pickPage(pageData, 'list.clear_filters', 'zh-CN', t('courses.list.clear_filters', '清除筛选'))}
+                </Button>
+              }
+            />
+          ) : (
+            <>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {pagination.pageItems.map((course) => (
+                  <CourseCardLink key={course.id} course={course} />
+                ))}
+              </div>
+              {pagination.totalPages > 1 && (
+                <PaginationControl
+                  currentPage={pagination.currentPage}
+                  totalPages={pagination.totalPages}
+                  total={pagination.total}
+                  onPrev={pagination.prev}
+                  onNext={pagination.next}
+                  onGoto={pagination.goto}
+                />
+              )}
+            </>
+          )}
         </div>
-      </main>
+      </div>
     </div>
   );
 }
@@ -679,33 +614,6 @@ export function CourseListPage() {
 // =============================================================
 // 子组件
 // =============================================================
-
-function FilterSection({
-  title,
-  defaultOpen = false,
-  children,
-}: {
-  title: string;
-  defaultOpen?: boolean;
-  children: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between text-sm font-semibold mb-3 focus:outline-none focus:ring-2 focus:ring-neutral-900"
-        aria-expanded={open}
-      >
-        <span>{title}</span>
-        {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-      </button>
-      {open && <div className="space-y-1">{children}</div>}
-      <hr className="mt-4 border-neutral-900" />
-    </div>
-  );
-}
 
 function CourseCardLink({ course }: { course: Course }) {
   const isFree = course.costType === 'free';
@@ -720,58 +628,57 @@ function CourseCardLink({ course }: { course: Course }) {
     : `/courses/${course.id}`;
   const isExternal = !!(course.externalUrl && course.courseType === 'third_party');
   return (
-    <div className="group relative bg-neutral-50 border border-neutral-900 hover:bg-neutral-100 transition overflow-hidden flex flex-col">
+    <div className="group relative rounded-3xl bg-neutral-0 border border-neutral-200 hover:border-brand-500/60 hover:shadow-md transition-[border-color,box-shadow] overflow-hidden flex flex-col">
       {isExternal ? (
         <a
           href={courseHref}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`查看课程：${course.title}（外部网站）`}
-          className="absolute inset-0 z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
+          className="absolute inset-0 z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
         />
       ) : (
         <Link
           to={courseHref}
           aria-label={`查看课程：${course.title}`}
-          className="absolute inset-0 z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
+          className="absolute inset-0 z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
         />
       )}
       <div
-        className="aspect-video bg-neutral-950/85 relative overflow-hidden"
+        className="aspect-video bg-brand-50 dark:bg-brand-100/30 relative overflow-hidden"
       >
-        {/* P0-fix (2026-10-15): 渲染课程封面图。thumbnail 来自后端,默认 https://picsum.photos/seed/<slug>/800/400
-            CSP img-src 已放行 picsum.photos(见 apps/web/index.html) */}
         {course.thumbnail && (
           <img
             src={course.thumbnail}
             alt={`${course.title} 封面`}
             loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         )}
+        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/60 via-transparent to-transparent" />
         {firstCourseTag(course.tags) && (
-          <span className="absolute top-3 left-3 text-xs px-2 py-0.5 bg-neutral-0/90 font-medium text-neutral-900 z-[2]">
+          <span className="absolute top-3 left-3 text-[11px] px-2.5 py-0.5 rounded-full bg-neutral-0/90 backdrop-blur-sm font-medium text-neutral-900 z-[2]">
             {firstCourseTag(course.tags)}
           </span>
         )}
-        <span className="absolute top-3 right-3 text-xs px-2 py-0.5 bg-cert-500 text-white font-medium z-[2]">
+        <span className="absolute top-3 right-3 text-[11px] px-2.5 py-0.5 rounded-full bg-neutral-950/75 backdrop-blur-sm text-ink-fg font-medium z-[2]">
           {levelLabel(course.level)}
         </span>
         <span
           className={cn(
-            'absolute bottom-3 right-3 text-xs px-2 py-0.5 font-medium z-[2]',
+            'absolute bottom-3 right-3 text-[11px] px-2.5 py-0.5 rounded-full font-medium z-[2]',
             isFree
-              ? 'bg-success-500 text-white'
+              ? 'bg-success-100 text-success-700'
               : isCharity
-              ? 'bg-warning-100 text-warning-500 border border-warning-500'
-              : 'bg-xp-500 text-white font-mono',
+              ? 'bg-warning-100 text-warning-700'
+              : 'bg-neutral-0/95 text-neutral-900 font-mono',
           )}
         >
           {isFree ? '免费' : isCharity ? '公益' : `¥ ${course.price}`}
         </span>
       </div>
       <div className="p-5 flex-1 flex flex-col">
-        <h3 className="font-semibold text-base group-hover:text-neutral-900 transition line-clamp-1">
+        <h3 className="font-semibold text-base text-neutral-900 group-hover:text-brand-700 transition-colors line-clamp-1">
           {course.title}
         </h3>
         <p className="mt-1.5 text-sm text-neutral-600 line-clamp-2">
@@ -783,14 +690,14 @@ function CourseCardLink({ course }: { course: Course }) {
               .map((t) => (
                 <span
                   key={t}
-                  className="px-2 py-0.5 text-[10px] font-medium bg-neutral-100 text-neutral-600"
+                  className="px-2 py-0.5 rounded-sm text-[11px] font-medium bg-neutral-100 text-neutral-600"
                 >
                   {t}
                 </span>
               ))}
           </div>
         )}
-        <div className="mt-auto pt-3 flex items-center justify-between text-xs text-neutral-600 border-t border-neutral-900">
+        <div className="mt-auto pt-3 flex items-center justify-between text-xs text-neutral-600 border-t border-neutral-200/70">
           <div className="flex items-center gap-2 truncate min-w-0">
             {/* 2026-08-04: 讲师头像 — 优先 courseLinks 头像, fallback 死字符串 */}
             {(() => {
@@ -865,7 +772,7 @@ function PaginationControl({
 }) {
   return (
     <nav
-      className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-900 pt-5"
+      className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-5"
       aria-label="分页"
     >
       <div className="text-sm text-neutral-600">
@@ -878,7 +785,7 @@ function PaginationControl({
           onClick={onPrev}
           disabled={currentPage <= 1}
           aria-label="上一页"
-          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 border border-neutral-900 text-neutral-900 hover:bg-neutral-950 hover:text-ink-fg disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+          className="inline-flex min-h-10 items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           <ChevronLeft className="w-3.5 h-3.5" /> 上一页
         </button>
@@ -892,7 +799,7 @@ function PaginationControl({
             if (!Number.isNaN(n)) onGoto(n);
           }}
           aria-label="跳到指定页"
-          className="min-h-11 w-14 px-2 py-1.5 text-xs font-mono text-center bg-neutral-0 border border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900"
+          className="min-h-10 w-14 px-2 py-1.5 rounded-md text-xs font-mono text-center bg-neutral-0 border border-neutral-300"
         />
         <span className="text-xs text-neutral-600">/ {totalPages}</span>
         <button
@@ -900,7 +807,7 @@ function PaginationControl({
           onClick={onNext}
           disabled={currentPage >= totalPages}
           aria-label="下一页"
-          className="inline-flex min-h-11 items-center gap-1 px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 border border-neutral-900 text-neutral-900 hover:bg-neutral-950 hover:text-ink-fg disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+          className="inline-flex min-h-10 items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           下一页 <ChevronRight className="w-3.5 h-3.5" />
         </button>

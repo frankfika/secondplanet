@@ -28,6 +28,7 @@ function describeError(error: unknown): string {
 export function CmsErrorBanner() {
   const queryClient = useQueryClient();
   const [failures, setFailures] = useState<CmsFailure[]>([]);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -47,6 +48,7 @@ export function CmsErrorBanner() {
           detail: describeError(query.state.error),
         }));
       setFailures(next);
+      if (next.length === 0) setDismissed(false);
     };
 
     // QueryCache can emit while another component is rendering and registering
@@ -69,32 +71,43 @@ export function CmsErrorBanner() {
     };
   }, [queryClient]);
 
-  if (failures.length === 0) return null;
+  if (failures.length === 0 || dismissed) return null;
   const first = failures[0]!;
 
   return (
     <div
       role="alert"
-      className="fixed inset-x-0 top-0 z-[100] border-b-2 border-red-900 bg-red-50 px-4 py-2 text-red-950"
+      title={`${first.source}: ${first.detail}`}
+      className="fixed bottom-20 left-4 right-4 md:bottom-6 md:right-auto md:max-w-sm z-50 rounded-full border border-neutral-200/90 bg-neutral-0/95 backdrop-blur-xl px-4 py-2 text-neutral-700 shadow-md"
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 text-xs">
-        <p>
-          <strong>内容配置加载失败</strong>
-          {' · '}{first.source}: {first.detail}
-          {failures.length > 1 ? `（另有 ${failures.length - 1} 项失败）` : ''}
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <p className="truncate">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-warning-500 mr-2 align-middle" />
+          <span className="font-medium text-neutral-800">云端配置暂未连接</span>
+          <span className="text-neutral-500"> · 已启用默认视图</span>
         </p>
-        <button
-          type="button"
-          className="shrink-0 border border-red-900 px-3 py-1 font-bold hover:bg-red-100"
-          onClick={() => {
-            void queryClient.refetchQueries({
-              predicate: (query) =>
-                query.queryKey[0] === 'cms' && query.state.status === 'error',
-            });
-          }}
-        >
-          重试
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            className="rounded-full px-2.5 py-0.5 font-medium text-brand-700 hover:bg-brand-50 transition-colors"
+            onClick={() => {
+              void queryClient.refetchQueries({
+                predicate: (query) =>
+                  query.queryKey[0] === 'cms' && query.state.status === 'error',
+              });
+            }}
+          >
+            重试
+          </button>
+          <button
+            type="button"
+            aria-label="关闭提示"
+            onClick={() => setDismissed(true)}
+            className="rounded-full p-1 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors"
+          >
+            ✕
+          </button>
+        </div>
       </div>
     </div>
   );

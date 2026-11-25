@@ -75,7 +75,7 @@ export function Drawer({
         aria-label={title ? undefined : '侧边面板'}
         tabIndex={-1}
         className={cn(
-          'relative bg-neutral-0 dark:bg-neutral-100 border-l border-neutral-200 shadow-2xl',
+          'relative bg-neutral-0 dark:bg-neutral-100 text-neutral-900 border-l border-neutral-200 shadow-2xl',
           'flex flex-col h-full overflow-hidden',
           'animate-in slide-in-from-right duration-200',
           className,

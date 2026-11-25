@@ -135,14 +135,14 @@ export function RegisterPage() {
         registerHref={from !== '/' ? `/auth/register?from=${encodeURIComponent(from)}` : '/auth/register'}
       />
 
-      <header>
-        <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-900">
+      <div className="mb-6">
+        <h1 className="text-2xl font-medium tracking-tight text-neutral-900">
           创建账号
         </h1>
-        <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-600">
+        <p className="mt-1.5 text-sm text-neutral-600">
           注册后立即开始学习 AI 课程
         </p>
-      </header>
+      </div>
 
       {hasThirdPartyProviders && (
         <>
