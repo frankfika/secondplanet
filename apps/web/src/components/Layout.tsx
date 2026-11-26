@@ -234,7 +234,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   className={cn(
                     'transition-colors whitespace-nowrap py-1',
                     active
-                      ? 'text-brand-700 font-semibold'
+                      ? 'text-brand-900 font-semibold'
                       : 'text-neutral-600 hover:text-neutral-900 font-normal',
                   )}
                 >
@@ -626,7 +626,7 @@ function SiteFooter({ aiCoursesEnabled }: { aiCoursesEnabled: boolean }) {
             </div>
           ))}
         </div>
-        <div className="mt-8 pt-8 md:pr-36 border-t border-neutral-200/80 text-xs text-neutral-500 flex flex-wrap items-center justify-between gap-4">
+        <div className="mt-8 pt-8 md:pr-36 border-t border-neutral-200/80 text-xs text-neutral-500 dark:text-neutral-600 flex flex-wrap items-center justify-between gap-4">
           {(() => {
             // 备案号走 env 注入；未配置时不展示未完成态或虚假号码。
             const platformName =

@@ -186,7 +186,7 @@ export function HackathonDetailPage() {
               <div className="relative w-full h-full overflow-hidden bg-gradient-to-br from-brand-50 via-neutral-0 to-brand-100 p-6 sm:p-10 flex flex-col justify-end text-neutral-900">
                 <div className="absolute -right-8 -top-8 w-64 h-64 rounded-full border-[32px] border-brand-500/15 hidden sm:block" />
                 <div className="absolute right-24 top-16 w-24 h-24 rounded-full bg-brand-500/20 hidden sm:block" />
-                <div className="relative text-xs font-mono font-semibold text-brand-700">SecondPlanet · Hackathon</div>
+                <div className="relative text-xs font-mono font-semibold text-brand-900">SecondPlanet · Hackathon</div>
                 <div className="relative mt-2 max-w-md text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight leading-tight">Build what matters.</div>
               </div>
             )}
@@ -281,7 +281,7 @@ export function HackathonDetailPage() {
             itemClassName={(_, active) =>
               `py-2 px-4 rounded-full text-xs font-semibold transition-colors flex items-center gap-2 shrink-0 focus:outline-none focus:ring-2 focus:ring-brand-500 ${
                 active
-                  ? 'bg-brand-700 text-ink-fg shadow-sm'
+                  ? 'bg-brand-900 text-ink-fg dark:bg-brand-700 dark:text-neutral-950 shadow-sm'
                   : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
               }`
             }
@@ -297,7 +297,7 @@ export function HackathonDetailPage() {
               <div className="lg:col-span-2 rounded-2xl border border-neutral-200 bg-neutral-0 dark:bg-neutral-100 p-6 shadow-sm">
                 <div className="flex items-center justify-between gap-4 mb-5">
                   <div>
-                    <div className="text-[11px] font-mono font-medium text-brand-700">Schedule</div>
+                    <div className="text-[11px] font-mono font-medium text-brand-900">Schedule</div>
                     <h2 className="text-xl font-semibold tracking-tight mt-0.5 text-neutral-900">关键时间</h2>
                   </div>
                   <Clock3 className="w-5 h-5 text-brand-700" />
@@ -312,7 +312,7 @@ export function HackathonDetailPage() {
                 </div>
               </div>
               <div className="rounded-2xl border border-brand-300/60 bg-brand-50/60 dark:bg-neutral-100 p-6 shadow-sm">
-                <div className="flex items-center gap-2 mb-3 text-brand-700">
+                <div className="flex items-center gap-2 mb-3 text-brand-900">
                   <ClipboardCheck className="w-4 h-4" />
                   <span className="text-[11px] font-mono font-medium">Submit</span>
                 </div>
@@ -321,7 +321,7 @@ export function HackathonDetailPage() {
                   <ul className="space-y-2 text-sm leading-relaxed text-neutral-800">
                     {hackathon.submissionRequirements.split(/\r?\n/).filter(Boolean).map((item, index) => (
                       <li key={`${item}-${index}`} className="flex gap-2">
-                        <span className="font-mono font-semibold text-brand-700">{String(index + 1).padStart(2, '0')}</span>
+                        <span className="font-mono font-semibold text-brand-900">{String(index + 1).padStart(2, '0')}</span>
                         <span>{item.replace(/^[-•*]\s*/, '')}</span>
                       </li>
                     ))}
@@ -374,7 +374,7 @@ export function HackathonDetailPage() {
                         {hackathon.judges.map((j) => (
                           <div key={j.id} className="py-3 first:pt-0 last:pb-0">
                             <div className="text-sm font-semibold tracking-tight text-neutral-900">{j.name}</div>
-                            {j.title && <div className="text-xs font-medium text-brand-700 mt-0.5">{j.title}</div>}
+                            {j.title && <div className="text-xs font-medium text-brand-900 mt-0.5">{j.title}</div>}
                             {j.bio && <div className="text-xs text-neutral-600 mt-1 leading-relaxed">{j.bio}</div>}
                           </div>
                         ))}
@@ -424,7 +424,7 @@ function BrutalPanel({ label, title, children }: { label: string; title: string;
     <div className="rounded-2xl border border-neutral-200 bg-neutral-0 dark:bg-neutral-100 overflow-hidden shadow-sm">
       <div className="bg-brand-50 text-brand-900 border-b border-brand-300/40 px-6 py-3.5 flex items-center justify-between">
         <span className="text-sm font-semibold">{title}</span>
-        <span className="text-[11px] font-mono text-brand-700">{label}</span>
+        <span className="text-[11px] font-mono text-brand-900">{label}</span>
       </div>
       <div className="p-6">{children}</div>
     </div>

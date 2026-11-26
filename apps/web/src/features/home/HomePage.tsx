@@ -122,8 +122,10 @@ interface SiteStats {
     instructor: string;
     tags: string;
     thumbnail: string;
+    // 后端实际返回 enrollmentCount / chapterCount / moduleCount
     enrollmentCount: number;
-    lessonCount: number;
+    chapterCount: number;
+    moduleCount: number;
   } | null;
 }
 

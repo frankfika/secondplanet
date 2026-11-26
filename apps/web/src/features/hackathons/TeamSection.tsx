@@ -77,7 +77,7 @@ export function TeamSection({ hackathonId, maxTeamSize, embeddedInCanvas = false
         }
       >
         <div>
-          {!embeddedInCanvas && <div className="text-[11px] font-mono text-brand-700">Team</div>}
+          {!embeddedInCanvas && <div className="text-[11px] font-mono text-brand-900">Team</div>}
           <h2 id="team-section-title" className={embeddedInCanvas ? 'text-sm font-bold text-neutral-900' : 'mt-0.5 text-lg font-semibold tracking-tight text-neutral-900'}>我的队伍</h2>
         </div>
         {!myTeam && <Button size="sm" onClick={() => setCreating((value) => !value)}><Plus className="w-4 h-4" /> 创建队伍</Button>}

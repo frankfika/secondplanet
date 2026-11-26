@@ -303,10 +303,10 @@ export function RegistrationForm({
             </span>
             <div className="flex items-center gap-2.5 text-[11px]">
               {showDraftNote && (
-                <span className="text-brand-700 font-medium">已恢复草稿</span>
+                <span className="text-brand-900 font-medium">已恢复草稿</span>
               )}
               {!showDraftNote && prefilledAny && (
-                <span className="text-brand-700">已按资料预填</span>
+                <span className="text-brand-900">已按资料预填</span>
               )}
               {(showDraftNote || Object.values(answers).some((v) => !isAnswerEmpty(v))) && enableDraft && (
                 <button
@@ -401,7 +401,7 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
         <legend className="mb-2 text-xs font-semibold text-neutral-800">
           {field.label}
           {field.required && <span className="ml-1 text-danger-500" aria-hidden="true">*</span>}
-          {selected.length > 0 && <span className="ml-2 font-mono text-[11px] font-normal text-brand-700">已选 {selected.length} 项</span>}
+          {selected.length > 0 && <span className="ml-2 font-mono text-[11px] font-normal text-brand-900">已选 {selected.length} 项</span>}
         </legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {field.options?.map((option) => {
@@ -459,7 +459,7 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition-colors',
                   active
-                    ? 'border-brand-500 bg-brand-700 text-ink-fg font-semibold shadow-sm'
+                    ? 'border-brand-500 bg-brand-900 text-ink-fg font-semibold shadow-sm dark:bg-brand-700 dark:text-neutral-950'
                     : 'border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-brand-300 hover:text-brand-700',
                 )}
               >
@@ -486,7 +486,7 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
           <button
             type="button"
             onClick={() => onAskAiAssist(field.label)}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-700 hover:underline"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-900 hover:underline"
           >
             <Sparkles className="w-3 h-3" />
             <span>让小星帮我梳理思路</span>

@@ -66,7 +66,7 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
         }
       >
         <div>
-          {!embeddedInCanvas && <div className="text-[11px] font-mono text-brand-700">Submission</div>}
+          {!embeddedInCanvas && <div className="text-[11px] font-mono text-brand-900">Submission</div>}
           <h2 id="submission-section-title" className={embeddedInCanvas ? 'text-sm font-bold text-neutral-900' : 'mt-0.5 text-lg font-semibold tracking-tight text-neutral-900'}>我的作品</h2>
         </div>
         {canEdit && <Button size="sm" onClick={() => setEditor('new')}><Plus className="w-4 h-4" /> 新建草稿</Button>}
@@ -130,7 +130,7 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
                     {submission.attachments?.map((file, index) => (
                       <li key={file.key} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
                         <span className="truncate">{file.name}</span>
-                        <button type="button" onClick={() => download(submission.id, index)} className="shrink-0 font-semibold text-brand-700 underline underline-offset-2">下载附件</button>
+                        <button type="button" onClick={() => download(submission.id, index)} className="shrink-0 font-semibold text-brand-900 underline underline-offset-2">下载附件</button>
                       </li>
                     ))}
                   </ul>

@@ -39,7 +39,7 @@ export function HackathonCard({ hackathon, isOrganizer }: HackathonCardProps) {
     >
       {/* Date stamp */}
       <div className="col-span-3 md:col-span-2 flex flex-col rounded-lg border border-neutral-200 p-3 text-center bg-neutral-50">
-        <span className="text-[11px] font-medium text-brand-700">
+        <span className="text-[11px] font-medium text-brand-900">
           {new Date(hackathon.startDate).toLocaleDateString(locale, { month: 'short' })}
         </span>
         <span className="text-2xl font-bold font-mono tracking-tight leading-none mt-1 text-neutral-900">
@@ -55,7 +55,7 @@ export function HackathonCard({ hackathon, isOrganizer }: HackathonCardProps) {
         <div className="flex flex-wrap items-center gap-2 mb-2">
           <HackathonStatusBadge status={hackathon.status} />
           {hackathon.myRegistration?.status === 'registered' && (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-brand-700 text-ink-fg text-[11px] font-medium">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-brand-900 text-ink-fg dark:bg-brand-700 dark:text-neutral-950 text-[11px] font-medium">
               <I18nText k="hackathon.registered" default="已报名" />
             </span>
           )}

@@ -64,7 +64,7 @@ export function ParticipantHub({
             登录并返回 <ArrowRight className="w-4 h-4" />
           </Button>
         ) : (
-          <Link to={`/auth/login?from=${encodeURIComponent(location.pathname + location.search)}`} className="inline-flex items-center gap-2 rounded-full bg-brand-700 px-6 py-3 text-xs font-semibold text-ink-fg hover:bg-brand-900 transition-colors shadow-sm">登录并返回 <ArrowRight className="w-4 h-4" /></Link>
+          <Link to={`/auth/login?from=${encodeURIComponent(location.pathname + location.search)}`} className="inline-flex items-center gap-2 rounded-full bg-brand-900 px-6 py-3 text-xs font-semibold text-ink-fg hover:bg-brand-700 dark:bg-brand-700 dark:text-neutral-950 dark:hover:bg-brand-500 transition-colors shadow-sm">登录并返回 <ArrowRight className="w-4 h-4" /></Link>
         )}
       </EmptyParticipant>
     );
@@ -135,14 +135,14 @@ export function ParticipantHub({
                     <button
                       type="button"
                       onClick={() => setCanvasSection('team')}
-                      className="font-semibold text-brand-700 hover:underline"
+                      className="font-semibold text-brand-900 hover:underline"
                     >
                       去组队 ›
                     </button>
                     <button
                       type="button"
                       onClick={() => setCanvasSection('submission')}
-                      className="font-semibold text-brand-700 hover:underline"
+                      className="font-semibold text-brand-900 hover:underline"
                     >
                       去提交作品 ›
                     </button>
@@ -225,7 +225,7 @@ function RegistrationSummary({ registration, onDownload, flat = false }: { regis
                   <dt className="text-[11px] font-medium text-neutral-500">{field.label}</dt>
                   <dd className="mt-0.5 text-sm font-medium text-neutral-900 whitespace-pre-line">
                     {file ? (
-                      <button type="button" onClick={() => onDownload(field.id)} className="inline-flex items-center gap-1.5 font-semibold text-brand-700 underline underline-offset-2"><Download className="w-3.5 h-3.5" />{file.name}</button>
+                      <button type="button" onClick={() => onDownload(field.id)} className="inline-flex items-center gap-1.5 font-semibold text-brand-900 underline underline-offset-2"><Download className="w-3.5 h-3.5" />{file.name}</button>
                     ) : Array.isArray(answer) ? answer.join('、') : typeof answer === 'string' ? answer : ''}
                   </dd>
                 </div>
@@ -243,11 +243,11 @@ function RegistrationSummary({ registration, onDownload, flat = false }: { regis
         <div className="flex items-center gap-3">
           <UserCheck className="w-5 h-5 text-brand-700" />
           <div>
-            <div className="text-[11px] font-mono text-brand-700">Registration</div>
+            <div className="text-[11px] font-mono text-brand-900">Registration</div>
             <h2 id="registration-summary-title" className="font-semibold text-neutral-900">我的报名</h2>
           </div>
         </div>
-        <span className="rounded-full bg-brand-700 px-3.5 py-1 text-xs font-semibold text-ink-fg">{review ? REVIEW_LABELS[review] : '报名成功'}</span>
+        <span className="rounded-full bg-brand-900 px-3.5 py-1 text-xs font-semibold text-ink-fg dark:bg-brand-700 dark:text-neutral-950">{review ? REVIEW_LABELS[review] : '报名成功'}</span>
       </div>
       <div className="p-6">
         {registration.reviewNote && <p className="mb-4 rounded-r-xl border-l-2 border-brand-500 bg-brand-50/70 p-3 text-sm text-neutral-800">审核备注：{registration.reviewNote}</p>}
@@ -262,7 +262,7 @@ function RegistrationSummary({ registration, onDownload, flat = false }: { regis
                   <dt className="text-xs font-medium text-neutral-500">{field.label}</dt>
                   <dd className="mt-1 text-sm font-medium text-neutral-900 whitespace-pre-line">
                     {file ? (
-                      <button type="button" onClick={() => onDownload(field.id)} className="inline-flex items-center gap-2 font-semibold text-brand-700 underline underline-offset-2"><Download className="w-3.5 h-3.5" />{file.name}</button>
+                      <button type="button" onClick={() => onDownload(field.id)} className="inline-flex items-center gap-2 font-semibold text-brand-900 underline underline-offset-2"><Download className="w-3.5 h-3.5" />{file.name}</button>
                     ) : Array.isArray(answer) ? answer.join('、') : typeof answer === 'string' ? answer : ''}
                   </dd>
                 </div>

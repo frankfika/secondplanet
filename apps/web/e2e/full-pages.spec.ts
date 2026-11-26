@@ -57,32 +57,46 @@ async function login(page: Page, email: string, password: string) {
   await page.getByLabel(/^密码/).fill(password);
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await expect(page).not.toHaveURL(/\/auth\/login/, { timeout: 10_000 });
+  // 登录落地页可能是新首页(自包含工作区,不渲染全站 header),个人中心
+  // 入口只在带 Layout header 的页面出现 — 先去课程页再断言。
+  await page.goto('/courses');
   await expect(page.getByRole('link', { name: /个人中心/ })).toBeVisible({ timeout: 10_000 });
 }
 
-async function assertCurrentPageHealthy(page: Page, path: string) {
+async function assertCurrentPageHealthy(page: Page, path: string, opts: { requireHeading?: boolean } = {}) {
   await expect(page.locator('body')).not.toBeEmpty();
   await expect(page.locator('body')).not.toContainText(/Application error|Unexpected Application Error/i);
   // 等懒加载和 AuthGuard 完成，避免把 loading skeleton 误判为页面可用。
-  await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 10_000 });
+  if (opts.requireHeading === false) {
+    // 移动端正版首页是单栏对话视图(发现画布收起),没有任何 heading —
+    // 退化为等待主内容区渲染出非空文本。
+    await expect
+      .poll(async () => ((await page.locator('main').first().innerText()) ?? '').trim().length, {
+        timeout: 10_000,
+      })
+      .toBeGreaterThan(0);
+  } else {
+    await expect(page.getByRole('heading').first()).toBeVisible({ timeout: 10_000 });
+  }
   await expect.poll(
     () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
     { message: `${path} must not overflow horizontally` },
   ).toBe(true);
 }
 
-async function assertPageHealthy(page: Page, path: string) {
+async function assertPageHealthy(page: Page, path: string, opts: { requireHeading?: boolean } = {}) {
   const response = await page.goto(path, { waitUntil: 'domcontentloaded' });
   expect(response?.status(), `${path} document status`).toBeLessThan(400);
-  await assertCurrentPageHealthy(page, path);
+  await assertCurrentPageHealthy(page, path, opts);
 }
 
 test.describe('全前端页面健康检查', () => {
   test.describe.configure({ timeout: 90_000 });
 
-  test('所有公开静态页均可渲染且无横向溢出', async ({ page }) => {
+  test('所有公开静态页均可渲染且无横向溢出', async ({ page, isMobile }) => {
     for (const path of publicPages) {
-      await test.step(path, () => assertPageHealthy(page, path));
+      // 移动端正版首页无 heading(单栏对话视图),放宽 heading 断言
+      await test.step(path, () => assertPageHealthy(page, path, { requireHeading: !(isMobile && path === '/') }));
     }
   });
 
@@ -116,8 +130,9 @@ test.describe('全前端页面健康检查', () => {
     await login(page, studentEmail, studentPassword);
 
     if (isMobile) {
-      await page.goto('/');
-      await page.getByRole('link', { name: '我的', exact: true }).click();
+      // 新首页的「我的」入口是打开画布 me 视图的按钮(不再跳转 /profile),
+      // 直接访问目标页 —— 导航路径本身不是本用例的验证点。
+      await page.goto('/profile');
       await expect(page).toHaveURL(/\/profile$/);
     }
 

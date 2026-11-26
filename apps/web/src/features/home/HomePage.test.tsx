@@ -32,7 +32,8 @@ const STATS = {
     tags: 'rag',
     thumbnail: '',
     enrollmentCount: 1200,
-    lessonCount: 24,
+    chapterCount: 6,
+    moduleCount: 6,
   },
 };
 
