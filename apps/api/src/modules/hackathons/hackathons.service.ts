@@ -403,6 +403,24 @@ export class HackathonsService {
     await this.ensureExists(hackathonId);
     const page = query.page ?? 1;
     const limit = Math.min(100, query.limit ?? 20);
+
+    // answers JSON 搜索:Prisma 的 string_contains 不带 path 时在 MySQL 上
+    // 静默匹配不到任何行(生产实测:搜报名昵称/赛道值 total=0),而字段 id 由
+    // 各活动的表单配置动态决定、无法枚举 path —— 改用 JSON 文本 LIKE 先取
+    // 候选 id,再并入统一查询。通配符 %/_ 转义,避免关键词注入成通配符。
+    let answersMatchedIds: string[] | null = null;
+    if (query.search) {
+      const escaped = query.search.replace(/[\\%_]/g, (m) => `\\${m}`);
+      const rows = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+        `SELECT id FROM hackathon_registrations
+         WHERE hackathon_id = ? AND deleted_at IS NULL
+           AND CAST(answers AS CHAR) LIKE ? ESCAPE '\\\\'`,
+        hackathonId,
+        `%${escaped}%`,
+      );
+      answersMatchedIds = rows.map((row) => row.id);
+    }
+
     const where: Prisma.HackathonRegistrationWhereInput = {
       hackathonId,
       reviewStatus: query.status,
@@ -412,7 +430,7 @@ export class HackathonsService {
               { user: { name: { contains: query.search } } },
               { user: { email: { contains: query.search } } },
               // 报名昵称等自定义答案存在 answers JSON 里, 一并搜索(Round5 B12: 搜「QA验收学员」miss)
-              { answers: { string_contains: query.search } },
+              { id: { in: answersMatchedIds ?? [] } },
             ],
           }
         : {}),
@@ -647,7 +665,7 @@ export class HackathonsService {
 
   async getMySubmissions(userId: string, hackathonId: string) {
     await this.ensureExists(hackathonId);
-    return this.prisma.submission.findMany({
+    const rows = await this.prisma.submission.findMany({
       where: {
         hackathonId,
         deletedAt: null,
@@ -660,6 +678,7 @@ export class HackathonsService {
       },
       orderBy: { createdAt: 'desc' },
     });
+    return rows.map((s) => this.serializeSubmissionScore(s));
   }
 
   async createSubmission(
@@ -684,7 +703,7 @@ export class HackathonsService {
     if (isSubmitted) this.validateSubmissionPayload(dto);
     const verifiedAttachments = await this.verifyAttachments(dto.attachments, hackathonId, userId);
 
-    return this.prisma.submission.create({
+    const created = await this.prisma.submission.create({
       data: {
         hackathonId,
         userId: teamId ? undefined : userId,
@@ -703,6 +722,7 @@ export class HackathonsService {
         user: { select: this.userSelect },
       },
     });
+    return this.serializeSubmissionScore(created);
   }
 
   async updateSubmission(
@@ -743,7 +763,7 @@ export class HackathonsService {
       merged.attachments = verified ?? [];
     }
 
-    return this.prisma.submission.update({
+    const updated = await this.prisma.submission.update({
       where: { id: submissionId },
       data: {
         ...merged,
@@ -755,11 +775,12 @@ export class HackathonsService {
         user: { select: this.userSelect },
       },
     });
+    return this.serializeSubmissionScore(updated);
   }
 
   async getAllSubmissions(hackathonId: string) {
     await this.ensureExists(hackathonId);
-    return this.prisma.submission.findMany({
+    const rows = await this.prisma.submission.findMany({
       where: { hackathonId, deletedAt: null },
       include: {
         team: { select: { id: true, name: true } },
@@ -768,6 +789,7 @@ export class HackathonsService {
       },
       orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
     });
+    return rows.map((s) => this.serializeSubmissionScore(s));
   }
 
   async judgeSubmission(
@@ -804,7 +826,15 @@ export class HackathonsService {
       entityId: submissionId,
       details: { hackathonId, score: dto.score, status: judged.status },
     });
-    return judged;
+    return this.serializeSubmissionScore(judged);
+  }
+
+  /**
+   * Prisma Decimal → JSON 会序列化成字符串 ("88"), 但 JudgeSubmissionDto 声明 score: number。
+   * 统一在出口转成 number, 保持 OpenAPI 契约。
+   */
+  private serializeSubmissionScore<T extends { score?: unknown }>(submission: T) {
+    return { ...submission, score: submission.score == null ? null : Number(submission.score) };
   }
 
   async getRegistrationAttachmentUrl(

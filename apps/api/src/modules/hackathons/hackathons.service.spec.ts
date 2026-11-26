@@ -54,6 +54,7 @@ const mockPrisma: any = {
     findMany: jest.fn(),
     create: jest.fn(),
   },
+  $queryRawUnsafe: jest.fn(),
 };
 mockPrisma.$transaction = jest.fn(async (cb: (tx: any) => any) => cb(mockPrisma));
 
@@ -112,6 +113,8 @@ describe('HackathonsService', () => {
     mockUploads.verifyPrivateAttachment.mockImplementation(
       async (_scope: string, _h: string, userId: string, meta: any) => ({ ...meta, uploadedBy: userId }),
     );
+    mockPrisma.$queryRawUnsafe.mockReset();
+    mockPrisma.$queryRawUnsafe.mockResolvedValue([]);
   });
 
   async function buildService(): Promise<HackathonsService> {
@@ -580,6 +583,67 @@ describe('HackathonsService', () => {
   // ============================================================
   // reviewRegistration
   // ============================================================
+  describe('listRegistrations', () => {
+    it('搜索时先按 answers JSON 文本取候选 id,再并入 OR 查询(string_contains 在 MySQL 无 path 不生效)', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.$queryRawUnsafe.mockResolvedValue([{ id: 'r1' }]);
+      mockPrisma.hackathonRegistration.findMany.mockResolvedValue([{ id: 'r1' }]);
+      mockPrisma.hackathonRegistration.count.mockResolvedValue(1);
+
+      const result = await service.listRegistrations('h1', { search: 'QA验收学员' });
+
+      expect(mockPrisma.$queryRawUnsafe).toHaveBeenCalledWith(
+        expect.stringContaining('hackathon_registrations'),
+        'h1',
+        '%QA验收学员%',
+      );
+      expect(mockPrisma.hackathonRegistration.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: expect.arrayContaining([
+              { user: { name: { contains: 'QA验收学员' } } },
+              { user: { email: { contains: 'QA验收学员' } } },
+              { id: { in: ['r1'] } },
+            ]),
+          }),
+        }),
+      );
+      expect(result).toMatchObject({ total: 1, page: 1, limit: 20 });
+    });
+
+    it('搜索关键词中的 LIKE 通配符(% _)应转义,避免注入成通配符', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.hackathonRegistration.findMany.mockResolvedValue([]);
+      mockPrisma.hackathonRegistration.count.mockResolvedValue(0);
+
+      await service.listRegistrations('h1', { search: '100%_匹配' });
+
+      expect(mockPrisma.$queryRawUnsafe).toHaveBeenCalledWith(
+        expect.any(String),
+        'h1',
+        '%100\\%\\_匹配%',
+      );
+    });
+
+    it('无搜索词时不触发 answers 查询,按默认分页过滤', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.hackathonRegistration.findMany.mockResolvedValue([]);
+      mockPrisma.hackathonRegistration.count.mockResolvedValue(0);
+
+      await service.listRegistrations('h1', {});
+
+      expect(mockPrisma.$queryRawUnsafe).not.toHaveBeenCalled();
+      expect(mockPrisma.hackathonRegistration.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { hackathonId: 'h1', reviewStatus: undefined },
+        }),
+      );
+    });
+  });
+
   describe('reviewRegistration', () => {
     it('更新审核状态/备注并写审计 + 通知', async () => {
       service = await buildService();
@@ -883,6 +947,27 @@ describe('HackathonsService', () => {
           }),
         }),
       );
+    });
+
+    it('score 序列化: Prisma Decimal(字符串形式) 出口转 number', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.judging,
+      });
+      mockPrisma.submission.findFirst.mockResolvedValue({ id: 's1' });
+      // 模拟 Prisma Decimal 的 JSON 形态 (DB Decimal(5,2) → "88.50")
+      mockPrisma.submission.update.mockResolvedValue({
+        id: 's1',
+        score: '88.50',
+        feedback: 'good',
+        status: SubmissionStatus.under_review,
+      });
+
+      const result = await service.judgeSubmission('h1', 's1', { score: 88 });
+
+      expect(typeof result.score).toBe('number');
+      expect(result.score).toBe(88.5);
     });
 
     it('submission 不存在应抛 NotFoundException', async () => {
