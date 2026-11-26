@@ -70,6 +70,27 @@ test.beforeAll(async ({ browser }) => {
   await studentContext.close();
 });
 
+// 清理 fixture, 避免残留数据泄进首页列表。每个 worker 各建各删:
+// beforeAll 只在 worker 进程内运行, 模块级 hackathonId 不会被跨 worker 共享/竞争。
+// API 的 DELETE 守卫会拦截仍有有效报名的活动, 所以先由学员取消报名再走管理员删除。
+test.afterAll(async ({ browser }) => {
+  if (!hackathonId) return; // beforeAll 里创建失败时没什么可清的
+
+  const studentContext = await browser.newContext();
+  const studentPage = await studentContext.newPage();
+  await login(studentPage, STUDENT.email, STUDENT.password);
+  const cancelRes = await authedRequest(studentContext, studentPage, 'POST', `/api/v1/hackathons/${hackathonId}/cancel`);
+  expect(cancelRes.ok(), `cancel registration failed: ${await cancelRes.text()}`).toBeTruthy();
+  await studentContext.close();
+
+  const adminContext = await browser.newContext();
+  const adminPage = await adminContext.newPage();
+  await login(adminPage, ADMIN.email, ADMIN.password);
+  const deleteRes = await authedRequest(adminContext, adminPage, 'DELETE', `/api/v1/hackathons/${hackathonId}`);
+  expect(deleteRes.ok(), `delete fixture hackathon failed: ${await deleteRes.text()}`).toBeTruthy();
+  await adminContext.close();
+});
+
 test.describe('hackathon pages axe gate', () => {
   test('participant pages light + dark', async ({ page }) => {
     await login(page, STUDENT.email, STUDENT.password);

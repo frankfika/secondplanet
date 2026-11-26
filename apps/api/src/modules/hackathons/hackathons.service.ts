@@ -277,8 +277,10 @@ export class HackathonsService {
 
   async delete(id: string) {
     await this.ensureExists(id);
+    // 已取消的报名不代表真实参赛数据, 随活动删除一并级联清理(外键 onDelete: Cascade),
+    // 不阻断删除 —— 否则用户取消报名后活动永远删不掉。
     const [registrations, teams, submissions] = await Promise.all([
-      this.prisma.hackathonRegistration.count({ where: { hackathonId: id } }),
+      this.prisma.hackathonRegistration.count({ where: { hackathonId: id, status: { not: 'cancelled' } } }),
       this.prisma.team.count({ where: { hackathonId: id } }),
       this.prisma.submission.count({ where: { hackathonId: id } }),
     ]);

@@ -50,6 +50,27 @@ function loadTwitterWidgets(): Promise<TwitterWidgetsApi | null> {
   return widgetsLoader;
 }
 
+/** 拦截容器内指向外部站点的链接，改为新标签页打开，避免当前工作区被整页跳走。 */
+function interceptExternalClick(event: React.MouseEvent<HTMLElement>) {
+  const anchor = (event.target as HTMLElement).closest?.('a[href]');
+  if (!anchor) return;
+  const url = anchor.getAttribute('href');
+  if (!url) return;
+  const isExternal = /^https?:\/\//i.test(url) && !url.startsWith(window.location.origin);
+  if (!isExternal) return;
+  event.preventDefault();
+  event.stopPropagation();
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/** 给 widgets.js 注入的 iframe 加 sandbox：阻断其内部链接把「动态」面板导航成 x.com 页面。 */
+function hardenTimelineFrame(container: HTMLElement) {
+  const frame = container.querySelector('iframe');
+  if (frame && !frame.hasAttribute('sandbox')) {
+    frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox');
+  }
+}
+
 function hasVisibleEmbed(container: HTMLElement): boolean {
   const frame = container.querySelector('iframe');
   if (!frame) return false;
@@ -88,6 +109,7 @@ export function OpenCsgXFeed({ onAskAbout }: { onAskAbout?: (prompt: string) => 
     const observer =
       typeof MutationObserver !== 'undefined'
         ? new MutationObserver(() => {
+            hardenTimelineFrame(container);
             checkFrameReady();
           })
         : null;
@@ -186,7 +208,7 @@ export function OpenCsgXFeed({ onAskAbout }: { onAskAbout?: (prompt: string) => 
         </div>
       </div>
 
-      <div className="sp-glass-group relative min-h-[360px] p-3">
+      <div className="sp-glass-group relative min-h-[360px] p-3" onClickCapture={interceptExternalClick}>
         {status === 'loading' && (
           <div className="space-y-3 p-2">
             <Skeleton variant="rectangle" className="h-24 w-full rounded-xl" />
