@@ -876,7 +876,8 @@ export function HackathonCanvasView({
           })}
         </div>
 
-        {!activeReg && !showSignupForm && (
+        {/* 主行动已集中在下方报名 CTA 卡; 这里只在非报名 tab(赛制与奖项)保留入口, 避免同一页两个相同的报名按钮 */}
+        {!activeReg && !showSignupForm && activeTabSafe !== 'overview' && (
           <button
             type="button"
             disabled={closed}

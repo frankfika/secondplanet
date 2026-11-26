@@ -261,7 +261,9 @@ describe('HomePage', () => {
     renderHome();
     expect(await screen.findByText('我报名的黑客松')).toBeInTheDocument();
     expect(screen.getByText('已报名')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '进入参赛工作台' })).toBeInTheDocument();
+    // 登录态黑客松 tab 不再渲染「我的参赛焦点」大卡(与「我报名的黑客松」分组重复),
+    // 已报名条目以目录行形式置顶展示
+    expect(screen.getByRole('button', { name: /MCP 黑客松冲刺/ })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: '课程' }));
     expect(await screen.findByText('我在学的课程')).toBeInTheDocument();

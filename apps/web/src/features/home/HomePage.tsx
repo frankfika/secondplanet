@@ -753,15 +753,6 @@ export function HomePage() {
   }, [hackathons]);
 
   const primaryCourseEnrollment = useMemo(() => enrollments.find((e) => !!e.course) ?? null, [enrollments]);
-  const primaryRegisteredHackathon = useMemo(
-    () => hackathons.find((h) => registeredHackathonMap.has(h.id)) ?? null,
-    [hackathons, registeredHackathonMap],
-  );
-  const primaryRegisteredCountdown = useCountdown(
-    primaryRegisteredHackathon?.startDate ?? new Date(),
-    primaryRegisteredHackathon?.endDate,
-    primaryRegisteredHackathon?.registerDeadline,
-  );
 
   // 过滤右侧简洁目录行（已报名 / 在学 / 跟学过的条目自动排到最前）
   const filteredRows = useMemo(() => {
@@ -1027,49 +1018,15 @@ export function HomePage() {
               </div>
             )}
 
-            {/* 1. 今日焦点卡（已参与用户优先显示进行中赛事/在学课程） */}
+            {/* 1. 焦点卡：在学课程「继续我的学习」或未登录「今日焦点」。
+                黑客松 tab 登录态整段不渲染 —— 报名条目已在上方「我报名的黑客松」分组展示，
+                再放课程卡或焦点卡都属于跨主题噪音。 */}
+            {!(activeTab === 'hackathons' && user) && (
             <div className="space-y-2">
               <div className="text-xs font-medium text-neutral-600 px-1">
-                {activeTab === 'hackathons' && user && primaryRegisteredHackathon
-                  ? '我的参赛焦点'
-                  : user && primaryCourseEnrollment?.course
-                    ? '继续我的学习'
-                    : '今日焦点'}
+                {user && primaryCourseEnrollment?.course ? '继续我的学习' : '今日焦点'}
               </div>
-              {activeTab === 'hackathons' && user && primaryRegisteredHackathon ? (
-                <div className="sp-focal-card space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                    <span className="inline-flex items-center gap-1.5 text-brand-700 font-semibold">
-                      <span className="sp-live-dot" />
-                      <span>已报名 · 参赛准备中</span>
-                    </span>
-                    <span className="text-neutral-500">
-                      {primaryRegisteredCountdown.ended
-                        ? '已结束'
-                        : `${primaryRegisteredCountdown.label} ${primaryRegisteredCountdown.days} 天 ${primaryRegisteredCountdown.hours} 小时`}
-                    </span>
-                  </div>
-                  <h1 className="text-xl font-bold tracking-tight text-neutral-900 leading-snug">
-                    {primaryRegisteredHackathon.title}
-                  </h1>
-                  <p className="text-xs sm:text-sm text-neutral-600 line-clamp-2 leading-relaxed">
-                    {primaryRegisteredHackathon.description}
-                  </p>
-                  <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
-                    <button
-                      type="button"
-                      onClick={() => openEntityInCanvas('hackathon', primaryRegisteredHackathon.id)}
-                      className={buttonClassName({ variant: 'primary', size: 'md' })}
-                    >
-                      进入参赛工作台
-                    </button>
-                    <span className="text-xs text-neutral-500 font-mono">
-                      {primaryRegisteredHackathon._count?.registrations ?? 0} 人已报名 ·{' '}
-                      {primaryRegisteredHackathon.location || '线上'}
-                    </span>
-                  </div>
-                </div>
-              ) : user && primaryCourseEnrollment?.course ? (
+              {user && primaryCourseEnrollment?.course ? (
                 <div className="sp-focal-card space-y-3">
                   <div className="flex items-center justify-between text-xs font-mono text-brand-700">
                     <span className="inline-flex items-center gap-1.5 font-semibold">
@@ -1166,6 +1123,7 @@ export function HomePage() {
                 </div>
               ) : null}
             </div>
+            )}
 
             {/* 2. 柔白分组浮层目录（其余发现条目） */}
             {(discoverRows.length > 0 || filteredRows.length === 0 || (activeTab === 'courses' && coursesQuery.isError)) && (
