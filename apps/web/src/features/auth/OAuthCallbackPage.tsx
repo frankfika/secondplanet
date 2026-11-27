@@ -76,20 +76,20 @@ export function OAuthCallbackPage() {
       <div className="py-8 text-center">
         {error ? (
           <>
-            <TriangleAlert className="mx-auto h-10 w-10 text-danger-500" />
-            <h1 className="mt-4 text-xl font-bold">第三方登录失败</h1>
+            <TriangleAlert className="mx-auto h-10 w-10 text-danger-700" />
+            <h1 className="mt-4 text-xl font-bold text-neutral-900">第三方登录失败</h1>
             <p className="mt-2 text-sm text-neutral-600">{error}</p>
             <Link
               to={currentUser ? '/dashboard/settings/bindings' : '/auth/login'}
-              className="mt-6 inline-flex min-h-11 items-center justify-center rounded-md bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-ink-fg"
+              className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-brand-700 px-6 py-2.5 text-sm font-semibold text-ink-fg hover:bg-brand-900 transition-colors"
             >
               返回
             </Link>
           </>
         ) : (
           <>
-            <Loader2 className="mx-auto h-10 w-10 animate-spin" />
-            <h1 className="mt-4 text-xl font-bold">正在完成第三方授权</h1>
+            <Loader2 className="mx-auto h-10 w-10 animate-spin text-brand-700" />
+            <h1 className="mt-4 text-xl font-bold text-neutral-900">正在完成第三方授权</h1>
             <p className="mt-2 text-sm text-neutral-600">请稍候，不要关闭此页面</p>
           </>
         )}

@@ -295,7 +295,7 @@ export function InvitationsPanel({
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold uppercase tracking-widest text-neutral-600">
+          <h4 className="text-xs font-semibold text-neutral-600">
             全部邀请记录 ({invitations.length})
           </h4>
         </div>
@@ -306,9 +306,9 @@ export function InvitationsPanel({
             暂无人员邀请记录
           </div>
         ) : (
-          <div className="overflow-x-auto border border-neutral-200 rounded-xl bg-neutral-0">
+          <div className="overflow-x-auto border border-neutral-200/80 rounded-2xl bg-neutral-0 shadow-sm">
             <table className="w-full min-w-[680px] text-left text-sm">
-              <thead className="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+              <thead className="border-b border-neutral-200/80 bg-neutral-50 text-xs font-semibold text-neutral-500">
                 <tr>
                   <th className="px-4 py-3">受邀人</th>
                   <th className="px-4 py-3">发起人</th>
@@ -325,7 +325,7 @@ export function InvitationsPanel({
                     : '通用分享链接';
                   const isAccepted = inv.status === 'accepted';
                   return (
-                    <tr key={inv.id} className="hover:bg-neutral-50/70">
+                    <tr key={inv.id} className="hover:bg-neutral-50/70 transition-colors">
                       <td className="px-4 py-3">
                         <div className="font-medium text-neutral-900">{inviteeLabel}</div>
                         {inv.inviteeEmail && (
@@ -340,10 +340,10 @@ export function InvitationsPanel({
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                             isAccepted
                               ? 'bg-brand-50 text-brand-700'
-                              : 'bg-neutral-100 text-neutral-600'
+                              : 'bg-neutral-100 text-neutral-700'
                           }`}
                         >
                           {isAccepted ? '已接受' : '待接受'}
@@ -351,7 +351,7 @@ export function InvitationsPanel({
                       </td>
                       <td className="px-4 py-3 text-xs tabular-nums">
                         {(inv.rewardPointsAwarded ?? 0) > 0 ? (
-                          <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-700 px-2 py-0.5 font-semibold">
+                          <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-700 px-2.5 py-0.5 text-[11px] font-semibold">
                             +{inv.rewardPointsAwarded} 积分
                           </span>
                         ) : (
@@ -367,7 +367,7 @@ export function InvitationsPanel({
                             type="button"
                             onClick={() => handleCopy(inv.token, inv.id)}
                             title="复制邀请链接"
-                            className="p-1.5 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+                            className="p-1.5 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
                           >
                             {copiedId === inv.id ? (
                               <Check className="w-3.5 h-3.5 text-brand-700" />
@@ -380,7 +380,7 @@ export function InvitationsPanel({
                             disabled={revokeMutation.isPending}
                             onClick={() => revokeMutation.mutate(inv.id)}
                             title="撤销邀请"
-                            className="p-1.5 rounded-lg text-neutral-500 hover:bg-danger-50 hover:text-danger-700"
+                            className="p-1.5 rounded-lg text-neutral-500 hover:bg-danger-100 hover:text-danger-700 transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

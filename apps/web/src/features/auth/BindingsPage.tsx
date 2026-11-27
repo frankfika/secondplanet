@@ -84,22 +84,22 @@ export function BindingsPage() {
 
   // P2-fix (2026-10-16): 首次登录强制改密码 — 加显眼 banner, 避免用户以为 dashboard 坏了
   const changePasswordBanner = passwordChangeRequired ? (
-    <div role="alert" aria-live="polite" className="mb-4 border-2 border-warning-500 bg-warning-100 p-4 flex items-start gap-3">
-      <svg className="w-6 h-6 shrink-0 text-warning-500 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
+    <div role="alert" aria-live="polite" className="mb-4 rounded-2xl border border-warning-500/40 bg-warning-100 p-4 flex items-start gap-3">
+      <svg className="w-5 h-5 shrink-0 text-warning-700 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
       <div className="flex-1">
-        <h3 className="font-bold text-sm text-neutral-900">首次登录, 请先修改默认密码</h3>
-        <p className="mt-1 text-xs text-neutral-600">为了账号安全, 管理员分配的初始密码必须在首次登录后立即修改。完成修改后您将自动跳转到您的学习中心。</p>
+        <h3 className="font-semibold text-sm text-warning-700">首次登录, 请先修改默认密码</h3>
+        <p className="mt-1 text-xs text-neutral-700">为了账号安全, 管理员分配的初始密码必须在首次登录后立即修改。完成修改后您将自动跳转到您的学习中心。</p>
       </div>
     </div>
   ) : null;
 
   if (isAuthenticating) {
     return (
-      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 py-8">
+      <div className="min-h-screen bg-neutral-50 py-8">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <Skeleton variant="text" className="h-8 w-64" />
-          <Skeleton variant="rectangle" className="h-32 w-full rounded-lg" />
-          <Skeleton variant="rectangle" className="h-32 w-full rounded-lg" />
+          <Skeleton variant="rectangle" className="h-32 w-full rounded-2xl" />
+          <Skeleton variant="rectangle" className="h-32 w-full rounded-2xl" />
         </div>
       </div>
     );
@@ -193,7 +193,7 @@ export function BindingsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 py-8">
+    <div className="min-h-screen bg-neutral-50 py-8">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <Link
           to="/profile"
@@ -205,29 +205,29 @@ export function BindingsPage() {
         {changePasswordBanner}
         {/* Header */}
         <header className="text-center mb-10">
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-xp-100 text-xp-500">
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700">
             已登录用户 · 账号绑定管理
           </span>
-          <h1 className="mt-3 text-2xl md:text-3xl font-bold text-neutral-900 dark:text-neutral-900">
+          <h1 className="mt-3 text-2xl md:text-3xl font-bold tracking-tight text-neutral-900">
             {bindingsH1}
           </h1>
-          <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-600">
+          <p className="mt-2 text-sm text-neutral-600">
             {t('auth.bindings.path', '设置页路径:')}
-            <code className="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-100 font-mono text-xs mx-1">
+            <code className="px-1.5 py-0.5 rounded-md bg-neutral-100 font-mono text-xs mx-1">
               /dashboard/settings/bindings
             </code>
           </p>
         </header>
 
         {user && (
-          <Card variant="outlined" padding="md" className="mb-8">
+          <Card variant="outlined" padding="md" className="mb-8 rounded-2xl border-neutral-200/80 shadow-sm">
             <div className="flex items-start gap-3 mb-5">
-              <div className="w-10 h-10 rounded-lg bg-neutral-950 text-ink-fg flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center shrink-0">
                 <Lock className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="font-semibold text-neutral-900 dark:text-neutral-900">修改登录密码</h2>
-                <p className="text-xs text-neutral-600 dark:text-neutral-600 mt-1">
+                <h2 className="font-semibold text-neutral-900">修改登录密码</h2>
+                <p className="text-xs text-neutral-600 mt-1">
                   {passwordChangeRequired
                     ? '当前使用的是临时密码，完成修改后才能继续使用账号。'
                     : '修改后会吊销所有设备的刷新会话，需要重新登录。'}
@@ -269,12 +269,12 @@ export function BindingsPage() {
         )}
 
         {/* 已绑定列表 */}
-        <Card variant="outlined" padding="none" className="overflow-hidden">
-          <div className="px-6 py-4 border-b border-neutral-200 bg-neutral-50 dark:bg-neutral-50 flex items-center justify-between">
-            <h2 className="font-semibold text-sm text-neutral-900 dark:text-neutral-900">
+        <Card variant="outlined" padding="none" className="overflow-hidden rounded-2xl border-neutral-200/80 shadow-sm">
+          <div className="px-6 py-4 border-b border-neutral-200/70 bg-neutral-50/70 flex items-center justify-between">
+            <h2 className="font-semibold text-sm text-neutral-900">
               已绑定的登录方式
             </h2>
-            <span className="text-xs text-neutral-600 dark:text-neutral-600">
+            <span className="text-xs text-neutral-500">
               {t('auth.bindings.count', '{count} 种 · 至少保留 1 种').replace('{count}', String(totalCount))}
             </span>
           </div>
@@ -288,7 +288,7 @@ export function BindingsPage() {
               />
             </div>
           ) : (
-            <ul role="list" className="divide-y divide-neutral-200">
+            <ul role="list" className="divide-y divide-neutral-200/70">
               {displayedIdentities.map((id) => {
                 const meta = providerMeta[id.provider] ?? {
                   label: id.provider,
@@ -303,27 +303,27 @@ export function BindingsPage() {
                     <div
                       className={
                         isPrimary
-                          ? 'w-10 h-10 rounded-lg bg-neutral-950 text-ink-fg flex items-center justify-center'
-                          : 'w-10 h-10 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-600'
+                          ? 'w-10 h-10 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center shrink-0'
+                          : 'w-10 h-10 rounded-xl border border-neutral-200/80 bg-neutral-50 flex items-center justify-center text-neutral-600 shrink-0'
                       }
                     >
                       {meta.icon}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-medium text-sm text-neutral-900 dark:text-neutral-900 truncate">
+                        <span className="font-medium text-sm text-neutral-900 truncate">
                           {isPrimary
                             ? meta.label
                             : `${meta.label} · ${id.displayName ?? id.email ?? id.providerUserId ?? id.id}`}
                         </span>
                         {isPrimary && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-success-100 text-success-500">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-success-100 text-success-700">
                             主登录
                           </span>
                         )}
                       </div>
                       {id.lastUsedAt && (
-                        <div className="text-xs text-neutral-600 dark:text-neutral-600 mt-0.5">
+                        <div className="text-xs text-neutral-500 mt-0.5">
                           上次使用 {formatDate(id.lastUsedAt)}
                         </div>
                       )}
@@ -342,7 +342,7 @@ export function BindingsPage() {
                         onClick={() => requestUnbind(id)}
                         isLoading={busyId === id.id}
                         leftIcon={<Trash2 className="h-3.5 w-3.5" />}
-                        className="text-danger-500 hover:bg-danger-100"
+                        className="text-danger-700 hover:bg-danger-100"
                       >
                         解绑
                       </Button>
@@ -356,7 +356,7 @@ export function BindingsPage() {
 
         {/* 添加已配置且尚未绑定的 OAuth provider */}
         <section className="mt-8">
-          <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-900 mb-3">
+          <h2 className="text-sm font-semibold text-neutral-900 mb-3">
             添加新的登录方式
           </h2>
           {bindableProviders.length > 0 ? (
@@ -366,32 +366,32 @@ export function BindingsPage() {
               onProviderClick={handleBindClick}
             />
           ) : (
-            <p className="rounded-lg border border-neutral-200 bg-neutral-0 p-4 text-sm text-neutral-600">
+            <p className="rounded-2xl border border-neutral-200/80 bg-neutral-0 p-4 text-sm text-neutral-600">
               当前没有尚未绑定的 OAuth 登录方式。管理员配置 Google 或 GitHub 后会自动显示在这里。
             </p>
           )}
-          <p className="mt-3 text-[10px] text-neutral-400">
+          <p className="mt-3 text-xs text-neutral-500">
             登录方式由后台认证配置与部署凭据共同决定；未完成凭据配置的方式不会展示。
           </p>
         </section>
 
         {/* 安全提示 */}
-        <div className="mt-8 p-4 rounded-lg bg-warning-100 border border-warning-500/20 flex gap-3">
+        <div className="mt-8 p-4 rounded-2xl bg-warning-100 border border-warning-500/30 flex gap-3">
           <AlertTriangle
-            className="w-5 h-5 text-warning-500 flex-shrink-0 mt-0.5"
+            className="w-5 h-5 text-warning-700 flex-shrink-0 mt-0.5"
             aria-hidden="true"
           />
           <div>
-            <p className="text-sm font-medium text-neutral-900 dark:text-neutral-900">
+            <p className="text-sm font-semibold text-warning-700">
               {nonPrimaryCount === 0
                 ? t('auth.identity.keep_one', '至少保留一种登录方式')
                 : t('auth.identity.warning_title', '安全提醒')}
             </p>
-            <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-600">
+            <p className="mt-1 text-xs text-neutral-700 leading-relaxed">
               {t('auth.identity.warning_desc', '解绑会立即吊销对应 provider 的 refresh token。')} 如发现异常登录，请
               <a
                 href="/enterprise#inquiry"
-                className="text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg"
+                className="text-brand-700 underline underline-offset-2 hover:text-brand-900 font-medium mx-0.5 transition-colors"
               >
                 联系支持团队
               </a>

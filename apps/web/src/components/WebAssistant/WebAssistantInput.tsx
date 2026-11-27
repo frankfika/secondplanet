@@ -64,8 +64,8 @@ export function WebAssistantInput({
   return (
     <div
       className={cn(
-        'flex items-end gap-2 p-3 border-t border-neutral-200',
-        'bg-neutral-0 dark:bg-neutral-100',
+        'flex items-end gap-2 p-3 border-t border-neutral-200/80',
+        'bg-neutral-0',
       )}
     >
       <textarea
@@ -78,12 +78,11 @@ export function WebAssistantInput({
         rows={1}
         data-testid="chat-input"
         className={cn(
-          'flex-1 resize-none px-3 py-2 text-sm',
-          'rounded-md border border-neutral-200 bg-neutral-50',
-          'text-neutral-900 placeholder:text-neutral-600',
-          'focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900',
+          'flex-1 resize-none px-3.5 py-2 text-base sm:text-sm',
+          'rounded-xl border border-neutral-200 bg-neutral-50',
+          'text-neutral-900 placeholder:text-neutral-500',
+          'focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20',
           'disabled:opacity-50 disabled:cursor-not-allowed',
-          'dark:bg-neutral-200 dark:text-neutral-900 dark:placeholder:text-neutral-600',
         )}
         style={{ minHeight: '40px' }}
       />
@@ -94,10 +93,10 @@ export function WebAssistantInput({
         aria-label="发送"
         data-testid="chat-send"
         className={cn(
-          'shrink-0 w-10 h-10 rounded-md',
+          'shrink-0 w-10 h-10 rounded-full',
           'flex items-center justify-center',
-          'bg-neutral-950 text-ink-fg',
-          'hover:bg-neutral-950/85 active:bg-neutral-900',
+          'bg-brand-700 text-ink-fg',
+          'hover:bg-brand-900 active:bg-brand-900',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           'transition-colors',
         )}

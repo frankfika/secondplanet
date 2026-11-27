@@ -85,7 +85,7 @@ export function OrderDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 p-6">
+      <div className="min-h-screen bg-neutral-50 p-6">
         <div className="max-w-4xl mx-auto space-y-4">
           <Skeleton variant="text" className="h-8 w-1/3" />
           <Skeleton variant="rectangle" className="h-40 w-full" />
@@ -98,7 +98,7 @@ export function OrderDetailPage() {
   // P0 (audit 2026-07-24): 区分"网络挂"和"找不到"
   if (isError) {
     return (
-      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 p-6">
+      <div className="min-h-screen bg-neutral-50 p-6">
         <div className="max-w-4xl mx-auto">
           <QueryErrorState
             error={error}
@@ -113,12 +113,12 @@ export function OrderDetailPage() {
 
   if (!order) {
     return (
-      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 p-6">
+      <div className="min-h-screen bg-neutral-50 p-6">
         <div className="max-w-4xl mx-auto text-center py-20">
-          <p className="text-neutral-600 dark:text-neutral-600 mb-4">订单不存在</p>
+          <p className="text-neutral-600 mb-4">订单不存在</p>
           <Link
             to="/dashboard/orders"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg rounded-md hover:bg-neutral-950/85"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 transition-colors text-sm font-medium shadow-sm"
           >
             <ArrowLeft className="w-4 h-4" />
             返回订单列表
@@ -138,12 +138,12 @@ export function OrderDetailPage() {
   const statusClass = getColor(order.status) || statusMeta.chipClass;
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 顶部 */}
         <PageHeader
           backHref="/dashboard/orders"
-          icon={<ShoppingBag className="w-5 h-5 text-neutral-900" />}
+          icon={<ShoppingBag className="w-5 h-5 text-brand-700" />}
           title="订单详情"
           meta={`#${orderNo}`}
         />
@@ -163,7 +163,7 @@ export function OrderDetailPage() {
                 </div>
                 <div>
                   <h2 className="text-lg font-semibold">{statusLabel}</h2>
-                  <p className="text-xs text-neutral-600 dark:text-neutral-600">
+                  <p className="text-xs text-neutral-600">
                     {TYPE_LABEL[order.type]}订单
                   </p>
                 </div>
@@ -192,13 +192,13 @@ export function OrderDetailPage() {
               </dl>
 
               {/* 操作按钮 */}
-              <div className="mt-6 pt-6 border-t border-neutral-200 flex flex-wrap gap-2">
+              <div className="mt-6 pt-6 border-t border-neutral-200/80 flex flex-wrap gap-2">
                 {order.status === 'pending' && (
                   <>
                     <button
                       onClick={() => payMutation.mutate(order.id)}
                       disabled={!PAYMENT_OPERATIONS_AVAILABLE || payMutation.isPending}
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg rounded-md hover:bg-neutral-950/85 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 text-sm font-medium transition-colors shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <CreditCard className="w-4 h-4" />
                       {PAYMENT_OPERATIONS_AVAILABLE ? '立即支付' : '支付未开放'}
@@ -206,7 +206,7 @@ export function OrderDetailPage() {
                     <button
                       onClick={() => setConfirmAction('cancel')}
                       disabled={cancelMutation.isPending}
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-100 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-900 rounded-md hover:bg-neutral-200 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-neutral-100 text-neutral-900 rounded-full hover:bg-neutral-200 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <X className="w-4 h-4" />
                       取消订单
@@ -217,19 +217,19 @@ export function OrderDetailPage() {
                   <button
                     onClick={() => setConfirmAction('refund')}
                     disabled={!PAYMENT_OPERATIONS_AVAILABLE || refundMutation.isPending}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-info-100 text-info-500 rounded-md hover:bg-info-500/20 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-info-100 text-info-700 rounded-full hover:bg-info-500/20 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Undo2 className="w-4 h-4" />
                     {PAYMENT_OPERATIONS_AVAILABLE ? '申请退款' : '在线退款未开放'}
                   </button>
                 )}
                 {order.status === 'refunded' && (
-                  <p className="text-sm text-neutral-600 dark:text-neutral-600">
+                  <p className="text-sm text-neutral-600">
                     ✓ 退款已完成
                   </p>
                 )}
                 {order.status === 'expired' && (
-                  <p className="text-sm text-neutral-600 dark:text-neutral-600">
+                  <p className="text-sm text-neutral-600">
                     订单已取消
                   </p>
                 )}
@@ -237,7 +237,7 @@ export function OrderDetailPage() {
                   <button
                     onClick={() => payMutation.mutate(order.id)}
                     disabled={!PAYMENT_OPERATIONS_AVAILABLE || payMutation.isPending}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-danger-100 text-danger-500 rounded-md hover:bg-danger-500/20 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-danger-100 text-danger-700 rounded-full hover:bg-danger-500/20 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <CreditCard className="w-4 h-4" />
                     {PAYMENT_OPERATIONS_AVAILABLE ? '重试支付' : '支付未开放'}
@@ -256,19 +256,19 @@ export function OrderDetailPage() {
                   <LazyImage
                     src={item.thumbnail}
                     alt={item.title}
-                    className="w-full aspect-video object-cover bg-neutral-200 dark:bg-neutral-200 mb-3"
+                    className="w-full aspect-video rounded-xl object-cover bg-neutral-200 mb-3"
                   />
                 )}
                 <h4 className="text-sm font-medium mb-1">{item.title}</h4>
                 {item.costType && (
-                  <p className="text-xs text-neutral-600 dark:text-neutral-600">
+                  <p className="text-xs text-neutral-600">
                     定价: ¥{Number(item.price ?? 0).toFixed(2)}
                   </p>
                 )}
                 {order.type === 'course' && (
                   <Link
                     to={`/courses/${item.id}`}
-                    className="mt-3 inline-flex w-full justify-center items-center gap-1 px-3 py-2 bg-neutral-950 text-ink-fg rounded-md hover:bg-neutral-950/85 text-xs font-medium transition-colors"
+                    className="mt-3 inline-flex w-full justify-center items-center gap-1 px-4 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 text-xs font-medium transition-colors shadow-sm"
                   >
                     查看课程
                   </Link>
@@ -276,7 +276,7 @@ export function OrderDetailPage() {
                 {order.type === 'degree' && (
                   <Link
                     to={`/degrees/${item.id}`}
-                    className="mt-3 inline-flex w-full justify-center items-center gap-1 px-3 py-2 bg-neutral-950 text-ink-fg rounded-md hover:bg-neutral-950/85 text-xs font-medium transition-colors"
+                    className="mt-3 inline-flex w-full justify-center items-center gap-1 px-4 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 text-xs font-medium transition-colors shadow-sm"
                   >
                     查看学位
                   </Link>
@@ -326,7 +326,7 @@ function Field({
 }) {
   return (
     <div className="flex items-start gap-3">
-      <dt className="w-24 shrink-0 text-neutral-600 dark:text-neutral-600">{label}</dt>
+      <dt className="w-24 shrink-0 text-neutral-600">{label}</dt>
       <dd
         className={cn(
           'flex-1 break-all',

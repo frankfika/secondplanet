@@ -109,11 +109,11 @@ export function CourseQuestionComposer({
         }
       }}
       className={cn(
-        'rounded-lg border border-neutral-200 bg-neutral-0 shadow-md',
+        'rounded-2xl border border-neutral-200/80 bg-neutral-0 shadow-sm',
         compact ? 'p-5 md:p-7' : 'p-6 md:p-8',
       )}
     >
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-700">
+      <div className="flex items-center gap-2 text-xs font-semibold text-brand-700">
         <Sparkles className="h-4 w-4" aria-hidden="true" />
         课程工坊
       </div>
@@ -124,7 +124,7 @@ export function CourseQuestionComposer({
         可以是一道问题、一本书或一个主题。AI 会先设计可编辑的课程蓝图，经你确认后再逐节生成讲义。
       </p>
 
-      <div className="mt-5 rounded-lg border border-neutral-300 bg-neutral-50 p-1 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 transition-[border-color,box-shadow]">
+      <div className="mt-5 rounded-xl border border-neutral-200 bg-neutral-50 p-1 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 transition-[border-color,box-shadow]">
         <textarea
           id="course-question"
           value={question}
@@ -145,18 +145,18 @@ export function CourseQuestionComposer({
           placeholder="例如：我读过《思考，快与慢》，但仍不理解认知偏差如何影响投资决策……"
           aria-describedby={describedBy}
           aria-invalid={Boolean(error) || undefined}
-          className="w-full resize-none rounded-lg bg-transparent px-4 py-4 text-base leading-7 text-neutral-950 outline-none placeholder:text-neutral-400 md:text-lg"
+          className="w-full resize-none rounded-xl bg-transparent px-4 py-4 text-base leading-7 text-neutral-950 outline-none placeholder:text-neutral-400 md:text-lg"
         />
         <div className="flex items-center justify-between px-4 pb-3 text-xs text-neutral-500">
           <span>
             描述你的目标、已有基础或希望解决的具体困惑
             {truncatedBy > 0 && (
-              <span className="ml-2 font-semibold text-amber-700" role="status">
+              <span className="ml-2 font-semibold text-warning-700" role="status">
                 已截断 {truncatedBy} 字
               </span>
             )}
           </span>
-          <span id="course-question-count" className={remaining < 40 ? 'text-amber-700' : undefined}>{remaining}</span>
+          <span id="course-question-count" className={remaining < 40 ? 'text-warning-700' : undefined}>{remaining}</span>
         </div>
       </div>
 
@@ -167,7 +167,7 @@ export function CourseQuestionComposer({
               key={example}
               type="button"
               onClick={() => setQuestion(example)}
-              className="rounded-full border border-neutral-200 px-3 py-2 text-left text-xs text-neutral-600 transition hover:border-neutral-950 hover:text-neutral-950"
+              className="rounded-full border border-neutral-200/80 px-3.5 py-2 text-left text-xs text-neutral-600 transition-colors hover:border-brand-300 hover:bg-brand-50/40 hover:text-brand-900"
             >
               {example}
             </button>
@@ -185,10 +185,10 @@ export function CourseQuestionComposer({
               aria-pressed={goalType === goal.value}
               onClick={() => setGoalType(goal.value)}
               className={cn(
-                'min-h-11 rounded-md border px-3 text-sm font-medium transition-colors',
+                'min-h-11 rounded-full border px-3 text-sm font-medium transition-colors',
                 goalType === goal.value
                   ? 'border-brand-700 bg-brand-700 text-ink-fg'
-                  : 'border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-brand-300 hover:text-neutral-900 dark:text-neutral-800',
+                  : 'border-neutral-200/80 bg-neutral-0 text-neutral-700 hover:border-brand-300 hover:text-neutral-900',
               )}
             >
               {goal.label}
@@ -201,20 +201,20 @@ export function CourseQuestionComposer({
         type="button"
         onClick={() => setShowPreferences((value) => !value)}
         aria-expanded={showPreferences}
-        className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-neutral-700 hover:text-neutral-950 dark:text-neutral-800"
+        className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-neutral-700 hover:text-brand-700"
       >
         <Settings2 className="h-4 w-4" aria-hidden="true" />
         调整难度、时长与讲解风格
       </button>
 
       {showPreferences && (
-        <div className="mt-3 grid gap-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4 md:grid-cols-3">
+        <div className="mt-3 grid gap-4 rounded-xl border border-neutral-200/80 bg-neutral-50 p-4 md:grid-cols-3">
           <label className="text-sm font-medium text-neutral-800">
             当前水平
             <select
               value={targetLevel}
               onChange={(event) => setTargetLevel(event.target.value as CreateLearningProjectInput['targetLevel'])}
-              className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-neutral-0 px-3 text-sm"
+              className="mt-2 h-11 w-full rounded-xl border border-neutral-200 bg-neutral-0 px-3 text-sm"
             >
               <option value="Beginner">刚接触</option>
               <option value="Intermediate">有一些基础</option>
@@ -227,7 +227,7 @@ export function CourseQuestionComposer({
             <select
               value={availableMinutes}
               onChange={(event) => setAvailableMinutes(Number(event.target.value))}
-              className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-neutral-0 px-3 text-sm"
+              className="mt-2 h-11 w-full rounded-xl border border-neutral-200 bg-neutral-0 px-3 text-sm"
             >
               <option value={30}>30 分钟</option>
               <option value={60}>1 小时</option>
@@ -244,14 +244,14 @@ export function CourseQuestionComposer({
                 ...value,
                 depth: event.target.value as LearningPreferences['depth'],
               }))}
-              className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-neutral-0 px-3 text-sm"
+              className="mt-2 h-11 w-full rounded-xl border border-neutral-200 bg-neutral-0 px-3 text-sm"
             >
               <option value="introductory">入门直觉</option>
               <option value="standard">平衡讲解</option>
               <option value="deep">深度推导</option>
             </select>
           </label>
-          <label className="flex min-h-11 items-center gap-3 text-sm text-neutral-700 dark:text-neutral-800">
+          <label className="flex min-h-11 items-center gap-3 text-sm text-neutral-700">
             <input
               type="checkbox"
               checked={preferences.includeCode}
@@ -260,7 +260,7 @@ export function CourseQuestionComposer({
             />
             需要代码示例
           </label>
-          <label className="flex min-h-11 items-center gap-3 text-sm text-neutral-700 dark:text-neutral-800">
+          <label className="flex min-h-11 items-center gap-3 text-sm text-neutral-700">
             <input
               type="checkbox"
               checked={preferences.includeMath}
@@ -272,7 +272,7 @@ export function CourseQuestionComposer({
         </div>
       )}
 
-      {error && <div ref={errorRef} id="course-question-error" role="alert" tabIndex={-1} className="mt-4 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-danger-500 text-sm text-danger-500"><p>{error}</p>{retryAt && <CountdownChip target={retryAt} prefix="可重试" onExpire={onRetryReady} className="mt-2" />}{errorActionHref && <a href={errorActionHref} className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">反馈这个限制</a>}</div>}
+      {error && <div ref={errorRef} id="course-question-error" role="alert" tabIndex={-1} className="mt-4 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-danger-500 text-sm text-danger-700"><p>{error}</p>{retryAt && <CountdownChip target={retryAt} prefix="可重试" onExpire={onRetryReady} className="mt-2" />}{errorActionHref && <a href={errorActionHref} className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">反馈这个限制</a>}</div>}
 
       {/*
         v1.9-alpha.1 (A-12): 移动端 fixed/sticky 避开 Layout 底部 5 宫格 nav (z-50,

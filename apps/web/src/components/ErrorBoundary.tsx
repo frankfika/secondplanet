@@ -70,20 +70,20 @@ function ErrorFallback({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div
       role="alert"
-      className="min-h-screen flex items-center justify-center bg-neutral-50 dark:bg-neutral-950 px-4"
+      className="min-h-screen flex items-center justify-center bg-neutral-50 px-4"
     >
-      <div className="max-w-md w-full bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 rounded-lg p-6 text-center shadow-sm">
-        <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-danger-100 dark:bg-danger-500/20 text-danger-500 mb-4">
+      <div className="max-w-md w-full bg-neutral-0 border border-neutral-200/80 rounded-2xl p-6 text-center shadow-sm">
+        <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-danger-100 text-danger-700 mb-4">
           <AlertTriangle className="w-6 h-6" aria-hidden="true" />
         </div>
-        <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-900 mb-2">
+        <h1 className="text-xl font-bold text-neutral-900 mb-2">
           页面出了点问题
         </h1>
-        <p className="text-sm text-neutral-600 dark:text-neutral-600 mb-1">
+        <p className="text-sm text-neutral-600 mb-1">
           组件渲染时遇到意外错误,已经记录到控制台。
         </p>
         {isDev && error && (
-          <pre className="mt-3 mb-4 p-3 text-left text-xs bg-neutral-100 dark:bg-neutral-200 text-danger-500 rounded-md overflow-auto max-h-32 border border-neutral-200">
+          <pre className="mt-3 mb-4 p-3 text-left text-xs bg-neutral-100 text-danger-700 rounded-xl overflow-auto max-h-32 border border-neutral-200/80">
             {error.message}
           </pre>
         )}
@@ -91,14 +91,14 @@ function ErrorFallback({ error, reset }: { error: Error; reset: () => void }) {
           <button
             type="button"
             onClick={reset}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg rounded-md hover:bg-neutral-950/85 transition-colors text-sm font-medium min-h-[44px]"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 transition-colors text-sm font-medium min-h-[44px] shadow-sm"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             重试
           </button>
           <Link
             to="/"
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 bg-neutral-100 dark:bg-neutral-200 text-neutral-900 dark:text-neutral-900 rounded-md hover:bg-neutral-200 dark:hover:bg-neutral-300 transition-colors text-sm font-medium"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-neutral-100 text-neutral-900 rounded-full hover:bg-neutral-200 transition-colors text-sm font-medium min-h-[44px]"
           >
             <Home className="w-4 h-4" aria-hidden="true" />
             回首页

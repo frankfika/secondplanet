@@ -50,19 +50,19 @@ export function MobileBlocked({
       role="alert"
       className={cn(
         'md:hidden min-h-screen flex flex-col items-center justify-center px-6 py-12 text-center',
-        'bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900',
+        'bg-neutral-50 text-neutral-900',
       )}
     >
-      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-neutral-100 dark:bg-neutral-800/20 text-neutral-900 mb-6">
+      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-brand-50 text-brand-700 mb-6">
         <Monitor className="w-8 h-8" aria-hidden="true" />
       </div>
       <h1 className="text-xl font-bold mb-2">{title}</h1>
-      <p className="text-sm text-neutral-600 dark:text-neutral-600 mb-6 max-w-sm leading-relaxed">
+      <p className="text-sm text-neutral-600 mb-6 max-w-sm leading-relaxed">
         {description}
       </p>
       <button
         onClick={handleCopy}
-        className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg rounded-md hover:bg-neutral-950/85 text-sm font-medium transition-colors min-h-[44px]"
+        className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 text-sm font-medium transition-colors min-h-[44px] shadow-sm"
       >
         {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
         {copied ? '已复制' : '复制当前链接到桌面浏览器'}

@@ -65,7 +65,7 @@ export function TeamSection({ hackathonId, maxTeamSize, embeddedInCanvas = false
       className={
         embeddedInCanvas
           ? 'space-y-4'
-          : 'rounded-2xl border border-neutral-200 bg-neutral-0 dark:bg-neutral-100 shadow-sm overflow-hidden'
+          : 'rounded-2xl border border-neutral-200 bg-neutral-0 shadow-sm overflow-hidden'
       }
       aria-labelledby="team-section-title"
     >
@@ -73,18 +73,17 @@ export function TeamSection({ hackathonId, maxTeamSize, embeddedInCanvas = false
         className={
           embeddedInCanvas
             ? 'flex items-center justify-between gap-3'
-            : 'flex items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-700 bg-brand-50/60 px-6 py-4'
+            : 'flex items-center justify-between gap-4 border-b border-neutral-200 bg-brand-50/60 px-6 py-4'
         }
       >
         <div>
-          {!embeddedInCanvas && <div className="text-[11px] font-mono text-brand-900">Team</div>}
-          <h2 id="team-section-title" className={embeddedInCanvas ? 'text-sm font-bold text-neutral-900' : 'mt-0.5 text-lg font-semibold tracking-tight text-neutral-900'}>我的队伍</h2>
+          <h2 id="team-section-title" className={embeddedInCanvas ? 'text-sm font-bold text-neutral-900' : 'text-lg font-semibold tracking-tight text-neutral-900'}>我的队伍</h2>
         </div>
         {!myTeam && <Button size="sm" onClick={() => setCreating((value) => !value)}><Plus className="w-4 h-4" /> 创建队伍</Button>}
       </div>
       <div className={embeddedInCanvas ? '' : 'p-6'}>
         {myTeam && (
-          <div className="mb-5 rounded-2xl border border-brand-300/60 bg-brand-50/60 dark:bg-neutral-100 p-5">
+          <div className="mb-5 rounded-2xl border border-brand-300/60 bg-brand-50/60 p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="inline-flex px-2.5 py-0.5 rounded-full bg-brand-700 text-ink-fg text-[11px] font-semibold">已加入</div>
@@ -103,12 +102,12 @@ export function TeamSection({ hackathonId, maxTeamSize, embeddedInCanvas = false
         )}
 
         {creating && !myTeam && (
-          <form onSubmit={create} className="mb-5 grid gap-4 rounded-2xl border border-neutral-200 bg-neutral-50 dark:bg-neutral-100 p-5 sm:grid-cols-2">
+          <form onSubmit={create} className="mb-5 grid gap-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-5 sm:grid-cols-2">
             <label className="text-xs font-semibold text-neutral-800">队伍名称 *
-              <input name="name" required maxLength={60} className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-0 dark:bg-neutral-100 px-3.5 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
+              <input name="name" required maxLength={60} className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-0 px-3.5 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
             </label>
             <label className="text-xs font-semibold text-neutral-800">队伍口号
-              <input name="slogan" maxLength={120} className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-0 dark:bg-neutral-100 px-3.5 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
+              <input name="slogan" maxLength={120} className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-0 px-3.5 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
             </label>
             <div className="flex gap-2 sm:col-span-2">
               <Button type="submit" size="sm" isLoading={createMutation.isPending}>确认创建</Button>
@@ -163,7 +162,7 @@ function TeamMembers({ team, maxTeamSize, compact = false }: { team: Participant
       <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600"><Users className="w-3.5 h-3.5 text-brand-700" /> {count} / {maxTeamSize} 人</div>
       {!compact && !!team.members?.length && (
         <ul className="mt-2 flex flex-wrap gap-2">
-          {team.members.map((member) => <li key={member.id} className="rounded-full border border-neutral-200 bg-neutral-0 dark:bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-800">{member.user?.name || '参赛成员'}{member.role === 'captain' ? ' · 队长' : ''}</li>)}
+          {team.members.map((member) => <li key={member.id} className="rounded-full border border-neutral-200 bg-neutral-0 px-3 py-1 text-xs font-medium text-neutral-800">{member.user?.name || '参赛成员'}{member.role === 'captain' ? ' · 队长' : ''}</li>)}
         </ul>
       )}
     </div>

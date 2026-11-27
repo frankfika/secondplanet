@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Edit2, FileText, ListChecks, Plus, Rocket, Save, Sparkles, UserPlus, Users, X } from 'lucide-react';
+import { Archive, Edit2, FileText, ListChecks, Plus, Save, Sparkles, UserPlus, Users, X } from 'lucide-react';
 import type { HackathonStatus } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { HackathonStatusBadge } from '../hackathons/HackathonStatusBadge';
@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { FileUploadButton } from '../../components/admin/FileUploadButton';
 import { Tabs, TabPanel } from '../../components/ui/Tabs';
 import { useToast } from '../../components/auth/Toast';
+import { AdminPageHeader, ADMIN_CARD_CLASS } from './components/AdminForm';
 import { RegistrationFormBuilder, validateRegistrationFields } from './hackathons/RegistrationFormBuilder';
 import { RegistrationsPanel } from './hackathons/RegistrationsPanel';
 import { InvitationsPanel } from './hackathons/InvitationsPanel';
@@ -302,31 +303,38 @@ export function AdminHackathonsPage() {
 
   return (
     <div>
-      <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
-        <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 dark:text-neutral-600 mb-2 flex items-center gap-2"><Rocket className="w-3 h-3" /> / Admin · Hackathons</div>
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">黑客松管理</h2>
-        </div>
-        <button type="button" onClick={() => isCreating ? resetForm() : setIsCreating(true)} className={actionButtonClass}>
-          {isCreating ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}{isCreating ? '关闭编辑器' : '新增黑客松'}
-        </button>
-      </div>
+      <AdminPageHeader
+        eyebrow="Admin · Hackathons"
+        title="黑客松管理"
+        actions={
+          <button
+            type="button"
+            onClick={() => (isCreating ? resetForm() : setIsCreating(true))}
+            className={actionButtonClass}
+          >
+            {isCreating ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            {isCreating ? '关闭编辑器' : '新增黑客松'}
+          </button>
+        }
+      />
 
       {isCreating && (
-        <section className="border-2 border-neutral-900 dark:border-neutral-400 bg-neutral-0 dark:bg-neutral-100 mb-8">
-          <div className="px-4 md:px-6 pt-5">
-            <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 mb-4">{editingId ? `/ Edit · ${form.title}` : '/ New Hackathon'}</div>
+        <section className={`${ADMIN_CARD_CLASS} overflow-hidden mb-8`}>
+          <div className="px-5 md:px-6 pt-5">
+            <div className="text-sm font-semibold text-neutral-900 mb-3">
+              {editingId ? `编辑 · ${form.title}` : '新增黑客松'}
+            </div>
             <Tabs
               value={workspace}
               onChange={(key) => setWorkspace(key as Workspace)}
               ariaLabel="黑客松工作区"
               idPrefix="admin-hackathon"
               items={WORKSPACES.map((item) => ({ ...item, disabled: !editingId && ['registrations', 'invitations', 'sponsors'].includes(item.key) }))}
-              className="flex gap-1 overflow-x-auto border-b border-neutral-200"
-              itemClassName={(_, active) => `shrink-0 px-3 py-3 text-[10px] font-bold uppercase tracking-widest flex items-center gap-2 border-b-2 disabled:opacity-30 ${active ? 'border-neutral-900 text-neutral-900 dark:text-neutral-900' : 'border-transparent text-neutral-600'}`}
+              className="flex gap-1 overflow-x-auto border-b border-neutral-200/80"
+              itemClassName={(_, active) => `shrink-0 px-3.5 py-2.5 text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-colors disabled:opacity-40 ${active ? 'border-brand-700 text-brand-700' : 'border-transparent text-neutral-500 hover:text-neutral-900'}`}
             />
           </div>
-          <div className="p-4 md:p-6">
+          <div className="p-5 md:p-6">
             <TabPanel value={workspace} tabKey="basic" idPrefix="admin-hackathon">
               <form onSubmit={(event: FormEvent) => { event.preventDefault(); handleSave(); }} className="space-y-5">
                 <div className="grid md:grid-cols-3 gap-4">
@@ -337,7 +345,7 @@ export function AdminHackathonsPage() {
 
                 <div className="rounded-xl border border-brand-300 bg-brand-50/60 p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="hackathon-tagline-input" className="text-[10px] font-bold uppercase tracking-widest text-brand-900 flex items-center gap-1.5">
+                    <label htmlFor="hackathon-tagline-input" className="text-xs font-semibold text-brand-900 flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-brand-700" />
                       一句话超强吸引台词（Hook / Slogan）
                     </label>
@@ -355,7 +363,7 @@ export function AdminHackathonsPage() {
                     className={inputClass}
                   />
                   <div className="rounded-xl bg-neutral-950 text-ink-fg border-l-4 border-l-brand-500 px-4 py-2.5">
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-brand-300 mb-1">
+                    <div className="text-[11px] font-semibold text-brand-300 mb-1">
                       主舞台实时预览
                     </div>
                     <p className={`text-sm leading-relaxed ${form.tagline.trim() ? 'text-ink-fg font-medium' : 'text-ink-fg/60'}`}>
@@ -364,13 +372,13 @@ export function AdminHackathonsPage() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-neutral-200 bg-neutral-0 p-4 space-y-3">
+                <div className="rounded-xl border border-neutral-200/80 bg-neutral-0 p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h4 className="text-xs font-bold uppercase tracking-widest text-neutral-900">
+                      <h4 className="text-sm font-semibold text-neutral-900">
                         双尺寸活动海报配置（横版 16:10 + 竖版 3:4）
                       </h4>
-                      <p className="text-[11px] text-neutral-600 mt-0.5">
+                      <p className="text-xs text-neutral-500 mt-0.5">
                         横版用于桌面卡片与首页焦距，竖版用于详情页主视觉、移动端与二维码邀请海报。
                       </p>
                     </div>
@@ -479,25 +487,32 @@ export function AdminHackathonsPage() {
       )}
 
       <Panel title={`全部黑客松 (${hackathons?.length ?? 0})`}>
-        {isLoading ? <div className="p-12 text-center text-sm text-neutral-600">加载中...</div> : hackathons?.length ? (
-          <div role="table" aria-label="黑客松列表" className="overflow-x-auto -mx-4 md:-mx-6 px-4 md:px-6">
-            <div role="row" className="min-w-[760px] grid grid-cols-12 gap-4 py-3 border-b-2 border-neutral-900 text-[10px] font-bold uppercase tracking-widest text-neutral-600"><div role="columnheader" className="col-span-1">#</div><div role="columnheader" className="col-span-4">标题</div><div role="columnheader" className="col-span-2">状态</div><div role="columnheader" className="col-span-2">时间</div><div role="columnheader" className="col-span-2">邀请设置</div><div role="columnheader" className="col-span-1 text-right">操作</div></div>
+        {isLoading ? <div className="p-12 text-center text-sm text-neutral-500">加载中...</div> : hackathons?.length ? (
+          <div role="table" aria-label="黑客松列表" className="overflow-x-auto -mx-5 md:-mx-6 px-5 md:px-6">
+            <div role="row" className="min-w-[760px] grid grid-cols-12 gap-4 px-3 py-3 rounded-t-xl bg-neutral-50 border-y border-neutral-200/80 text-xs font-semibold text-neutral-500">
+              <div role="columnheader" className="col-span-1">#</div>
+              <div role="columnheader" className="col-span-4">标题</div>
+              <div role="columnheader" className="col-span-2">状态</div>
+              <div role="columnheader" className="col-span-2">时间</div>
+              <div role="columnheader" className="col-span-2">邀请设置</div>
+              <div role="columnheader" className="col-span-1 text-right">操作</div>
+            </div>
             {hackathons.map((hackathon, index) => (
-              <div key={hackathon.id} role="row" className="min-w-[760px] grid grid-cols-12 gap-4 py-4 items-center text-sm border-b border-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-950">
-                <div role="cell" className="col-span-1 text-[10px] font-bold text-neutral-600">{String(index + 1).padStart(2, '0')}</div>
+              <div key={hackathon.id} role="row" className="min-w-[760px] grid grid-cols-12 gap-4 px-3 py-4 items-center text-sm border-b border-neutral-100 last:border-b-0 hover:bg-neutral-50/80 transition-colors">
+                <div role="cell" className="col-span-1 text-xs font-medium text-neutral-400 tabular-nums">{String(index + 1).padStart(2, '0')}</div>
                 <div role="cell" title={hackathon.title} className="col-span-4 min-w-0">
-                  <div className="font-bold tracking-tight truncate">{hackathon.title}</div>
+                  <div className="font-semibold text-neutral-900 truncate">{hackathon.title}</div>
                   {hackathon.tagline && (
                     <p className="text-xs text-brand-700 line-clamp-1 mt-0.5">{hackathon.tagline}</p>
                   )}
-                  <div className="flex flex-wrap items-center gap-1 mt-1">
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                     {[
                       { ok: isRealCoverImage(hackathon.bannerUrl), yes: '横版✓', no: '横版未配' },
                       { ok: isRealCoverImage(hackathon.portraitBannerUrl), yes: '竖版✓', no: '竖版未配' },
                     ].map((badge) => (
                       <span
                         key={badge.yes}
-                        className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                           badge.ok
                             ? 'bg-success-100 text-success-700'
                             : 'bg-neutral-100 text-neutral-500'
@@ -509,21 +524,42 @@ export function AdminHackathonsPage() {
                   </div>
                 </div>
                 <div role="cell" className="col-span-2"><HackathonStatusBadge status={hackathon.status} /></div>
-                <div role="cell" className="col-span-2 text-[10px] font-bold text-neutral-600">{new Date(hackathon.startDate).toLocaleDateString('zh-CN')} - {new Date(hackathon.endDate).toLocaleDateString('zh-CN')}</div>
+                <div role="cell" className="col-span-2 text-xs text-neutral-600 tabular-nums">{new Date(hackathon.startDate).toLocaleDateString('zh-CN')} - {new Date(hackathon.endDate).toLocaleDateString('zh-CN')}</div>
                 <div role="cell" className="col-span-2">
                   {hackathon.allowInvitations ? (
-                    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${hackathon.inviteRewardEnabled ? 'bg-brand-50 text-brand-700' : 'bg-neutral-100 text-neutral-700'}`}>
+                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${hackathon.inviteRewardEnabled ? 'bg-brand-50 text-brand-700' : 'bg-neutral-100 text-neutral-700'}`}>
                       {hackathon.inviteRewardEnabled ? `邀请有奖 +${hackathon.inviteRewardPoints ?? 0}` : '允许邀请'}
                     </span>
                   ) : (
-                    <span className="text-[11px] text-neutral-400">未开启</span>
+                    <span className="text-xs text-neutral-400">未开启</span>
                   )}
                 </div>
-                <div role="cell" className="col-span-1 flex justify-end gap-1"><button type="button" onClick={() => startEdit(hackathon)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-neutral-950 hover:text-ink-fg" title="管理" aria-label={`管理 ${hackathon.title}`}><Edit2 className="w-3.5 h-3.5" /></button>{hackathon.status !== 'cancelled' && <button type="button" onClick={() => setPendingCancel(hackathon)} className="p-2 min-w-[32px] min-h-[32px] flex items-center justify-center hover:bg-red-50 text-red-600" title="取消活动" aria-label={`取消活动 ${hackathon.title}`}><Archive className="w-3.5 h-3.5" /></button>}</div>
+                <div role="cell" className="col-span-1 flex justify-end gap-1">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(hackathon)}
+                    className="p-2 min-w-[32px] min-h-[32px] rounded-lg flex items-center justify-center text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+                    title="管理"
+                    aria-label={`管理 ${hackathon.title}`}
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                  {hackathon.status !== 'cancelled' && (
+                    <button
+                      type="button"
+                      onClick={() => setPendingCancel(hackathon)}
+                      className="p-2 min-w-[32px] min-h-[32px] rounded-lg flex items-center justify-center text-danger-700 hover:bg-danger-100 transition-colors"
+                      title="取消活动"
+                      aria-label={`取消活动 ${hackathon.title}`}
+                    >
+                      <Archive className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
-        ) : <div className="p-16 text-center text-sm text-neutral-600">暂无黑客松</div>}
+        ) : <div className="p-16 text-center text-sm text-neutral-500">暂无黑客松</div>}
       </Panel>
 
       <ConfirmDialog

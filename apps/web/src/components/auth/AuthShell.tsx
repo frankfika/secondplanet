@@ -75,7 +75,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
     : shellSubTpl.replace('{count}', '数千');
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-brand-50/70 via-neutral-0 to-neutral-50 dark:from-neutral-50 dark:via-neutral-50 dark:to-neutral-50 text-neutral-900 flex flex-col">
+    <div className="min-h-screen bg-gradient-to-b from-brand-50/70 via-neutral-0 to-neutral-50 text-neutral-900 flex flex-col">
       <Helmet>
         <title>{shellHeadline.replace(/\n/g, ' ')}</title>
         <meta name="description" content={shellSub} />
@@ -104,7 +104,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
 
       {/* 主体:居中日光磨砂单卡片 (TodayAI / Apple 极简风格) */}
       <main className="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
-        <div className="w-full max-w-[420px] rounded-[28px] border border-neutral-200/80 bg-neutral-0/90 backdrop-blur-xl p-7 sm:p-9 shadow-lg">
+        <div className="w-full max-w-[420px] rounded-3xl border border-neutral-200/80 bg-neutral-0/90 backdrop-blur-xl p-7 sm:p-9 shadow-sm">
           {children}
         </div>
       </main>

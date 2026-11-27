@@ -47,7 +47,7 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
       className={
         embeddedInCanvas
           ? 'space-y-4'
-          : 'rounded-2xl border border-neutral-200 bg-neutral-0 dark:bg-neutral-100 shadow-sm overflow-hidden'
+          : 'rounded-2xl border border-neutral-200 bg-neutral-0 shadow-sm overflow-hidden'
       }
       aria-labelledby="submission-section-title"
     >
@@ -55,7 +55,7 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
         className={
           embeddedInCanvas
             ? 'flex items-center justify-between gap-3'
-            : 'flex items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-700 bg-brand-50/60 px-6 py-4'
+            : 'flex items-center justify-between gap-4 border-b border-neutral-200 bg-brand-50/60 px-6 py-4'
         }
       >
         <div>
@@ -99,7 +99,7 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
         ) : (
           <div className="space-y-4">
             {submissions.map((submission) => (
-              <article key={submission.id} className="rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50/50 p-5">
+              <article key={submission.id} className="rounded-2xl border border-neutral-200 bg-neutral-50/50 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <span className={`inline-block rounded-full px-3 py-0.5 text-xs font-semibold ${submission.status === 'draft' ? 'bg-neutral-200 text-neutral-700' : 'bg-brand-700 text-ink-fg'}`}>
@@ -193,7 +193,7 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
     <form onSubmit={save} noValidate className="space-y-5 p-5">
       <EditorInput label="作品标题" required value={title} onChange={(value) => { setTitle(value); setFieldErrors((e) => ({ ...e, title: undefined })); }} maxLength={120} error={fieldErrors.title} />
       <label className="block text-xs font-semibold text-neutral-800">作品介绍 *
-        <textarea required aria-invalid={!!fieldErrors.description} aria-describedby={fieldErrors.description ? 'submission-desc-error' : undefined} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setFieldErrors((e) => ({ ...e, description: undefined })); }} className="mt-2 min-h-36 w-full resize-y rounded-xl border border-neutral-300 bg-neutral-0 dark:bg-neutral-100 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 aria-[invalid=true]:border-danger-500" />
+        <textarea required aria-invalid={!!fieldErrors.description} aria-describedby={fieldErrors.description ? 'submission-desc-error' : undefined} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setFieldErrors((e) => ({ ...e, description: undefined })); }} className="mt-2 min-h-36 w-full resize-y rounded-xl border border-neutral-300 bg-neutral-0 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 aria-[invalid=true]:border-danger-500" />
         {fieldErrors.description && <span id="submission-desc-error" role="alert" className="mt-1 block text-xs font-normal text-danger-700">{fieldErrors.description}</span>}
       </label>
       <EditorInput label="演示地址" type="url" value={demoUrl} onChange={setDemoUrl} placeholder="https://…" />
@@ -224,7 +224,7 @@ function EditorInput({ label, value, onChange, error, ...props }: { label: strin
   const errorId = `${label}-error`;
   return (
     <label className="block text-xs font-semibold text-neutral-800">{label}{props.required && ' *'}
-      <input {...props} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!error} aria-describedby={error ? errorId : undefined} className="mt-2 w-full rounded-xl border border-neutral-300 bg-neutral-0 dark:bg-neutral-100 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 aria-[invalid=true]:border-danger-500" />
+      <input {...props} value={value} onChange={(event) => onChange(event.target.value)} aria-invalid={!!error} aria-describedby={error ? errorId : undefined} className="mt-2 w-full rounded-xl border border-neutral-300 bg-neutral-0 px-3.5 py-2.5 text-sm font-normal outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 aria-[invalid=true]:border-danger-500" />
       {error && <span id={errorId} role="alert" className="mt-1 block text-xs font-normal text-danger-700">{error}</span>}
     </label>
   );

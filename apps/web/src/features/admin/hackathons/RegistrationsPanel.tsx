@@ -48,24 +48,24 @@ export function RegistrationsPanel({ hackathonId }: { hackathonId: string }) {
         </form>
       </div>
 
-      {isLoading ? <div className="py-12 text-center text-sm text-neutral-600">加载报名中...</div> : isError ? (
-        <div className="py-12 text-center"><p className="text-sm text-red-600 mb-3">报名加载失败</p><button type="button" className={outlineButtonClass} onClick={() => refetch()}>重试</button></div>
+      {isLoading ? <div className="py-12 text-center text-sm text-neutral-500">加载报名中...</div> : isError ? (
+        <div className="py-12 text-center"><p className="text-sm text-danger-700 mb-3">报名加载失败</p><button type="button" className={outlineButtonClass} onClick={() => refetch()}>重试</button></div>
       ) : data?.length ? (
-        <div className="overflow-x-auto">
-          <div className="min-w-[680px] grid grid-cols-12 gap-3 px-3 pb-3 border-b border-neutral-900 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+        <div className="overflow-x-auto rounded-xl border border-neutral-200/80 bg-neutral-0">
+          <div className="min-w-[680px] grid grid-cols-12 gap-3 px-4 py-3 bg-neutral-50 border-b border-neutral-200/80 text-xs font-semibold text-neutral-500">
             <div className="col-span-4">报名人</div><div className="col-span-3">提交时间</div><div className="col-span-2">审核状态</div><div className="col-span-2">审核备注</div><div className="col-span-1 text-right">详情</div>
           </div>
           {data.map((registration) => (
-            <div key={registration.id} className="min-w-[680px] grid grid-cols-12 gap-3 px-3 py-4 border-b border-neutral-100 dark:border-neutral-800 items-center text-sm">
-              <div className="col-span-4 min-w-0"><div className="font-bold truncate">{registration.user?.name || '未命名用户'}</div><div className="text-xs text-neutral-600 truncate">{registration.user?.email || registration.userId}</div></div>
-              <div className="col-span-3 text-xs">{new Date(registration.registeredAt).toLocaleString('zh-CN')}</div>
+            <div key={registration.id} className="min-w-[680px] grid grid-cols-12 gap-3 px-4 py-3.5 border-b border-neutral-100 last:border-b-0 items-center text-sm hover:bg-neutral-50/70 transition-colors">
+              <div className="col-span-4 min-w-0"><div className="font-semibold text-neutral-900 truncate">{registration.user?.name || '未命名用户'}</div><div className="text-xs text-neutral-500 truncate">{registration.user?.email || registration.userId}</div></div>
+              <div className="col-span-3 text-xs text-neutral-600 tabular-nums">{new Date(registration.registeredAt).toLocaleString('zh-CN')}</div>
               <div className="col-span-2"><ReviewBadge status={registration.reviewStatus} /></div>
-              <div className="col-span-2 text-xs text-neutral-600 truncate">{registration.reviewNote || '—'}</div>
-              <div className="col-span-1 text-right"><button type="button" title="查看报名详情" aria-label="查看报名详情" onClick={() => setSelected(registration)} className="p-2 hover:bg-neutral-950 hover:text-ink-fg"><Eye className="w-4 h-4" /></button></div>
+              <div className="col-span-2 text-xs text-neutral-500 truncate">{registration.reviewNote || '—'}</div>
+              <div className="col-span-1 text-right"><button type="button" title="查看报名详情" aria-label="查看报名详情" onClick={() => setSelected(registration)} className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"><Eye className="w-4 h-4" /></button></div>
             </div>
           ))}
         </div>
-      ) : <div className="py-12 text-center text-sm text-neutral-600">
+      ) : <div className="py-12 text-center text-sm text-neutral-500">
           {status || search ? '没有符合筛选条件的报名' : '暂无报名 — 在「报名表」里配置题目后, 参赛者即可在站内提交报名'}
         </div>}
 
@@ -76,7 +76,21 @@ export function RegistrationsPanel({ hackathonId }: { hackathonId: string }) {
 
 function ReviewBadge({ status }: { status?: string | null }) {
   const value = status || 'pending';
-  return <span className={`inline-flex px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${value === 'approved' ? 'bg-green-100 text-green-800' : value === 'rejected' ? 'bg-red-100 text-red-700' : value === 'waitlisted' ? 'bg-amber-100 text-amber-800' : 'bg-neutral-100 text-neutral-700'}`}>{STATUS_LABELS[value] ?? value}</span>;
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+        value === 'approved'
+          ? 'bg-success-100 text-success-700'
+          : value === 'rejected'
+            ? 'bg-danger-100 text-danger-700'
+            : value === 'waitlisted'
+              ? 'bg-warning-100 text-warning-700'
+              : 'bg-neutral-100 text-neutral-700'
+      }`}
+    >
+      {STATUS_LABELS[value] ?? value}
+    </span>
+  );
 }
 
 function RegistrationDrawer({ hackathonId, registration, onClose, onUpdated }: {
@@ -131,14 +145,14 @@ function RegistrationDrawer({ hackathonId, registration, onClose, onUpdated }: {
           <ReviewBadge status={registration.reviewStatus} />
         </div>
         <section>
-          <h5 className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-3">/ 提交时表单快照</h5>
+          <h5 className="text-xs font-semibold text-neutral-500 mb-3">提交时表单快照</h5>
           {answers.length ? <dl className="space-y-3">{answers.map(([id, value]) => {
             const field = fields.find((item) => item.id === id);
-            return <div key={id} className="border-b border-neutral-100 dark:border-neutral-800 pb-3"><dt className="text-xs font-bold mb-1">{field?.label || id}{field?.required && <span className="text-red-600"> *</span>}</dt><dd className="text-sm whitespace-pre-wrap break-words">{field?.type === 'file' && isUploadedFile(value) ? <button type="button" disabled={downloading === id} onClick={() => download(id)} className={outlineButtonClass}><Download className="w-4 h-4" />{value.name}</button> : formatAnswer(value)}</dd></div>;
-          })}</dl> : <p className="text-sm text-neutral-600">无自定义答案</p>}
+            return <div key={id} className="border-b border-neutral-100 pb-3"><dt className="text-xs font-medium text-neutral-600 mb-1">{field?.label || id}{field?.required && <span className="text-danger-700"> *</span>}</dt><dd className="text-sm text-neutral-900 whitespace-pre-wrap break-words">{field?.type === 'file' && isUploadedFile(value) ? <button type="button" disabled={downloading === id} onClick={() => download(id)} className={outlineButtonClass}><Download className="w-4 h-4" />{value.name}</button> : formatAnswer(value)}</dd></div>;
+          })}</dl> : <p className="text-sm text-neutral-500">无自定义答案</p>}
         </section>
-        <section className="border-t border-neutral-200 pt-5">
-          <label className="block text-xs font-bold mb-2">审核备注<textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} placeholder="仅用于审核记录" className={`${inputClass} mt-2 font-normal`} /></label>
+        <section className="border-t border-neutral-200/80 pt-5">
+          <label className="block text-xs font-medium text-neutral-700 mb-2">审核备注<textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} placeholder="仅用于审核记录" className={`${inputClass} mt-2 font-normal`} /></label>
           <div className="grid sm:grid-cols-3 gap-2 mt-3">{REVIEW_OPTIONS.map((option) => (
             <button
               key={option.value}

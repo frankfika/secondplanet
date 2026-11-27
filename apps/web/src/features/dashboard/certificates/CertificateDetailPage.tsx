@@ -64,7 +64,7 @@ export function CertificateDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 p-6">
+      <div className="min-h-screen bg-neutral-50 p-6">
         <div className="max-w-4xl mx-auto space-y-4">
           <Skeleton variant="text" className="h-8 w-1/3" />
           <Skeleton variant="rectangle" className="h-80 w-full" />
@@ -76,7 +76,7 @@ export function CertificateDetailPage() {
   // P0 (audit 2026-07-24): 区分"网络挂"和"找不到"
   if (isError) {
     return (
-      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 p-6">
+      <div className="min-h-screen bg-neutral-50 p-6">
         <div className="max-w-4xl mx-auto">
           <QueryErrorState
             error={error}
@@ -91,12 +91,12 @@ export function CertificateDetailPage() {
 
   if (!cert) {
     return (
-      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 p-6">
+      <div className="min-h-screen bg-neutral-50 p-6">
         <div className="max-w-4xl mx-auto text-center py-20">
-          <p className="text-neutral-600 dark:text-neutral-600 mb-4">证书不存在</p>
+          <p className="text-neutral-600 mb-4">证书不存在</p>
           <Link
             to="/dashboard/certificates"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg rounded-md hover:bg-neutral-950/85"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 transition-colors text-sm font-medium shadow-sm"
           >
             <ArrowLeft className="w-4 h-4" />
             返回证书列表
@@ -116,12 +116,12 @@ export function CertificateDetailPage() {
   const completedDate = new Date(cert.completedAt).toLocaleDateString('zh-CN');
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 顶部 */}
         <PageHeader
           backHref="/dashboard/certificates"
-          icon={<Award className="w-5 h-5 text-cert-500" />}
+          icon={<Award className="w-5 h-5 text-cert-700" />}
           title="证书详情"
         />
 
@@ -130,63 +130,57 @@ export function CertificateDetailPage() {
           <div
             ref={certRef}
             className={cn(
-              'relative aspect-[16/10] sm:aspect-[16/9] text-white p-8 sm:p-12 flex flex-col items-center justify-center text-center',
+              'relative aspect-[16/10] sm:aspect-[16/9] p-8 sm:p-12 flex flex-col items-center justify-center text-center',
               'print:aspect-auto print:min-h-[80vh] print:p-16',
               typeMeta.gradientClass,
             )}
           >
-            {/* 装饰 */}
-            <div className="absolute inset-0 opacity-10">
-              <div className="absolute top-4 left-4 w-16 h-16 border-2 border-white rounded-full" />
-              <div className="absolute top-4 right-4 w-16 h-16 border-2 border-white rounded-full" />
-              <div className="absolute bottom-4 left-4 w-16 h-16 border-2 border-white rounded-full" />
-              <div className="absolute bottom-4 right-4 w-16 h-16 border-2 border-white rounded-full" />
-              <div className="absolute inset-8 border-2 border-white rounded-md" />
-            </div>
+            {/* 编排框线装饰 */}
+            <div className="pointer-events-none absolute inset-5 rounded-2xl border border-current/15" />
 
             <div className="relative">
               <div className="flex items-center justify-center gap-2 mb-4">
-                <div className="w-10 h-10 bg-neutral-0/20 backdrop-blur-sm rounded-md flex items-center justify-center">
-                  <Award className="w-6 h-6" />
+                <div className="w-10 h-10 bg-neutral-0/85 shadow-sm rounded-xl flex items-center justify-center">
+                  <Award className="w-5 h-5" />
                 </div>
-                <span className="text-sm font-mono tracking-[0.2em] uppercase">
+                <span className="text-sm font-mono tracking-[0.2em] uppercase font-semibold">
                   SecondPlanet
                 </span>
               </div>
 
-              <div className="text-xs uppercase tracking-[0.3em] opacity-80 mb-3 inline-flex items-center gap-1.5">
+              <div className="text-xs font-medium opacity-80 mb-3 inline-flex items-center gap-1.5">
                 {typeMeta.icon}
                 {typeMeta.fullLabel}
               </div>
 
-              <h2 className="text-2xl sm:text-4xl font-bold mb-2 leading-tight">
+              <h2 className="text-2xl sm:text-4xl font-bold mb-2 leading-tight text-neutral-900">
                 {cert.title}
               </h2>
 
               {cert.holderName && (
-                <div className="text-base sm:text-lg opacity-90 mb-4">
-                  特授予 <span className="font-bold">{cert.holderName}</span> 同学
+                <div className="text-base sm:text-lg text-neutral-700 mb-4">
+                  特授予 <span className="font-bold text-neutral-900">{cert.holderName}</span> 同学
                 </div>
               )}
 
               {cert.description && (
-                <p className="text-sm sm:text-base opacity-80 max-w-lg mx-auto leading-relaxed">
+                <p className="text-sm sm:text-base text-neutral-600 max-w-lg mx-auto leading-relaxed">
                   {cert.description}
                 </p>
               )}
 
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-neutral-700">
                 <div>
-                  <div className="opacity-60 uppercase tracking-wider mb-1">证书编号</div>
-                  <div className="font-mono font-bold tracking-wider">{cert.serialNumber}</div>
+                  <div className="text-neutral-500 mb-1">证书编号</div>
+                  <div className="font-mono font-bold tracking-wider text-neutral-900">{cert.serialNumber}</div>
                 </div>
                 <div>
-                  <div className="opacity-60 uppercase tracking-wider mb-1">颁发日期</div>
-                  <div className="font-bold">{issuedDate}</div>
+                  <div className="text-neutral-500 mb-1">颁发日期</div>
+                  <div className="font-bold text-neutral-900">{issuedDate}</div>
                 </div>
                 <div>
-                  <div className="opacity-60 uppercase tracking-wider mb-1">完成日期</div>
-                  <div className="font-bold">{completedDate}</div>
+                  <div className="text-neutral-500 mb-1">完成日期</div>
+                  <div className="font-bold text-neutral-900">{completedDate}</div>
                 </div>
               </div>
             </div>
@@ -200,7 +194,7 @@ export function CertificateDetailPage() {
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
                   {Object.entries(cert.metadata).map(([k, v]) => (
                     <div key={k} className="flex items-start gap-2">
-                      <dt className="text-neutral-600 dark:text-neutral-600 capitalize">
+                      <dt className="text-neutral-600 capitalize">
                         {k}:
                       </dt>
                       <dd className="font-mono text-xs">
@@ -213,7 +207,7 @@ export function CertificateDetailPage() {
             )}
 
             {cert.revokedAt && (
-              <div className="rounded-md border border-danger-500/30 bg-danger-100 dark:bg-danger-500/20 p-3 text-sm text-danger-500">
+              <div className="rounded-xl border border-danger-500/30 bg-danger-100 p-3 text-sm text-danger-700">
                 ⚠️ 此证书已被撤销 ({new Date(cert.revokedAt).toLocaleString('zh-CN')})
               </div>
             )}
@@ -221,28 +215,28 @@ export function CertificateDetailPage() {
             <div className="flex flex-wrap items-center gap-2 pt-2 print:hidden">
               <button
                 onClick={handleDownloadPdf}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg rounded-md hover:bg-neutral-950/85 text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 text-sm font-medium transition-colors shadow-sm"
               >
                 <Printer className="w-4 h-4" />
                 下载 PDF
               </button>
               <button
                 onClick={handleCopyVerifyLink}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-info-100 text-info-500 rounded-md hover:bg-info-500/20 text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-info-100 text-info-700 rounded-full hover:bg-info-500/20 text-sm font-medium transition-colors"
               >
                 <Download className="w-4 h-4" />
                 复制验证链接
               </button>
               <Link
                 to={`/verify/${cert.serialNumber}`}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-success-100 text-success-500 rounded-md hover:bg-success-500/20 text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-success-100 text-success-700 rounded-full hover:bg-success-500/20 text-sm font-medium transition-colors"
               >
                 <ShieldCheck className="w-4 h-4" />
                 公开验证
               </Link>
               <Link
                 to="/dashboard/certificates"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-100 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-900 rounded-md hover:bg-neutral-200 text-sm font-medium transition-colors"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-neutral-100 text-neutral-900 rounded-full hover:bg-neutral-200 text-sm font-medium transition-colors"
               >
                 返回列表
               </Link>

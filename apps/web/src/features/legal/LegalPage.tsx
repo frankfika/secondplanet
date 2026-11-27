@@ -106,14 +106,14 @@ export function LegalPage({
         path={location.pathname}
       />
       {/* 顶部 header — breadcrumb + eyebrow + title + lastUpdated */}
-      <header className="border-b border-neutral-900/15 bg-neutral-0">
-        <div className="max-w-6xl mx-auto px-6 py-10 md:py-14">
+      <header className="border-b border-neutral-200/80 bg-neutral-0">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
           {/* Breadcrumb */}
           <nav
             aria-label="breadcrumb"
-            className="flex items-center gap-1.5 text-xs text-neutral-600 mb-6 font-medium"
+            className="flex items-center gap-1.5 text-xs text-neutral-500 mb-6 font-medium"
           >
-            <Link to="/" className="hover:text-neutral-900 inline-flex items-center gap-1">
+            <Link to="/" className="hover:text-neutral-900 inline-flex items-center gap-1 transition-colors">
               <Home className="w-3.5 h-3.5" aria-hidden="true" />
               首页
             </Link>
@@ -121,10 +121,10 @@ export function LegalPage({
             <span className="text-neutral-900">{title}</span>
           </nav>
 
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-3">
+          <div className="inline-flex items-center rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 mb-3">
             {eyebrow}
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tighter leading-none mb-3">
+          <h1 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight text-neutral-900 mb-3">
             {title}
           </h1>
           {subtitle && (
@@ -132,37 +132,37 @@ export function LegalPage({
               {subtitle}
             </p>
           )}
-          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-neutral-600 font-mono">
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-neutral-500 font-mono">
             <span>
-              最后更新: <span className="text-neutral-900 font-bold">{lastUpdated}</span>
+              最后更新: <span className="text-neutral-900 font-semibold">{lastUpdated}</span>
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              预计阅读: <span className="text-neutral-900 font-bold">~{Math.max(3, Math.ceil(sections.length * 1.5))} 分钟</span>
+              预计阅读: <span className="text-neutral-900 font-semibold">~{Math.max(3, Math.ceil(sections.length * 1.5))} 分钟</span>
             </span>
           </div>
         </div>
       </header>
 
       {/* 主体 — sidebar + content */}
-      <div className="max-w-6xl mx-auto px-6 py-10 md:py-14">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14">
         <div className="grid grid-cols-1 md:grid-cols-[256px_1fr] gap-8 md:gap-12">
           {/* Sidebar TOC — 桌面显示, 移动 sticky dropdown */}
-          <aside className="md:sticky md:top-8 md:self-start">
+          <aside className="md:sticky md:top-20 md:self-start">
             {/* 移动: sticky bar */}
             <div className="md:hidden mb-6">
               <label
                 htmlFor="legal-toc-mobile"
-                className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2"
+                className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600 mb-2"
               >
-                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                <FileText className="w-3.5 h-3.5 text-brand-700" aria-hidden="true" />
                 跳到章节
               </label>
               <select
                 id="legal-toc-mobile"
                 value={activeId}
                 onChange={(e) => handleTocClick(e.target.value)({ preventDefault: () => {} } as React.MouseEvent)}
-                className="w-full px-3 py-2.5 bg-neutral-0 border border-neutral-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-neutral-900/20"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-0 border border-neutral-200/80 text-sm font-medium text-neutral-900 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
               >
                 {sections.map((s, i) => (
                   <option key={s.id} value={s.id}>
@@ -175,10 +175,10 @@ export function LegalPage({
             {/* 桌面: 垂直 sidebar */}
             <nav
               aria-label="Table of contents"
-              className="hidden md:block border-l-2 border-neutral-900/15"
+              className="hidden md:block border-l border-neutral-200"
             >
-              <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-3 pl-4">
-                / Contents
+              <div className="text-xs font-semibold text-neutral-500 mb-3 pl-4">
+                目录
               </div>
               <ul className="space-y-1">
                 {sections.map((s, i) => {
@@ -189,14 +189,14 @@ export function LegalPage({
                         href={`#${s.id}`}
                         onClick={handleTocClick(s.id)}
                         className={
-                          'block pl-4 pr-2 py-1.5 -ml-0.5 border-l-2 text-sm leading-snug transition-colors ' +
+                          'block pl-4 pr-3 py-2 -ml-px border-l-2 rounded-r-xl text-sm leading-snug transition-colors ' +
                           (isActive
-                            ? 'border-neutral-900 text-neutral-900 font-bold bg-neutral-100'
-                            : 'border-transparent text-neutral-600 hover:text-neutral-900 hover:border-neutral-900/30')
+                            ? 'border-brand-700 text-brand-700 font-semibold bg-brand-50/60'
+                            : 'border-transparent text-neutral-600 hover:text-neutral-900 hover:border-neutral-300')
                         }
                         aria-current={isActive ? 'true' : undefined}
                       >
-                        <span className="text-[10px] font-mono text-neutral-600 mr-2">
+                        <span className="text-[11px] font-mono opacity-75 mr-2">
                           {String(i + 1).padStart(2, '0')}
                         </span>
                         {s.title}
@@ -210,19 +210,19 @@ export function LegalPage({
 
           {/* 主体内容 */}
           <main className="min-w-0">
-            <article className="bg-neutral-0 border-2 border-neutral-900">
-              <div className="p-8 md:p-12 space-y-12">
+            <article className="rounded-3xl border border-neutral-200/80 bg-neutral-0 shadow-sm">
+              <div className="p-6 sm:p-8 md:p-12 space-y-12">
                 {sections.map((section, i) => (
                   <section key={section.id} id={section.id} className="scroll-mt-8">
                     <div className="flex items-baseline gap-3 mb-4">
-                      <span className="text-[10px] font-mono text-neutral-600 font-bold">
+                      <span className="text-xs font-mono text-brand-700 font-semibold">
                         {String(i + 1).padStart(2, '0')}
                       </span>
-                      <h2 className="text-2xl md:text-3xl font-bold tracking-tighter leading-tight">
+                      <h2 className="text-xl md:text-2xl font-bold tracking-tight leading-tight text-neutral-900">
                         {section.title}
                       </h2>
                     </div>
-                    <div className="text-neutral-900 leading-relaxed space-y-4 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:mt-6 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-1 [&_a]:underline [&_a]:underline-offset-4 [&_a]:font-medium hover:[&_a]:text-neutral-800 [&_code]:bg-neutral-50 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-sm [&_code]:font-mono [&_strong]:font-bold [&_strong]:text-neutral-900">
+                    <div className="text-neutral-700 leading-relaxed space-y-4 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-neutral-900 [&_h3]:mt-6 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-1 [&_a]:underline [&_a]:underline-offset-4 [&_a]:font-medium [&_a]:text-brand-700 hover:[&_a]:text-brand-900 [&_code]:bg-neutral-100 [&_code]:rounded-md [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-sm [&_code]:font-mono [&_strong]:font-semibold [&_strong]:text-neutral-900">
                       {section.content}
                     </div>
                   </section>
@@ -231,23 +231,23 @@ export function LegalPage({
                 {/* 联系法务 footer */}
                 <section
                   id="contact"
-                  className="scroll-mt-8 border-t border-neutral-900/15 pt-8 mt-12"
+                  className="scroll-mt-8 border-t border-neutral-200/80 pt-8 mt-12"
                 >
-                  <h2 className="text-xl font-bold tracking-tight mb-2">联系法务</h2>
-                  <p className="text-neutral-600 mb-3">
+                  <h2 className="text-xl font-bold tracking-tight text-neutral-900 mb-2">联系法务</h2>
+                  <p className="text-neutral-600 text-sm mb-4">
                     对本政策有任何疑问,或需要书面副本,请联系:
                   </p>
                   {contactEmail ? (
                     <a
                       href={`mailto:${contactEmail}`}
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg text-sm font-bold uppercase tracking-wider hover:bg-neutral-950/85 transition-colors"
+                      className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 bg-brand-700 text-ink-fg text-sm font-semibold hover:bg-brand-900 transition-colors"
                     >
                       {contactEmail}
                     </a>
                   ) : (
                     <Link
                       to="/enterprise#inquiry"
-                      className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg text-sm font-bold uppercase tracking-wider hover:bg-neutral-950/85 transition-colors"
+                      className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 bg-brand-700 text-ink-fg text-sm font-semibold hover:bg-brand-900 transition-colors"
                     >
                       提交联系申请
                     </Link>
@@ -264,7 +264,7 @@ export function LegalPage({
                   e.preventDefault();
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="text-xs font-bold uppercase tracking-[0.2em] text-neutral-600 hover:text-neutral-900"
+                className="inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
               >
                 ↑ Back to top
               </a>

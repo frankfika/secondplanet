@@ -63,6 +63,8 @@ describe('CommandPalette (batch-9 C-06)', () => {
     });
     expect(screen.getByTestId('command-home')).toBeInTheDocument();
     expect(screen.getByTestId('command-learning')).toBeInTheDocument();
+    // 固定亮色主题：不提供已移除的深色模式切换命令
+    expect(screen.queryByTestId('command-theme')).not.toBeInTheDocument();
     // admin 命令对学生不可见
     expect(screen.queryByTestId('command-admin-users')).not.toBeInTheDocument();
     expect(screen.queryByTestId('command-admin-ai-runtime')).not.toBeInTheDocument();

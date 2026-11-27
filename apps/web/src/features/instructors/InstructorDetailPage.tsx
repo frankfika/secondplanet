@@ -53,13 +53,13 @@ export function InstructorDetailPage() {
         description={instructor.headline ?? instructor.bio ?? `${instructor.name} 的讲师主页`}
         path={`/instructors/${instructor.slug}`}
       />
-      <section className="border-b border-neutral-200 bg-neutral-0">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16 lg:px-8">
-          <Link to="/courses" className="inline-flex items-center gap-2 text-sm text-neutral-600 hover:text-neutral-900">
-            <ArrowLeft className="h-4 w-4" /> 返回课程
+      <section className="border-b border-neutral-200/80 bg-neutral-0">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 md:py-14 lg:px-8">
+          <Link to="/instructors" className="inline-flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-900 transition-colors">
+            <ArrowLeft className="h-4 w-4" /> 返回讲师列表
           </Link>
-          <div className="mt-8 grid gap-8 md:grid-cols-[160px_1fr] md:items-start">
-            <div className="flex h-36 w-36 items-center justify-center overflow-hidden rounded-lg bg-neutral-950 text-5xl font-bold text-ink-fg">
+          <div className="mt-7 grid gap-7 md:grid-cols-[144px_1fr] md:items-start">
+            <div className="flex h-32 w-32 md:h-36 md:w-36 items-center justify-center overflow-hidden rounded-full bg-brand-50 text-4xl font-bold text-brand-700 ring-1 ring-brand-100">
               {instructor.avatarUrl ? (
                 <img src={instructor.avatarUrl} alt={`${instructor.name} 的头像`} className="h-full w-full object-cover" />
               ) : (
@@ -67,24 +67,32 @@ export function InstructorDetailPage() {
               )}
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.24em] text-neutral-500">/ Instructor</p>
-              <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">{instructor.name}</h1>
-              <p className="mt-2 text-lg text-neutral-600">
+              <p className="inline-flex items-center rounded-full bg-brand-50 px-3 py-0.5 text-xs font-semibold text-brand-700">
+                一线讲师
+              </p>
+              <h1 className="mt-2.5 text-3xl font-bold tracking-tight md:text-4xl text-neutral-900">{instructor.name}</h1>
+              <p className="mt-1.5 text-base text-neutral-600">
                 {[instructor.title, instructor.company].filter(Boolean).join(' · ')}
               </p>
-              {instructor.headline && <p className="mt-5 max-w-3xl leading-7">{instructor.headline}</p>}
-              <div className="mt-5 flex flex-wrap gap-2">
+              {instructor.headline && <p className="mt-4 max-w-3xl text-sm md:text-base leading-7 text-neutral-700">{instructor.headline}</p>}
+              <div className="mt-4 flex flex-wrap gap-2">
                 {instructor.expertiseLinks.map(({ expertise }) => (
-                  <span key={expertise.id} className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold">
+                  <span key={expertise.id} className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700">
                     {expertise.label}
                   </span>
                 ))}
               </div>
               {socials.length > 0 && (
-                <div className="mt-6 flex flex-wrap gap-3">
+                <div className="mt-5 flex flex-wrap gap-2.5">
                   {socials.map(({ href, label, icon: Icon }) => (
-                    <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 border border-neutral-200 px-3 py-2 text-sm hover:border-neutral-900">
-                      <Icon className="h-4 w-4" /> {label}
+                    <a
+                      key={label}
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-10 items-center gap-2 rounded-full border border-neutral-200/80 bg-neutral-0 px-4 py-2 text-xs font-medium text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
+                    >
+                      <Icon className="h-3.5 w-3.5" /> {label}
                     </a>
                   ))}
                 </div>
@@ -94,13 +102,13 @@ export function InstructorDetailPage() {
         </div>
       </section>
 
-      <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-6xl px-4 py-10 pb-16 sm:px-6 lg:px-8">
         {statsQuery.isError ? (
-          <div className="border border-warning-500 bg-warning-50 text-warning-600 px-4 py-3 text-sm">
+          <div className="rounded-2xl border border-warning-500/30 bg-warning-100 text-warning-700 px-4 py-3 text-sm font-medium">
             统计信息暂时无法加载, 请稍后再试。
           </div>
         ) : stats ? (
-          <section className="grid grid-cols-2 gap-px overflow-hidden border border-neutral-200 bg-neutral-200 md:grid-cols-4">
+          <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <Metric icon={BookOpen} label="课程" value={String(stats.courseCount)} />
             <Metric icon={Users} label="学习人次" value={stats.studentCount.toLocaleString()} />
             <Metric icon={Star} label="平均评分" value={stats.reviewCount ? stats.averageRating.toFixed(1) : '暂无'} />
@@ -109,28 +117,34 @@ export function InstructorDetailPage() {
         ) : null}
 
         {instructor.bio && (
-          <section className="mt-12 max-w-3xl">
-            <h2 className="text-2xl font-bold">讲师简介</h2>
-            <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-neutral-600">{instructor.bio}</p>
+          <section className="mt-10 rounded-2xl border border-neutral-200/80 bg-neutral-0 p-6 sm:p-8 shadow-sm max-w-3xl">
+            <h2 className="text-lg font-bold text-neutral-900">讲师简介</h2>
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-neutral-600">{instructor.bio}</p>
           </section>
         )}
 
-        <section className="mt-12">
-          <h2 className="text-2xl font-bold">相关课程</h2>
+        <section className="mt-10">
+          <h2 className="text-xl font-bold text-neutral-900">相关课程</h2>
           {courses.length ? (
-            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {courses.map(({ course, role }) => (
-                <Link key={`${course.id}-${role}`} to={`/courses/${course.id}`} className="group border border-neutral-200 bg-neutral-0 p-5 hover:border-neutral-900">
-                  <p className="text-xs font-bold uppercase tracking-widest text-neutral-500">
+                <Link
+                  key={`${course.id}-${role}`}
+                  to={`/courses/${course.id}`}
+                  className="group rounded-2xl border border-neutral-200/80 bg-neutral-0 p-5 shadow-sm transition-colors hover:border-neutral-300"
+                >
+                  <p className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700">
                     {role === 'mentor' ? '导师' : '主讲'} · {course.level}
                   </p>
-                  <h3 className="mt-3 text-lg font-bold group-hover:underline">{course.title}</h3>
-                  <p className="mt-3 text-sm text-neutral-600">{course.duration}</p>
+                  <h3 className="mt-3 text-base font-bold text-neutral-900 group-hover:text-brand-700 transition-colors">
+                    {course.title}
+                  </h3>
+                  <p className="mt-2.5 text-xs text-neutral-500">{course.duration}</p>
                 </Link>
               ))}
             </div>
           ) : (
-            <div className="mt-6">
+            <div className="mt-5">
               <EmptyState icon={<BookOpen className="h-5 w-5" />} title="暂无公开课程" description="讲师的公开课程上线后会展示在这里。" />
             </div>
           )}
@@ -142,9 +156,11 @@ export function InstructorDetailPage() {
 
 function Metric({ icon: Icon, label, value }: { icon: typeof BookOpen; label: string; value: string }) {
   return (
-    <div className="bg-neutral-0 p-5">
-      <Icon className="h-5 w-5" />
-      <div className="mt-5 text-2xl font-bold">{value}</div>
+    <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 p-5 shadow-sm">
+      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+        <Icon className="h-4 w-4" />
+      </span>
+      <div className="mt-4 text-2xl font-bold tabular-nums text-neutral-900">{value}</div>
       <div className="mt-1 text-xs text-neutral-500">{label}</div>
     </div>
   );

@@ -39,18 +39,61 @@ export function SponsorsPanel({ hackathonId }: { hackathonId: string }) {
 
   return (
     <Panel title={`赞助商 (${sponsors?.length ?? 0})`}>
-      <ul className="mb-4 space-y-1">{(sponsors ?? []).map((sponsor) => <li key={sponsor.id} className="flex items-center gap-2 px-2 py-2 text-xs border border-neutral-100 dark:border-neutral-800"><span className="font-bold">#{sponsor.orderIndex + 1}</span><span className="flex-1 truncate">{sponsor.name}</span><span className="text-[10px] uppercase opacity-70">{sponsor.tier}</span>{sponsor.websiteUrl && <a href={sponsor.websiteUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600">↗</a>}<button type="button" aria-label={`删除赞助商 ${sponsor.name}`} onClick={() => setPendingDelete({ id: sponsor.id, name: sponsor.name })} className="text-red-600 hover:bg-red-50 px-2 min-w-[32px] min-h-[32px]">×</button></li>)}</ul>
-      <div className="space-y-2">
+      <ul className="mb-4 space-y-1.5">
+        {(sponsors ?? []).map((sponsor) => (
+          <li
+            key={sponsor.id}
+            className="flex items-center gap-2.5 rounded-xl border border-neutral-200/80 bg-neutral-50/60 px-3 py-2 text-xs"
+          >
+            <span className="font-semibold text-neutral-400 tabular-nums">#{sponsor.orderIndex + 1}</span>
+            <span className="flex-1 font-medium text-neutral-900 truncate">{sponsor.name}</span>
+            <span className="rounded-full bg-neutral-100 text-neutral-700 px-2.5 py-0.5 text-[11px] font-semibold">
+              {sponsor.tier}
+            </span>
+            {sponsor.websiteUrl && (
+              <a
+                href={sponsor.websiteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center rounded-lg px-2 py-1 text-brand-700 hover:bg-brand-50 transition-colors"
+              >
+                ↗
+              </a>
+            )}
+            <button
+              type="button"
+              aria-label={`删除赞助商 ${sponsor.name}`}
+              onClick={() => setPendingDelete({ id: sponsor.id, name: sponsor.name })}
+              className="rounded-lg text-danger-700 hover:bg-danger-100 px-2 min-w-[32px] min-h-[32px] transition-colors"
+            >
+              ×
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="space-y-3">
         <Field label="赞助商名称" required value={newSponsor.name} onChange={(name) => setNewSponsor({ ...newSponsor, name })} placeholder="如 某某科技" />
         <Field label="官网 URL" value={newSponsor.websiteUrl} onChange={(websiteUrl) => setNewSponsor({ ...newSponsor, websiteUrl })} placeholder="https://…（可选）" />
         <FileUploadButton scope="hackathon-sponsor-logo" label="上传 Logo" accept="image/*" existingUrl={newSponsor.logoUrl} onUploaded={(logoUrl) => setNewSponsor((current) => ({ ...current, logoUrl }))} onClear={() => setNewSponsor((current) => ({ ...current, logoUrl: '' }))} />
-        <div className="flex gap-2"><select aria-label="赞助商等级" value={newSponsor.tier} onChange={(event) => setNewSponsor({ ...newSponsor, tier: event.target.value as (typeof SPONSOR_TIERS)[number] })} className={inputClass}>{SPONSOR_TIERS.map((tier) => <option key={tier} value={tier}>{tier}</option>)}</select><button type="button" onClick={() => addMutation.mutate({
-          ...newSponsor,
-          orderIndex: sponsors?.length ?? 0,
-          // 可选 URL 不传空串(服务端把空串视为非法 URL)
-          websiteUrl: newSponsor.websiteUrl || undefined,
-          logoUrl: newSponsor.logoUrl || undefined,
-        })} disabled={addMutation.isPending || !newSponsor.name.trim()} className={actionButtonClass}>+ 添加</button></div>
+        <div className="flex gap-2">
+          <select aria-label="赞助商等级" value={newSponsor.tier} onChange={(event) => setNewSponsor({ ...newSponsor, tier: event.target.value as (typeof SPONSOR_TIERS)[number] })} className={inputClass}>
+            {SPONSOR_TIERS.map((tier) => <option key={tier} value={tier}>{tier}</option>)}
+          </select>
+          <button
+            type="button"
+            onClick={() => addMutation.mutate({
+              ...newSponsor,
+              orderIndex: sponsors?.length ?? 0,
+              // 可选 URL 不传空串(服务端把空串视为非法 URL)
+              websiteUrl: newSponsor.websiteUrl || undefined,
+              logoUrl: newSponsor.logoUrl || undefined,
+            })}
+            disabled={addMutation.isPending || !newSponsor.name.trim()}
+            className={actionButtonClass}
+          >
+            + 添加
+          </button>
+        </div>
       </div>
       <ConfirmDialog
         open={!!pendingDelete}

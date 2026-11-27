@@ -51,6 +51,16 @@ import { useApiMutation } from '../../hooks/useApiMutation';
 import { useEnum, useI18n } from '../../lib/cms';
 import { I18nText } from '../../components/I18nText';
 import type { PracticeProject, ProjectDifficulty, ProjectType } from '@secondplanet/shared-types';
+import {
+  AdminPageHeader,
+  AdminField,
+  AdminSelect,
+  AdminButton,
+  AdminLabel,
+  ADMIN_INPUT_CLASS,
+  ADMIN_CARD_CLASS,
+} from './components/AdminForm';
+import { cn } from '../../lib/cn';
 
 // ──────────────────────────────────────────────────────────────────────────
 // 1) 列表模式(原 AdminCoursesPage,几乎原样保留)
@@ -223,46 +233,43 @@ function CourseListView({
 
   const courseTypeBadgeClass = (t: string) => {
     switch (t) {
-      case 'own': return 'bg-neutral-950 text-ink-fg';
-      case 'partner': return 'bg-[#4B5563] text-white';
-      case 'public': return 'border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900';
-      case 'third_party': return 'bg-neutral-100 dark:bg-neutral-800 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800';
-      default: return 'border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800';
+      case 'own':
+        return 'bg-brand-50 text-brand-700';
+      case 'partner':
+        return 'bg-info-100 text-info-700';
+      case 'public':
+        return 'bg-success-100 text-success-700';
+      case 'third_party':
+        return 'bg-neutral-100 text-neutral-700';
+      default:
+        return 'bg-neutral-100 text-neutral-700';
     }
   };
 
   return (
     <div>
       {/* Header */}
-      <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
-        <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
-            <I18nText k="admin.courses.eyebrow" default="/ Admin · Courses" />
-          </div>
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">
-            <I18nText k="admin.courses.title" default="课程管理" />
-          </h2>
-        </div>
-        <button
-          onClick={() => setIsCreating(!isCreating)}
-          className="inline-flex items-center gap-2 px-5 py-3 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
-        >
-          <Plus className="w-4 h-4" /> <I18nText k="admin.courses.action.new" default="新增课程" />
-        </button>
-        <button
-          onClick={() => setIsImporting(!isImporting)}
-          className="inline-flex items-center gap-2 px-5 py-3 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950 hover:text-ink-fg transition-colors"
-        >
-          <Link2 className="w-4 h-4" /> <I18nText k="admin.courses.action.import" default="从 URL 导入" />
-        </button>
-      </div>
+      <AdminPageHeader
+        eyebrow={<I18nText k="admin.courses.eyebrow" default="Admin · Courses" />}
+        title={<I18nText k="admin.courses.title" default="课程管理" />}
+        actions={
+          <>
+            <AdminButton onClick={() => setIsCreating(!isCreating)}>
+              <Plus className="w-4 h-4" />{' '}
+              <I18nText k="admin.courses.action.new" default="新增课程" />
+            </AdminButton>
+            <AdminButton variant="secondary" onClick={() => setIsImporting(!isImporting)}>
+              <Link2 className="w-4 h-4" />{' '}
+              <I18nText k="admin.courses.action.import" default="从 URL 导入" />
+            </AdminButton>
+          </>
+        }
+      />
 
       {isImporting && (
-        <div className="border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6 mb-8">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
-            / Import Course From URL
-          </div>
-          <p className="text-xs text-neutral-600 mb-4 leading-relaxed">
+        <div className={cn(ADMIN_CARD_CLASS, 'p-6 mb-8')}>
+          <h3 className="text-base font-bold text-neutral-900 mb-1.5">从 URL 导入课程</h3>
+          <p className="text-xs text-neutral-500 mb-4 leading-relaxed">
             支持 YouTube（youtube.com / youtu.be）和 Bilibili（bilibili.com）公开视频。
             系统会自动抓取标题、封面、作者，并通过 AI 生成描述、学习要点、难度和标签，作为草稿保存，需审核后发布。
           </p>
@@ -272,64 +279,62 @@ function CourseListView({
               value={importUrl}
               onChange={(e) => setImportUrl(e.target.value)}
               placeholder="https://www.youtube.com/watch?v=..."
-              className="flex-1 px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800"
+              className={cn(ADMIN_INPUT_CLASS, 'flex-1')}
               autoFocus
             />
-            <button
+            <AdminButton
               onClick={handleImport}
               disabled={importMutation.isPending || !importUrl.trim()}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
             >
               {importMutation.isPending ? '抓取中…' : '抓取并生成草稿'}
-            </button>
-            <button
+            </AdminButton>
+            <AdminButton
               type="button"
+              variant="secondary"
               onClick={() => {
                 setIsImporting(false);
                 setImportUrl('');
               }}
-              className="px-6 py-3 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800 transition-colors"
             >
               取消
-            </button>
+            </AdminButton>
           </div>
           {importMutation.isError && (
-            <div className="mt-3 text-xs text-red-600">
+            <div className="mt-3 text-xs text-danger-700">
               {(importMutation.error as any)?.response?.data?.message ??
                 (importMutation.error as any)?.message ??
                 '抓取失败'}
             </div>
           )}
 
-          <div className="mt-6 pt-6 border-t border-neutral-100">
-            <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
-              / Batch Import（一次最多 20 条）
-            </div>
+          <div className="mt-6 pt-6 border-t border-neutral-200/80">
+            <h4 className="text-sm font-semibold text-neutral-900 mb-2">
+              批量导入（一次最多 20 条）
+            </h4>
             <textarea
               value={batchUrls}
               onChange={(e) => setBatchUrls(e.target.value)}
               placeholder={'https://www.youtube.com/watch?v=...\nhttps://www.bilibili.com/video/BV...\n（每行一条 URL）'}
               rows={4}
-              className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-xs font-mono focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 resize-none"
+              className={cn(ADMIN_INPUT_CLASS, 'text-xs font-mono resize-y')}
             />
-            <div className="flex gap-2 mt-2">
-              <button
+            <div className="flex gap-2 mt-3">
+              <AdminButton
                 onClick={handleBatchImport}
                 disabled={batchImportMutation.isPending || !batchUrls.trim()}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
               >
                 {batchImportMutation.isPending ? '批量抓取中…' : '批量抓取'}
-              </button>
-              <button
+              </AdminButton>
+              <AdminButton
                 type="button"
+                variant="secondary"
                 onClick={() => setBatchUrls('')}
-                className="px-6 py-3 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800 transition-colors"
               >
                 清空
-              </button>
+              </AdminButton>
             </div>
             {batchImportMutation.isError && (
-              <div className="mt-3 text-xs text-red-600">
+              <div className="mt-3 text-xs text-danger-700">
                 {(batchImportMutation.error as any)?.response?.data?.message ??
                   (batchImportMutation.error as any)?.message ??
                   '批量抓取失败'}
@@ -340,10 +345,8 @@ function CourseListView({
       )}
 
       {isCreating && (
-        <form onSubmit={handleSubmit} className="border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6 mb-8">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-4">
-            / New Course
-          </div>
+        <form onSubmit={handleSubmit} className={cn(ADMIN_CARD_CLASS, 'p-6 mb-8')}>
+          <h3 className="text-base font-bold text-neutral-900 mb-4">新建课程</h3>
 
           {/* AI Panel */}
           <AiGeneratePanel
@@ -370,79 +373,85 @@ function CourseListView({
           />
 
           <div className="grid md:grid-cols-2 gap-4">
-            <Field label={t('admin.courses.field.title', '课程标题')} required value={form.title} onChange={(v) => setForm({ ...form, title: v })} />
+            <AdminField
+              label={t('admin.courses.field.title', '课程标题')}
+              required
+              value={form.title}
+              onChange={(v) => setForm({ ...form, title: v })}
+            />
             <div>
-              <Label>{t('admin.courses.field.instructor', '主讲讲师')}</Label>
+              <AdminLabel>{t('admin.courses.field.instructor', '主讲讲师')}</AdminLabel>
               <select
                 required
                 value={form.instructorId}
                 onChange={(e) => setForm({ ...form, instructorId: e.target.value })}
-                className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800"
+                className={ADMIN_INPUT_CLASS}
               >
                 <option value="">— 从讲师库选择 —</option>
                 {(instructorOptions?.items ?? []).map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.name}{item.title ? ` · ${item.title}` : ''}{!item.publishedAt ? ' · 草稿' : ''}
+                    {item.name}
+                    {item.title ? ` · ${item.title}` : ''}
+                    {!item.publishedAt ? ' · 草稿' : ''}
                   </option>
                 ))}
               </select>
               {(instructorOptions?.items ?? []).length === 0 && (
-                <p className="mt-1.5 text-xs text-red-600">请先到「讲师管理」创建讲师。</p>
+                <p className="mt-1.5 text-xs text-danger-700">请先到「讲师管理」创建讲师。</p>
               )}
             </div>
-            <div>
-              <Label>{t('admin.courses.field.level', '难度')}</Label>
-              <select
-                value={form.level}
-                onChange={(e) => setForm({ ...form, level: e.target.value })}
-                className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800"
-              >
-                <option value="Beginner">{t('course.level.Beginner', '入门')}</option>
-                <option value="Intermediate">{t('course.level.Intermediate', '进阶')}</option>
-                <option value="Advanced">{t('course.level.Advanced', '高级')}</option>
-                <option value="Expert">{t('course.level.Expert', '专家')}</option>
-              </select>
-            </div>
-            <Field label={t('admin.courses.field.duration', '时长（如：45 分钟）')} required value={form.duration} onChange={(v) => setForm({ ...form, duration: v })} />
-            <div>
-              <Label>{t('admin.courses.field.cost_type', '付费类型')}</Label>
-              <select
-                value={form.costType}
-                onChange={(e) => setForm({ ...form, costType: e.target.value })}
-                className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800"
-              >
-                <option value="free">{t('course.cost.free', '免费')}</option>
-                <option value="paid">{t('course.cost.paid', '付费')}</option>
-                <option value="charity">{t('course.cost.charity', '公益')}</option>
-              </select>
-            </div>
-            <div>
-              <Label>{t('admin.courses.field.course_type', '课程来源')}</Label>
-              <select
-                value={form.courseType}
-                onChange={(e) => setForm({ ...form, courseType: e.target.value })}
-                className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800"
-              >
-                <option value="own">{t('course.type.own', '自有课程')}</option>
-                <option value="partner">{t('course.type.partner', '合作课程')}</option>
-                <option value="public">{t('course.type.public', '公开课程')}</option>
-                <option value="third_party">{t('course.type.third_party', '第三方课程')}</option>
-              </select>
-            </div>
-            <Field
+            <AdminSelect
+              label={t('admin.courses.field.level', '难度')}
+              value={form.level}
+              onChange={(v) => setForm({ ...form, level: v })}
+              options={[
+                { value: 'Beginner', label: t('course.level.Beginner', '入门') },
+                { value: 'Intermediate', label: t('course.level.Intermediate', '进阶') },
+                { value: 'Advanced', label: t('course.level.Advanced', '高级') },
+                { value: 'Expert', label: t('course.level.Expert', '专家') },
+              ]}
+            />
+            <AdminField
+              label={t('admin.courses.field.duration', '时长（如：45 分钟）')}
+              required
+              value={form.duration}
+              onChange={(v) => setForm({ ...form, duration: v })}
+            />
+            <AdminSelect
+              label={t('admin.courses.field.cost_type', '付费类型')}
+              value={form.costType}
+              onChange={(v) => setForm({ ...form, costType: v })}
+              options={[
+                { value: 'free', label: t('course.cost.free', '免费') },
+                { value: 'paid', label: t('course.cost.paid', '付费') },
+                { value: 'charity', label: t('course.cost.charity', '公益') },
+              ]}
+            />
+            <AdminSelect
+              label={t('admin.courses.field.course_type', '课程来源')}
+              value={form.courseType}
+              onChange={(v) => setForm({ ...form, courseType: v })}
+              options={[
+                { value: 'own', label: t('course.type.own', '自有课程') },
+                { value: 'partner', label: t('course.type.partner', '合作课程') },
+                { value: 'public', label: t('course.type.public', '公开课程') },
+                { value: 'third_party', label: t('course.type.third_party', '第三方课程') },
+              ]}
+            />
+            <AdminField
               label={t('admin.courses.field.price', '价格')}
               type="number"
               value={String(form.price)}
               onChange={(v) => setForm({ ...form, price: Number(v) })}
             />
-            <Field
+            <AdminField
               label={t('admin.courses.field.external_url', '外部链接（第三方课程必填）')}
               value={form.externalUrl}
               onChange={(v) => setForm({ ...form, externalUrl: v })}
             />
           </div>
           <div className="mt-4">
-            <Field
+            <AdminField
               label={t('admin.courses.field.description', '课程描述')}
               multiline
               required
@@ -451,7 +460,7 @@ function CourseListView({
             />
           </div>
           <div className="mt-4">
-            <Field
+            <AdminField
               label={t('admin.courses.field.thumbnail', '封面图 URL')}
               value={form.thumbnail}
               onChange={(v) => setForm({ ...form, thumbnail: v })}
@@ -459,7 +468,7 @@ function CourseListView({
             />
           </div>
           <div className="mt-4">
-            <Field
+            <AdminField
               label={t('admin.courses.field.learning_points', '学习要点（每行一个）')}
               multiline
               value={form.learningPoints}
@@ -467,81 +476,85 @@ function CourseListView({
             />
           </div>
           <div className="mt-4">
-            <Field
+            <AdminField
               label={t('admin.courses.field.tags', '标签（用逗号分隔）')}
               value={form.tags}
               onChange={(v) => setForm({ ...form, tags: v })}
             />
           </div>
-          <div className="flex gap-2 mt-6 pt-4 border-t border-neutral-100">
-            <button
-              type="submit"
-              disabled={createMutation.isPending}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
-            >
+          <div className="flex gap-2 mt-6 pt-4 border-t border-neutral-200/80">
+            <AdminButton type="submit" disabled={createMutation.isPending}>
               {t('admin.courses.action.save', '保存课程')}
-            </button>
-            <button
+            </AdminButton>
+            <AdminButton
               type="button"
+              variant="secondary"
               onClick={() => setIsCreating(false)}
-              className="px-6 py-3 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800 transition-colors"
             >
               取消
-            </button>
+            </AdminButton>
           </div>
         </form>
       )}
 
       {/* Course list */}
-      <div className="border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+      <div className={cn(ADMIN_CARD_CLASS, 'overflow-hidden')}>
+        <div className="hidden md:grid md:grid-cols-12 gap-4 px-5 py-3.5 border-b border-neutral-200/80 bg-neutral-50 text-xs font-semibold text-neutral-500">
           <div className="col-span-12 md:col-span-1">#</div>
-          <div className="col-span-12 md:col-span-4">{t('admin.courses.col.title', 'Title')}</div>
-          <div className="col-span-12 md:col-span-2">{t('admin.courses.col.instructor', 'Instructor')}</div>
-          <div className="col-span-12 md:col-span-1">{t('admin.courses.col.cost', 'Cost')}</div>
-          <div className="col-span-12 md:col-span-1">{t('admin.courses.col.price', 'Price')}</div>
-          <div className="col-span-12 md:col-span-2">{t('admin.courses.col.source', 'Source')}</div>
-          <div className="col-span-12 md:col-span-1 text-right">{t('admin.courses.col.action', 'Action')}</div>
+          <div className="col-span-12 md:col-span-4">{t('admin.courses.col.title', '标题')}</div>
+          <div className="col-span-12 md:col-span-2">{t('admin.courses.col.instructor', '讲师')}</div>
+          <div className="col-span-12 md:col-span-1">{t('admin.courses.col.cost', '类型')}</div>
+          <div className="col-span-12 md:col-span-1">{t('admin.courses.col.price', '价格')}</div>
+          <div className="col-span-12 md:col-span-2">{t('admin.courses.col.source', '来源')}</div>
+          <div className="col-span-12 md:col-span-1 text-right">{t('admin.courses.col.action', '操作')}</div>
         </div>
         {courses?.map((course, i) => (
           <div
             key={course.id}
-            className={`grid grid-cols-1 md:grid-cols-12 gap-4 p-4 items-center text-sm ${
-              i < (courses?.length ?? 0) - 1 ? 'border-b border-neutral-100' : ''
-            } hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800 transition-colors`}
+            className={`grid grid-cols-1 md:grid-cols-12 gap-4 px-5 py-4 items-center text-sm ${
+              i < (courses?.length ?? 0) - 1 ? 'border-b border-neutral-200/60' : ''
+            } hover:bg-neutral-50/70 transition-colors`}
           >
-            <div className="col-span-12 md:col-span-1 text-[10px] font-bold text-neutral-400">
+            <div className="col-span-12 md:col-span-1 text-xs font-mono text-neutral-400">
               {String(i + 1).padStart(2, '0')}
             </div>
-            <div className="col-span-12 md:col-span-4 font-bold tracking-tight truncate">
+            <div className="col-span-12 md:col-span-4 font-semibold tracking-tight text-neutral-900 truncate">
               <button
                 type="button"
                 onClick={() => onEdit(course.id)}
                 disabled={isEditing}
-                className="hover:underline text-left disabled:opacity-50 disabled:cursor-not-allowed"
+                className="hover:text-brand-700 hover:underline text-left disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {course.title}
               </button>
             </div>
-            <div className="col-span-12 md:col-span-2 text-neutral-600 text-xs">{course.instructor}</div>
+            <div className="col-span-12 md:col-span-2 text-neutral-600 text-xs truncate">
+              {course.instructor}
+            </div>
             <div className="col-span-12 md:col-span-1 text-xs">
               <span
-                className={`inline-flex px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
+                className={cn(
+                  'inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                   course.costType === 'free'
-                    ? 'bg-neutral-950 text-white'
+                    ? 'bg-brand-50 text-brand-700'
                     : course.costType === 'charity'
-                    ? 'border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800'
-                    : 'border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800'
-                }`}
+                    ? 'bg-info-100 text-info-700'
+                    : 'bg-neutral-100 text-neutral-700',
+                )}
               >
-                {course.costType}
+                {course.costType === 'free' ? '免费' : course.costType === 'charity' ? '公益' : '付费'}
               </span>
             </div>
-            <div className="col-span-12 md:col-span-1 font-bold text-sm">
+            <div className="col-span-12 md:col-span-1 font-semibold text-sm tabular-nums text-neutral-900">
               {course.costType === 'free' ? '—' : `¥${course.price}`}
             </div>
             <div className="col-span-12 md:col-span-2 text-xs">
-              <span className={`inline-flex px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${courseTypeBadgeClass(course.courseType)}`}>
+              <span
+                className={cn(
+                  'inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                  courseTypeBadgeClass(course.courseType),
+                )}
+              >
                 {courseTypeLabel(course.courseType)}
               </span>
             </div>
@@ -550,14 +563,14 @@ function CourseListView({
                 type="button"
                 onClick={() => onEdit(course.id)}
                 disabled={isEditing}
-                className="p-2 hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-30"
+                className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors disabled:opacity-30"
                 title="编辑"
               >
                 <Pencil className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => deleteMutation.mutate(course.id)}
-                className="p-2 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
+                className="p-2 rounded-lg text-neutral-500 hover:bg-danger-100 hover:text-danger-700 transition-colors"
                 title="删除"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -568,7 +581,7 @@ function CourseListView({
         {(!courses || courses.length === 0) && (
           <div className="p-16 text-center">
             <Sparkles className="w-6 h-6 mx-auto mb-3 text-neutral-400" />
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-neutral-500">
               <I18nText k="admin.courses.empty" default='暂无课程，点击"新增课程"或使用 AI 智能填充快速创建' />
             </p>
           </div>
@@ -681,7 +694,7 @@ function IndustryCategorySelects({
 
   return (
     <>
-      <BrutalSelect
+      <AdminSelect
         label="行业"
         value={industryId}
         onChange={(v) => onChange(v, categoryId)}
@@ -690,7 +703,7 @@ function IndustryCategorySelects({
           ...(industries ?? []).map((i) => ({ value: i.id, label: `${i.icon ?? ''} ${i.label}`.trim() })),
         ]}
       />
-      <BrutalSelect
+      <AdminSelect
         label="课程分类"
         value={categoryId}
         onChange={(v) => onChange(industryId, v)}
@@ -737,13 +750,15 @@ function InfoTab({ courseId }: { courseId: string }) {
   }, [course?.id, course?.title, course?.description, course?.level, course?.duration, course?.thumbnail, course?.industryId, course?.categoryId]);
 
   if (courseQuery.isLoading) {
-    return <div className="p-8 text-center text-sm text-neutral-600">
-      {t('common.loading', '加载中…')}
-    </div>;
+    return (
+      <div className="p-8 text-center text-sm text-neutral-500">
+        {t('common.loading', '加载中…')}
+      </div>
+    );
   }
   if (courseQuery.isError) {
     return (
-      <div className="p-8 text-center text-sm text-red-600">
+      <div className="p-8 text-center text-sm text-danger-700">
         {t('common.error.data_load', '加载失败')}:{(courseQuery.error as any)?.message ?? t('common.error.unknown', '未知错误')}
       </div>
     );
@@ -765,27 +780,25 @@ function InfoTab({ courseId }: { courseId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6">
-        <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 mb-4">
+      <div className={cn(ADMIN_CARD_CLASS, 'p-6')}>
+        <h3 className="text-sm font-semibold text-neutral-900 mb-4">
           {t('admin.courses.section.main_info', '主要信息')}
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <BrutalField
+          <AdminField
             label={t('admin.courses.field.title', '课程标题')}
             value={form.title}
             onChange={(v) => setForm({ ...form, title: v })}
             required
           />
-          <div className="border border-neutral-900 dark:border-neutral-800 px-4 py-3 text-sm">
-            <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">
-              主讲讲师
-            </div>
-            <div className="font-medium">{course?.instructor || '尚未关联'}</div>
-            <p className="mt-1 text-xs text-neutral-600">
+          <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 px-4 py-3 text-sm">
+            <div className="text-xs font-medium text-neutral-500 mb-1">主讲讲师</div>
+            <div className="font-semibold text-neutral-900">{course?.instructor || '尚未关联'}</div>
+            <p className="mt-1 text-xs text-neutral-500">
               讲师来自讲师库，请在「讲师挂载」中更换或增加导师。
             </p>
           </div>
-          <BrutalSelect
+          <AdminSelect
             label={t('admin.courses.field.level', '难度')}
             value={form.level}
             onChange={(v) => setForm({ ...form, level: v })}
@@ -796,7 +809,7 @@ function InfoTab({ courseId }: { courseId: string }) {
               { value: 'Expert', label: getLevelLabel('Expert') || t('course.level.Expert', '专家') },
             ]}
           />
-          <BrutalField
+          <AdminField
             label={t('admin.courses.field.duration', '总时长')}
             value={form.duration}
             onChange={(v) => setForm({ ...form, duration: v })}
@@ -809,7 +822,7 @@ function InfoTab({ courseId }: { courseId: string }) {
             onChange={(industryId, categoryId) => setForm((f) => ({ ...f, industryId, categoryId }))}
           />
           <div className="md:col-span-2">
-            <BrutalField
+            <AdminField
               label={t('admin.courses.field.thumbnail', '封面图 URL')}
               value={form.thumbnail}
               onChange={(v) => setForm({ ...form, thumbnail: v })}
@@ -817,27 +830,27 @@ function InfoTab({ courseId }: { courseId: string }) {
           </div>
         </div>
         <div className="mt-4">
-          <label className="text-sm font-medium text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 mb-1.5 block">
-            {t('admin.courses.field.description', '课程描述')}
-          </label>
-          <textarea
+          <AdminField
+            label={t('admin.courses.field.description', '课程描述')}
             value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            onChange={(v) => setForm({ ...form, description: v })}
+            multiline
             rows={4}
-            className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors resize-none"
           />
         </div>
-        <div className="mt-4 flex items-center gap-2">
-          <BrutalButton
+        <div className="mt-5 flex items-center gap-2.5">
+          <AdminButton
             variant="primary"
             size="sm"
             onClick={save}
             disabled={updateCourse.isPending}
           >
             {updateCourse.isPending ? '保存中…' : '保存修改'}
-          </BrutalButton>
+          </AdminButton>
           {updateCourse.isSuccess && (
-            <span className="text-xs bg-neutral-950 text-ink-fg px-2 py-0.5 font-bold uppercase tracking-widest">已保存</span>
+            <span className="inline-flex rounded-full bg-success-100 text-success-700 px-2.5 py-0.5 text-[11px] font-semibold">
+              已保存
+            </span>
           )}
         </div>
       </div>
@@ -908,39 +921,35 @@ function DegreeMembershipSection({ courseId }: { courseId: string }) {
     : candidates;
 
   return (
-    <div className="border-2 border-neutral-900 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 p-6 mt-4">
-      <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-900 mb-1">
-        所属学位
-      </h3>
-      <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-4">
-        / Degree Membership · {linkedDegrees.length} 个学位含此课
-      </p>
+    <div className={cn(ADMIN_CARD_CLASS, 'p-6 mt-4')}>
+      <h3 className="text-sm font-semibold text-neutral-900 mb-0.5">所属学位</h3>
+      <p className="text-xs text-neutral-500 mb-4">当前已加入 {linkedDegrees.length} 个学位</p>
 
       {linkedDegrees.length === 0 ? (
-        <div className="mb-4 p-3 text-xs text-neutral-600 border border-dashed border-neutral-900">
+        <div className="mb-4 p-4 rounded-xl text-xs text-neutral-500 border border-dashed border-neutral-300 text-center">
           此课程尚未加入任何学位
         </div>
       ) : (
-        <ul className="mb-4 border border-neutral-900 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800">
+        <ul className="mb-4 rounded-xl border border-neutral-200 divide-y divide-neutral-200/60 overflow-hidden">
           {linkedDegrees.map((lc) => (
             <li
               key={lc.degree.id}
-              className="flex items-center gap-3 px-3 py-2 text-sm bg-neutral-0 dark:bg-neutral-100"
+              className="flex items-center gap-3 px-3.5 py-2.5 text-sm bg-neutral-0"
             >
-              <span className="font-bold text-neutral-400 w-6 text-[10px]">
+              <span className="font-mono font-semibold text-neutral-400 w-7 text-xs">
                 #{String(lc.orderIndex + 1).padStart(2, '0')}
               </span>
-              <span className="flex-1 truncate text-neutral-900 dark:text-neutral-900">
+              <span className="flex-1 truncate text-neutral-900 font-medium">
                 {lc.degree.title}
               </span>
-              <span className="text-[10px] uppercase tracking-widest text-neutral-600">
+              <span className="rounded-full bg-neutral-100 text-neutral-600 px-2.5 py-0.5 text-[11px] font-semibold">
                 {lc.degree.status}
               </span>
               <button
                 type="button"
                 onClick={() => removeMutation.mutate(lc.degree.id)}
                 disabled={removeMutation.isPending}
-                className="p-1 text-neutral-400 hover:bg-neutral-950 hover:text-ink-fg disabled:opacity-30"
+                className="p-1.5 rounded-lg text-neutral-400 hover:bg-danger-100 hover:text-danger-700 transition-colors disabled:opacity-30"
                 title="从学位移除"
               >
                 <XCircle className="w-4 h-4" />
@@ -956,11 +965,11 @@ function DegreeMembershipSection({ courseId }: { courseId: string }) {
           value={degreeSearch}
           onChange={(e) => setDegreeSearch(e.target.value)}
           placeholder="搜索学位..."
-          className="w-full px-3 py-2 mb-2 text-sm bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 focus:outline-none"
+          className={cn(ADMIN_INPUT_CLASS, 'mb-2.5')}
         />
-        <div className="max-h-48 overflow-y-auto border border-neutral-900 dark:border-neutral-800">
+        <div className="max-h-48 overflow-y-auto rounded-xl border border-neutral-200 divide-y divide-neutral-200/60">
           {filteredCandidates.length === 0 ? (
-            <div className="p-3 text-center text-xs text-neutral-600">
+            <div className="p-4 text-center text-xs text-neutral-500">
               {candidates.length === 0 ? '已加入所有学位' : '无匹配学位'}
             </div>
           ) : (
@@ -975,19 +984,19 @@ function DegreeMembershipSection({ courseId }: { courseId: string }) {
                   });
                 }}
                 disabled={linkMutation.isPending && pendingAdd === d.id}
-                className="w-full flex items-center gap-2 px-3 py-2 text-left text-sm border-b last:border-b-0 border-neutral-100 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-800 disabled:opacity-50"
+                className="w-full flex items-center gap-2 px-3.5 py-2.5 text-left text-sm bg-neutral-0 text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors disabled:opacity-50"
               >
-                <Plus className="w-3.5 h-3.5 text-neutral-400" />
+                <Plus className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
                 <span className="flex-1 truncate">{d.title}</span>
                 {pendingAdd === d.id && linkMutation.isPending && (
-                  <span className="text-[10px] uppercase tracking-widest">加入中…</span>
+                  <span className="text-xs text-neutral-500">加入中…</span>
                 )}
               </button>
             ))
           )}
         </div>
-        <p className="mt-2 text-[10px] text-neutral-600">
-          点击 + 把此课程追加到学位末尾(append 语义)。如需精确排序, 请到「学位管理」编辑。
+        <p className="mt-2 text-xs text-neutral-500">
+          点击 + 把此课程追加到学位末尾（append 语义）。如需精确排序，请到「学习路径管理」编辑。
         </p>
       </div>
     </div>
@@ -1042,42 +1051,47 @@ function ChaptersTab({ courseId }: { courseId: string }) {
   });
 
   if (chaptersQuery.isLoading) {
-    return <div className="p-8 text-center text-sm text-neutral-600">加载课程模块中…</div>;
+    return <div className="p-8 text-center text-sm text-neutral-500">加载课程模块中…</div>;
   }
   if (chaptersQuery.isError) {
     return (
-      <div className="p-8 text-center text-sm text-red-600">
+      <div className="p-8 text-center text-sm text-danger-700">
         加载失败：{(chaptersQuery.error as any)?.message ?? '未知错误'}
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4 border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 overflow-hidden min-h-[500px]">
+    <div className={cn(ADMIN_CARD_CLASS, 'grid grid-cols-1 lg:grid-cols-[320px_1fr] overflow-hidden min-h-[500px]')}>
       {/* 课程模块树 — < lg 默认 hidden,点 mobile 按钮后显示在 lesson 编辑区上方 */}
-      <aside className={`bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 flex flex-col ${mobileChaptersOpen ? 'border-2' : 'hidden lg:flex border-r-0 lg:border-r-2'}`}>
-        <div className="p-3 border-b border-neutral-900 dark:border-neutral-800 dark:border-neutral-800">
-          <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 mb-2">课程模块</h3>
-          <div className="flex items-center gap-1">
+      <aside
+        className={cn(
+          'bg-neutral-0 border-neutral-200/80 flex flex-col',
+          mobileChaptersOpen ? 'border-b lg:border-b-0 lg:border-r' : 'hidden lg:flex lg:border-r',
+        )}
+      >
+        <div className="p-3.5 border-b border-neutral-200/80">
+          <h3 className="text-sm font-semibold text-neutral-900 mb-2.5">课程模块</h3>
+          <div className="flex items-center gap-1.5">
             <input
               value={newChapterTitle}
               onChange={(e) => setNewChapterTitle(e.target.value)}
               placeholder="新模块标题"
-              className="flex-1 h-8 px-2 text-xs border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 focus:outline-none focus:border-neutral-900 dark:border-neutral-800"
+              className="flex-1 h-9 px-3 rounded-xl border border-neutral-200 bg-neutral-50/70 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-brand-500 focus:bg-neutral-0 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
-            <BrutalButton
+            <AdminButton
               variant="primary"
               size="sm"
               disabled={!newChapterTitle.trim() || createChapter.isPending}
               onClick={() => createChapter.mutate(newChapterTitle.trim())}
             >
               + 模块
-            </BrutalButton>
+            </AdminButton>
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto p-2 space-y-1">
+        <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
           {chapters.length === 0 && (
-            <div className="text-[10px] text-neutral-400 italic p-3 text-center">
+            <div className="text-xs text-neutral-400 p-4 text-center">
               暂无模块 · 在上方添加
             </div>
           )}
@@ -1085,52 +1099,53 @@ function ChaptersTab({ courseId }: { courseId: string }) {
             const isOpen = expanded[c.id] ?? idx === 0;
             return (
               <div key={c.id}>
-                <div className="flex items-center gap-1 p-1.5 hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800">
+                <div className="flex items-center gap-1.5 p-1.5 rounded-lg hover:bg-neutral-50 transition-colors">
                   <button
                     type="button"
                     onClick={() => setExpanded({ ...expanded, [c.id]: !isOpen })}
-                    className="p-0.5"
+                    className="p-0.5 text-neutral-500 hover:text-neutral-900"
                   >
                     {isOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                   </button>
-                  <span className="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center bg-neutral-200 text-neutral-600 shrink-0">
+                  <span className="w-6 h-6 rounded-full text-xs font-semibold flex items-center justify-center bg-neutral-100 text-neutral-600 shrink-0">
                     {idx + 1}
                   </span>
-                  <span className="flex-1 font-medium text-sm text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 truncate" title={c.title}>
+                  <span className="flex-1 font-medium text-sm text-neutral-900 truncate" title={c.title}>
                     {c.title}
                   </span>
-                  <span className="text-[10px] text-neutral-600 font-mono">{c.lessons.length}</span>
+                  <span className="text-xs text-neutral-500 font-mono">{c.lessons.length}</span>
                   <button
                     onClick={() => {
                       if (confirm(`删除模块「${c.title}」？将级联软删其下 ${c.lessons.length} 个课时`)) {
                         deleteChapter.mutate(c.id);
                       }
                     }}
-                    className="p-1 text-neutral-400 hover:text-neutral-900 dark:text-neutral-900 hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800"
+                    className="p-1 rounded-lg text-neutral-400 hover:bg-danger-100 hover:text-danger-700 transition-colors"
                     title="删除"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
                 {isOpen && (
-                  <div className="ml-6 pl-2 border-l border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 space-y-0.5 mt-1">
+                  <div className="ml-6 pl-2.5 border-l border-neutral-200 space-y-0.5 mt-1">
                     {c.lessons.map((l) => (
                       <div
                         key={l.id}
-                        className={`flex items-center gap-1 p-1.5 text-xs cursor-pointer transition-colors ${
+                        className={cn(
+                          'flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs cursor-pointer transition-colors',
                           activeLesson?.lesson.id === l.id
-                            ? 'bg-neutral-100 dark:bg-neutral-800 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 font-medium'
-                            : 'hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800 text-neutral-700'
-                        }`}
+                            ? 'bg-brand-50 text-brand-900 font-semibold'
+                            : 'hover:bg-neutral-100 text-neutral-700',
+                        )}
                         onClick={() => {
                           setActiveLesson({ chapterId: c.id, lesson: l });
                           setMobileChaptersOpen(false);
                         }}
                       >
-                        <VideoIcon className="w-3.5 h-3.5 text-neutral-600 shrink-0" />
+                        <VideoIcon className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
                         <span className="flex-1 truncate" title={l.title}>{l.title}</span>
                         {l.isPreview && (
-                          <span className="text-[9px] font-bold uppercase tracking-widest text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 bg-neutral-100 dark:bg-neutral-800 dark:bg-neutral-800 px-1 py-0.5">
+                          <span className="rounded-full bg-brand-100 text-brand-700 px-2 py-0.5 text-[10px] font-semibold">
                             试看
                           </span>
                         )}
@@ -1143,25 +1158,25 @@ function ChaptersTab({ courseId }: { courseId: string }) {
             );
           })}
         </div>
-        <div className="p-3 border-t border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-xs text-neutral-600">
+        <div className="p-3.5 border-t border-neutral-200/80 text-xs text-neutral-500">
           共 {chapters.length} 个模块 · {totalLessons} 个课时
         </div>
       </aside>
 
-      <div className="bg-neutral-100 dark:bg-neutral-800 dark:bg-neutral-800 p-4">
+      <div className="bg-neutral-50/50 p-4 sm:p-5">
         {/* mobile 模块树 toggle — < lg 显示,≥ lg 隐藏 */}
         <div className="lg:hidden mb-3 flex items-center gap-2">
           <button
             type="button"
             onClick={() => setMobileChaptersOpen(!mobileChaptersOpen)}
             aria-expanded={mobileChaptersOpen}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 text-xs font-bold uppercase tracking-widest hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800 transition-colors"
+            className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-full border border-neutral-200 bg-neutral-0 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 transition-colors"
           >
-            {mobileChaptersOpen ? '收起模块' : `模块(${chapters.length})`}
+            {mobileChaptersOpen ? '收起模块' : `模块 (${chapters.length})`}
           </button>
           {activeLesson && (
-            <span className="text-xs text-neutral-600 truncate">
-              当前编辑:{activeLesson.lesson.title}
+            <span className="text-xs text-neutral-500 truncate">
+              当前编辑：{activeLesson.lesson.title}
             </span>
           )}
         </div>
@@ -1178,7 +1193,7 @@ function ChaptersTab({ courseId }: { courseId: string }) {
             }}
           />
         ) : (
-          <div className="h-full flex items-center justify-center text-sm text-neutral-600">
+          <div className="h-full flex items-center justify-center text-sm text-neutral-500">
             <div className="text-center">
               <VideoIcon className="w-10 h-10 mx-auto mb-2 text-neutral-400" />
               点击左侧课时查看 / 编辑元数据
@@ -1198,7 +1213,7 @@ function NewLessonRow({ chapterId: _chapterId, onAdd }: { chapterId: string; onA
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="w-full text-left p-1.5 text-xs text-neutral-600 hover:text-ink-fg hover:bg-neutral-950 transition-colors"
+        className="w-full text-left px-2 py-1.5 rounded-lg text-xs font-medium text-neutral-500 hover:text-brand-700 hover:bg-brand-50 transition-colors"
       >
         + 添加课时
       </button>
@@ -1221,7 +1236,7 @@ function NewLessonRow({ chapterId: _chapterId, onAdd }: { chapterId: string; onA
           }
         }}
         placeholder="新课时标题"
-        className="flex-1 h-7 px-2 text-xs border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 focus:outline-none focus:border-neutral-900 dark:border-neutral-800"
+        className="flex-1 h-7 px-2.5 rounded-lg border border-neutral-200 bg-neutral-0 text-xs text-neutral-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
       />
       <button
         onClick={() => {
@@ -1231,13 +1246,13 @@ function NewLessonRow({ chapterId: _chapterId, onAdd }: { chapterId: string; onA
             setOpen(false);
           }
         }}
-        className="px-2 h-7 bg-neutral-950 text-ink-fg text-xs"
+        className="px-2.5 h-7 rounded-lg bg-neutral-900 text-neutral-0 text-xs font-semibold hover:bg-neutral-800 transition-colors"
       >
         +
       </button>
       <button
         onClick={() => { setOpen(false); setTitle(''); }}
-        className="px-1 h-7 text-neutral-400 hover:text-neutral-900 dark:text-neutral-900"
+        className="p-1 h-7 rounded-lg text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
       >
         <X className="w-3 h-3" />
       </button>
@@ -1300,19 +1315,19 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
   const resources = resourcesQuery.data ?? [];
 
   return (
-    <div className="border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6">
-      <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 mb-4">课时详情</h3>
-      <div className="space-y-3">
-        <BrutalField label="标题" value={title} onChange={setTitle} required />
+    <div className={cn(ADMIN_CARD_CLASS, 'p-5 sm:p-6')}>
+      <h3 className="text-sm font-semibold text-neutral-900 mb-4">课时详情</h3>
+      <div className="space-y-4">
+        <AdminField label="标题" value={title} onChange={setTitle} required />
         <div>
-          <BrutalField
+          <AdminField
             label="视频 URL"
             value={videoUrl}
             onChange={setVideoUrl}
             placeholder="https://cdn.example.com/lessons/...mp4"
           />
           {/* 2026-07-24 P0: 视频上传 (presigned MinIO/S3) */}
-          <div className="mt-1.5 flex items-center gap-2 text-[10px] text-neutral-600">
+          <div className="mt-2 flex items-center gap-2 text-xs text-neutral-500">
             <span>或</span>
             <FileUploadButton
               scope="lesson-video"
@@ -1333,71 +1348,73 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
             />
           </div>
         </div>
-        <div>
-          <label className="text-sm font-medium text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 mb-1.5 block">描述 / 笔记</label>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={6}
-            className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors resize-none"
-            placeholder="支持 Markdown（生产环境可接渲染器）"
-          />
-        </div>
-        <label className="flex items-center gap-2 text-sm cursor-pointer text-neutral-900 dark:text-neutral-900 dark:text-neutral-900">
+        <AdminField
+          label="描述 / 笔记"
+          value={description}
+          onChange={setDescription}
+          multiline
+          rows={6}
+          placeholder="支持 Markdown（生产环境可接渲染器）"
+        />
+        <label className="inline-flex items-center gap-2 text-sm cursor-pointer text-neutral-700">
           <input
             type="checkbox"
             checked={isPreview}
             onChange={(e) => setIsPreview(e.target.checked)}
-            className="w-4 h-4 accent-neutral-900"
+            className="w-4 h-4 accent-brand-700"
           />
           <span>设为试看课时（未报名可看）</span>
         </label>
       </div>
-      <div className="mt-4 flex items-center gap-2 pt-4 border-t border-neutral-900 dark:border-neutral-800 dark:border-neutral-800">
-        <BrutalButton
+      <div className="mt-5 flex items-center gap-2 pt-4 border-t border-neutral-200/80">
+        <AdminButton
           variant="primary"
           size="sm"
           onClick={() => save.mutate()}
           disabled={save.isPending}
         >
           {save.isPending ? '保存中…' : '保存课时'}
-        </BrutalButton>
-        <BrutalButton variant="danger" size="sm" onClick={onDelete}>
+        </AdminButton>
+        <AdminButton variant="danger" size="sm" onClick={onDelete}>
           删除课时
-        </BrutalButton>
-        {save.isSuccess && <span className="text-xs bg-neutral-950 text-ink-fg px-2 py-0.5 font-bold uppercase tracking-widest">已保存</span>}
-        {save.isError && <span className="text-xs text-red-600">保存失败</span>}
+        </AdminButton>
+        {save.isSuccess && (
+          <span className="inline-flex rounded-full bg-success-100 text-success-700 px-2.5 py-0.5 text-[11px] font-semibold">
+            已保存
+          </span>
+        )}
+        {save.isError && <span className="text-xs text-danger-700">保存失败</span>}
       </div>
 
       {/* 资源管理 v1.3.0 */}
-      <div className="mt-6 pt-4 border-t border-neutral-900 dark:border-neutral-800 dark:border-neutral-800">
+      <div className="mt-6 pt-5 border-t border-neutral-200/80">
         <div className="flex items-center justify-between mb-3">
-          <h4 className="text-sm font-semibold text-neutral-900 dark:text-neutral-900 dark:text-neutral-900">附加资源 · {resources.length}</h4>
+          <h4 className="text-sm font-semibold text-neutral-900">附加资源 · {resources.length}</h4>
           {!addingResource && (
-            <BrutalButton
+            <AdminButton
               variant="secondary"
               size="sm"
               onClick={() => setAddingResource(true)}
             >
               添加资源
-            </BrutalButton>
+            </AdminButton>
           )}
         </div>
 
         {addingResource && (
-          <div className="border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-800 dark:bg-neutral-800 p-3 mb-3 space-y-2">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+          <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 mb-3 space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
               <input
                 autoFocus
                 value={newResource.title}
                 onChange={(e) => setNewResource({ ...newResource, title: e.target.value })}
                 placeholder="资源标题"
-                className="px-3 py-2 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 focus:outline-none focus:border-neutral-900 dark:border-neutral-800"
+                className={ADMIN_INPUT_CLASS}
               />
               <select
                 value={newResource.type}
                 onChange={(e) => setNewResource({ ...newResource, type: e.target.value as ResourceType })}
-                className="px-3 py-2 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 focus:outline-none focus:border-neutral-900 dark:border-neutral-800"
+                className={ADMIN_INPUT_CLASS}
               >
                 <option value="pdf">PDF</option>
                 <option value="code">代码</option>
@@ -1409,11 +1426,11 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
                 value={newResource.url}
                 onChange={(e) => setNewResource({ ...newResource, url: e.target.value })}
                 placeholder="https://..."
-                className="px-3 py-2 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 focus:outline-none focus:border-neutral-900 dark:border-neutral-800 font-mono"
+                className={cn(ADMIN_INPUT_CLASS, 'font-mono')}
               />
             </div>
-            <div className="flex items-center gap-2 text-[10px] text-neutral-600 mt-1">
-              <span>或上传文件:</span>
+            <div className="flex items-center gap-2 text-xs text-neutral-500">
+              <span>或上传文件：</span>
               <FileUploadButton
                 scope="resource"
                 refId={lesson.id}
@@ -1425,16 +1442,16 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
               />
             </div>
             <div className="flex items-center gap-2">
-              <BrutalButton
+              <AdminButton
                 variant="primary"
                 size="sm"
                 disabled={!newResource.title || !newResource.url || createResource.isPending}
                 onClick={() => createResource.mutate()}
               >
                 {createResource.isPending ? '保存中…' : '保存'}
-              </BrutalButton>
-              <BrutalButton
-                variant="danger"
+              </AdminButton>
+              <AdminButton
+                variant="secondary"
                 size="sm"
                 onClick={() => {
                   setAddingResource(false);
@@ -1442,46 +1459,46 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
                 }}
               >
                 取消
-              </BrutalButton>
+              </AdminButton>
             </div>
           </div>
         )}
 
         {resources.length === 0 && !addingResource ? (
-          <div className="border border-dashed border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 rounded p-6 text-center text-xs text-neutral-600">
+          <div className="rounded-xl border border-dashed border-neutral-300 p-6 text-center text-xs text-neutral-500">
             暂无资源 · 点击「添加资源」挂 PDF / 代码 / 链接
           </div>
         ) : (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             {resources.map((r) => (
               <div
                 key={r.id}
-                className="flex items-center gap-2 p-2 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 group"
+                className="flex items-center gap-2.5 p-2.5 rounded-xl border border-neutral-200 bg-neutral-0 group"
               >
                 <span
-                  className="inline-flex items-center justify-center w-7 h-7 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-brand-50 text-brand-700 text-[10px] font-bold uppercase shrink-0"
                   title={r.type}
                 >
                   {r.type.slice(0, 3)}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 truncate" title={r.title}>
+                  <div className="text-sm font-medium text-neutral-900 truncate" title={r.title}>
                     {r.title}
                   </div>
-                  <div className="text-[10px] font-mono text-neutral-600 truncate" title={r.url}>
+                  <div className="text-xs font-mono text-neutral-500 truncate" title={r.url}>
                     {r.url}
                   </div>
                 </div>
                 {r.isLocked ? (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-neutral-600"
+                    className="inline-flex items-center gap-1 rounded-full bg-neutral-100 text-neutral-600 px-2.5 py-0.5 text-[11px] font-semibold"
                     title="报名后解锁"
                   >
                     <Lock className="w-3 h-3" /> 锁
                   </span>
                 ) : (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-neutral-100 dark:bg-neutral-800 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900"
+                    className="inline-flex items-center gap-1 rounded-full bg-success-100 text-success-700 px-2.5 py-0.5 text-[11px] font-semibold"
                     title="公开"
                   >
                     <Unlock className="w-3 h-3" /> 公开
@@ -1491,7 +1508,7 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
                   href={r.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-900"
+                  className="p-1.5 rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
                   title="在新窗口打开"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -1502,7 +1519,7 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
                       deleteResource.mutate(r.id);
                     }
                   }}
-                  className="p-1.5 text-neutral-600 hover:bg-neutral-100 hover:text-red-600"
+                  className="p-1.5 rounded-lg text-neutral-500 hover:bg-danger-100 hover:text-danger-700 transition-colors"
                   title="删除"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -1602,30 +1619,34 @@ function PracticesTab({ courseId }: { courseId: string }) {
           event.preventDefault();
           if (canSave) saveMutation.mutate();
         }}
-        className="border-2 border-neutral-900 dark:border-neutral-800 p-5 space-y-4"
+        className={cn(ADMIN_CARD_CLASS, 'p-6 space-y-4')}
       >
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-bold">{editingId ? '编辑实践项目' : '新增实践项目'}</h3>
-            <p className="text-xs text-neutral-600 mt-1">发布后，已报名学员可在课程详情页开始并完成项目。</p>
+            <h3 className="text-base font-bold text-neutral-900">
+              {editingId ? '编辑实践项目' : '新增实践项目'}
+            </h3>
+            <p className="text-xs text-neutral-500 mt-1">
+              发布后，已报名学员可在课程详情页开始并完成项目。
+            </p>
           </div>
           {editingId && (
-            <BrutalButton
+            <AdminButton
               variant="secondary"
               size="sm"
               onClick={() => { setEditingId(null); setForm(EMPTY_PRACTICE_FORM); }}
             >
               取消编辑
-            </BrutalButton>
+            </AdminButton>
           )}
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
-          <BrutalField label="项目名称" value={form.title} onChange={(title) => setForm((v) => ({ ...v, title }))} required />
-          <BrutalField label="项目地址" value={form.projectUrl} onChange={(projectUrl) => setForm((v) => ({ ...v, projectUrl }))} type="url" required />
+          <AdminField label="项目名称" value={form.title} onChange={(title) => setForm((v) => ({ ...v, title }))} required />
+          <AdminField label="项目地址" value={form.projectUrl} onChange={(projectUrl) => setForm((v) => ({ ...v, projectUrl }))} type="url" required />
         </div>
-        <BrutalField label="项目说明" value={form.description} onChange={(description) => setForm((v) => ({ ...v, description }))} multiline required />
+        <AdminField label="项目说明" value={form.description} onChange={(description) => setForm((v) => ({ ...v, description }))} multiline required />
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <BrutalSelect
+          <AdminSelect
             label="难度"
             value={form.difficulty}
             onChange={(difficulty) => setForm((v) => ({ ...v, difficulty: difficulty as ProjectDifficulty }))}
@@ -1636,7 +1657,7 @@ function PracticesTab({ courseId }: { courseId: string }) {
               { value: 'expert', label: '专家' },
             ]}
           />
-          <BrutalSelect
+          <AdminSelect
             label="项目类型"
             value={form.projectType}
             onChange={(projectType) => setForm((v) => ({ ...v, projectType: projectType as ProjectType }))}
@@ -1651,59 +1672,85 @@ function PracticesTab({ courseId }: { courseId: string }) {
               { value: 'csghub_space', label: 'CSGHub Space' },
             ]}
           />
-          <BrutalField label="预计分钟" value={form.estimatedTime} onChange={(estimatedTime) => setForm((v) => ({ ...v, estimatedTime }))} type="number" required />
-          <BrutalField label="排序" value={form.orderIndex} onChange={(orderIndex) => setForm((v) => ({ ...v, orderIndex }))} type="number" />
+          <AdminField label="预计分钟" value={form.estimatedTime} onChange={(estimatedTime) => setForm((v) => ({ ...v, estimatedTime }))} type="number" required />
+          <AdminField label="排序" value={form.orderIndex} onChange={(orderIndex) => setForm((v) => ({ ...v, orderIndex }))} type="number" />
         </div>
-        <BrutalField label="标签" value={form.tags} onChange={(tags) => setForm((v) => ({ ...v, tags }))} placeholder="例如：部署, API, Python" />
+        <AdminField label="标签" value={form.tags} onChange={(tags) => setForm((v) => ({ ...v, tags }))} placeholder="例如：部署, API, Python" />
         <div className="grid sm:grid-cols-2 gap-4">
-          <BrutalField label="学习目标" value={form.objectives} onChange={(objectives) => setForm((v) => ({ ...v, objectives }))} multiline />
-          <BrutalField label="完成要求" value={form.requirements} onChange={(requirements) => setForm((v) => ({ ...v, requirements }))} multiline />
+          <AdminField label="学习目标" value={form.objectives} onChange={(objectives) => setForm((v) => ({ ...v, objectives }))} multiline />
+          <AdminField label="完成要求" value={form.requirements} onChange={(requirements) => setForm((v) => ({ ...v, requirements }))} multiline />
         </div>
-        <label className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
-          <input type="checkbox" checked={form.isActive} onChange={(event) => setForm((v) => ({ ...v, isActive: event.target.checked }))} />
+        <label className="inline-flex items-center gap-2 text-sm text-neutral-700 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={form.isActive}
+            onChange={(event) => setForm((v) => ({ ...v, isActive: event.target.checked }))}
+            className="w-4 h-4 accent-brand-700"
+          />
           对学员可见
         </label>
         <div className="flex items-center gap-3">
-          <BrutalButton type="submit" disabled={!canSave || saveMutation.isPending}>
+          <AdminButton type="submit" disabled={!canSave || saveMutation.isPending}>
             {saveMutation.isPending ? '保存中…' : editingId ? '保存修改' : '创建项目'}
-          </BrutalButton>
-          {saveMutation.isError && <span className="text-xs text-red-600">保存失败：{(saveMutation.error as any)?.message}</span>}
+          </AdminButton>
+          {saveMutation.isError && (
+            <span className="text-xs text-danger-700">
+              保存失败：{(saveMutation.error as any)?.message}
+            </span>
+          )}
         </div>
       </form>
 
-      <div className="border-2 border-neutral-900 dark:border-neutral-800">
-        <div className="px-5 py-3 border-b border-neutral-900 dark:border-neutral-800 font-bold text-sm">
+      <div className={cn(ADMIN_CARD_CLASS, 'overflow-hidden')}>
+        <div className="px-5 py-3.5 border-b border-neutral-200/80 bg-neutral-50 font-semibold text-xs text-neutral-500">
           实践项目 · {projectsQuery.data?.length ?? 0}
         </div>
         {projectsQuery.isLoading ? (
-          <div className="p-8 text-center text-sm text-neutral-600">加载中…</div>
+          <div className="p-8 text-center text-sm text-neutral-500">加载中…</div>
         ) : projectsQuery.isError ? (
-          <div className="p-8 text-center text-sm text-red-600">加载失败：{(projectsQuery.error as any)?.message}</div>
+          <div className="p-8 text-center text-sm text-danger-700">
+            加载失败：{(projectsQuery.error as any)?.message}
+          </div>
         ) : projectsQuery.data?.length ? (
           projectsQuery.data.map((project) => (
-            <div key={project.id} className="p-4 border-b border-neutral-100 last:border-b-0 flex items-start justify-between gap-4">
+            <div
+              key={project.id}
+              className="px-5 py-4 border-b border-neutral-200/60 last:border-b-0 flex items-start justify-between gap-4 hover:bg-neutral-50/70 transition-colors"
+            >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold text-sm">{project.title}</span>
-                  <span className="border border-neutral-900 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest">{project.difficulty}</span>
-                  {!project.isActive && <span className="bg-neutral-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-widest">未发布</span>}
+                  <span className="font-semibold text-sm text-neutral-900">{project.title}</span>
+                  <span className="rounded-full bg-brand-50 text-brand-700 px-2.5 py-0.5 text-[11px] font-semibold">
+                    {project.difficulty}
+                  </span>
+                  {!project.isActive && (
+                    <span className="rounded-full bg-neutral-100 text-neutral-600 px-2.5 py-0.5 text-[11px] font-semibold">
+                      未发布
+                    </span>
+                  )}
                 </div>
-                <p className="text-xs text-neutral-600 mt-1 line-clamp-2">{project.description}</p>
+                <p className="text-xs text-neutral-500 mt-1 line-clamp-2">{project.description}</p>
               </div>
               <div className="flex shrink-0 gap-1">
-                <button onClick={() => editProject(project)} className="p-2 hover:bg-neutral-100" title="编辑"><Pencil className="w-4 h-4" /></button>
+                <button
+                  onClick={() => editProject(project)}
+                  className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+                  title="编辑"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
                 <button
                   onClick={() => { if (confirm(`删除实践项目「${project.title}」?`)) deleteMutation.mutate(project.id); }}
-                  className="p-2 hover:bg-neutral-950 hover:text-ink-fg"
+                  className="p-2 rounded-lg text-neutral-500 hover:bg-danger-100 hover:text-danger-700 transition-colors"
                   title="删除"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
           ))
         ) : (
-          <div className="p-8 text-center text-sm text-neutral-600">暂无实践项目，请在上方创建。</div>
+          <div className="p-8 text-center text-sm text-neutral-500">暂无实践项目，请在上方创建。</div>
         )}
       </div>
     </div>
@@ -1744,18 +1791,21 @@ function PricingTab({ courseId }: { courseId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6">
-        <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 mb-1">价格模式</h3>
-        <p className="text-xs text-neutral-600 mb-4">选择主要定价方式</p>
+      <div className={cn(ADMIN_CARD_CLASS, 'p-6')}>
+        <h3 className="text-sm font-semibold text-neutral-900 mb-0.5">价格模式</h3>
+        <p className="text-xs text-neutral-500 mb-4">选择主要定价方式</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {plans.map((p) => {
             const active = costType === p.id;
             return (
               <label
                 key={p.id}
-                className={`p-4 border-2 cursor-pointer transition-colors ${
-                  active ? 'border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-800 dark:bg-neutral-800' : 'border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 hover:border-neutral-400'
-                }`}
+                className={cn(
+                  'p-4 rounded-xl border cursor-pointer transition-colors',
+                  active
+                    ? 'border-brand-500 bg-brand-50/60 ring-1 ring-brand-500/20'
+                    : 'border-neutral-200 bg-neutral-0 hover:border-neutral-300 hover:bg-neutral-50/60',
+                )}
               >
                 <div className="flex items-center gap-2">
                   <input
@@ -1763,12 +1813,14 @@ function PricingTab({ courseId }: { courseId: string }) {
                     name="plan"
                     checked={active}
                     onChange={() => setCostType(p.id)}
-                    className="w-4 h-4 accent-neutral-900"
+                    className="w-4 h-4 accent-brand-700"
                   />
-                  <span className="text-sm font-semibold text-neutral-900 dark:text-neutral-900 dark:text-neutral-900">{p.title}</span>
+                  <span className="text-sm font-semibold text-neutral-900">{p.title}</span>
                 </div>
-                <p className="mt-1 text-xs text-neutral-600">{p.sub}</p>
-                <p className="mt-2 text-base font-mono font-bold text-neutral-900 dark:text-neutral-900 dark:text-neutral-900">{p.priceHint}</p>
+                <p className="mt-1.5 text-xs text-neutral-500">{p.sub}</p>
+                <p className="mt-2.5 text-base font-mono font-bold text-neutral-900 tabular-nums">
+                  {p.priceHint}
+                </p>
               </label>
             );
           })}
@@ -1776,9 +1828,9 @@ function PricingTab({ courseId }: { courseId: string }) {
       </div>
 
       {costType === 'paid' && (
-        <div className="border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6">
-          <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 mb-4">买断定价</h3>
-          <BrutalField
+        <div className={cn(ADMIN_CARD_CLASS, 'p-6')}>
+          <h3 className="text-sm font-semibold text-neutral-900 mb-4">买断定价</h3>
+          <AdminField
             label="售价 (¥)"
             type="number"
             value={String(price)}
@@ -1787,11 +1839,15 @@ function PricingTab({ courseId }: { courseId: string }) {
         </div>
       )}
 
-      <div className="flex items-center gap-2">
-        <BrutalButton variant="primary" size="sm" onClick={save} disabled={updateCourse.isPending}>
+      <div className="flex items-center gap-2.5">
+        <AdminButton variant="primary" size="sm" onClick={save} disabled={updateCourse.isPending}>
           {updateCourse.isPending ? '保存中…' : '保存修改'}
-        </BrutalButton>
-        {updateCourse.isSuccess && <span className="text-xs bg-neutral-950 text-ink-fg px-2 py-0.5 font-bold uppercase tracking-widest">已保存</span>}
+        </AdminButton>
+        {updateCourse.isSuccess && (
+          <span className="inline-flex rounded-full bg-success-100 text-success-700 px-2.5 py-0.5 text-[11px] font-semibold">
+            已保存
+          </span>
+        )}
       </div>
     </div>
   );
@@ -1886,19 +1942,19 @@ function InstructorsTab({ courseId }: { courseId: string }) {
   return (
     <div className="space-y-6">
       {/* 当前挂载列表 */}
-      <div>
-        <h3 className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-3">
-          / 当前讲师 / 导师 ({links.length})
+      <div className={cn(ADMIN_CARD_CLASS, 'p-6')}>
+        <h3 className="text-sm font-semibold text-neutral-900 mb-3">
+          当前讲师 / 导师 ({links.length})
         </h3>
         {links.length === 0 ? (
-          <div className="border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">
+          <div className="rounded-xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">
             还没有挂载讲师。
           </div>
         ) : (
-          <div className="border border-neutral-900 divide-y divide-neutral-200">
+          <div className="rounded-xl border border-neutral-200 divide-y divide-neutral-200/60 overflow-hidden">
             {links.map((link) => (
-              <div key={link.id} className="flex items-center gap-4 p-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-950 text-base font-bold text-ink-fg">
+              <div key={link.id} className="flex items-center gap-4 p-3.5 bg-neutral-0">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-700 text-sm font-bold text-ink-fg">
                   {link.instructor.avatarUrl ? (
                     <img src={link.instructor.avatarUrl} alt={link.instructor.name} className="h-full w-full object-cover" />
                   ) : (
@@ -1906,15 +1962,20 @@ function InstructorsTab({ courseId }: { courseId: string }) {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold">{link.instructor.name}</span>
-                    <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 ${
-                      link.role === 'mentor' ? 'bg-neutral-100 text-neutral-600' : 'bg-neutral-950 text-white'
-                    }`}>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-semibold text-neutral-900">{link.instructor.name}</span>
+                    <span
+                      className={cn(
+                        'rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                        link.role === 'mentor'
+                          ? 'bg-neutral-100 text-neutral-700'
+                          : 'bg-brand-50 text-brand-700',
+                      )}
+                    >
                       {link.role === 'mentor' ? '导师' : link.isPrimary ? '主讲' : '讲师'}
                     </span>
                     {!link.instructor.publishedAt && (
-                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 bg-warning-100 text-warning-600 border border-warning-500">
+                      <span className="rounded-full bg-warning-100 text-warning-700 px-2.5 py-0.5 text-[11px] font-semibold">
                         草稿
                       </span>
                     )}
@@ -1923,13 +1984,13 @@ function InstructorsTab({ courseId }: { courseId: string }) {
                     <div className="text-xs text-neutral-500 mt-0.5">{link.instructor.title}</div>
                   )}
                 </div>
-                <button
-                  type="button"
+                <AdminButton
+                  variant="danger"
+                  size="sm"
                   onClick={() => setPendingUnlink(link)}
-                  className="px-3 py-1.5 text-xs font-bold uppercase text-error-500 hover:text-error-600 border border-error-500 hover:bg-error-50"
                 >
                   解除
-                </button>
+                </AdminButton>
               </div>
             ))}
           </div>
@@ -1937,24 +1998,22 @@ function InstructorsTab({ courseId }: { courseId: string }) {
       </div>
 
       {/* 新增挂载 */}
-      <div className="border-t-2 border-neutral-200 pt-6">
-        <h3 className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-3">
-          / 挂载新讲师
-        </h3>
+      <div className={cn(ADMIN_CARD_CLASS, 'p-6')}>
+        <h3 className="text-sm font-semibold text-neutral-900 mb-3">挂载新讲师</h3>
         {availableInstructors.length === 0 ? (
-          <div className="border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">
+          <div className="rounded-xl border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-500">
             {allInstructors.length === 0
-              ? '还没有讲师, 请先到「讲师管理」创建。'
-              : '所有讲师都已挂载, 解除一个再添加。'}
+              ? '还没有讲师，请先到「讲师管理」创建。'
+              : '所有讲师都已挂载，解除一个再添加。'}
           </div>
         ) : (
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex-1 min-w-[240px]">
-              <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">选择讲师</div>
+              <div className="text-xs font-medium text-neutral-700 mb-1.5">选择讲师</div>
               <select
                 value={newInstructorId}
                 onChange={(e) => setNewInstructorId(e.target.value)}
-                className="w-full px-3 py-2 bg-neutral-0 border border-neutral-900 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                className={ADMIN_INPUT_CLASS}
               >
                 <option value="">— 选择 —</option>
                 {availableInstructors.map((i) => (
@@ -1964,43 +2023,40 @@ function InstructorsTab({ courseId }: { courseId: string }) {
                 ))}
               </select>
             </label>
-            <label>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">角色</div>
+            <label className="min-w-[140px]">
+              <div className="text-xs font-medium text-neutral-700 mb-1.5">角色</div>
               <select
                 value={newRole}
                 onChange={(e) => setNewRole(e.target.value as 'instructor' | 'mentor')}
-                className="px-3 py-2 bg-neutral-0 border border-neutral-900 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                className={ADMIN_INPUT_CLASS}
               >
                 <option value="instructor">主讲 / 讲师</option>
                 <option value="mentor">导师</option>
               </select>
             </label>
             {newRole === 'instructor' && (
-              <label className="flex items-center gap-2 text-sm self-end pb-2">
+              <label className="inline-flex items-center gap-2 text-sm text-neutral-700 self-end pb-2.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={newIsPrimary}
                   onChange={(e) => setNewIsPrimary(e.target.checked)}
-                  className="h-4 w-4"
+                  className="h-4 w-4 accent-brand-700"
                 />
                 <span>设为主讲</span>
               </label>
             )}
-            <button
-              type="button"
+            <AdminButton
               disabled={!newInstructorId || linkMutation.isPending}
               onClick={() => {
                 linkMutation.mutate({ instructorId: newInstructorId, role: newRole, isPrimary: newIsPrimary });
               }}
-              className="inline-flex items-center gap-2 bg-neutral-950 text-ink-fg px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
             >
               {linkMutation.isPending ? '挂载中…' : '挂载'}
-            </button>
+            </AdminButton>
           </div>
         )}
         <p className="mt-3 text-xs text-neutral-500">
-          注: 同 (讲师, 角色) 重复挂载会更新 isPrimary / orderIndex; 主讲 (instructor) 同 role
-          唯一, 新挂为主讲会自动取消旧的。
+          注：同 (讲师, 角色) 重复挂载会更新 isPrimary / orderIndex；主讲 (instructor) 同 role 唯一，新挂为主讲会自动取消旧的。
         </p>
       </div>
 
@@ -2028,7 +2084,7 @@ function PublishTab({ courseId }: { courseId: string }) {
     if (course) setIsPublished(course.status === 'published');
   }, [course?.id, course?.status]);
 
-  if (courseQuery.isLoading) return <div className="p-8 text-center text-sm text-neutral-600">加载中…</div>;
+  if (courseQuery.isLoading) return <div className="p-8 text-center text-sm text-neutral-500">加载中…</div>;
 
   const save = () => {
     updateCourse.mutate(
@@ -2039,36 +2095,42 @@ function PublishTab({ courseId }: { courseId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6">
+      <div className={cn(ADMIN_CARD_CLASS, 'p-6')}>
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-900 dark:text-neutral-900">上下架状态</h3>
-            <p className="text-xs text-neutral-600 mt-1">
+            <h3 className="text-sm font-semibold text-neutral-900">上下架状态</h3>
+            <p className="text-xs text-neutral-500 mt-1">
               {isPublished ? '课程已发布，正在招生中' : '课程未发布，只有内部可见'}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setIsPublished((p) => !p)}
-            className={`relative w-12 h-7 rounded-full transition-colors ${
-              isPublished ? 'bg-neutral-100 dark:bg-neutral-8000' : 'bg-neutral-200'
-            }`}
+            className={cn(
+              'relative w-12 h-7 rounded-full transition-colors',
+              isPublished ? 'bg-brand-700' : 'bg-neutral-200',
+            )}
             aria-pressed={isPublished}
             aria-label="上下架"
           >
             <span
-              className={`absolute top-0.5 w-6 h-6 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 rounded-full shadow transition-transform ${
-                isPublished ? 'translate-x-5' : 'translate-x-0.5'
-              }`}
+              className={cn(
+                'absolute top-0.5 left-0 w-6 h-6 bg-neutral-0 rounded-full shadow transition-transform',
+                isPublished ? 'translate-x-5' : 'translate-x-0.5',
+              )}
             />
           </button>
         </div>
       </div>
-      <div className="flex items-center gap-2">
-        <BrutalButton variant="primary" size="sm" onClick={save} disabled={updateCourse.isPending}>
+      <div className="flex items-center gap-2.5">
+        <AdminButton variant="primary" size="sm" onClick={save} disabled={updateCourse.isPending}>
           {updateCourse.isPending ? '处理中…' : isPublished ? '发布课程' : '下架课程'}
-        </BrutalButton>
-        {updateCourse.isSuccess && <span className="text-xs bg-neutral-950 text-ink-fg px-2 py-0.5 font-bold uppercase tracking-widest">已保存</span>}
+        </AdminButton>
+        {updateCourse.isSuccess && (
+          <span className="inline-flex rounded-full bg-success-100 text-success-700 px-2.5 py-0.5 text-[11px] font-semibold">
+            已保存
+          </span>
+        )}
       </div>
     </div>
   );
@@ -2115,24 +2177,23 @@ function CourseEditInline({
   ];
 
   return (
-    <div className="mt-6 border-2 border-neutral-900 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100">
-      <header className="bg-neutral-0 dark:bg-neutral-100 dark:border-neutral-800 border-b border-neutral-900 dark:border-neutral-800">
-        <div className="px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+    <div className={cn(ADMIN_CARD_CLASS, 'mt-6 overflow-hidden')}>
+      <header className="bg-neutral-0 border-b border-neutral-200/80">
+        <div className="px-5 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onClose}
-              className="text-neutral-600 hover:text-neutral-900 dark:text-neutral-900 shrink-0"
+              className="p-1.5 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors shrink-0"
               aria-label="返回课程列表"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-4 h-4" />
             </button>
-            <span className="text-neutral-300">/</span>
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-900 truncate">
+              <div className="text-sm font-semibold text-neutral-900 truncate">
                 {courseQuery.isLoading ? '加载中…' : course?.title ?? '未知课程'}
               </div>
-              <div className="text-xs text-neutral-600 flex items-center gap-2 flex-wrap">
+              <div className="text-xs text-neutral-500 flex items-center gap-2 flex-wrap mt-0.5">
                 <span>
                   课程 ID: <span className="font-mono">{courseId}</span>
                 </span>
@@ -2140,16 +2201,18 @@ function CourseEditInline({
                   <>
                     <span>·</span>
                     <span
-                      className={
+                      className={cn(
+                        'rounded-full px-2.5 py-0.5 text-[11px] font-semibold inline-flex items-center gap-1.5',
                         course.status === 'published'
-                          ? 'bg-neutral-950 text-ink-fg px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-0.5'
-                          : 'border border-neutral-900 dark:border-neutral-800 text-neutral-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-0.5'
-                      }
+                          ? 'bg-success-100 text-success-700'
+                          : 'bg-neutral-100 text-neutral-600',
+                      )}
                     >
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          course.status === 'published' ? 'bg-neutral-950' : 'bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800'
-                        }`}
+                        className={cn(
+                          'w-1.5 h-1.5 rounded-full',
+                          course.status === 'published' ? 'bg-success-500' : 'bg-neutral-400',
+                        )}
                       />
                       {course.status === 'published' ? '已发布' : '未发布'}
                     </span>
@@ -2160,22 +2223,22 @@ function CourseEditInline({
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <a href={`/courses/${courseId}`} target="_blank" rel="noopener noreferrer">
-              <BrutalButton variant="secondary" size="sm">
+              <AdminButton variant="secondary" size="sm">
                 查看公开页
-              </BrutalButton>
+              </AdminButton>
             </a>
             <button
               type="button"
               onClick={onClose}
-              className="text-neutral-600 hover:text-neutral-900 dark:text-neutral-900"
+              className="p-1.5 rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
               aria-label="关闭编辑"
               title="关闭编辑"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
-        <div className="px-4 sm:px-6 flex gap-6 overflow-x-auto text-sm">
+        <div className="px-5 sm:px-6 flex gap-6 overflow-x-auto text-sm">
           {TABS_DYNAMIC.map((t) => {
             const active = currentTab === t.id;
             return (
@@ -2183,25 +2246,26 @@ function CourseEditInline({
                 key={t.id}
                 type="button"
                 onClick={() => handleTabChange(t.id)}
-                className={`py-3 border-b-2 whitespace-nowrap transition-colors ${
+                className={cn(
+                  'py-3 border-b-2 whitespace-nowrap transition-colors',
                   active
-                    ? 'border-neutral-900 dark:border-neutral-800 text-neutral-900 dark:text-neutral-900 font-medium'
-                    : 'border-transparent text-neutral-600 hover:text-neutral-900 dark:text-neutral-900'
-                }`}
+                    ? 'border-brand-700 text-brand-700 font-semibold'
+                    : 'border-transparent text-neutral-500 hover:text-neutral-900',
+                )}
               >
                 {t.label}
-                {t.count && <span className="ml-1 text-xs text-neutral-600">· {t.count}</span>}
+                {t.count && <span className="ml-1 text-xs text-neutral-400">· {t.count}</span>}
               </button>
             );
           })}
         </div>
       </header>
 
-      <div className="px-4 sm:px-6 py-6 pb-12">
+      <div className="px-5 sm:px-6 py-6 pb-10 bg-neutral-50/40">
         {courseQuery.isLoading && currentTab !== 'chapters' ? (
-          <div className="p-8 text-center text-sm text-neutral-600">加载课程中…</div>
+          <div className="p-8 text-center text-sm text-neutral-500">加载课程中…</div>
         ) : courseQuery.isError ? (
-          <div className="p-8 text-center text-sm text-red-600">
+          <div className="p-8 text-center text-sm text-danger-700">
             加载失败：{(courseQuery.error as any)?.message ?? '未知错误'}
           </div>
         ) : (
@@ -2272,171 +2336,4 @@ export function AdminCoursesPage() {
   );
 }
 
-// ── 列表模式用到的 Field / Label 组件(原 AdminCoursesPage 已有) ──
-function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 block">
-      {children}
-    </label>
-  );
-}
 
-function Field({
-  label,
-  value,
-  onChange,
-  type = 'text',
-  required,
-  multiline,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  type?: string;
-  required?: boolean;
-  multiline?: boolean;
-}) {
-  return (
-    <div>
-      <Label>
-        {label}
-        {required && <span className="text-red-600 ml-1">*</span>}
-      </Label>
-      {multiline ? (
-        <textarea
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={3}
-          required={required}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 resize-none"
-        />
-      ) : (
-        <input
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          required={required}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800"
-        />
-      )}
-    </div>
-  );
-}
-
-// ──────────────────────────────────────────────────────────────────────
-// Brutalist 表单组件 — 跟 AdminBadgesPage / AdminDashboardPage 同风格
-// 黑白硬边、无圆角、统一 tracking-widest 标签
-// ──────────────────────────────────────────────────────────────────────
-
-function BrutalField({
-  label,
-  value,
-  onChange,
-  type = 'text',
-  required,
-  multiline,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  type?: string;
-  required?: boolean;
-  multiline?: boolean;
-  placeholder?: string;
-}) {
-  return (
-    <div>
-      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 flex items-center gap-1">
-        {label}
-        {required && <span className="text-red-600">*</span>}
-      </label>
-      {multiline ? (
-        <textarea
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={3}
-          required={required}
-          placeholder={placeholder}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors resize-none"
-        />
-      ) : (
-        <input
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          required={required}
-          placeholder={placeholder}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors"
-        />
-      )}
-    </div>
-  );
-}
-
-function BrutalSelect({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <div>
-      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 block">
-        {label}
-      </label>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-function BrutalButton({
-  children,
-  onClick,
-  variant = 'primary',
-  size = 'md',
-  disabled,
-  type,
-  className = '',
-}: {
-  children: React.ReactNode;
-  onClick?: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
-  size?: 'sm' | 'md';
-  disabled?: boolean;
-  type?: 'button' | 'submit';
-  className?: string;
-}) {
-  const base = 'inline-flex items-center justify-center font-bold uppercase tracking-widest transition-colors disabled:opacity-50';
-  const sizeCls = size === 'sm' ? 'px-4 py-2 text-[10px]' : 'px-6 py-3 text-xs';
-  const variantCls = {
-    primary: 'bg-neutral-950 text-ink-fg hover:bg-neutral-950/85',
-    secondary: 'border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800',
-    danger: 'border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 hover:bg-neutral-950 hover:text-ink-fg',
-  }[variant];
-  return (
-    <button
-      type={type ?? 'button'}
-      onClick={onClick}
-      disabled={disabled}
-      className={`${base} ${sizeCls} ${variantCls} ${className}`}
-    >
-      {children}
-    </button>
-  );
-}

@@ -105,53 +105,48 @@ export function InstructorListPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-ink-fg">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900">
       <Seo
         title="讲师 · SecondPlanet"
         description="来自一线的 AI / 云 / 安全 / 产品 讲师 — 正在写代码、做产品的人，不是 PPT 复读机"
         path="/instructors"
       />
 
-      {/* ───── Hero ───── */}
-      <section className="border-b border-neutral-200 bg-neutral-0 dark:border-neutral-800 dark:bg-neutral-900">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16 lg:px-8">
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-neutral-500">/ Instructors</p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tighter md:text-6xl">
-            来自一线的讲师
-          </h1>
-          <p className="mt-4 max-w-2xl text-base text-neutral-600">
-            不是 PPT 复读机, 是正在写代码、正在做产品的人。<br />
-            按专长筛选, 找到你下一段学习的引路人。
-          </p>
-
-          {/* 搜索框 */}
-          <div className="mt-8 max-w-xl">
-            <SearchInput
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="搜索讲师名字 / 头衔 / 一句话简介…"
-              leftAddon={<SearchIcon className="h-4 w-4" />}
-              ariaLabel="搜索讲师"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ───── 主体 ───── */}
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
-          {/* 左侧 — 筛选侧栏 */}
-          <aside className="space-y-6">
-            {/* 专长 chip */}
+      {/* ───── Header + 横向筛选区（对齐 CourseListPage） ───── */}
+      <section className="border-b border-neutral-200/80 bg-neutral-0">
+        <div className="mx-auto max-w-6xl px-4 pt-7 pb-5 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-500">专长</h2>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
+                来自一线的讲师
+              </h1>
+              <p className="mt-1 text-sm text-neutral-500">
+                不是 PPT 复读机，是正在写代码、正在做产品的人。按专长筛选，找到你下一段学习的引路人。
+              </p>
+            </div>
+
+            <div className="w-full sm:max-w-xs shrink-0">
+              <SearchInput
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="搜索讲师名字 / 头衔 / 一句话简介…"
+                leftAddon={<SearchIcon className="h-4 w-4" />}
+                ariaLabel="搜索讲师"
+                fullWidth
+              />
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 min-w-0">
               {expertisesQuery.isLoading ? (
-                <div className="mt-3 space-y-2">
-                  <Skeleton className="h-7 w-full" />
-                  <Skeleton className="h-7 w-3/4" />
+                <div className="flex gap-2">
+                  <Skeleton className="h-7 w-16 rounded-full" />
+                  <Skeleton className="h-7 w-20 rounded-full" />
+                  <Skeleton className="h-7 w-20 rounded-full" />
                 </div>
               ) : (
-                <div className="mt-3 flex flex-wrap gap-2">
+                <>
                   <Chip
                     active={!activeExpertiseId}
                     onClick={() => setUrlParam('expertise', null)}
@@ -165,102 +160,96 @@ export function InstructorListPage() {
                       label={e.label}
                     />
                   ))}
-                </div>
+                </>
+              )}
+
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput('');
+                    setSearchParams(new URLSearchParams(), { replace: true });
+                  }}
+                  className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs text-neutral-500 hover:text-neutral-900 transition-colors"
+                >
+                  <XIcon className="h-3.5 w-3.5" /> 清除筛选
+                </button>
               )}
             </div>
 
-            {/* 排序 */}
-            <div>
-              <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-500">排序</h2>
-              <div className="mt-3 flex flex-wrap gap-1">
-                {SORT_OPTIONS.map((o) => (
-                  <button
-                    key={o.key}
-                    type="button"
-                    onClick={() => setUrlParam('sort', o.key === 'orderIndex' ? null : o.key)}
-                    className={cn(
-                      'flex h-9 items-center px-3 text-left text-sm transition-colors',
-                      sort === o.key
-                        ? 'bg-neutral-950 text-ink-fg'
-                        : 'border border-neutral-200 text-neutral-700 hover:border-neutral-900 dark:border-neutral-800 dark:text-neutral-600',
-                    )}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 清除 */}
-            {hasActiveFilter && (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setSearchInput('');
-                  setSearchParams(new URLSearchParams(), { replace: true });
-                }}
-                className="text-xs"
-              >
-                <XIcon className="h-3.5 w-3.5" /> 清除全部筛选
-              </Button>
-            )}
-          </aside>
-
-          {/* 右侧 — 列表 */}
-          <section>
-            {/* 计数 + 排序条 (移动端) */}
-            <div className="mb-5 flex items-center justify-between text-sm text-neutral-500">
-              <span>共 {total} 位讲师</span>
-            </div>
-
-            {listQuery.isError ? (
-              <QueryErrorState
-                error={listQuery.error}
-                onRetry={() => listQuery.refetch()}
-                title="无法加载讲师列表"
-              />
-            ) : listQuery.isLoading ? (
-              <InstructorGridSkeleton />
-            ) : items.length === 0 ? (
-              <EmptyState
-                icon={<GraduationCap className="h-5 w-5" />}
-                title="没有匹配的讲师"
-                description="试试清除筛选, 或换个搜索词。"
-              />
-            ) : (
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {items.map((inst) => (
-                  <InstructorCard key={inst.id} instructor={inst} />
-                ))}
-              </div>
-            )}
-
-            {/* 分页 */}
-            {totalPages > 1 && (
-              <div className="mt-10 flex items-center justify-center gap-2 text-sm">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setUrlParam('page', String(Math.max(1, page - 1)))}
+            <div className="shrink-0 flex items-center gap-1.5">
+              {SORT_OPTIONS.map((o) => (
+                <button
+                  key={o.key}
+                  type="button"
+                  onClick={() => setUrlParam('sort', o.key === 'orderIndex' ? null : o.key)}
+                  className={cn(
+                    'inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors',
+                    sort === o.key
+                      ? 'bg-neutral-900 text-neutral-0'
+                      : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900',
+                  )}
                 >
-                  上一页
-                </Button>
-                <span className="text-neutral-500">
-                  {page} / {totalPages}
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setUrlParam('page', String(Math.min(totalPages, page + 1)))}
-                >
-                  下一页
-                </Button>
-              </div>
-            )}
-          </section>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
+      </section>
+
+      {/* ───── 主体 ───── */}
+      <main className="mx-auto max-w-6xl px-4 py-8 pb-16 sm:px-6 lg:px-8">
+        <div className="mb-5 flex items-center justify-between text-xs text-neutral-500 tabular-nums">
+          <span>共 {total} 位讲师</span>
+        </div>
+
+        {listQuery.isError ? (
+          <QueryErrorState
+            error={listQuery.error}
+            onRetry={() => listQuery.refetch()}
+            title="无法加载讲师列表"
+          />
+        ) : listQuery.isLoading ? (
+          <InstructorGridSkeleton />
+        ) : items.length === 0 ? (
+          <EmptyState
+            icon={<GraduationCap className="h-5 w-5" />}
+            title="没有匹配的讲师"
+            description="试试清除筛选, 或换个搜索词。"
+          />
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((inst) => (
+              <InstructorCard key={inst.id} instructor={inst} />
+            ))}
+          </div>
+        )}
+
+        {/* 分页 */}
+        {totalPages > 1 && (
+          <div className="mt-10 flex items-center justify-center gap-2 text-sm">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page <= 1}
+              onClick={() => setUrlParam('page', String(Math.max(1, page - 1)))}
+            >
+              上一页
+            </Button>
+            <span className="text-neutral-500 tabular-nums">
+              {page} / {totalPages}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page >= totalPages}
+              onClick={() => setUrlParam('page', String(Math.min(totalPages, page + 1)))}
+            >
+              下一页
+            </Button>
+          </div>
+        )}
       </main>
     </div>
   );
@@ -272,10 +261,10 @@ function Chip({ active, onClick, label }: { active: boolean; onClick: () => void
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-8 items-center px-3 py-1 text-xs font-semibold transition-colors',
+        'shrink-0 whitespace-nowrap inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
         active
-          ? 'bg-neutral-950 text-ink-fg'
-          : 'border border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-neutral-900 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-950',
+          ? 'bg-neutral-900 text-neutral-0'
+          : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900',
       )}
     >
       {label}
@@ -287,10 +276,10 @@ function InstructorCard({ instructor }: { instructor: InstructorSummary }) {
   return (
     <Link
       to={`/instructors/${instructor.slug}`}
-      className="group flex h-full flex-col border border-neutral-200 bg-neutral-0 p-5 transition-colors hover:border-neutral-900 dark:border-neutral-800 dark:bg-neutral-900"
+      className="group flex h-full flex-col rounded-2xl border border-neutral-200/80 bg-neutral-0 p-5 shadow-sm transition-colors hover:border-neutral-300"
     >
       <div className="flex items-start gap-4">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-950 text-2xl font-bold text-ink-fg">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-50 text-xl font-bold text-brand-700">
           {instructor.avatarUrl ? (
             <img src={instructor.avatarUrl} alt={`${instructor.name} 的头像`} className="h-full w-full object-cover" />
           ) : (
@@ -298,9 +287,11 @@ function InstructorCard({ instructor }: { instructor: InstructorSummary }) {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-lg font-bold group-hover:underline">{instructor.name}</h3>
+          <h3 className="truncate text-base font-bold text-neutral-900 group-hover:text-brand-700 transition-colors">
+            {instructor.name}
+          </h3>
           {instructor.title && (
-            <p className="truncate text-sm text-neutral-600">
+            <p className="mt-0.5 truncate text-xs text-neutral-500">
               {[instructor.title, instructor.company].filter(Boolean).join(' · ')}
             </p>
           )}
@@ -308,25 +299,25 @@ function InstructorCard({ instructor }: { instructor: InstructorSummary }) {
       </div>
 
       {instructor.headline && (
-        <p className="mt-4 line-clamp-2 text-sm leading-6 text-neutral-700 dark:text-neutral-600">
+        <p className="mt-4 line-clamp-2 text-sm leading-6 text-neutral-600">
           {instructor.headline}
         </p>
       )}
 
       <div className="mt-4 flex flex-wrap gap-1.5">
         {instructor.expertiseLinks.slice(0, 3).map(({ expertise }) => (
-          <span key={expertise.id} className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
+          <span key={expertise.id} className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-neutral-700">
             {expertise.label}
           </span>
         ))}
         {instructor.expertiseLinks.length > 3 && (
-          <span className="text-[10px] text-neutral-500">+{instructor.expertiseLinks.length - 3}</span>
+          <span className="text-[11px] text-neutral-500">+{instructor.expertiseLinks.length - 3}</span>
         )}
       </div>
 
-      <div className="mt-auto flex items-center justify-between border-t border-neutral-100 pt-4 text-xs text-neutral-500 dark:border-neutral-800">
+      <div className="mt-auto flex items-center justify-between border-t border-neutral-200/70 pt-3.5 mt-5 text-xs text-neutral-500">
         <span className="inline-flex items-center gap-1.5">
-          <BookOpen className="h-3.5 w-3.5" />
+          <BookOpen className="h-3.5 w-3.5 text-brand-700" />
           {instructor._count.courseLinks} 门课程
         </span>
         {instructor.yearsOfExperience != null && (
@@ -339,11 +330,11 @@ function InstructorCard({ instructor }: { instructor: InstructorSummary }) {
 
 function InstructorGridSkeleton() {
   return (
-    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="space-y-3 border border-neutral-200 bg-neutral-0 p-5 dark:border-neutral-800 dark:bg-neutral-900">
+        <div key={i} className="space-y-3 rounded-2xl border border-neutral-200/80 bg-neutral-0 p-5">
           <div className="flex items-start gap-4">
-            <Skeleton variant="circle" className="h-16 w-16" />
+            <Skeleton variant="circle" className="h-14 w-14" />
             <div className="flex-1 space-y-2">
               <Skeleton className="h-5 w-3/4" />
               <Skeleton className="h-4 w-1/2" />
@@ -351,8 +342,8 @@ function InstructorGridSkeleton() {
           </div>
           <Skeleton className="h-12 w-full" />
           <div className="flex gap-1.5">
-            <Skeleton className="h-5 w-12" />
-            <Skeleton className="h-5 w-16" />
+            <Skeleton className="h-5 w-12 rounded-full" />
+            <Skeleton className="h-5 w-16 rounded-full" />
           </div>
         </div>
       ))}

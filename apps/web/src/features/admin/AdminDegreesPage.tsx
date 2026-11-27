@@ -6,7 +6,14 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import api from '../../lib/api';
 import { aiApi } from '../../lib/aiApi';
 import { AiGeneratePanel } from '../../components/AiGeneratePanel';
-import { AdminField, AdminSelect, AdminButton, AdminLabel } from './components/AdminForm';
+import {
+  AdminPageHeader,
+  AdminField,
+  AdminSelect,
+  AdminButton,
+  AdminLabel,
+  ADMIN_INPUT_CLASS,
+} from './components/AdminForm';
 
 interface Degree {
   id: string;
@@ -216,27 +223,29 @@ export function AdminDegreesPage() {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
-        <div>
-          <div className="text-xs font-semibold text-brand-700 mb-1">Admin · Learning Paths</div>
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">学习路径管理</h2>
-        </div>
-        <button
-          onClick={() => {
-            if (isFormOpen) resetForm();
-            else setIsCreating(true);
-          }}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-neutral-900 text-neutral-0 text-xs font-semibold hover:bg-neutral-800 transition-colors"
-        >
-          <Plus className="w-4 h-4" /> {isFormOpen ? '取消' : '新增路径'}
-        </button>
-      </div>
+      <AdminPageHeader
+        eyebrow="Admin · Learning Paths"
+        title="学习路径管理"
+        actions={
+          <AdminButton
+            onClick={() => {
+              if (isFormOpen) resetForm();
+              else setIsCreating(true);
+            }}
+          >
+            <Plus className="w-4 h-4" /> {isFormOpen ? '取消' : '新增路径'}
+          </AdminButton>
+        }
+      />
 
       {isFormOpen && (
-        <form onSubmit={handleSubmit} className="border-2 border-neutral-900 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 p-6 mb-8">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-4">
-            {editingId ? '/ Edit Degree' : '/ New Degree'}
-          </div>
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-2xl border border-neutral-200/80 bg-neutral-0 p-6 mb-8 shadow-sm"
+        >
+          <h3 className="text-base font-bold text-neutral-900 mb-4">
+            {editingId ? '编辑学习路径' : '新建学习路径'}
+          </h3>
 
           {!editingId && (
             <AiGeneratePanel
@@ -314,28 +323,30 @@ export function AdminDegreesPage() {
           </div>
 
           {/* 学位 ↔ 课程 绑定 (P0 修复: 加 course 选择 UI) */}
-          <div className="mt-6 pt-4 border-t-2 border-neutral-900 dark:border-neutral-800">
-            <AdminLabel>绑定课程 ({form.courseIds.length} 门已选, 顺序 = 学位学习路径)</AdminLabel>
+          <div className="mt-6 pt-5 border-t border-neutral-200">
+            <AdminLabel>绑定课程 ({form.courseIds.length} 门已选，顺序 = 学位学习路径)</AdminLabel>
 
             {/* 已选顺序(可上下移动 / 移除) */}
             {form.courseIds.length > 0 && (
-              <ol className="mb-3 border border-neutral-900 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800">
+              <ol className="mb-3 rounded-xl border border-neutral-200 divide-y divide-neutral-200/60 overflow-hidden">
                 {form.courseIds.map((cid, idx) => {
                   const c = courses?.find((x) => x.id === cid);
                   return (
                     <li
                       key={cid}
-                      className="flex items-center gap-2 px-3 py-2 text-sm bg-neutral-0 dark:bg-neutral-100"
+                      className="flex items-center gap-2 px-3.5 py-2.5 text-sm bg-neutral-0"
                     >
-                      <span className="font-bold text-neutral-400 w-6">{String(idx + 1).padStart(2, '0')}</span>
-                      <span className="flex-1 truncate text-neutral-900 dark:text-neutral-900">
+                      <span className="font-mono text-xs font-semibold text-neutral-400 w-6">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="flex-1 truncate text-neutral-900 font-medium">
                         {c?.title ?? cid}
                       </span>
                       <button
                         type="button"
                         onClick={() => moveCourse(cid, -1)}
                         disabled={idx === 0}
-                        className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 disabled:opacity-30"
+                        className="px-2 py-1 text-xs font-semibold rounded-lg border border-neutral-200 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors disabled:opacity-30"
                         title="上移"
                       >
                         ↑
@@ -344,7 +355,7 @@ export function AdminDegreesPage() {
                         type="button"
                         onClick={() => moveCourse(cid, 1)}
                         disabled={idx === form.courseIds.length - 1}
-                        className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 disabled:opacity-30"
+                        className="px-2 py-1 text-xs font-semibold rounded-lg border border-neutral-200 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors disabled:opacity-30"
                         title="下移"
                       >
                         ↓
@@ -352,7 +363,7 @@ export function AdminDegreesPage() {
                       <button
                         type="button"
                         onClick={() => toggleCourse(cid)}
-                        className="p-1 hover:bg-neutral-950 hover:text-ink-fg"
+                        className="p-1.5 rounded-lg text-neutral-500 hover:bg-danger-100 hover:text-danger-700 transition-colors"
                         title="移除"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -369,11 +380,11 @@ export function AdminDegreesPage() {
               value={courseSearch}
               onChange={(e) => setCourseSearch(e.target.value)}
               placeholder="搜索课程标题或讲师..."
-              className="w-full px-3 py-2 mb-2 text-sm bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 focus:outline-none"
+              className={`${ADMIN_INPUT_CLASS} mb-2.5`}
             />
-            <div className="max-h-64 overflow-y-auto border border-neutral-900 dark:border-neutral-800">
+            <div className="max-h-64 overflow-y-auto rounded-xl border border-neutral-200 divide-y divide-neutral-200/60">
               {filteredCourses.length === 0 ? (
-                <div className="p-4 text-center text-xs text-neutral-600">无匹配课程</div>
+                <div className="p-4 text-center text-xs text-neutral-500">无匹配课程</div>
               ) : (
                 filteredCourses.map((c) => {
                   const selected = form.courseIds.includes(c.id);
@@ -382,32 +393,42 @@ export function AdminDegreesPage() {
                       key={c.id}
                       type="button"
                       onClick={() => toggleCourse(c.id)}
-                      className={`w-full flex items-center gap-2 px-3 py-2 text-left text-sm border-b last:border-b-0 border-neutral-100 dark:border-neutral-800 transition-colors ${
+                      className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-sm transition-colors ${
                         selected
-                          ? 'bg-neutral-950 text-white'
-                          : 'bg-neutral-0 dark:bg-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-800'
+                          ? 'bg-brand-50 text-brand-900 font-medium'
+                          : 'bg-neutral-0 text-neutral-700 hover:bg-neutral-50'
                       }`}
                     >
                       <span
-                        className={`w-5 h-5 flex items-center justify-center border ${
-                          selected ? 'border-white bg-neutral-0 text-neutral-900' : 'border-neutral-900 dark:border-neutral-800'
+                        className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 transition-colors ${
+                          selected
+                            ? 'border-brand-700 bg-brand-700 text-ink-fg'
+                            : 'border-neutral-300 bg-neutral-0'
                         }`}
                       >
                         {selected && <Check className="w-3 h-3" />}
                       </span>
                       <span className="flex-1 truncate">{c.title}</span>
-                      <span className="text-[10px] uppercase tracking-widest opacity-70">{c.status}</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          selected
+                            ? 'bg-brand-100 text-brand-700'
+                            : 'bg-neutral-100 text-neutral-600'
+                        }`}
+                      >
+                        {c.status}
+                      </span>
                     </button>
                   );
                 })
               )}
             </div>
-            <p className="mt-2 text-[10px] text-neutral-600">
-              提示:已选课程的顺序 = 学位学习路径的步骤顺序,提交后绑定到学位。
+            <p className="mt-2 text-xs text-neutral-500">
+              提示：已选课程的顺序 = 学位学习路径的步骤顺序，提交后绑定到学位。
             </p>
           </div>
 
-          <div className="flex gap-2 mt-6 pt-4 border-t border-neutral-100">
+          <div className="flex gap-2 mt-6 pt-4 border-t border-neutral-200/80">
             <AdminButton type="submit" disabled={isSubmitting}>
               {editingId ? '保存修改' : '保存学位'}
             </AdminButton>
@@ -465,7 +486,7 @@ export function AdminDegreesPage() {
               </button>
               <button
                 onClick={() => setPendingDelete(degree)}
-                className="p-2 rounded-lg text-neutral-500 hover:bg-danger-50 hover:text-danger-700 transition-colors"
+                className="p-2 rounded-lg text-neutral-500 hover:bg-danger-100 hover:text-danger-700 transition-colors"
                 title="删除"
               >
                 <Trash2 className="w-3.5 h-3.5" />

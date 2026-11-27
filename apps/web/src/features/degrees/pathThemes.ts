@@ -9,14 +9,13 @@ export interface PathTheme {
   audience: string;
   outcome: string;
   iconKey: PathIconKey;
-  topBarClass: string;
-  softBgClass: string;
-  borderAccentClass: string;
+  iconBoxClass: string;
   pillClass: string;
   nodeClass: string;
   accentTextClass: string;
   cardHoverClass: string;
   ringClass: string;
+  borderAccentClass: string;
 }
 
 export const PATH_ICON_MAP: Record<PathIconKey, LucideIcon> = {
@@ -27,53 +26,50 @@ export const PATH_ICON_MAP: Record<PathIconKey, LucideIcon> = {
 
 const AGENT_THEME: PathTheme = {
   id: 'agent',
-  code: 'TRACK · 01 // AGENT',
+  code: '路线 01',
   tierLabel: '高阶工程实战',
   audience: '有编程基础 · 目标上线真实 AI Agent 与企业级 RAG',
   outcome: '独立交付 ReAct / MCP 编排、混合检索与 vLLM 高并发服务',
   iconKey: 'cpu',
-  topBarClass: 'bg-brand-700',
-  softBgClass: 'bg-brand-50',
-  borderAccentClass: 'border-brand-300',
-  pillClass: 'bg-brand-100 text-brand-700',
-  nodeClass: 'bg-brand-700 text-ink-fg',
+  iconBoxClass: 'bg-brand-50 text-brand-700 border border-brand-300/60',
+  pillClass: 'bg-brand-50 text-brand-700',
+  nodeClass: 'bg-neutral-900 text-neutral-0',
   accentTextClass: 'text-brand-700',
-  cardHoverClass: 'hover:border-brand-500',
-  ringClass: 'ring-brand-500/30',
+  cardHoverClass: 'hover:border-neutral-300',
+  ringClass: 'ring-brand-500/20',
+  borderAccentClass: 'border-brand-300',
 };
 
 const EXPLORER_THEME: PathTheme = {
   id: 'explorer',
-  code: 'TRACK · 02 // EXPLORER',
+  code: '路线 02',
   tierLabel: '零基础启蒙',
   audience: '跨界新手 · 零门槛建立 AI、Python 与云计算认知',
   outcome: '理解 AI 核心原理，亲手编写首个 Python 程序并看懂云架构',
   iconKey: 'compass',
-  topBarClass: 'bg-info-700',
-  softBgClass: 'bg-info-100/70',
-  borderAccentClass: 'border-info-500/40',
-  pillClass: 'bg-info-100 text-info-700',
-  nodeClass: 'bg-info-700 text-ink-fg',
-  accentTextClass: 'text-info-700',
-  cardHoverClass: 'hover:border-info-500',
-  ringClass: 'ring-info-500/30',
+  iconBoxClass: 'bg-neutral-100 text-neutral-700 border border-neutral-200',
+  pillClass: 'bg-neutral-100 text-neutral-700',
+  nodeClass: 'bg-neutral-900 text-neutral-0',
+  accentTextClass: 'text-brand-700',
+  cardHoverClass: 'hover:border-neutral-300',
+  ringClass: 'ring-brand-500/20',
+  borderAccentClass: 'border-brand-300',
 };
 
 const SECURITY_THEME: PathTheme = {
   id: 'security',
-  code: 'TRACK · 03 // SECURITY',
+  code: '路线 03',
   tierLabel: '安全防御专项',
   audience: '工程探索者 · 系统掌握加密机制与白帽实战防御',
   outcome: '建立端到端信息安全与漏洞攻防思维，守护系统与隐私边界',
   iconKey: 'shield',
-  topBarClass: 'bg-warning-700',
-  softBgClass: 'bg-warning-100/70',
-  borderAccentClass: 'border-warning-500/40',
-  pillClass: 'bg-warning-100 text-warning-700',
-  nodeClass: 'bg-warning-700 text-ink-fg',
-  accentTextClass: 'text-warning-700',
-  cardHoverClass: 'hover:border-warning-500',
-  ringClass: 'ring-warning-500/30',
+  iconBoxClass: 'bg-neutral-100 text-neutral-700 border border-neutral-200',
+  pillClass: 'bg-neutral-100 text-neutral-700',
+  nodeClass: 'bg-neutral-900 text-neutral-0',
+  accentTextClass: 'text-brand-700',
+  cardHoverClass: 'hover:border-neutral-300',
+  ringClass: 'ring-brand-500/20',
+  borderAccentClass: 'border-brand-300',
 };
 
 const FALLBACK_THEMES: readonly PathTheme[] = [
@@ -83,7 +79,7 @@ const FALLBACK_THEMES: readonly PathTheme[] = [
 ];
 
 /**
- * Resolve visual blueprint theme, learner persona, and capstone outcome
+ * Resolve visual theme, learner persona, and capstone outcome
  * for a Learning Path by title keywords with deterministic fallback by index.
  */
 export function getPathTheme(title: string, idx = 0): PathTheme {

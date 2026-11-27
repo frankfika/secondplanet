@@ -22,19 +22,19 @@ const PRINCIPLES = [
 
 export function AboutPage() {
   return (
-    <div className="bg-neutral-50 dark:bg-neutral-950 text-neutral-900">
+    <div className="bg-neutral-50 text-neutral-900">
       <Seo
         title="关于我们"
         description="SecondPlanet 致力于让 AI 时代的能力可学习、可实践、可验证。"
         path="/about"
       />
 
-      <section className="border-b border-neutral-200 bg-neutral-0 dark:bg-neutral-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-          <p className="text-xs font-bold uppercase tracking-[0.24em] text-neutral-600 mb-4">
-            / About SecondPlanet
+      <section className="border-b border-neutral-200/80 bg-neutral-0">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+          <p className="inline-flex items-center rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 mb-5">
+            关于 SecondPlanet
           </p>
-          <h1 className="max-w-4xl text-4xl md:text-6xl font-bold tracking-tight">
+          <h1 className="max-w-4xl text-4xl md:text-5xl font-bold tracking-tight leading-[1.12] text-neutral-900">
             让 AI 时代的能力
             <br />
             可学习、可实践、可验证
@@ -46,14 +46,19 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
-        <h2 className="text-2xl md:text-3xl font-bold tracking-tight mb-8">我们坚持的三件事</h2>
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
+        <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-neutral-900 mb-8">我们坚持的三件事</h2>
         <div className="grid md:grid-cols-3 gap-5">
           {PRINCIPLES.map(({ icon: Icon, title, description }) => (
-            <article key={title} className="border border-neutral-200 bg-neutral-0 dark:bg-neutral-100 p-6">
-              <Icon className="w-6 h-6 mb-8" aria-hidden="true" />
-              <h3 className="text-lg font-bold">{title}</h3>
-              <p className="mt-3 text-sm leading-6 text-neutral-600">{description}</p>
+            <article
+              key={title}
+              className="rounded-2xl border border-neutral-200/80 bg-neutral-0 p-6 shadow-sm"
+            >
+              <span className="mb-6 flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                <Icon className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <h3 className="text-lg font-bold text-neutral-900">{title}</h3>
+              <p className="mt-2.5 text-sm leading-6 text-neutral-600">{description}</p>
             </article>
           ))}
         </div>
@@ -61,13 +66,13 @@ export function AboutPage() {
         <div className="mt-10 flex flex-wrap gap-3">
           <Link
             to="/courses"
-            className="inline-flex min-h-12 items-center gap-2 bg-neutral-950 text-ink-fg px-5 py-3 text-sm font-bold"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-700 text-ink-fg px-6 py-3 text-sm font-semibold hover:bg-brand-900 transition-colors shadow-sm"
           >
             浏览课程 <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
           <Link
             to="/enterprise"
-            className="inline-flex min-h-12 items-center gap-2 border border-neutral-900 px-5 py-3 text-sm font-bold hover:bg-neutral-100"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-neutral-300 bg-neutral-0 text-neutral-900 px-6 py-3 text-sm font-semibold hover:bg-neutral-100 transition-colors"
           >
             企业合作
           </Link>

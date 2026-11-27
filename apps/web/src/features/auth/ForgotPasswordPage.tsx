@@ -60,8 +60,8 @@ export function ForgotPasswordPage() {
       </header>
 
       {submitted ? (
-        <Card variant="default" padding="md" className="mt-6 text-center">
-          <CheckCircle2 className="mx-auto h-10 w-10 text-success-500" />
+        <Card variant="default" padding="md" className="mt-6 rounded-2xl text-center">
+          <CheckCircle2 className="mx-auto h-10 w-10 text-success-700" />
           <h2 className="mt-3 font-semibold text-neutral-900">请检查你的邮箱</h2>
           <p className="mt-2 text-sm text-neutral-600">
             如果该邮箱对应可用的本地账号，你会收到一封 30 分钟内有效的重置邮件。
@@ -79,12 +79,12 @@ export function ForgotPasswordPage() {
             required
             fullWidth
           />
-          {error && <p role="alert" className="text-sm text-danger-500">{error}</p>}
+          {error && <p role="alert" className="text-sm text-danger-700">{error}</p>}
           <Button type="submit" isLoading={busy} fullWidth>发送重置邮件</Button>
         </form>
       ) : (
-        <Card variant="default" padding="md" className="mt-6 text-center">
-          <MailWarning className="mx-auto h-10 w-10 text-warning-500" />
+        <Card variant="default" padding="md" className="mt-6 rounded-2xl text-center">
+          <MailWarning className="mx-auto h-10 w-10 text-warning-700" />
           <h2 className="mt-3 font-semibold text-neutral-900">请联系平台管理员</h2>
           <p className="mt-2 text-sm text-neutral-600">
             当前环境尚未配置邮件投递。管理员可以生成一次性临时密码，登录后系统会要求立即修改。
@@ -94,7 +94,7 @@ export function ForgotPasswordPage() {
 
       <Link
         to="/auth/login"
-        className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 text-sm font-semibold underline underline-offset-2"
+        className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 text-sm font-medium text-brand-700 hover:text-brand-900 transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />返回登录
       </Link>

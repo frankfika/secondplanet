@@ -243,7 +243,7 @@ export function HackathonDetailPage() {
           <main className="md:col-span-7 md:col-start-6 md:row-start-1 md:row-span-2 space-y-6 min-w-0">
             <div>
               {invitePreview && invitePreview.hackathon?.id === hackathon.id && (
-                <div className="mb-4 rounded-2xl border border-brand-200/80 bg-brand-50/80 px-4 py-3 flex items-start gap-2.5">
+                <div className="mb-4 rounded-2xl border border-brand-300/80 bg-brand-50/80 px-4 py-3 flex items-start gap-2.5">
                   <UserPlus className="w-4 h-4 text-brand-700 shrink-0 mt-0.5" />
                   <div className="min-w-0 text-sm">
                     <p className="font-medium text-neutral-900">
@@ -263,9 +263,9 @@ export function HackathonDetailPage() {
               </h1>
               {hackathon.tagline?.trim() && (
                 <div className="mt-3.5 rounded-2xl bg-neutral-950 text-ink-fg border border-neutral-800 border-l-4 border-l-brand-500 px-4 sm:px-5 py-3.5 shadow-sm">
-                  <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold uppercase tracking-widest text-brand-300 mb-1">
-                    <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>EVENT HOOK · 一句话看点</span>
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-300 mb-1">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>一句话看点</span>
                   </div>
                   <p className="text-base sm:text-lg font-bold text-ink-fg leading-snug">
                     「{hackathon.tagline.trim()}」

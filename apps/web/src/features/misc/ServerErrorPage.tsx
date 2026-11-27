@@ -92,7 +92,7 @@ export function ServerErrorPage({ error, onRetry }: ServerErrorPageProps) {
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center justify-between gap-6 bg-neutral-950 text-ink-fg px-6 py-4 font-bold uppercase tracking-wider text-sm hover:bg-neutral-950/85 transition-colors min-h-[48px]"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-700 text-ink-fg px-6 py-3 font-semibold text-sm hover:bg-brand-900 transition-colors min-h-[44px] shadow-sm"
           >
             <span className="flex items-center gap-2">
               <RefreshCw className="w-4 h-4" aria-hidden="true" />
@@ -106,21 +106,21 @@ export function ServerErrorPage({ error, onRetry }: ServerErrorPageProps) {
         </>
       }
       footer={
-        <div className="text-sm text-neutral-600 space-y-4">
+        <div className="text-sm text-neutral-600 space-y-5">
           {/* 错误码 — 截图给客服 */}
           <div>
-            <div className="flex items-center gap-2 mb-2 font-bold uppercase text-[10px] tracking-[0.3em] text-neutral-900">
-              <I18nText k="error.500.id" default="/ Error ID" />
+            <div className="flex items-center gap-2 mb-2 font-semibold text-xs text-neutral-900">
+              <I18nText k="error.500.id" default="错误码" />
             </div>
             <div className="flex items-center gap-2">
-              <code className="flex-1 px-3 py-2 bg-neutral-50 border border-neutral-900/20 text-neutral-900 font-mono text-xs break-all">
+              <code className="flex-1 px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200/80 text-neutral-900 font-mono text-xs break-all">
                 {errorId}
               </code>
               <button
                 type="button"
                 onClick={copyErrorId}
                 aria-label="复制错误码"
-                className="inline-flex items-center gap-1 px-3 py-2 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 text-xs font-bold uppercase tracking-wider"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-neutral-300 bg-neutral-0 text-neutral-900 hover:bg-neutral-100 text-xs font-semibold transition-colors"
               >
                 <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                 <I18nText k="error.500.id.copy" default="Copy" />
@@ -130,11 +130,11 @@ export function ServerErrorPage({ error, onRetry }: ServerErrorPageProps) {
 
           {/* 联系客服 */}
           <div>
-            <div className="flex items-center gap-2 mb-2 font-bold uppercase text-[10px] tracking-[0.3em] text-neutral-900">
-              <Mail className="w-4 h-4" aria-hidden="true" />
-              <I18nText k="error.500.contact" default="/ Contact" />
+            <div className="flex items-center gap-2 mb-2 font-semibold text-xs text-neutral-900">
+              <Mail className="w-4 h-4 text-brand-700" aria-hidden="true" />
+              <I18nText k="error.500.contact" default="联系支持" />
             </div>
-            <p className="mb-1">
+            <p className="mb-1.5">
               <I18nText
                 k="error.500.contact.desc"
                 default="把错误码 + 截图发给客服,工程师会优先排查:"
@@ -142,7 +142,7 @@ export function ServerErrorPage({ error, onRetry }: ServerErrorPageProps) {
             </p>
             <Link
               to="/enterprise#inquiry"
-              className="text-neutral-900 underline underline-offset-4 hover:text-neutral-800 font-bold"
+              className="text-brand-700 underline underline-offset-4 hover:text-brand-900 font-semibold transition-colors"
             >
               提交联系申请并附上错误码
             </Link>
@@ -150,7 +150,7 @@ export function ServerErrorPage({ error, onRetry }: ServerErrorPageProps) {
 
           {/* dev 模式显示原 message */}
           {import.meta.env.DEV && (
-            <pre className="mt-2 p-3 text-left text-xs bg-neutral-50 border border-neutral-900/20 text-neutral-900 rounded overflow-auto max-h-32">
+            <pre className="mt-2 p-3 text-left text-xs bg-neutral-50 border border-neutral-200/80 text-neutral-900 rounded-xl overflow-auto max-h-32">
               {String(errorMessage)}
             </pre>
           )}

@@ -164,12 +164,11 @@ export function ProviderButtons({
             }
             aria-label={disabled ? `${p.label} 暂不可用` : `用 ${p.label} 登录`}
             className={cn(
-              'relative flex flex-col items-center gap-1.5 p-3 rounded-lg',
-              'border border-neutral-200 bg-neutral-0',
-              'dark:border-neutral-200 dark:bg-neutral-100',
+              'relative flex flex-col items-center gap-1.5 p-3 rounded-xl',
+              'border border-neutral-200/80 bg-neutral-0',
               'transition-colors duration-150',
               !disabled &&
-                'hover:border-neutral-900 hover:-translate-y-px hover:shadow-md',
+                'hover:border-neutral-300 hover:bg-neutral-50 hover:shadow-sm',
               disabled &&
                 'opacity-50 cursor-not-allowed',
             )}
@@ -183,7 +182,7 @@ export function ProviderButtons({
               </span>
             )}
             {p.icon}
-            <span className="text-xs font-medium text-neutral-900 dark:text-neutral-900">
+            <span className="text-xs font-medium text-neutral-900">
               {p.label}
             </span>
           </button>

@@ -152,7 +152,7 @@ export function HackathonInviteDrawer({
 
   return (
     <Drawer open={open} onClose={onClose} title={`邀请好友 · ${hackathon.title}`} width={520}>
-      <div className="space-y-5">
+      <div className="p-5 space-y-5">
         {hackathon.inviteRewardEnabled && (
           <div className="rounded-2xl border border-brand-300/60 bg-brand-50/85 p-4 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -414,7 +414,7 @@ export function HackathonInviteDrawer({
                                   disabled={revokeMutation.isPending}
                                   onClick={() => revokeMutation.mutate(item.id)}
                                   title="撤销邀请"
-                                  className="p-2 rounded-lg text-neutral-500 hover:text-danger-700 hover:bg-danger-50 transition-colors"
+                                  className="p-2 rounded-lg text-neutral-500 hover:text-danger-700 hover:bg-danger-100 transition-colors"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>

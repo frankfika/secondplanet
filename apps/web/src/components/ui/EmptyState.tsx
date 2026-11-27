@@ -31,7 +31,7 @@ export function EmptyState({
     <div
       className={cn(
         'flex flex-col items-center justify-center text-center py-12 px-6',
-        'rounded-lg bg-neutral-50',
+        'rounded-2xl bg-neutral-50',
         'border border-dashed border-neutral-300',
         className,
       )}
@@ -39,7 +39,7 @@ export function EmptyState({
       {icon && (
         <div
           className={cn(
-            'w-12 h-12 rounded-sm flex items-center justify-center mb-4',
+            'w-12 h-12 rounded-xl flex items-center justify-center mb-4',
             'bg-neutral-100 text-neutral-700',
           )}
           aria-hidden="true"

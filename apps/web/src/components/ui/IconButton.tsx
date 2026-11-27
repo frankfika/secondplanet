@@ -25,16 +25,16 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
 }
 
 const baseClass =
-  'inline-flex items-center justify-center rounded-md ' +
+  'inline-flex items-center justify-center rounded-full ' +
   'transition-colors ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 ' +
-  'focus-visible:ring-offset-neutral-0 dark:focus-visible:ring-offset-neutral-950 ' +
+  'focus-visible:ring-offset-neutral-0 ' +
   'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none';
 
 const variantClass: Record<IconButtonVariant, string> = {
   default: 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900',
-  primary: 'bg-brand-700 text-white hover:bg-brand-900',
-  danger: 'text-danger-500 hover:bg-danger-100',
+  primary: 'bg-brand-700 text-ink-fg hover:bg-brand-900',
+  danger: 'text-danger-700 hover:bg-danger-100',
 };
 
 const sizeClass: Record<IconButtonSize, string> = {

@@ -60,11 +60,11 @@ export function NetworkErrorPage({ onRetry }: NetworkErrorPageProps) {
         <span className="flex items-center gap-3">
           {isOnline ? (
             <CheckCircle2
-              className="w-8 h-8 md:w-10 md:h-10 text-emerald-400"
+              className="w-7 h-7 md:w-8 md:h-8 text-success-700"
               aria-hidden="true"
             />
           ) : (
-            <WifiOff className="w-8 h-8 md:w-10 md:h-10" aria-hidden="true" />
+            <WifiOff className="w-7 h-7 md:w-8 md:h-8 text-neutral-700" aria-hidden="true" />
           )}
           <I18nText
             k={isOnline ? 'error.network.title.recovered' : 'error.network.title'}
@@ -91,7 +91,7 @@ export function NetworkErrorPage({ onRetry }: NetworkErrorPageProps) {
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center justify-between gap-6 bg-neutral-950 text-ink-fg px-6 py-4 font-bold uppercase tracking-wider text-sm hover:bg-neutral-950/85 transition-colors min-h-[48px]"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-700 text-ink-fg px-6 py-3 font-semibold text-sm hover:bg-brand-900 transition-colors min-h-[44px] shadow-sm"
           >
             <span className="flex items-center gap-2">
               <RefreshCw className="w-4 h-4" aria-hidden="true" />
@@ -107,11 +107,11 @@ export function NetworkErrorPage({ onRetry }: NetworkErrorPageProps) {
       footer={
         <div className="text-sm text-neutral-600">
           {/* 网络诊断清单 — 兜底场景的提示 */}
-          <div className="flex items-center gap-2 mb-3 font-bold uppercase text-[10px] tracking-[0.3em] text-neutral-900">
-            <Wifi className="w-4 h-4" aria-hidden="true" />
-            <I18nText k="error.network.diag" default="/ Troubleshooting" />
+          <div className="flex items-center gap-2 mb-3 font-semibold text-xs text-neutral-900">
+            <Wifi className="w-4 h-4 text-brand-700" aria-hidden="true" />
+            <I18nText k="error.network.diag" default="网络排查建议" />
           </div>
-          <ol className="space-y-2 list-decimal list-inside mb-4 leading-relaxed">
+          <ol className="space-y-2 list-decimal list-inside mb-5 leading-relaxed">
             <li>
               <I18nText
                 k="error.network.diag.1"
@@ -139,15 +139,15 @@ export function NetworkErrorPage({ onRetry }: NetworkErrorPageProps) {
           </ol>
           {/* 当前状态指示 */}
           <div
-            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-bold uppercase tracking-wider border ${
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold border ${
               isOnline
-                ? 'border-emerald-500/40 bg-emerald-50 text-emerald-700'
-                : 'border-red-500/40 bg-red-50 text-red-700'
+                ? 'border-success-500/30 bg-success-100 text-success-700'
+                : 'border-danger-500/30 bg-danger-100 text-danger-700'
             }`}
           >
             <span
               className={`w-2 h-2 rounded-full ${
-                isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
+                isOnline ? 'bg-success-500 animate-pulse' : 'bg-danger-500'
               }`}
               aria-hidden="true"
             />

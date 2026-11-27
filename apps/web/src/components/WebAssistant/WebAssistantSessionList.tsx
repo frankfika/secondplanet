@@ -87,12 +87,12 @@ export function WebAssistantSessionList({
                     onClick={() => onSelect(s.id)}
                     data-testid={`chat-session-${s.id}`}
                     className={cn(
-                      'w-full text-left px-3 py-2 rounded-md',
+                      'w-full text-left px-3 py-2 rounded-xl',
                       'flex flex-col gap-0.5',
                       'transition-colors',
                       isActive
-                        ? 'bg-neutral-950 text-ink-fg'
-                        : 'hover:bg-neutral-100 dark:hover:bg-neutral-200 text-neutral-900',
+                        ? 'bg-brand-50 text-brand-900'
+                        : 'hover:bg-neutral-100 text-neutral-900',
                     )}
                   >
                     <span className="text-sm font-medium truncate">
@@ -101,7 +101,7 @@ export function WebAssistantSessionList({
                     <span
                       className={cn(
                         'text-[11px]',
-                        isActive ? 'text-neutral-200' : 'text-neutral-600',
+                        isActive ? 'text-brand-700' : 'text-neutral-600',
                       )}
                     >
                       {s.messageCount} 条消息 · {formatTime(s.updatedAt)}

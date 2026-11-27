@@ -5,6 +5,7 @@ import { useApiMutation } from '../../hooks/useApiMutation';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import api from '../../lib/api';
 import { useEnum } from '../../lib/cms';
+import { AdminPageHeader, ADMIN_CARD_CLASS } from './components/AdminForm';
 
 interface Inquiry {
   id: string;
@@ -53,74 +54,73 @@ export function AdminEnterprisePage() {
 
   return (
     <div>
-      <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
-        <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
-            / Admin · Enterprise
+      <AdminPageHeader
+        eyebrow="Admin · Enterprise"
+        title="企业咨询"
+        actions={
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(['all', ...STATUS_OPTIONS] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setFilter(s)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  filter === s
+                    ? 'bg-neutral-900 text-neutral-0'
+                    : 'border border-neutral-200 bg-neutral-0 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900'
+                }`}
+              >
+                {s === 'all' ? '全部' : getInquiryLabel(s)}
+              </button>
+            ))}
           </div>
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">企业咨询</h2>
-        </div>
+        }
+      />
 
-        {/* Filter */}
-        <div className="flex border border-neutral-900 dark:border-neutral-800">
-          {(['all', ...STATUS_OPTIONS] as const).map((s, i) => (
-            <button
-              key={s}
-              onClick={() => setFilter(s)}
-              className={`px-3 py-2 text-[10px] font-bold uppercase tracking-widest ${
-                filter === s ? 'bg-neutral-950 text-white' : 'bg-neutral-0 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800'
-              } ${i < STATUS_OPTIONS.length ? 'border-r border-neutral-900 dark:border-neutral-800' : ''}`}
-            >
-              {s === 'all' ? '全部' : getInquiryLabel(s)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="border-2 border-neutral-900 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+      <div className={`${ADMIN_CARD_CLASS} overflow-hidden`}>
+        <div className="hidden md:grid md:grid-cols-12 gap-4 px-5 py-3.5 bg-neutral-50 border-b border-neutral-200/80 text-xs font-semibold text-neutral-500">
           <div className="col-span-12 md:col-span-1">#</div>
-          <div className="col-span-12 md:col-span-3">Company</div>
-          <div className="col-span-12 md:col-span-2">Contact</div>
-          <div className="col-span-12 md:col-span-2">Topic</div>
-          <div className="col-span-12 md:col-span-1">Team</div>
-          <div className="col-span-12 md:col-span-2">Status</div>
-          <div className="col-span-12 md:col-span-1 text-right">Action</div>
+          <div className="col-span-12 md:col-span-3">企业</div>
+          <div className="col-span-12 md:col-span-2">联系人</div>
+          <div className="col-span-12 md:col-span-2">主题</div>
+          <div className="col-span-12 md:col-span-1">团队规模</div>
+          <div className="col-span-12 md:col-span-2">状态</div>
+          <div className="col-span-12 md:col-span-1 text-right">操作</div>
         </div>
         {filtered?.map((inq, i) => (
           <div
             key={inq.id}
-            className={`border-b border-neutral-100 ${
-              expanded === inq.id ? 'bg-neutral-50 dark:bg-neutral-800' : 'hover:bg-neutral-50 dark:hover:bg-neutral-800'
+            className={`border-b border-neutral-100 last:border-b-0 ${
+              expanded === inq.id ? 'bg-neutral-50/80' : 'hover:bg-neutral-50/70'
             } transition-colors`}
           >
             <div
-              className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 items-center text-sm cursor-pointer"
+              className="grid grid-cols-1 md:grid-cols-12 gap-4 px-5 py-4 items-center text-sm cursor-pointer"
               onClick={() => setExpanded(expanded === inq.id ? null : inq.id)}
             >
-              <div className="col-span-12 md:col-span-1 text-[10px] font-bold text-neutral-400">
+              <div className="col-span-12 md:col-span-1 text-xs font-medium text-neutral-400 tabular-nums">
                 {String(i + 1).padStart(2, '0')}
               </div>
-              <div className="col-span-12 md:col-span-3 font-bold tracking-tight truncate flex items-center gap-2">
-                <Building2 className="w-3.5 h-3.5 shrink-0" /> {inq.company}
+              <div className="col-span-12 md:col-span-3 font-semibold text-neutral-900 truncate flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-brand-700 shrink-0" />
+                <span className="truncate">{inq.company}</span>
               </div>
-              <div className="col-span-12 md:col-span-2 text-xs">
-                <div className="font-bold">{inq.name}</div>
-                <div className="text-neutral-600">{inq.email}</div>
+              <div className="col-span-12 md:col-span-2 text-xs min-w-0">
+                <div className="font-semibold text-neutral-900 truncate">{inq.name}</div>
+                <div className="text-neutral-500 truncate">{inq.email}</div>
               </div>
               <div className="col-span-12 md:col-span-2 text-xs text-neutral-600 truncate">{inq.topic}</div>
-              <div className="col-span-12 md:col-span-1 text-[10px] font-bold uppercase tracking-widest">
+              <div className="col-span-12 md:col-span-1 text-xs font-medium text-neutral-700 tabular-nums">
                 {inq.teamSize}
               </div>
               <div className="col-span-12 md:col-span-2" onClick={(e) => e.stopPropagation()}>
                 <select
+                  aria-label="更新状态"
                   value={inq.status}
                   onChange={(e) =>
                     updateMutation.mutate({ id: inq.id, status: e.target.value as Inquiry['status'] })
                   }
-                  className={`px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 ${
-                    inq.status === 'pending' ? '' : ''
-                  }`}
+                  className="rounded-lg border border-neutral-200 bg-neutral-50/70 px-2.5 py-1.5 text-xs font-medium text-neutral-800 focus:border-brand-500 focus:bg-neutral-0 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-colors"
                 >
                   {STATUS_OPTIONS.map((s) => (
                     <option key={s} value={s}>
@@ -131,9 +131,11 @@ export function AdminEnterprisePage() {
               </div>
               <div className="col-span-12 md:col-span-1 flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                 <button
+                  type="button"
                   onClick={() => setPendingDelete(inq)}
-                  className="p-2 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
+                  className="p-2 rounded-lg text-danger-700 hover:bg-danger-100 transition-colors"
                   title="删除"
+                  aria-label={`删除 ${inq.company}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -142,65 +144,65 @@ export function AdminEnterprisePage() {
 
             {/* Expanded details */}
             {expanded === inq.id && (
-              <div className="px-6 pb-6 border-t border-neutral-100">
+              <div className="px-6 pb-6 border-t border-neutral-200/70 bg-neutral-50/50">
                 <div className="grid md:grid-cols-2 gap-6 mt-4 text-sm">
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
-                      / Contact
+                    <div className="text-xs font-semibold text-neutral-500 mb-2.5">
+                      联系人信息
                     </div>
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-2">
-                        <span className="text-neutral-600 w-16 text-[10px] font-bold uppercase tracking-widest">姓名</span>
-                        <span className="font-bold">{inq.name}</span>
+                        <span className="text-neutral-500 w-16 text-xs font-medium">姓名</span>
+                        <span className="font-semibold text-neutral-900">{inq.name}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-neutral-600 w-16 text-[10px] font-bold uppercase tracking-widest">邮箱</span>
-                        <a href={`mailto:${inq.email}`} className="font-medium hover:underline flex items-center gap-1">
-                          <Mail className="w-3 h-3" /> {inq.email}
+                        <span className="text-neutral-500 w-16 text-xs font-medium">邮箱</span>
+                        <a href={`mailto:${inq.email}`} className="font-medium text-brand-700 hover:underline flex items-center gap-1">
+                          <Mail className="w-3.5 h-3.5" /> {inq.email}
                         </a>
                       </div>
                       {inq.phone && (
                         <div className="flex items-center gap-2">
-                          <span className="text-neutral-600 w-16 text-[10px] font-bold uppercase tracking-widest">电话</span>
-                          <a href={`tel:${inq.phone}`} className="font-medium hover:underline flex items-center gap-1">
-                            <Phone className="w-3 h-3" /> {inq.phone}
+                          <span className="text-neutral-500 w-16 text-xs font-medium">电话</span>
+                          <a href={`tel:${inq.phone}`} className="font-medium text-brand-700 hover:underline flex items-center gap-1">
+                            <Phone className="w-3.5 h-3.5" /> {inq.phone}
                           </a>
                         </div>
                       )}
                       <div className="flex items-center gap-2">
-                        <span className="text-neutral-600 w-16 text-[10px] font-bold uppercase tracking-widest">公司</span>
-                        <span className="font-bold">{inq.company}</span>
+                        <span className="text-neutral-500 w-16 text-xs font-medium">公司</span>
+                        <span className="font-semibold text-neutral-900">{inq.company}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-neutral-600 w-16 text-[10px] font-bold uppercase tracking-widest">团队</span>
-                        <span className="font-bold">{inq.teamSize} 人</span>
+                        <span className="text-neutral-500 w-16 text-xs font-medium">团队</span>
+                        <span className="font-semibold text-neutral-900">{inq.teamSize} 人</span>
                       </div>
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
-                      / Topic
+                    <div className="text-xs font-semibold text-neutral-500 mb-2">
+                      咨询主题
                     </div>
-                    <div className="font-bold mb-3">{inq.topic}</div>
+                    <div className="font-semibold text-neutral-900 mb-3">{inq.topic}</div>
                     {inq.description && (
                       <>
-                        <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
-                          / Description
+                        <div className="text-xs font-semibold text-neutral-500 mb-2">
+                          需求描述
                         </div>
                         <p className="text-neutral-600 leading-relaxed whitespace-pre-wrap">{inq.description}</p>
                       </>
                     )}
                   </div>
                 </div>
-                <div className="mt-4 pt-4 border-t border-neutral-100 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-                  提交时间 / {new Date(inq.createdAt).toLocaleString('zh-CN')}
+                <div className="mt-4 pt-3.5 border-t border-neutral-200/70 text-xs text-neutral-400 tabular-nums">
+                  提交时间 · {new Date(inq.createdAt).toLocaleString('zh-CN')}
                 </div>
               </div>
             )}
           </div>
         ))}
         {(!filtered || filtered.length === 0) && (
-          <div className="p-16 text-center text-sm text-neutral-600">暂无企业咨询</div>
+          <div className="p-16 text-center text-sm text-neutral-500">暂无企业咨询</div>
         )}
       </div>
 

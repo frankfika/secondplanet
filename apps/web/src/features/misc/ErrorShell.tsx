@@ -54,33 +54,33 @@ export function ErrorShell({
   className = 'min-h-[80vh]',
 }: ErrorShellProps) {
   return (
-    <div className={`flex items-center justify-center bg-neutral-50 text-neutral-900 px-6 ${className}`}>
+    <div className={`flex items-center justify-center bg-neutral-50 text-neutral-900 px-4 sm:px-6 py-12 ${className}`}>
       <div className="max-w-2xl w-full">
-        <div className="rounded-lg border border-neutral-200 bg-neutral-0 overflow-hidden">
-          {/* Hero — 大错误码直接压在卡片上,不再套一层黑底块 */}
-          <div className="px-8 pt-10 md:px-12 md:pt-12">
-            <div className="text-caption uppercase tracking-[0.2em] text-neutral-600 mb-3">
+        <div className="rounded-3xl border border-neutral-200/80 bg-neutral-0 shadow-sm overflow-hidden">
+          {/* Hero — 大错误码 */}
+          <div className="px-7 pt-9 sm:px-10 sm:pt-11">
+            <div className="inline-flex items-center rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 mb-4">
               {eyebrow}
             </div>
             <div
-              className="text-[5rem] md:text-[8rem] font-bold tracking-tighter leading-none text-neutral-900"
+              className="text-[4.5rem] md:text-[7rem] font-bold tracking-tight leading-none text-neutral-900 tabular-nums"
               aria-hidden="true"
             >
               {code}
             </div>
           </div>
           {/* Body — 标题 + 描述 + actions */}
-          <div className="p-8 md:p-12">
-            <h1 className="text-heading-2 font-semibold tracking-tight uppercase leading-tight mb-4">
+          <div className="p-7 sm:p-10">
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight leading-tight text-neutral-900 mb-3">
               {title}
             </h1>
-            <div className="text-body text-neutral-600 mb-8 max-w-md">
+            <div className="text-sm md:text-base text-neutral-600 leading-relaxed mb-8 max-w-lg">
               {description}
             </div>
             {actions && (
               <div className="flex flex-col sm:flex-row gap-3">{actions}</div>
             )}
-            {footer && <div className="mt-10 pt-8 border-t border-neutral-200">{footer}</div>}
+            {footer && <div className="mt-9 pt-7 border-t border-neutral-200/80">{footer}</div>}
           </div>
         </div>
       </div>
@@ -118,12 +118,12 @@ export function ActionButton({
   ariaLabel,
 }: ActionButtonProps) {
   const base =
-    'inline-flex items-center justify-between gap-6 px-6 py-4 font-medium uppercase tracking-wider text-body-sm rounded-md ' +
-    'transition-colors min-h-[48px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2';
+    'inline-flex items-center justify-center gap-2 px-6 py-3 font-semibold text-sm rounded-full ' +
+    'transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2';
   const styles =
     variant === 'primary'
-      ? 'bg-brand-700 text-white dark:text-neutral-950 hover:bg-brand-900'
-      : 'border border-neutral-300 text-neutral-900 hover:bg-neutral-100';
+      ? 'bg-brand-700 text-ink-fg hover:bg-brand-900 shadow-sm'
+      : 'border border-neutral-300 bg-neutral-0 text-neutral-900 hover:bg-neutral-100';
 
   return (
     <Link

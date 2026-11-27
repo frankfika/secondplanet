@@ -45,7 +45,7 @@ export function PageHeader({
     <div className={cn('flex items-center gap-3 mb-6', className)}>
       <Link
         to={backHref}
-        className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors"
+        className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-neutral-100 transition-colors"
         aria-label="返回上一页"
       >
         <ArrowLeft className="w-5 h-5" />
@@ -54,7 +54,7 @@ export function PageHeader({
         {icon}
         <h1 className="text-2xl font-bold truncate">{title}</h1>
         {meta && (
-          <span className="ml-2 text-sm text-neutral-600 dark:text-neutral-600 whitespace-nowrap">
+          <span className="ml-2 text-sm text-neutral-600 whitespace-nowrap">
             {meta}
           </span>
         )}

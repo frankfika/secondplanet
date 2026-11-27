@@ -38,10 +38,10 @@ interface CommandPaletteProps {
 
 // 每个 type 的视觉元数据
 const TYPE_META: Record<SearchResultType, { label: string; icon: typeof BookOpen; color: string }> = {
-  course: { label: '课程', icon: BookOpen, color: 'text-neutral-900' },
-  degree: { label: '学位', icon: GraduationCap, color: 'text-xp-500' },
-  hackathon: { label: '黑客松', icon: Trophy, color: 'text-warning-500' },
-  instructor: { label: '讲师', icon: UserIcon, color: 'text-info-500' },
+  course: { label: '课程', icon: BookOpen, color: 'text-brand-700' },
+  degree: { label: '学位', icon: GraduationCap, color: 'text-xp-700' },
+  hackathon: { label: '黑客松', icon: Trophy, color: 'text-warning-700' },
+  instructor: { label: '讲师', icon: UserIcon, color: 'text-info-700' },
 };
 
 const PER_GROUP_LIMIT = 4;
@@ -62,19 +62,8 @@ interface CommandItem {
   label: string;
   keywords?: string[];
   roles?: CommandRole[];
-  run: (navigate: (path: string) => void, toggleTheme?: () => void) => void;
+  run: (navigate: (path: string) => void) => void;
 }
-
-const toggleThemeFn = () => {
-  if (typeof document === 'undefined') return;
-  const root = document.documentElement;
-  root.classList.toggle('dark');
-  try {
-    localStorage.setItem('theme', root.classList.contains('dark') ? 'dark' : 'light');
-  } catch {
-    /* SSR / private mode — ignore */
-  }
-};
 
 const COMMANDS: CommandItem[] = [
   // ---- 普通用户 ----
@@ -83,7 +72,6 @@ const COMMANDS: CommandItem[] = [
   { id: 'certificates', label: '我的证书', keywords: ['证书', 'certificate'], run: (n) => n('/dashboard/certificates') },
   { id: 'orders', label: '我的订单', keywords: ['订单', 'order'], run: (n) => n('/dashboard/orders') },
   { id: 'ai-courses-new', label: '新建 AI 课程', keywords: ['ai', '个人课程', 'ai-course'], run: (n) => n('/ai-courses/new') },
-  { id: 'theme', label: '切换深色模式', keywords: ['主题', '深色', 'theme', 'dark'], run: (_n, t) => t?.() },
 
   // ---- 仅 admin ----
   { id: 'admin-users', label: '用户管理 (admin)', roles: ['admin'], keywords: ['用户', 'user'], run: (n) => n('/admin/users') },
@@ -261,7 +249,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         if (cmd) {
           e.preventDefault();
           // v1.9-alpha.2 (batch-9): 命令执行 — ⌘+Enter 不开新窗, 直接执行
-          cmd.run(navigate, toggleThemeFn);
+          cmd.run(navigate);
           onClose();
           return;
         }
@@ -306,7 +294,7 @@ let runningIdx = matchedCommands.length;
     >
       {/* backdrop */}
       <div
-        className="absolute inset-0 bg-neutral-950/40 dark:bg-neutral-950/70 animate-[fadeIn_200ms_ease-out]"
+        className="absolute inset-0 bg-neutral-950/40 backdrop-blur-sm animate-[fadeIn_200ms_ease-out]"
         aria-hidden="true"
       />
 
@@ -318,17 +306,17 @@ let runningIdx = matchedCommands.length;
           'pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0',
           'sm:max-w-[600px] md:max-w-[600px] lg:max-w-[720px]',
           'sm:max-h-[400px] md:max-h-[400px] lg:max-h-[440px]',
-          'bg-neutral-0 dark:bg-neutral-100',
-          'rounded-none sm:rounded-lg',
-          'border border-neutral-200',
-          'shadow-lg',
+          'bg-neutral-0',
+          'rounded-none sm:rounded-2xl',
+          'border border-neutral-200/80',
+          'shadow-xl',
           'flex flex-col overflow-hidden',
           'animate-[paletteIn_200ms_ease-out]',
         )}
       >
         {/* 顶部 input */}
-        <div className="flex items-center gap-3 px-4 sm:px-5 py-4 border-b border-neutral-200 shrink-0">
-          <Search className="w-5 h-5 text-neutral-600 dark:text-neutral-600 shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-3 px-4 sm:px-5 py-4 border-b border-neutral-200/80 shrink-0">
+          <Search className="w-5 h-5 text-neutral-500 shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
@@ -338,7 +326,6 @@ let runningIdx = matchedCommands.length;
             className={cn(
               'flex-1 bg-transparent outline-none text-base sm:text-lg',
               'text-neutral-900 placeholder:text-neutral-400',
-              'dark:text-neutral-900 dark:placeholder:text-neutral-600',
             )}
             inputMode="search"
             autoComplete="off"
@@ -349,14 +336,14 @@ let runningIdx = matchedCommands.length;
             aria-label="搜索关键字"
           />
           <kbd
-            className="hidden sm:inline-flex items-center px-2 py-0.5 text-[10px] font-mono rounded border border-neutral-200 text-neutral-600 dark:text-neutral-600"
+            className="hidden sm:inline-flex items-center px-2 py-0.5 text-[10px] font-mono rounded-md border border-neutral-200 text-neutral-500"
             aria-label="按 ESC 关闭"
           >
             ESC
           </kbd>
           <button
             onClick={onClose}
-            className="sm:hidden p-1 -mr-1 min-h-[44px] min-w-[44px] flex items-center justify-center text-neutral-600 dark:text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-900"
+            className="sm:hidden p-1 -mr-1 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
             aria-label="关闭"
           >
             <X className="w-5 h-5" />
@@ -382,7 +369,7 @@ let runningIdx = matchedCommands.length;
               {recentSearches.length > 0 && (
                 <div className="mb-5">
                   <div className="flex items-center justify-between mb-3">
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600">
+                    <div className="text-xs font-semibold text-neutral-500">
                       最近搜索
                     </div>
                     <button
@@ -391,7 +378,7 @@ let runningIdx = matchedCommands.length;
                         try { localStorage.removeItem(RECENT_KEY); } catch {}
                         setRecentSearches([]);
                       }}
-                      className="text-[10px] font-medium text-neutral-500 hover:text-neutral-900 underline-offset-2 hover:underline"
+                      className="text-xs font-medium text-neutral-500 hover:text-neutral-900 underline-offset-2 hover:underline"
                     >
                       清除
                     </button>
@@ -406,9 +393,9 @@ let runningIdx = matchedCommands.length;
                           inputRef.current?.focus();
                         }}
                         className={cn(
-                          'px-3 py-1.5 rounded-full text-sm font-medium',
-                          'bg-neutral-0 dark:bg-neutral-0 border border-neutral-200',
-                          'text-neutral-700 hover:border-neutral-950 hover:text-neutral-950',
+                          'px-3.5 py-1.5 rounded-full text-sm font-medium',
+                          'bg-neutral-0 border border-neutral-200/80',
+                          'text-neutral-700 hover:border-brand-300 hover:bg-brand-50/40 hover:text-brand-900',
                           'transition-colors',
                         )}
                       >
@@ -418,7 +405,7 @@ let runningIdx = matchedCommands.length;
                   </div>
                 </div>
               )}
-              <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 mb-3">
+              <div className="text-xs font-semibold text-neutral-500 mb-3">
                 {t('common.search.hot', '热门搜索')}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -430,10 +417,10 @@ let runningIdx = matchedCommands.length;
                       inputRef.current?.focus();
                     }}
                     className={cn(
-                      'px-3 py-1.5 rounded-full text-sm font-medium',
-                      'bg-neutral-100 dark:bg-neutral-100',
-                      'text-neutral-900 dark:text-neutral-900',
-                      'hover:bg-neutral-100 dark:hover:bg-neutral-100 hover:text-neutral-900',
+                      'px-3.5 py-1.5 rounded-full text-sm font-medium',
+                      'bg-neutral-100',
+                      'text-neutral-800',
+                      'hover:bg-brand-50 hover:text-brand-900',
                       'transition-colors',
                     )}
                   >
@@ -441,15 +428,15 @@ let runningIdx = matchedCommands.length;
                   </button>
                 ))}
               </div>
-              <div className="mt-6 text-xs text-neutral-600 dark:text-neutral-600 leading-relaxed">
-                提示:用 <kbd className="px-1 py-0.5 text-[10px] font-mono rounded bg-neutral-100 dark:bg-neutral-100">↑</kbd>{' '}
-                <kbd className="px-1 py-0.5 text-[10px] font-mono rounded bg-neutral-100 dark:bg-neutral-100">↓</kbd>{' '}
-                切换, <kbd className="px-1 py-0.5 text-[10px] font-mono rounded bg-neutral-100 dark:bg-neutral-100">↵</kbd>{' '}
-                跳转, <kbd className="px-1 py-0.5 text-[10px] font-mono rounded bg-neutral-100 dark:bg-neutral-100">⌘↵</kbd>{' '}
+              <div className="mt-6 text-xs text-neutral-500 leading-relaxed">
+                提示:用 <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-neutral-100">↑</kbd>{' '}
+                <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-neutral-100">↓</kbd>{' '}
+                切换, <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-neutral-100">↵</kbd>{' '}
+                跳转, <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-neutral-100">⌘↵</kbd>{' '}
                 新窗口打开
               </div>
-              <div className="mt-3 text-xs text-neutral-600 dark:text-neutral-600">
-                提示:输入 <kbd className="px-1 py-0.5 text-[10px] font-mono rounded bg-neutral-100 dark:bg-neutral-100">&gt;</kbd>{' '}
+              <div className="mt-3 text-xs text-neutral-500">
+                提示:输入 <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-neutral-100">&gt;</kbd>{' '}
                 查看快捷命令
               </div>
             </div>
@@ -458,8 +445,8 @@ let runningIdx = matchedCommands.length;
           {/* v1.9-alpha.2 (batch-9 C-06): 命令组 — 始终放在搜索结果前 */}
           {matchedCommands.length > 0 && (
             <div className="py-2" data-testid="commands-section">
-              <div className="px-5 py-2 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 flex items-center gap-2">
-                <Command className="w-3 h-3" />
+              <div className="px-5 py-2 text-xs font-semibold text-neutral-500 flex items-center gap-2">
+                <Command className="w-3.5 h-3.5" />
                 命令
                 <span className="text-neutral-400">({matchedCommands.length})</span>
               </div>
@@ -473,25 +460,25 @@ let runningIdx = matchedCommands.length;
                     data-testid={`command-${cmd.id}`}
                     onMouseEnter={() => setSelectedIdx(idx)}
                     onClick={() => {
-                      cmd.run(navigate, toggleThemeFn);
+                      cmd.run(navigate);
                       onClose();
                     }}
                     className={cn(
-                      'w-full text-left px-5 py-2 flex items-center justify-between gap-2',
+                      'w-full text-left px-5 py-2.5 flex items-center justify-between gap-2',
                       'transition-colors',
                       selected
-                        ? 'bg-neutral-950 text-ink-fg'
-                        : 'text-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-200',
+                        ? 'bg-brand-50 text-brand-900'
+                        : 'text-neutral-900 hover:bg-neutral-50',
                     )}
                   >
                     <span className="flex items-center gap-2 text-sm font-medium">
-                      <Command className="w-3.5 h-3.5 opacity-70" />
+                      <Command className={cn('w-3.5 h-3.5', selected ? 'text-brand-700' : 'text-neutral-500')} />
                       {cmd.label}
                     </span>
                     <ArrowUpRight
                       className={cn(
                         'w-3.5 h-3.5 shrink-0',
-                        selected ? 'text-ink-fg/80' : 'text-neutral-400',
+                        selected ? 'text-brand-700' : 'text-neutral-400',
                       )}
                     />
                   </button>
@@ -508,8 +495,8 @@ let runningIdx = matchedCommands.length;
                 const Icon = TYPE_META[g.type].icon;
                 return (
                   <div key={g.type} className="mb-1">
-                    <div className="px-5 py-2 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 flex items-center gap-2">
-                      <Icon className={cn('w-3 h-3', TYPE_META[g.type].color)} />
+                    <div className="px-5 py-2 text-xs font-semibold text-neutral-500 flex items-center gap-2">
+                      <Icon className={cn('w-3.5 h-3.5', TYPE_META[g.type].color)} />
                       {TYPE_META[g.type].label}
                       <span className="text-neutral-400">({g.items.length})</span>
                     </div>
@@ -549,7 +536,7 @@ let runningIdx = matchedCommands.length;
 
           {/* 部分端点失败提示 */}
           {data?.hasFailures && debouncedQuery && (
-            <div className="px-5 py-2 text-[10px] text-warning-500 border-t border-neutral-200">
+            <div className="px-5 py-2 text-xs text-warning-700 bg-warning-100 border-t border-warning-500/20">
               部分搜索服务暂不可用,部分结果可能缺失
             </div>
           )}
@@ -557,7 +544,7 @@ let runningIdx = matchedCommands.length;
 
         {/* 底部:计数 + 键盘 hint(桌面) */}
         {flat.length > 0 && (
-          <div className="hidden sm:flex items-center justify-between px-5 py-2 border-t border-neutral-200 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 shrink-0">
+          <div className="hidden sm:flex items-center justify-between px-5 py-2.5 border-t border-neutral-200/80 text-xs font-medium text-neutral-500 shrink-0">
             <span>
               {matchedCommands.length > 0
                 ? `命令 ${matchedCommands.length} 条 · `
@@ -615,28 +602,28 @@ function ResultRow({
         'w-full text-left px-5 py-2.5 flex items-start gap-3',
         'transition-colors',
         selected
-          ? 'bg-neutral-100 dark:bg-neutral-900/30'
-          : 'hover:bg-neutral-50 dark:hover:bg-neutral-100',
+          ? 'bg-brand-50 text-brand-900'
+          : 'hover:bg-neutral-50',
       )}
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline gap-2">
-          <span className="font-medium text-sm text-neutral-900 dark:text-neutral-900 truncate">
+          <span className={cn('font-medium text-sm truncate', selected ? 'text-brand-900' : 'text-neutral-900')}>
             {item.title}
           </span>
           {item.badge && (
-            <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 shrink-0">
+            <span className="text-xs font-medium text-neutral-500 shrink-0">
               {item.badge}
             </span>
           )}
         </div>
         {item.subtitle && (
-          <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-600 line-clamp-1">
+          <p className="mt-0.5 text-xs text-neutral-600 line-clamp-1">
             {item.subtitle}
           </p>
         )}
         {item.meta && (
-          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+          <p className="mt-0.5 text-xs text-neutral-400">
             {item.meta}
           </p>
         )}
@@ -644,7 +631,7 @@ function ResultRow({
       <ArrowUpRight
         className={cn(
           'w-4 h-4 mt-0.5 shrink-0 transition-opacity',
-          selected ? 'opacity-100 text-neutral-900' : 'opacity-0 text-neutral-400',
+          selected ? 'opacity-100 text-brand-700' : 'opacity-0 text-neutral-400',
         )}
         aria-hidden="true"
       />

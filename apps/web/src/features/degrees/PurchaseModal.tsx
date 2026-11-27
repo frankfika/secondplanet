@@ -169,14 +169,14 @@ export function PurchaseModal({
         aria-describedby={step === 'confirm' ? descriptionId : undefined}
         aria-busy={busy}
         tabIndex={-1}
-        className="bg-neutral-0 rounded-xl border border-neutral-200 shadow-lg max-w-md w-full p-6 md:p-8 relative animate-in zoom-in-95"
+        className="bg-neutral-0 rounded-3xl border border-neutral-200/80 shadow-lg max-w-md w-full p-6 md:p-8 relative animate-in zoom-in-95"
       >
         <button
           type="button"
           onClick={close}
           disabled={busy}
           aria-label="关闭购买窗口"
-          className="absolute top-3 right-3 p-2 rounded-md text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-wait disabled:opacity-50"
+          className="absolute top-4 right-4 p-2 rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 disabled:cursor-wait disabled:opacity-50 transition-colors"
         >
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
@@ -184,7 +184,7 @@ export function PurchaseModal({
         {step === 'confirm' && (
           <>
             <div className="text-xs font-medium text-brand-700 mb-1.5">
-              {isFree ? t('purchase.eyebrow.enroll', 'Enroll') : t('purchase.eyebrow.checkout', 'Checkout')}
+              {isFree ? t('purchase.eyebrow.enroll', '报名') : t('purchase.eyebrow.checkout', '下单')}
             </div>
             <h2 id={titleId} className="text-2xl font-bold tracking-tight mb-2 text-neutral-900">
               {confirmTitle}
@@ -193,29 +193,29 @@ export function PurchaseModal({
               {confirmDesc}
             </p>
 
-            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-5 mb-6">
+            <div className="rounded-2xl border border-neutral-200/80 bg-neutral-50 p-5 mb-6">
               <div className="text-xs font-medium text-neutral-500 mb-1">
-                {type === 'course' ? t('purchase.field.course', 'Course') : t('purchase.field.degree', 'Degree')}
+                {type === 'course' ? t('purchase.field.course', '课程') : t('purchase.field.degree', '学习路径')}
               </div>
               <div className="font-semibold text-base mb-4 tracking-tight text-neutral-900">{title}</div>
-              <div className="flex items-center justify-between pt-3.5 border-t border-neutral-200">
+              <div className="flex items-center justify-between pt-3.5 border-t border-neutral-200/80">
                 <span className="text-xs font-medium text-neutral-600">
-                  {isFree ? t('purchase.label.free', 'Free') : t('purchase.label.total', 'Total')}
+                  {isFree ? t('purchase.label.free', '免费') : t('purchase.label.total', '总计')}
                 </span>
-                <span className="text-xl font-bold font-mono tracking-tight text-neutral-900">
+                <span className="text-xl font-bold font-mono tracking-tight text-neutral-900 tabular-nums">
                   {isFree ? t('purchase.label.free_zh', '免费') : `¥${Number(price).toFixed(2)}`}
                 </span>
               </div>
             </div>
 
             {!user && (
-              <div className="text-sm font-medium rounded-md border border-neutral-200 px-3.5 py-2.5 mb-4 bg-neutral-50 text-neutral-700">
+              <div className="text-sm font-medium rounded-xl border border-neutral-200 px-3.5 py-2.5 mb-4 bg-neutral-50 text-neutral-700">
                 {t('purchase.guest_warning', '请先登录后再购买')}
               </div>
             )}
 
             {!isFree && !PAYMENT_OPERATIONS_AVAILABLE && (
-              <div className="text-sm font-medium rounded-md border border-warning-500/30 px-3.5 py-2.5 mb-4 bg-warning-100 text-warning-700">
+              <div className="text-sm font-medium rounded-xl border border-warning-500/30 px-3.5 py-2.5 mb-4 bg-warning-100 text-warning-700">
                 在线支付尚未开放，但可以提交购买咨询，由平台顾问协助办理。
               </div>
             )}
@@ -225,7 +225,7 @@ export function PurchaseModal({
                 type="button"
                 data-autofocus
                 onClick={close}
-                className="flex-1 py-2.5 rounded-md border border-neutral-300 bg-neutral-0 text-neutral-900 text-sm font-medium hover:bg-neutral-100 transition-colors"
+                className="flex-1 py-2.5 rounded-full border border-neutral-300 bg-neutral-0 text-neutral-900 text-sm font-medium hover:bg-neutral-100 transition-colors"
               >
                 {t('purchase.cancel', '取消')}
               </button>
@@ -233,7 +233,7 @@ export function PurchaseModal({
                 <button
                   type="button"
                   onClick={handleConsult}
-                  className="flex-1 py-2.5 rounded-md bg-brand-700 text-ink-fg text-sm font-medium hover:bg-brand-900 transition-colors"
+                  className="flex-1 py-2.5 rounded-full bg-brand-700 text-ink-fg text-sm font-semibold hover:bg-brand-900 transition-colors"
                 >
                   联系顾问购买
                 </button>
@@ -242,7 +242,7 @@ export function PurchaseModal({
                   type="button"
                   onClick={handleConfirm}
                   disabled={!user || !checkoutAvailable || createMutation.isPending}
-                  className="flex-1 py-2.5 rounded-md bg-brand-700 text-ink-fg text-sm font-medium hover:bg-brand-900 transition-colors disabled:opacity-50"
+                  className="flex-1 py-2.5 rounded-full bg-brand-700 text-ink-fg text-sm font-semibold hover:bg-brand-900 transition-colors disabled:opacity-50"
                 >
                   {createMutation.isPending ? (
                     <>
@@ -310,14 +310,14 @@ export function PurchaseModal({
               <button
                 type="button"
                 onClick={close}
-                className="flex-1 py-2.5 rounded-md border border-neutral-300 bg-neutral-0 text-neutral-900 text-sm font-medium hover:bg-neutral-100 transition-colors"
+                className="flex-1 py-2.5 rounded-full border border-neutral-300 bg-neutral-0 text-neutral-900 text-sm font-medium hover:bg-neutral-100 transition-colors"
               >
                 {t('purchase.later', '稍后')}
               </button>
               <button
                 type="button"
                 onClick={handleGoLearn}
-                className="flex-1 py-2.5 rounded-md bg-brand-700 text-ink-fg text-sm font-medium hover:bg-brand-900 transition-colors"
+                className="flex-1 py-2.5 rounded-full bg-brand-700 text-ink-fg text-sm font-semibold hover:bg-brand-900 transition-colors"
               >
                 {goLearn}
               </button>

@@ -14,7 +14,19 @@
  */
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Edit2, Trash2, ExternalLink, Star, UserCheck, UserX, Tags, Save, X, AlertCircle } from 'lucide-react';
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  ExternalLink,
+  Star,
+  UserCheck,
+  UserX,
+  Tags,
+  Save,
+  X,
+  AlertCircle,
+} from 'lucide-react';
 import { useToast } from '../../components/auth/Toast';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import api from '../../lib/api';
@@ -24,6 +36,8 @@ import {
   type InstructorExpertiseOption,
   type CreateInstructorRequest,
 } from '../../lib/instructorsApi';
+import { AdminPageHeader, AdminButton, ADMIN_INPUT_CLASS } from './components/AdminForm';
+import { cn } from '../../lib/cn';
 
 interface InstructorForm {
   name: string;
@@ -218,41 +232,45 @@ export function AdminInstructorsPage() {
 
   return (
     <div>
+      <AdminPageHeader
+        eyebrow="Admin · Instructors"
+        title="讲师管理"
+        description="管理讲师档案、前台展示状态与专长标签"
+        actions={
+          tab === 'list' && !showForm ? (
+            <AdminButton onClick={startCreate}>
+              <Plus className="w-4 h-4" /> 新建讲师
+            </AdminButton>
+          ) : undefined
+        }
+      />
+
       {/* Tabs */}
-      <div className="mb-6 flex items-center gap-2 border-b-2 border-neutral-900">
+      <div className="mb-6 flex items-center gap-2 border-b border-neutral-200/80">
         <button
           type="button"
           onClick={() => setTab('list')}
-          className={`px-4 py-2 text-xs font-bold uppercase tracking-widest transition-colors ${
+          className={cn(
+            'inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors',
             tab === 'list'
-              ? 'border-b-2 border-neutral-900 -mb-0.5 text-neutral-900'
-              : 'text-neutral-500 hover:text-neutral-900'
-          }`}
+              ? 'border-brand-700 text-brand-700 font-semibold'
+              : 'border-transparent text-neutral-500 hover:text-neutral-900',
+          )}
         >
-          <UserCheck className="inline w-4 h-4 mr-2" /> 讲师列表 ({listQuery.data?.total ?? 0})
+          <UserCheck className="w-4 h-4" /> 讲师列表 ({listQuery.data?.total ?? 0})
         </button>
         <button
           type="button"
           onClick={() => setTab('expertises')}
-          className={`px-4 py-2 text-xs font-bold uppercase tracking-widest transition-colors ${
+          className={cn(
+            'inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors',
             tab === 'expertises'
-              ? 'border-b-2 border-neutral-900 -mb-0.5 text-neutral-900'
-              : 'text-neutral-500 hover:text-neutral-900'
-          }`}
-        >
-          <Tags className="inline w-4 h-4 mr-2" /> 专长管理 ({expertisesQuery.data?.length ?? 0})
-        </button>
-        <div className="ml-auto">
-          {tab === 'list' && !showForm && (
-            <button
-              type="button"
-              onClick={startCreate}
-              className="inline-flex items-center gap-2 bg-neutral-950 text-ink-fg px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
-            >
-              <Plus className="w-4 h-4" /> 新建讲师
-            </button>
+              ? 'border-brand-700 text-brand-700 font-semibold'
+              : 'border-transparent text-neutral-500 hover:text-neutral-900',
           )}
-        </div>
+        >
+          <Tags className="w-4 h-4" /> 专长管理 ({expertisesQuery.data?.length ?? 0})
+        </button>
       </div>
 
       {tab === 'list' && (
@@ -277,116 +295,144 @@ export function AdminInstructorsPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="搜索讲师名字 / 头衔 / headline…"
-                  className="flex-1 max-w-sm border border-neutral-900 bg-neutral-0 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                  className={cn(ADMIN_INPUT_CLASS, 'max-w-sm')}
                 />
               </div>
 
               {/* 讲师表格 */}
               {listQuery.isLoading ? (
-                <div className="text-sm text-neutral-500">加载中…</div>
+                <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 p-8 text-center text-sm text-neutral-500 shadow-sm">
+                  加载中…
+                </div>
               ) : listQuery.isError ? (
-                <div className="border border-error-500 bg-error-50 text-error-500 p-4 text-sm">
+                <div className="rounded-2xl border border-danger-500/30 bg-danger-100 text-danger-700 p-4 text-sm">
                   加载失败: {(listQuery.error as any)?.message}
                 </div>
               ) : (listQuery.data?.items?.length ?? 0) === 0 ? (
-                <div className="border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">
-                  还没有讲师, 点右上"新建讲师"开始。
+                <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-0 p-10 text-center text-sm text-neutral-500">
+                  还没有讲师，点击右上角「新建讲师」开始。
                 </div>
               ) : (
-                <div className="overflow-x-auto border border-neutral-900">
-                  <table className="w-full text-sm">
-                    <thead className="bg-neutral-50">
-                      <tr className="text-left text-xs font-bold uppercase tracking-widest text-neutral-600">
-                        <th className="px-4 py-3">讲师</th>
-                        <th className="px-4 py-3">头衔 / 公司</th>
-                        <th className="px-4 py-3">专长</th>
-                        <th className="px-4 py-3">课程</th>
-                        <th className="px-4 py-3">状态</th>
-                        <th className="px-4 py-3 text-right">操作</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {listQuery.data!.items.map((inst) => (
-                        <tr key={inst.id} className="border-t border-neutral-200 hover:bg-neutral-50">
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-neutral-950 text-base font-bold text-ink-fg">
-                                {inst.avatarUrl ? (
-                                  <img src={inst.avatarUrl} alt={inst.name} className="h-full w-full object-cover" />
+                <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 shadow-sm overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-neutral-50 border-b border-neutral-200/80">
+                        <tr className="text-left text-xs font-semibold text-neutral-500">
+                          <th className="px-5 py-3.5">讲师</th>
+                          <th className="px-4 py-3.5">头衔 / 公司</th>
+                          <th className="px-4 py-3.5">专长</th>
+                          <th className="px-4 py-3.5 text-center">课程</th>
+                          <th className="px-4 py-3.5">状态</th>
+                          <th className="px-5 py-3.5 text-right">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {listQuery.data!.items.map((inst) => (
+                          <tr
+                            key={inst.id}
+                            className="border-b last:border-b-0 border-neutral-200/60 hover:bg-neutral-50/70 transition-colors"
+                          >
+                            <td className="px-5 py-3.5">
+                              <div className="flex items-center gap-3">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-700 text-sm font-bold text-ink-fg">
+                                  {inst.avatarUrl ? (
+                                    <img
+                                      src={inst.avatarUrl}
+                                      alt={inst.name}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    inst.name.charAt(0)
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="font-semibold text-neutral-900">{inst.name}</div>
+                                  {inst.nameEn && (
+                                    <div className="text-xs text-neutral-500">{inst.nameEn}</div>
+                                  )}
+                                  <div className="text-xs font-mono text-neutral-400">
+                                    /{inst.slug}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <div className="text-neutral-900">
+                                {inst.title || <span className="text-neutral-400">—</span>}
+                              </div>
+                              {inst.company && (
+                                <div className="text-xs text-neutral-500">{inst.company}</div>
+                              )}
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <div className="flex flex-wrap gap-1.5 max-w-[220px]">
+                                {inst.expertiseLinks.length === 0 ? (
+                                  <span className="text-neutral-400 text-xs">无</span>
                                 ) : (
-                                  inst.name.charAt(0)
+                                  inst.expertiseLinks.slice(0, 3).map(({ expertise }) => (
+                                    <span
+                                      key={expertise.id}
+                                      className="rounded-full bg-neutral-100 text-neutral-700 px-2.5 py-0.5 text-[11px] font-semibold"
+                                    >
+                                      {expertise.label}
+                                    </span>
+                                  ))
+                                )}
+                                {inst.expertiseLinks.length > 3 && (
+                                  <span className="text-[11px] font-medium text-neutral-500 self-center">
+                                    +{inst.expertiseLinks.length - 3}
+                                  </span>
                                 )}
                               </div>
-                              <div className="min-w-0">
-                                <div className="font-bold">{inst.name}</div>
-                                {inst.nameEn && <div className="text-xs text-neutral-500">{inst.nameEn}</div>}
-                                <div className="text-xs text-neutral-400">/{inst.slug}</div>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-4 py-3">
-                            <div>{inst.title || <span className="text-neutral-400">—</span>}</div>
-                            {inst.company && <div className="text-xs text-neutral-500">{inst.company}</div>}
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="flex flex-wrap gap-1 max-w-[200px]">
-                              {inst.expertiseLinks.length === 0 ? (
-                                <span className="text-neutral-400 text-xs">无</span>
+                            </td>
+                            <td className="px-4 py-3.5 text-center font-mono tabular-nums text-neutral-700">
+                              {inst._count.courseLinks}
+                            </td>
+                            <td className="px-4 py-3.5">
+                              {inst.publishedAt ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-success-100 text-success-700 px-2.5 py-0.5 text-[11px] font-semibold">
+                                  <UserCheck className="w-3 h-3" /> 已发布
+                                </span>
                               ) : (
-                                inst.expertiseLinks.slice(0, 3).map(({ expertise }) => (
-                                  <span key={expertise.id} className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold">
-                                    {expertise.label}
-                                  </span>
-                                ))
+                                <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 text-neutral-600 px-2.5 py-0.5 text-[11px] font-semibold">
+                                  <UserX className="w-3 h-3" /> 草稿
+                                </span>
                               )}
-                              {inst.expertiseLinks.length > 3 && (
-                                <span className="text-[10px] text-neutral-500">+{inst.expertiseLinks.length - 3}</span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-center font-mono">{inst._count.courseLinks}</td>
-                          <td className="px-4 py-3">
-                            {inst.publishedAt ? (
-                              <span className="inline-flex items-center gap-1 bg-success-500 text-white px-2 py-0.5 text-[10px] font-bold uppercase">
-                                <UserCheck className="w-3 h-3" /> 已发布
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 bg-neutral-200 text-neutral-600 px-2 py-0.5 text-[10px] font-bold uppercase">
-                                <UserX className="w-3 h-3" /> 草稿
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="inline-flex items-center gap-1">
-                              <a
-                                href={`/instructors/${inst.slug}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2 py-1 text-xs text-neutral-600 hover:text-neutral-900"
-                                title="前台预览"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                              </a>
-                              <button
-                                type="button"
-                                onClick={() => startEdit(inst.id)}
-                                className="inline-flex items-center gap-1 px-2 py-1 text-xs text-neutral-600 hover:text-neutral-900"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setPendingDelete(inst)}
-                                className="inline-flex items-center gap-1 px-2 py-1 text-xs text-error-500 hover:text-error-600"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                            </td>
+                            <td className="px-5 py-3.5 text-right">
+                              <div className="inline-flex items-center gap-1">
+                                <a
+                                  href={`/instructors/${inst.slug}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+                                  title="前台预览"
+                                >
+                                  <ExternalLink className="w-3.5 h-3.5" />
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => startEdit(inst.id)}
+                                  className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+                                  title="编辑"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setPendingDelete(inst)}
+                                  className="p-2 rounded-lg text-neutral-500 hover:bg-danger-100 hover:text-danger-700 transition-colors"
+                                  title="删除"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </>
@@ -413,8 +459,10 @@ export function AdminInstructorsPage() {
           title="软删讲师"
           description={
             <div className="space-y-2">
-              <p>确认软删 <strong>{pendingDelete.name}</strong> ?</p>
-              <div className="flex items-start gap-2 rounded border border-warning-500 bg-warning-50 p-3 text-xs text-warning-600">
+              <p>
+                确认软删 <strong>{pendingDelete.name}</strong> ?
+              </p>
+              <div className="flex items-start gap-2 rounded-xl border border-warning-500/30 bg-warning-100 p-3 text-xs text-warning-700">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div>
                   软删会: 1) 置为草稿, 前台不再展示; 2) 解除该讲师的所有课程挂载。
@@ -456,10 +504,20 @@ function InstructorFormView({
   isSubmitting: boolean;
 }) {
   return (
-    <form onSubmit={onSubmit} className="space-y-6 border border-neutral-900 bg-neutral-0 p-6">
+    <form
+      onSubmit={onSubmit}
+      className="space-y-6 rounded-2xl border border-neutral-200/80 bg-neutral-0 p-6 shadow-sm"
+    >
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">{isEditing ? '编辑讲师' : '新建讲师'}</h2>
-        <button type="button" onClick={onCancel} className="text-neutral-500 hover:text-neutral-900">
+        <h3 className="text-base font-bold text-neutral-900">
+          {isEditing ? '编辑讲师' : '新建讲师'}
+        </h3>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="p-1.5 rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+          aria-label="关闭"
+        >
           <X className="w-4 h-4" />
         </button>
       </div>
@@ -467,7 +525,7 @@ function InstructorFormView({
       {/* 基本信息 */}
       <Section title="基本信息">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Field label="姓名 *" required>
+          <Field label="姓名" required>
             <Input value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
           </Field>
           <Field label="英文名">
@@ -495,7 +553,11 @@ function InstructorFormView({
       <Section title="头衔 / 公司">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Field label="头衔 (中文)">
-            <Input value={form.title} onChange={(v) => setForm({ ...form, title: v })} placeholder="首席云架构师" />
+            <Input
+              value={form.title}
+              onChange={(v) => setForm({ ...form, title: v })}
+              placeholder="首席云架构师"
+            />
           </Field>
           <Field label="头衔 (英文)">
             <Input value={form.titleEn} onChange={(v) => setForm({ ...form, titleEn: v })} />
@@ -551,16 +613,25 @@ function InstructorFormView({
       <Section title="社交链接">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Field label="LinkedIn">
-            <Input value={form.linkedinUrl} onChange={(v) => setForm({ ...form, linkedinUrl: v })} />
+            <Input
+              value={form.linkedinUrl}
+              onChange={(v) => setForm({ ...form, linkedinUrl: v })}
+            />
           </Field>
           <Field label="GitHub">
             <Input value={form.githubUrl} onChange={(v) => setForm({ ...form, githubUrl: v })} />
           </Field>
           <Field label="Twitter / X">
-            <Input value={form.twitterUrl} onChange={(v) => setForm({ ...form, twitterUrl: v })} />
+            <Input
+              value={form.twitterUrl}
+              onChange={(v) => setForm({ ...form, twitterUrl: v })}
+            />
           </Field>
           <Field label="个人网站">
-            <Input value={form.websiteUrl} onChange={(v) => setForm({ ...form, websiteUrl: v })} />
+            <Input
+              value={form.websiteUrl}
+              onChange={(v) => setForm({ ...form, websiteUrl: v })}
+            />
           </Field>
         </div>
       </Section>
@@ -569,7 +640,7 @@ function InstructorFormView({
       <Section title={`专长 (${form.expertiseIds.length} / ${expertises.length})`}>
         {expertises.length === 0 ? (
           <p className="text-sm text-neutral-500">
-            还没有专长, 请先到"专长管理" tab 创建。
+            还没有专长，请先到「专长管理」标签页创建。
           </p>
         ) : (
           <div className="flex flex-wrap gap-2">
@@ -580,11 +651,12 @@ function InstructorFormView({
                   key={e.id}
                   type="button"
                   onClick={() => toggleExpertise(e.id)}
-                  className={`inline-flex min-h-8 items-center px-3 py-1 text-xs font-semibold transition-colors ${
+                  className={cn(
+                    'inline-flex min-h-8 items-center rounded-full px-3.5 py-1 text-xs font-semibold transition-colors',
                     active
-                      ? 'bg-neutral-950 text-white'
-                      : 'border border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-neutral-900'
-                  }`}
+                      ? 'bg-brand-700 text-ink-fg'
+                      : 'border border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50',
+                  )}
                 >
                   {e.label}
                 </button>
@@ -596,34 +668,26 @@ function InstructorFormView({
 
       {/* 发布 */}
       <Section title="发布状态">
-        <label className="flex items-center gap-2 text-sm">
+        <label className="inline-flex items-center gap-2 text-sm text-neutral-700 cursor-pointer">
           <input
             type="checkbox"
             checked={form.published}
             onChange={(e) => setForm({ ...form, published: e.target.checked })}
-            className="h-4 w-4"
+            className="h-4 w-4 accent-brand-700"
           />
           <span>立即发布 (前台 /instructors 列表可看到)</span>
         </label>
       </Section>
 
       {/* 提交 */}
-      <div className="flex items-center justify-end gap-2 border-t border-neutral-200 pt-4">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-4 py-2 text-xs font-bold uppercase tracking-widest text-neutral-600 hover:text-neutral-900"
-        >
+      <div className="flex items-center justify-end gap-2 border-t border-neutral-200/80 pt-4">
+        <AdminButton type="button" variant="secondary" onClick={onCancel}>
           取消
-        </button>
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="inline-flex items-center gap-2 bg-neutral-950 text-ink-fg px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
-        >
+        </AdminButton>
+        <AdminButton type="submit" disabled={isSubmitting}>
           <Save className="w-4 h-4" />
           {isSubmitting ? '提交中…' : isEditing ? '保存修改' : '创建讲师'}
-        </button>
+        </AdminButton>
       </div>
     </form>
   );
@@ -632,18 +696,26 @@ function InstructorFormView({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="space-y-3">
-      <h3 className="text-xs font-bold uppercase tracking-widest text-neutral-500">{title}</h3>
+      <h4 className="text-xs font-semibold text-neutral-500">{title}</h4>
       {children}
     </div>
   );
 }
 
-function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
+function Field({
+  label,
+  required,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <label className="block">
-      <div className="text-xs font-semibold text-neutral-600 mb-1">
+      <div className="text-xs font-medium text-neutral-700 mb-1.5 flex items-center gap-1">
         {label}
-        {required && <span className="ml-1 text-error-500">*</span>}
+        {required && <span className="text-danger-700">*</span>}
       </div>
       {children}
     </label>
@@ -672,7 +744,7 @@ function Input({
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       required={required}
-      className={`w-full border border-neutral-300 bg-neutral-0 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900 ${mono ? 'font-mono' : ''}`}
+      className={cn(ADMIN_INPUT_CLASS, mono && 'font-mono')}
     />
   );
 }
@@ -691,7 +763,7 @@ function TextArea({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       rows={rows}
-      className="w-full border border-neutral-300 bg-neutral-0 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-900"
+      className={cn(ADMIN_INPUT_CLASS, 'resize-y')}
     />
   );
 }
@@ -716,7 +788,8 @@ function ExpertisesTab({
   const [form, setForm] = useState({ key: '', label: '', labelEn: '', orderIndex: 0 });
 
   // 专长管理端点 (P2 fix: 改顶部 static import, 不再 dynamic import)
-  const [pendingDeleteExpertise, setPendingDeleteExpertise] = useState<InstructorExpertiseOption | null>(null);
+  const [pendingDeleteExpertise, setPendingDeleteExpertise] =
+    useState<InstructorExpertiseOption | null>(null);
 
   const createMut = useMutation({
     mutationFn: async (payload: typeof form) => {
@@ -729,7 +802,8 @@ function ExpertisesTab({
       setShowCreate(false);
       setForm({ key: '', label: '', labelEn: '', orderIndex: 0 });
     },
-    onError: (e: any) => showToast(`创建失败: ${e?.response?.data?.message ?? e.message}`, 'error'),
+    onError: (e: any) =>
+      showToast(`创建失败: ${e?.response?.data?.message ?? e.message}`, 'error'),
   });
 
   const updateMut = useMutation({
@@ -742,7 +816,8 @@ function ExpertisesTab({
       showToast('专长已更新', 'success');
       setEditingId(null);
     },
-    onError: (e: any) => showToast(`更新失败: ${e?.response?.data?.message ?? e.message}`, 'error'),
+    onError: (e: any) =>
+      showToast(`更新失败: ${e?.response?.data?.message ?? e.message}`, 'error'),
   });
 
   const deleteMut = useMutation({
@@ -755,24 +830,24 @@ function ExpertisesTab({
       showToast('专长已删除', 'success');
       setPendingDeleteExpertise(null);
     },
-    onError: (e: any) => showToast(`删除失败: ${e?.response?.data?.message ?? e.message}`, 'error'),
+    onError: (e: any) =>
+      showToast(`删除失败: ${e?.response?.data?.message ?? e.message}`, 'error'),
   });
 
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-bold">专长标签</h2>
+        <h3 className="text-base font-bold text-neutral-900">专长标签</h3>
         {!showCreate && (
-          <button
-            type="button"
+          <AdminButton
+            size="sm"
             onClick={() => {
               setForm({ key: '', label: '', labelEn: '', orderIndex: 0 });
               setShowCreate(true);
             }}
-            className="inline-flex items-center gap-2 bg-neutral-950 text-ink-fg px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
           >
             <Plus className="w-4 h-4" /> 新建专长
-          </button>
+          </AdminButton>
         )}
       </div>
 
@@ -786,14 +861,23 @@ function ExpertisesTab({
             }
             createMut.mutate(form);
           }}
-          className="mb-4 border border-neutral-900 bg-neutral-0 p-4 space-y-3"
+          className="mb-5 rounded-2xl border border-neutral-200/80 bg-neutral-0 p-5 shadow-sm space-y-4"
         >
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <Field label="Key (英文, 唯一)*" required>
-              <Input value={form.key} onChange={(v) => setForm({ ...form, key: v })} placeholder="e.g. devops" mono />
+            <Field label="Key (英文, 唯一)" required>
+              <Input
+                value={form.key}
+                onChange={(v) => setForm({ ...form, key: v })}
+                placeholder="e.g. devops"
+                mono
+              />
             </Field>
-            <Field label="Label (中文)*" required>
-              <Input value={form.label} onChange={(v) => setForm({ ...form, label: v })} placeholder="DevOps" />
+            <Field label="Label (中文)" required>
+              <Input
+                value={form.label}
+                onChange={(v) => setForm({ ...form, label: v })}
+                placeholder="DevOps"
+              />
             </Field>
             <Field label="Label (英文)">
               <Input value={form.labelEn} onChange={(v) => setForm({ ...form, labelEn: v })} />
@@ -806,128 +890,165 @@ function ExpertisesTab({
               />
             </Field>
           </div>
-          <div className="flex items-center justify-end gap-2 border-t border-neutral-200 pt-3">
-            <button
+          <div className="flex items-center justify-end gap-2 border-t border-neutral-200/80 pt-3">
+            <AdminButton
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => setShowCreate(false)}
-              className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-neutral-600"
             >
               取消
-            </button>
-            <button
-              type="submit"
-              disabled={createMut.isPending}
-              className="inline-flex items-center gap-1 bg-neutral-950 text-ink-fg px-3 py-1.5 text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 disabled:opacity-50"
-            >
+            </AdminButton>
+            <AdminButton type="submit" size="sm" disabled={createMut.isPending}>
               <Save className="w-3.5 h-3.5" /> 创建
-            </button>
+            </AdminButton>
           </div>
         </form>
       )}
 
       {isLoading ? (
-        <div className="text-sm text-neutral-500">加载中…</div>
+        <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 p-8 text-center text-sm text-neutral-500 shadow-sm">
+          加载中…
+        </div>
       ) : expertises.length === 0 ? (
-        <div className="border border-dashed border-neutral-300 p-8 text-center text-sm text-neutral-500">
+        <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-0 p-10 text-center text-sm text-neutral-500">
           还没有专长。
         </div>
       ) : (
-        <div className="overflow-x-auto border border-neutral-900">
-          <table className="w-full text-sm">
-            <thead className="bg-neutral-50">
-              <tr className="text-left text-xs font-bold uppercase tracking-widest text-neutral-600">
-                <th className="px-4 py-3">Key</th>
-                <th className="px-4 py-3">Label (中文)</th>
-                <th className="px-4 py-3">Label (英文)</th>
-                <th className="px-4 py-3 text-center">排序</th>
-                <th className="px-4 py-3 text-center">状态</th>
-                <th className="px-4 py-3 text-right">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {expertises.map((e) => (
-                <tr key={e.id} className="border-t border-neutral-200 hover:bg-neutral-50">
-                  {editingId === e.id ? (
-                    <>
-                      <td className="px-4 py-2 font-mono text-xs">{e.key}</td>
-                      <td className="px-4 py-2">
-                        <Input value={form.label} onChange={(v) => setForm({ ...form, label: v })} />
-                      </td>
-                      <td className="px-4 py-2">
-                        <Input value={form.labelEn} onChange={(v) => setForm({ ...form, labelEn: v })} />
-                      </td>
-                      <td className="px-4 py-2 text-center">
-                        <Input
-                          type="number"
-                          value={String(form.orderIndex)}
-                          onChange={(v) => setForm({ ...form, orderIndex: Number(v) || 0 })}
-                        />
-                      </td>
-                      <td className="px-4 py-2 text-center">{e.isActive ? '✓' : '✗'}</td>
-                      <td className="px-4 py-2 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              updateMut.mutate({
-                                id: e.id,
-                                payload: { label: form.label, labelEn: form.labelEn, orderIndex: form.orderIndex },
-                              });
-                            }}
-                            className="px-2 py-1 text-xs text-success-500 hover:text-success-600"
-                          >
-                            <Save className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingId(null)}
-                            className="px-2 py-1 text-xs text-neutral-500 hover:text-neutral-900"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </>
-                  ) : (
-                    <>
-                      <td className="px-4 py-3 font-mono text-xs">{e.key}</td>
-                      <td className="px-4 py-3 font-bold">{e.label}</td>
-                      <td className="px-4 py-3 text-neutral-600">{e.labelEn || '—'}</td>
-                      <td className="px-4 py-3 text-center font-mono">{e.orderIndex}</td>
-                      <td className="px-4 py-3 text-center">
-                        {e.isActive ? (
-                          <Star className="inline w-3.5 h-3.5 fill-current text-success-500" />
-                        ) : (
-                          <span className="text-neutral-400">停用</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setForm({ key: e.key, label: e.label, labelEn: e.labelEn ?? '', orderIndex: e.orderIndex });
-                              setEditingId(e.id);
-                            }}
-                            className="px-2 py-1 text-xs text-neutral-600 hover:text-neutral-900"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPendingDeleteExpertise(e)}
-                            className="px-2 py-1 text-xs text-error-500 hover:text-error-600"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </>
-                  )}
+        <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-neutral-50 border-b border-neutral-200/80">
+                <tr className="text-left text-xs font-semibold text-neutral-500">
+                  <th className="px-5 py-3.5">标识</th>
+                  <th className="px-4 py-3.5">中文名称</th>
+                  <th className="px-4 py-3.5">英文名称</th>
+                  <th className="px-4 py-3.5 text-center">排序</th>
+                  <th className="px-4 py-3.5 text-center">状态</th>
+                  <th className="px-5 py-3.5 text-right">操作</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {expertises.map((e) => (
+                  <tr
+                    key={e.id}
+                    className="border-b last:border-b-0 border-neutral-200/60 hover:bg-neutral-50/70 transition-colors"
+                  >
+                    {editingId === e.id ? (
+                      <>
+                        <td className="px-5 py-2.5 font-mono text-xs text-neutral-600">{e.key}</td>
+                        <td className="px-4 py-2.5">
+                          <Input
+                            value={form.label}
+                            onChange={(v) => setForm({ ...form, label: v })}
+                          />
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <Input
+                            value={form.labelEn}
+                            onChange={(v) => setForm({ ...form, labelEn: v })}
+                          />
+                        </td>
+                        <td className="px-4 py-2.5 text-center">
+                          <Input
+                            type="number"
+                            value={String(form.orderIndex)}
+                            onChange={(v) => setForm({ ...form, orderIndex: Number(v) || 0 })}
+                          />
+                        </td>
+                        <td className="px-4 py-2.5 text-center">
+                          {e.isActive ? (
+                            <span className="inline-flex rounded-full bg-success-100 text-success-700 px-2.5 py-0.5 text-[11px] font-semibold">
+                              启用
+                            </span>
+                          ) : (
+                            <span className="inline-flex rounded-full bg-neutral-100 text-neutral-500 px-2.5 py-0.5 text-[11px] font-semibold">
+                              停用
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-2.5 text-right">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateMut.mutate({
+                                  id: e.id,
+                                  payload: {
+                                    label: form.label,
+                                    labelEn: form.labelEn,
+                                    orderIndex: form.orderIndex,
+                                  },
+                                });
+                              }}
+                              className="p-2 rounded-lg text-success-700 hover:bg-success-100 transition-colors"
+                              title="保存"
+                            >
+                              <Save className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingId(null)}
+                              className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+                              title="取消"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        <td className="px-5 py-3.5 font-mono text-xs text-neutral-600">{e.key}</td>
+                        <td className="px-4 py-3.5 font-semibold text-neutral-900">{e.label}</td>
+                        <td className="px-4 py-3.5 text-neutral-600">{e.labelEn || '—'}</td>
+                        <td className="px-4 py-3.5 text-center font-mono tabular-nums text-neutral-700">
+                          {e.orderIndex}
+                        </td>
+                        <td className="px-4 py-3.5 text-center">
+                          {e.isActive ? (
+                            <Star className="inline w-3.5 h-3.5 fill-current text-success-500" />
+                          ) : (
+                            <span className="inline-flex rounded-full bg-neutral-100 text-neutral-500 px-2.5 py-0.5 text-[11px] font-semibold">
+                              停用
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5 text-right">
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setForm({
+                                  key: e.key,
+                                  label: e.label,
+                                  labelEn: e.labelEn ?? '',
+                                  orderIndex: e.orderIndex,
+                                });
+                                setEditingId(e.id);
+                              }}
+                              className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+                              title="编辑"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPendingDeleteExpertise(e)}
+                              className="p-2 rounded-lg text-neutral-500 hover:bg-danger-100 hover:text-danger-700 transition-colors"
+                              title="删除"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

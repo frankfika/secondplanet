@@ -31,7 +31,7 @@ export function VerifyCertificatePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 p-6">
+      <div className="min-h-screen bg-neutral-50 p-6">
         <div className="max-w-2xl mx-auto space-y-4">
           <Skeleton variant="rectangle" className="h-32 w-full" />
           <Skeleton variant="rectangle" className="h-48 w-full" />
@@ -44,7 +44,7 @@ export function VerifyCertificatePage() {
   // 验证人,要明确区分"挂了"和"没找到"
   if (isError) {
     return (
-      <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 p-6">
+      <div className="min-h-screen bg-neutral-50 p-6">
         <div className="max-w-2xl mx-auto">
           <QueryErrorState
             error={error}
@@ -62,7 +62,7 @@ export function VerifyCertificatePage() {
   const reason = data?.reason;
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900">
       <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* 状态卡 */}
         <Card padding="lg" variant="elevated" className="text-center mb-6">
@@ -70,8 +70,8 @@ export function VerifyCertificatePage() {
             className={cn(
               'mx-auto w-20 h-20 rounded-full flex items-center justify-center mb-4',
               valid
-                ? 'bg-success-100 text-success-500 dark:bg-success-500/20'
-                : 'bg-danger-100 text-danger-500 dark:bg-danger-500/20',
+                ? 'bg-success-100 text-success-700'
+                : 'bg-danger-100 text-danger-700',
             )}
           >
             {valid ? (
@@ -83,12 +83,12 @@ export function VerifyCertificatePage() {
           <h1
             className={cn(
               'text-2xl font-bold mb-1',
-              valid ? 'text-success-500' : 'text-danger-500',
+              valid ? 'text-success-700' : 'text-danger-700',
             )}
           >
             {valid ? '证书有效' : '证书无效'}
           </h1>
-          <p className="text-sm text-neutral-600 dark:text-neutral-600">
+          <p className="text-sm text-neutral-600">
             {valid
               ? '该证书已通过 SecondPlanet 官方验证'
               : reason === 'revoked'
@@ -103,7 +103,7 @@ export function VerifyCertificatePage() {
         {cert && (
           <Card padding="lg" variant="default">
             <div className="flex items-center gap-2 mb-4">
-              <Award className="w-5 h-5 text-neutral-900" />
+              <Award className="w-5 h-5 text-cert-700" />
               <h2 className="text-lg font-semibold">证书信息</h2>
             </div>
             <dl className="space-y-3 text-sm">
@@ -137,7 +137,7 @@ export function VerifyCertificatePage() {
         <div className="mt-8 text-center space-y-3">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg rounded-md hover:bg-neutral-950/85 text-sm font-medium transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 text-sm font-medium transition-colors shadow-sm"
           >
             <ArrowLeft className="w-4 h-4" />
             返回 SecondPlanet
@@ -162,8 +162,8 @@ function VerifyField({
   mono?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-3 border-b border-neutral-200 last:border-b-0 pb-2 last:pb-0">
-      <dt className="w-24 shrink-0 text-neutral-600 dark:text-neutral-600">{label}</dt>
+    <div className="flex items-start gap-3 border-b border-neutral-200/80 last:border-b-0 pb-2 last:pb-0">
+      <dt className="w-24 shrink-0 text-neutral-600">{label}</dt>
       <dd className={cn('flex-1', mono && 'font-mono text-xs')}>{value}</dd>
     </div>
   );

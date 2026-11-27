@@ -93,13 +93,10 @@ const VARIANT_ICON: Record<ToastVariant, ReactNode> = {
 };
 
 const VARIANT_CLASS: Record<ToastVariant, string> = {
-  success:
-    'border-success-500/30 bg-success-100 text-success-500 dark:bg-success-500/20',
-  error:
-    'border-danger-500/30 bg-danger-100 text-danger-500 dark:bg-danger-500/20',
-  warning:
-    'border-warning-500/30 bg-warning-100 text-warning-500 dark:bg-warning-500/20',
-  info: 'border-info-500/30 bg-info-100 text-info-500 dark:bg-info-500/20',
+  success: 'border-success-500/30 bg-success-100 text-success-700',
+  error: 'border-danger-500/30 bg-danger-100 text-danger-700',
+  warning: 'border-warning-500/30 bg-warning-100 text-warning-700',
+  info: 'border-info-500/30 bg-info-100 text-info-700',
 };
 
 function ToastViewport({
@@ -120,7 +117,7 @@ function ToastViewport({
           key={t.id}
           role="status"
           className={cn(
-            'pointer-events-auto flex items-start gap-3 p-3 pr-2 rounded-lg border shadow-md',
+            'pointer-events-auto flex items-start gap-3 p-3.5 pr-2.5 rounded-2xl border shadow-sm',
             'animate-in slide-in-from-right-5',
             VARIANT_CLASS[t.variant],
           )}
@@ -134,7 +131,7 @@ function ToastViewport({
           <button
             type="button"
             onClick={() => dismiss(t.id)}
-            className="shrink-0 p-1 rounded hover:bg-black/5 dark:hover:bg-neutral-0/10 transition-colors"
+            className="shrink-0 p-1 rounded-full hover:bg-neutral-900/5 transition-colors"
             aria-label="关闭"
           >
             <X className="h-4 w-4" />

@@ -55,7 +55,7 @@ export function AiGeneratePanel({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
+        className="mb-5 inline-flex items-center justify-center gap-2 rounded-full border border-brand-300 bg-brand-50 px-4 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100 transition-colors"
       >
         <Sparkles className="w-3.5 h-3.5" />
         AI 智能填充
@@ -64,12 +64,12 @@ export function AiGeneratePanel({
   }
 
   return (
-    <div className="border-2 border-neutral-900 bg-neutral-0 p-4 sm:p-5 md:p-6 mb-6">
-      <div className="flex items-center justify-between gap-2 mb-4">
-        <div className="flex items-center gap-2 min-w-0 flex-1">
-          <Wand2 className="w-4 h-4 shrink-0" />
-          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-widest truncate">
-            AI 智能填充 · {type === 'course' ? '课程' : '学位'}
+    <div className="rounded-2xl border border-brand-300/70 bg-brand-50/40 p-4 sm:p-5 mb-6">
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2 min-w-0 flex-1 text-brand-900">
+          <Wand2 className="w-4 h-4 shrink-0 text-brand-700" />
+          <span className="text-xs sm:text-sm font-semibold truncate">
+            AI 智能填充 · {type === 'course' ? '课程' : '学习路径'}
           </span>
         </div>
         <button
@@ -81,7 +81,7 @@ export function AiGeneratePanel({
             setApplied(false);
           }}
           aria-label="关闭 AI 智能填充"
-          className="shrink-0 inline-flex items-center justify-center min-h-[44px] min-w-[44px] hover:bg-neutral-100 transition-colors"
+          className="shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full text-neutral-500 hover:bg-neutral-0 hover:text-neutral-900 transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
@@ -97,32 +97,32 @@ export function AiGeneratePanel({
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           placeholder={placeholder ?? '例：RAG 系统实战：从零搭建企业知识库'}
-          className="w-full px-4 py-3 border border-neutral-900 text-base focus:outline-none focus:bg-neutral-100 transition-colors"
+          className="w-full rounded-xl border border-neutral-200 bg-neutral-0 px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-colors"
         />
         <textarea
           value={hint}
           onChange={(e) => setHint(e.target.value)}
           rows={2}
           placeholder="附加要求（可选）：如目标受众、难度、风格、必含模块..."
-          className="w-full px-4 py-3 border border-neutral-900 text-base focus:outline-none focus:bg-neutral-100 transition-colors resize-none"
+          className="w-full rounded-xl border border-neutral-200 bg-neutral-0 px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-colors resize-none"
         />
 
         {error && (
-          <div className="px-3 py-2 border border-red-600 bg-red-50 text-red-700 text-xs sm:text-sm">
+          <div className="rounded-xl border border-danger-500/30 bg-danger-100 px-3.5 py-2.5 text-danger-700 text-xs sm:text-sm">
             {error}
           </div>
         )}
 
         {applied && (
-          <div className="px-3 py-2 border border-neutral-900 bg-neutral-100 text-neutral-900 text-xs sm:text-sm">
-            ✓ 已应用到下方表单。继续修改表单或点击"保存草稿"。
+          <div className="rounded-xl border border-brand-300 bg-brand-50 px-3.5 py-2.5 text-brand-900 text-xs sm:text-sm">
+            ✓ 已应用到下方表单。继续修改表单或点击“保存”。
           </div>
         )}
 
         {draft && (
-          <div className="border border-neutral-900 p-3 sm:p-4 bg-neutral-50 space-y-2">
-            <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
-              / AI Generated Draft
+          <div className="rounded-xl border border-neutral-200 bg-neutral-0 p-4 space-y-2">
+            <div className="text-xs font-semibold text-brand-700 mb-2">
+              AI 生成草稿预览
             </div>
             <DraftRow label="标题" value={draft.title} />
             <DraftRow label="讲师" value={draft.instructor} />
@@ -139,13 +139,13 @@ export function AiGeneratePanel({
             )}
             {draft.thumbnail && (
               <div className="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 sm:w-16 shrink-0">
+                <span className="text-xs font-medium text-neutral-500 sm:w-16 shrink-0">
                   封面
                 </span>
                 <img
                   src={draft.thumbnail}
                   alt="draft"
-                  className="w-full sm:w-32 h-32 sm:h-20 object-cover border border-neutral-900"
+                  className="w-full sm:w-32 h-32 sm:h-20 object-cover rounded-lg border border-neutral-200"
                 />
               </div>
             )}
@@ -158,7 +158,7 @@ export function AiGeneratePanel({
               type="button"
               onClick={handleGenerate}
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-700 px-5 py-2 text-xs font-semibold text-ink-fg hover:bg-brand-900 transition-colors disabled:opacity-50"
             >
               {loading ? (
                 <>
@@ -176,7 +176,7 @@ export function AiGeneratePanel({
                 type="button"
                 onClick={handleApply}
                 disabled={applied}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-700 px-5 py-2 text-xs font-semibold text-ink-fg hover:bg-brand-900 transition-colors disabled:opacity-50"
               >
                 {applied ? '✓ 已应用' : '应用到表单'}
               </button>
@@ -184,7 +184,7 @@ export function AiGeneratePanel({
                 type="button"
                 onClick={handleGenerate}
                 disabled={loading}
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 border border-neutral-900 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-neutral-100 transition-colors disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-neutral-200 bg-neutral-0 px-5 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors disabled:opacity-50"
               >
                 {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                 重新生成
@@ -200,23 +200,17 @@ export function AiGeneratePanel({
 function DraftRow({ label, value, multiline }: { label: string; value: string; multiline?: boolean }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-3">
-      <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 sm:w-16 shrink-0 sm:mt-0.5">
+      <span className="text-xs font-medium text-neutral-500 sm:w-16 shrink-0 sm:mt-0.5">
         {label}
       </span>
-      <span className={`text-sm font-medium flex-1 break-words ${multiline ? 'whitespace-pre-wrap leading-relaxed' : ''}`}>
+      <span className={`text-sm text-neutral-900 flex-1 break-words ${multiline ? 'whitespace-pre-wrap leading-relaxed' : ''}`}>
         {value}
       </span>
     </div>
   );
 }
 
-/**
- * 把任意错误归类成 5 种用户友好消息之一。
- * 优先匹配客户端可识别的错误（network / timeout / 401 / 403 / 5xx 兜底），
- * 避免把 API key / stack 摘要等内网细节透出到 UI。
- */
 function extractFriendlyError(err: any): string {
-  // 客户端可识别的错误
   const msg = String(err?.message ?? '');
   if (err?.code === 'ERR_NETWORK' || /Network Error/i.test(msg)) {
     return '网络连接失败，请检查后重试';
@@ -224,12 +218,10 @@ function extractFriendlyError(err: any): string {
   if (err?.code === 'ECONNABORTED' || /timeout/i.test(msg) || err?.name === 'AbortError') {
     return 'AI 生成超时（已限制 30 秒），请稍后再试';
   }
-  // 后端脱敏后的具体消息（如果有）
   const backend = err?.response?.data?.message;
   if (typeof backend === 'string' && backend.length > 0 && backend.length < 200 && !/(api[_ ]?key|stack|at \w+\(|node_modules)/i.test(backend)) {
     return backend;
   }
-  // HTTP 状态码兜底
   const status = err?.response?.status;
   if (status === 401) return '登录已失效，请重新登录后再试';
   if (status === 403) return '没有权限使用 AI 智能填充';

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
+import { ADMIN_INPUT_CLASS, ADMIN_CARD_CLASS } from '../components/AdminForm';
+import { cn } from '../../../lib/cn';
 
-export const inputClass =
-  'w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-400 text-sm focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors';
+export const inputClass = ADMIN_INPUT_CLASS;
 
 export function Field({
   label,
@@ -30,9 +31,9 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 mb-2 flex items-center gap-1">
+      <span className="text-xs font-medium text-neutral-700 mb-1.5 flex items-center gap-1">
         {label}
-        {required && <span className="text-red-600">*</span>}
+        {required && <span className="text-danger-700">*</span>}
       </span>
       {multiline ? (
         <textarea
@@ -41,7 +42,7 @@ export function Field({
           rows={3}
           required={required}
           placeholder={placeholder}
-          className={`${inputClass} resize-y`}
+          className={cn(inputClass, 'resize-y')}
         />
       ) : (
         <input
@@ -57,7 +58,11 @@ export function Field({
           className={inputClass}
         />
       )}
-      {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-1 text-xs text-danger-700">
+          {error}
+        </p>
+      )}
     </label>
   );
 }
@@ -75,10 +80,14 @@ export function Select({
 }) {
   return (
     <label className="block">
-      <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 mb-2 block">
+      <span className="text-xs font-medium text-neutral-700 mb-1.5 block">
         {label}
       </span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className={inputClass}>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={inputClass}
+      >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
@@ -89,11 +98,21 @@ export function Select({
   );
 }
 
-export function Panel({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+export function Panel({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
   return (
-    <section className="border-2 border-neutral-900 dark:border-neutral-400 bg-neutral-0 dark:bg-neutral-100 p-4 md:p-6">
+    <section className={cn(ADMIN_CARD_CLASS, 'p-5 md:p-6')}>
       <div className="flex items-center justify-between gap-3 mb-4">
-        <h3 className="text-sm font-bold uppercase tracking-widest">{title}</h3>
+        <h3 className="text-sm sm:text-base font-semibold tracking-tight text-neutral-900">
+          {title}
+        </h3>
         {action}
       </div>
       {children}
@@ -102,11 +121,10 @@ export function Panel({ title, children, action }: { title: string; children: Re
 }
 
 export const actionButtonClass =
-  'inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-neutral-950 text-ink-fg dark:bg-neutral-50 dark:text-neutral-900 text-[10px] font-bold uppercase tracking-widest whitespace-nowrap hover:bg-neutral-950/85 dark:hover:bg-neutral-200 transition-colors disabled:opacity-50';
+  'inline-flex items-center justify-center gap-1.5 rounded-full bg-neutral-900 text-neutral-0 px-4 py-2 text-xs font-semibold whitespace-nowrap hover:bg-neutral-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 export const outlineButtonClass =
-  'inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-neutral-900 dark:border-neutral-400 text-[10px] font-bold uppercase tracking-widest whitespace-nowrap hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors disabled:opacity-50';
+  'inline-flex items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-0 text-neutral-700 px-4 py-2 text-xs font-semibold whitespace-nowrap hover:bg-neutral-50 hover:text-neutral-900 hover:border-neutral-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
-/** 破坏性操作(拒绝报名): 红色描边 + 红字, 与普通次级按钮区分 */
 export const dangerButtonClass =
-  'inline-flex items-center justify-center gap-2 px-4 py-2.5 border border-danger-500 text-danger-500 text-[10px] font-bold uppercase tracking-widest whitespace-nowrap hover:bg-danger-500 hover:text-white transition-colors disabled:opacity-50';
+  'inline-flex items-center justify-center gap-1.5 rounded-full border border-danger-500/30 bg-danger-100 text-danger-700 px-4 py-2 text-xs font-semibold whitespace-nowrap hover:bg-danger-500 hover:text-ink-fg transition-colors disabled:opacity-50 disabled:cursor-not-allowed';

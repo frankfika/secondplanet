@@ -43,11 +43,11 @@ function ProjectCard({ project, onArchive }: { project: LearningProjectListItem;
         : '继续学习';
 
   return (
-    <article className="group flex h-full flex-col rounded-lg border border-neutral-200 bg-neutral-0 p-5 transition hover:-translate-y-0.5 hover:border-neutral-400 hover:shadow-lg">
+    <article className="group flex h-full flex-col rounded-2xl border border-neutral-200/80 bg-neutral-0 p-5 shadow-sm transition-[border-color,box-shadow] hover:border-brand-300 hover:shadow-md">
       <div className="flex items-start justify-between gap-4">
         <span className={project.status === 'failed'
-          ? 'rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700'
-          : 'rounded-full bg-[#E9F4DD] px-3 py-1 text-xs font-semibold text-[#31551F]'}>{statusLabel[project.status]}</span>
+          ? 'rounded-full bg-danger-100 px-3 py-1 text-xs font-semibold text-danger-700'
+          : 'rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700'}>{statusLabel[project.status]}</span>
         <button
           type="button"
           onClick={() => onArchive(project.id)}
@@ -70,10 +70,10 @@ function ProjectCard({ project, onArchive }: { project: LearningProjectListItem;
         </div>
         <Link
           to={destination}
-          className="mt-5 flex min-h-11 items-center justify-between border-t border-neutral-200 pt-4 text-sm font-semibold text-neutral-950"
+          className="mt-5 flex min-h-11 items-center justify-between border-t border-neutral-200/80 pt-4 text-sm font-semibold text-brand-700"
         >
           {actionLabel}
-          <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
         </Link>
       </div>
     </article>
@@ -140,10 +140,10 @@ export function AiCourseHubPage() {
   }, [createError?.retryAfterSeconds]);
 
   return (
-    <div className="min-h-screen bg-neutral-100 pb-24 dark:bg-neutral-950 dark:text-neutral-900 [&_.bg-white]:dark:bg-neutral-100 [&_.border-neutral-200]:dark:border-neutral-400 [&_.text-neutral-950]:dark:text-neutral-900 [&_.text-neutral-600]:dark:text-neutral-800 [&_.text-neutral-500]:dark:text-neutral-800">
-      <section className="border-b border-neutral-200/70 bg-gradient-to-b from-brand-50/70 via-neutral-0 to-neutral-0 px-4 py-12 dark:border-neutral-700 dark:from-brand-50/20 dark:via-neutral-950 dark:to-neutral-950 md:px-8 md:py-16">
+    <div className="min-h-screen bg-neutral-50 pb-24 text-neutral-900">
+      <section className="border-b border-neutral-200/70 bg-gradient-to-b from-brand-50/70 via-neutral-0 to-neutral-0 px-4 py-12 md:px-8 md:py-16">
         <div className="mx-auto max-w-5xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-0/80 px-3.5 py-1 text-xs font-medium text-brand-700 shadow-sm dark:bg-neutral-100">
+          <div className="inline-flex items-center gap-2 rounded-full border border-neutral-200/80 bg-neutral-0/80 px-3.5 py-1 text-xs font-medium text-brand-700 shadow-sm">
             <Sparkles className="h-3.5 w-3.5" /> AI 私教课工坊
           </div>
           <h1 className="mt-5 text-4xl font-normal tracking-tight text-neutral-950 sm:text-5xl md:text-6xl leading-[1.15]">
@@ -172,22 +172,22 @@ export function AiCourseHubPage() {
             <p className="flex items-center gap-2 text-sm font-medium text-neutral-500"><Clock3 className="h-4 w-4" />你的学习空间</p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight text-neutral-950">{showArchived ? '已归档课程' : '我的 AI 课程'}</h2>
           </div>
-          <div className="flex flex-wrap gap-4"><button type="button" className="min-h-11 text-sm font-semibold" onClick={() => setShowArchived((value) => !value)}>{showArchived ? '返回进行中课程' : '查看归档'}</button>{!showArchived && <Link to="/ai-courses/new" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-neutral-950"><Plus className="h-4 w-4" /> 新建课程</Link>}</div>
+          <div className="flex flex-wrap gap-4"><button type="button" className="min-h-11 rounded-full px-3 text-sm font-semibold text-neutral-700 hover:bg-neutral-100" onClick={() => setShowArchived((value) => !value)}>{showArchived ? '返回进行中课程' : '查看归档'}</button>{!showArchived && <Link to="/ai-courses/new" className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50"><Plus className="h-4 w-4" /> 新建课程</Link>}</div>
         </div>
 
         {projects.isPending ? (
           <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="正在加载课程">
-            {Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-72 rounded-lg" />)}
+            {Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-72 rounded-2xl" />)}
           </div>
         ) : projects.isError ? (
-          <div role="alert" className="mt-8 rounded-lg border border-danger-500/30 bg-neutral-0 p-8">
+          <div role="alert" className="mt-8 rounded-2xl border border-danger-500/30 bg-neutral-0 p-8 shadow-sm">
             <h3 className="font-semibold text-neutral-950">课程列表暂时无法加载</h3>
             <p className="mt-2 text-sm text-neutral-600">网络恢复后可以继续，不会影响已经创建的课程。</p>
             <Button variant="secondary" className="mt-5" onClick={() => void projects.refetch()}>重新加载</Button>
           </div>
         ) : items.length === 0 ? (
-          <div className="mt-8 rounded-lg border border-dashed border-neutral-300 bg-neutral-0 px-6 py-14 text-center">
-            <Sparkles className="mx-auto h-8 w-8 text-neutral-500" />
+          <div className="mt-8 rounded-2xl border border-dashed border-neutral-300 bg-neutral-0 px-6 py-14 text-center">
+            <Sparkles className="mx-auto h-8 w-8 text-brand-700" />
             <h3 className="mt-5 text-2xl font-semibold text-neutral-950">{showArchived ? '还没有归档课程' : '你的第一门课程，从一个困惑开始'}</h3>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-neutral-600">{showArchived ? '归档后的课程会出现在这里，并且可以随时恢复。' : '不需要先整理成完整主题。告诉 AI 你哪里不懂、为什么想学，它会先帮你搭好路径。'}</p>
             {!showArchived && <Button className="mt-6" onClick={() => navigate('/ai-courses/new')} rightIcon={<ArrowRight className="h-4 w-4" />}>开始创建</Button>}
@@ -196,7 +196,7 @@ export function AiCourseHubPage() {
           <>
             <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {items.map((project) => showArchived
-                ? <article key={project.id} className="rounded-lg border border-neutral-200 bg-neutral-0 p-5"><h3 className="text-xl font-semibold">{project.course.title}</h3><p className="mt-2 text-sm text-neutral-600">{project.seedText}</p><Button variant="secondary" className="mt-5" isLoading={restore.isPending} onClick={() => restore.mutate(project.id)}>恢复课程</Button></article>
+                ? <article key={project.id} className="rounded-2xl border border-neutral-200/80 bg-neutral-0 p-5 shadow-sm"><h3 className="text-xl font-semibold">{project.course.title}</h3><p className="mt-2 text-sm text-neutral-600">{project.seedText}</p><Button variant="secondary" className="mt-5" isLoading={restore.isPending} onClick={() => restore.mutate(project.id)}>恢复课程</Button></article>
                 : <ProjectCard key={project.id} project={project} onArchive={() => setArchiveTarget(project)} />)}
             </div>
             {projects.hasNextPage && (
@@ -206,10 +206,10 @@ export function AiCourseHubPage() {
             )}
           </>
         )}
-        {(archive.isError || restore.isError) && <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-neutral-0 p-4 text-sm text-red-700">{mapAiCourseError(archive.error ?? restore.error).message}</p>}
+        {(archive.isError || restore.isError) && <p role="alert" className="mt-5 rounded-2xl border border-danger-500/30 bg-danger-100 p-4 text-sm text-danger-700">{mapAiCourseError(archive.error ?? restore.error).message}</p>}
       </section>
       <ConfirmDialog open={Boolean(archiveTarget)} onClose={() => setArchiveTarget(null)} onConfirm={() => archiveTarget ? archive.mutateAsync(archiveTarget.id) : undefined} title="归档这门课程？" description="归档会停止正在排队的生成任务，你可以稍后从归档列表恢复。" confirmText="确认归档" />
-      {undoProject && <div role="status" className="fixed bottom-20 left-1/2 z-40 flex w-[min(92vw,440px)] -translate-x-1/2 items-center justify-between gap-4 rounded-lg bg-neutral-950 px-4 py-3 text-sm text-ink-fg shadow-xl"><span className="truncate">已归档 {undoProject.course.title}</span><button type="button" className="min-h-11 shrink-0 font-semibold underline" onClick={() => restore.mutate(undoProject.id)}>撤销</button></div>}
+      {undoProject && <div role="status" className="fixed bottom-20 left-1/2 z-40 flex w-[min(92vw,440px)] -translate-x-1/2 items-center justify-between gap-4 rounded-2xl bg-neutral-950 px-4 py-3 text-sm text-ink-fg shadow-xl"><span className="truncate">已归档 {undoProject.course.title}</span><button type="button" className="min-h-11 shrink-0 font-semibold underline" onClick={() => restore.mutate(undoProject.id)}>撤销</button></div>}
     </div>
   );
 }

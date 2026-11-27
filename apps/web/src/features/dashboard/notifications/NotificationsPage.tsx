@@ -39,10 +39,10 @@ const TABS: { key: Tab; label: string }[] = [
 ];
 
 const TYPE_META: Record<string, { icon: typeof Bell; color: string; label: string; tab: 'system' | 'interaction' | null }> = {
-  announcement: { icon: Megaphone, color: 'text-info-500 bg-info-100 dark:bg-info-500/20', label: '公告', tab: 'system' },
-  order: { icon: ShoppingBag, color: 'text-neutral-900 bg-neutral-100', label: '订单', tab: 'system' },
-  comment: { icon: MessageCircle, color: 'text-success-500 bg-success-100 dark:bg-success-500/20', label: '互动', tab: 'interaction' },
-  hackathon: { icon: Trophy, color: 'text-warning-500 bg-warning-100 dark:bg-warning-500/20', label: '黑客松', tab: 'interaction' },
+  announcement: { icon: Megaphone, color: 'text-info-700 bg-info-100', label: '公告', tab: 'system' },
+  order: { icon: ShoppingBag, color: 'text-brand-700 bg-brand-50', label: '订单', tab: 'system' },
+  comment: { icon: MessageCircle, color: 'text-success-700 bg-success-100', label: '互动', tab: 'interaction' },
+  hackathon: { icon: Trophy, color: 'text-warning-700 bg-warning-100', label: '黑客松', tab: 'interaction' },
 };
 
 function getTypeMeta(type: NotificationType) {
@@ -116,16 +116,16 @@ export function NotificationsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 顶部 */}
         <PageHeader
-          icon={<Bell className="w-5 h-5 text-neutral-900" />}
+          icon={<Bell className="w-5 h-5 text-brand-700" />}
           title={
             <>
               通知中心
               {unreadCount > 0 && (
-                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-danger-500 text-white text-[10px] font-bold ml-2">
+                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-danger-500 text-ink-fg text-[10px] font-bold ml-2">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
@@ -137,7 +137,7 @@ export function NotificationsPage() {
                 <button
                   onClick={() => markAllMutation.mutate()}
                   disabled={markAllMutation.isPending}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-neutral-900 hover:bg-neutral-100 rounded-md transition-colors disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50 rounded-full transition-colors disabled:opacity-50"
                 >
                   <CheckCheck className="w-4 h-4" />
                   全部已读
@@ -145,7 +145,7 @@ export function NotificationsPage() {
               )}
               <button
                 onClick={() => setConfirmClear(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-100 rounded-md transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-full transition-colors"
               >
                 <Trash2 className="w-4 h-4" />
                 清空已读
@@ -155,7 +155,7 @@ export function NotificationsPage() {
         />
 
         {/* 4 tab */}
-        <div className="flex items-center gap-1 border-b border-neutral-200 mb-4" role="tablist">
+        <div className="flex items-center gap-1 border-b border-neutral-200/80 mb-4" role="tablist">
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -165,13 +165,13 @@ export function NotificationsPage() {
               className={cn(
                 'px-4 py-2 text-sm font-medium border-b-2 transition-colors',
                 activeTab === t.key
-                  ? 'border-neutral-900 text-neutral-900'
+                  ? 'border-brand-700 text-brand-700'
                   : 'border-transparent text-neutral-600 hover:text-neutral-900',
               )}
             >
               {t.label}
               {t.key === 'unread' && unreadCount > 0 && (
-                <span className="ml-1.5 inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-full bg-danger-500 text-white text-[10px] font-bold">
+                <span className="ml-1.5 inline-flex items-center justify-center min-w-[18px] h-4 px-1 rounded-full bg-danger-500 text-ink-fg text-[10px] font-bold">
                   {unreadCount}
                 </span>
               )}
@@ -195,28 +195,28 @@ export function NotificationsPage() {
             description={activeTab === 'unread' ? '你已经在最新的状态,真棒!' : '新通知会显示在这里'}
           />
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {filtered.map((n) => {
               const meta = getTypeMeta(n.type);
               const Icon = meta.icon;
               const content = (
                 <div className="flex items-start gap-3 p-4">
-                  <div className={cn('shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-md', meta.color)}>
+                  <div className={cn('shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-xl', meta.color)}>
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+                        <span className="text-xs font-medium text-neutral-600">
                           {meta.label}
                         </span>
-                        {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-neutral-950" aria-label="未读" />}
+                        {!n.read && <span className="w-2 h-2 rounded-full bg-brand-500" aria-label="未读" />}
                       </div>
-                      <span className="text-xs text-neutral-600 whitespace-nowrap shrink-0">
+                      <span className="text-xs text-neutral-500 whitespace-nowrap shrink-0">
                         {relativeTime(n.createdAt)}
                       </span>
                     </div>
-                    <h3 className={cn('text-sm font-medium mt-0.5', !n.read && 'font-bold')}>
+                    <h3 className={cn('text-sm font-medium mt-0.5 text-neutral-900', !n.read && 'font-semibold')}>
                       {n.title}
                     </h3>
                     {n.body && (
@@ -232,15 +232,15 @@ export function NotificationsPage() {
                   key={n.id}
                   padding="none"
                   className={cn(
-                    'overflow-hidden transition-colors',
-                    !n.read && 'border-l-4 border-l-neutral-900',
+                    'overflow-hidden transition-colors shadow-sm',
+                    !n.read && 'border-l-4 border-l-brand-500',
                   )}
                 >
                   {n.linkUrl ? (
                     <Link
                       to={n.linkUrl}
                       onClick={() => !n.read && markReadMutation.mutate(n.id)}
-                      className="block hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors"
+                      className="block hover:bg-neutral-50 transition-colors"
                     >
                       {content}
                     </Link>
@@ -255,12 +255,12 @@ export function NotificationsPage() {
                       {content}
                     </button>
                   )}
-                  <div className="flex items-center gap-1 px-4 py-2 border-t border-neutral-200 bg-neutral-100/50 dark:bg-neutral-100/50">
+                  <div className="flex items-center gap-2 px-4 py-2 border-t border-neutral-200/80 bg-neutral-50/70">
                     {!n.read && (
                       <button
                         onClick={() => markReadMutation.mutate(n.id)}
                         disabled={markReadMutation.isPending}
-                        className="inline-flex items-center gap-1 text-xs text-neutral-900 hover:underline disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50 disabled:opacity-50"
                       >
                         <Check className="w-3 h-3" />
                         标已读
@@ -269,7 +269,7 @@ export function NotificationsPage() {
                     <button
                       onClick={() => removeMutation.mutate(n.id)}
                       disabled={removeMutation.isPending}
-                      className="inline-flex items-center gap-1 text-xs text-neutral-600 hover:text-danger-500 hover:underline disabled:opacity-50 ml-auto"
+                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-neutral-600 hover:bg-danger-100 hover:text-danger-700 disabled:opacity-50 ml-auto"
                       aria-label="删除通知"
                     >
                       <Trash2 className="w-3 h-3" />

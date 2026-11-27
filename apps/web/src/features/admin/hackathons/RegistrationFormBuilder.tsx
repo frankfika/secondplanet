@@ -79,12 +79,14 @@ export function RegistrationFormBuilder({
               type="button"
               onClick={() => onModeChange(value)}
               aria-pressed={mode === value}
-              className={`p-4 text-left border-2 transition-colors ${
-                mode === value ? 'border-neutral-900 dark:border-neutral-700 bg-neutral-950 text-white' : 'border-neutral-200 hover:border-neutral-900 dark:hover:border-neutral-700'
+              className={`rounded-xl p-4 text-left border transition-colors ${
+                mode === value
+                  ? 'border-brand-500 bg-brand-50/70 text-brand-900'
+                  : 'border-neutral-200 bg-neutral-0 text-neutral-900 hover:border-neutral-300 hover:bg-neutral-50/60'
               }`}
             >
-              <span className="block text-sm font-bold">{value === 'internal' ? '站内报名' : '外部链接'}</span>
-              <span className={`block mt-1 text-xs ${mode === value ? 'text-neutral-300' : 'text-neutral-600'}`}>
+              <span className="block text-sm font-semibold">{value === 'internal' ? '站内报名' : '外部链接'}</span>
+              <span className={`block mt-1 text-xs ${mode === value ? 'text-brand-700' : 'text-neutral-500'}`}>
                 {value === 'internal' ? '使用下方自定义表单并在站内审核' : '跳转到第三方报名或活动页面'}
               </span>
             </button>
@@ -111,7 +113,7 @@ export function RegistrationFormBuilder({
             <RegistrationPreview fields={fields} />
           ) : (
             <>
-              <div className="flex flex-col sm:flex-row gap-2 mb-5 pb-5 border-b border-neutral-100 dark:border-neutral-800">
+              <div className="flex flex-col sm:flex-row gap-2 mb-5 pb-5 border-b border-neutral-200/80">
                 <select aria-label="新字段类型" value={newType} onChange={(event) => setNewType(event.target.value as RegistrationFieldType)} className={inputClass}>
                   {FIELD_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
                 </select>
@@ -121,15 +123,15 @@ export function RegistrationFormBuilder({
               </div>
               <div className="space-y-4">
                 {fields.map((field, index) => (
-                  <div key={field.id} className="border border-neutral-200 p-4 space-y-3">
+                  <div key={field.id} className="rounded-xl border border-neutral-200/80 bg-neutral-0 p-4 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
-                        {String(index + 1).padStart(2, '0')} / {FIELD_TYPES.find((type) => type.value === field.type)?.label}
+                      <span className="text-xs font-semibold text-neutral-500 tabular-nums">
+                        {String(index + 1).padStart(2, '0')} · {FIELD_TYPES.find((type) => type.value === field.type)?.label}
                       </span>
                       <div className="flex gap-1">
-                        <button type="button" aria-label={`上移 ${field.label || index + 1}`} title="上移" disabled={index === 0} onClick={() => moveField(index, -1)} className="p-2 border disabled:opacity-30"><ArrowUp className="w-3.5 h-3.5" /></button>
-                        <button type="button" aria-label={`下移 ${field.label || index + 1}`} title="下移" disabled={index === fields.length - 1} onClick={() => moveField(index, 1)} className="p-2 border disabled:opacity-30"><ArrowDown className="w-3.5 h-3.5" /></button>
-                        <button type="button" aria-label={`删除 ${field.label || index + 1}`} title="删除字段" onClick={() => { if (window.confirm(`确定删除字段「${field.label || index + 1}」吗？`)) onFieldsChange(fields.filter((item) => item.id !== field.id)); }} className="p-2 border text-red-600"><Trash2 className="w-3.5 h-3.5" /></button>
+                        <button type="button" aria-label={`上移 ${field.label || index + 1}`} title="上移" disabled={index === 0} onClick={() => moveField(index, -1)} className="p-2 rounded-lg border border-neutral-200 bg-neutral-0 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 disabled:opacity-30 transition-colors"><ArrowUp className="w-3.5 h-3.5" /></button>
+                        <button type="button" aria-label={`下移 ${field.label || index + 1}`} title="下移" disabled={index === fields.length - 1} onClick={() => moveField(index, 1)} className="p-2 rounded-lg border border-neutral-200 bg-neutral-0 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 disabled:opacity-30 transition-colors"><ArrowDown className="w-3.5 h-3.5" /></button>
+                        <button type="button" aria-label={`删除 ${field.label || index + 1}`} title="删除字段" onClick={() => { if (window.confirm(`确定删除字段「${field.label || index + 1}」吗？`)) onFieldsChange(fields.filter((item) => item.id !== field.id)); }} className="p-2 rounded-lg border border-neutral-200 bg-neutral-0 text-danger-700 hover:bg-danger-100 hover:border-danger-500/30 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                       </div>
                     </div>
                     <div className="grid md:grid-cols-2 gap-3">
@@ -141,17 +143,17 @@ export function RegistrationFormBuilder({
                     {['select', 'multiselect'].includes(field.type) && (
                       <Field label="选项（用逗号分隔）" value={field.options?.join(', ') ?? ''} onChange={(value) => updateField(field.id, { options: value.split(',').map((option) => option.trim()).filter(Boolean) })} required />
                     )}
-                    <label className="inline-flex items-center gap-2 text-xs font-bold">
-                      <input type="checkbox" checked={field.required} onChange={(event) => updateField(field.id, { required: event.target.checked })} className="w-4 h-4 accent-neutral-900" />
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-neutral-700 cursor-pointer">
+                      <input type="checkbox" checked={field.required} onChange={(event) => updateField(field.id, { required: event.target.checked })} className="w-4 h-4 rounded border-neutral-300 accent-brand-700" />
                       必填字段
                     </label>
                   </div>
                 ))}
-                {fields.length === 0 && <div className="py-10 text-center text-sm text-neutral-600 border border-dashed">添加字段以收集报名资料；不添加则仅需账号信息。</div>}
+                {fields.length === 0 && <div className="rounded-xl py-10 text-center text-sm text-neutral-500 border border-dashed border-neutral-200 bg-neutral-50/60">添加字段以收集报名资料；不添加则仅需账号信息。</div>}
               </div>
             </>
           )}
-          <p className="mt-4 text-xs text-neutral-600">保存后，新报名使用当前字段顺序；历史报名保留提交时的表单快照。</p>
+          <p className="mt-4 text-xs text-neutral-500">保存后，新报名使用当前字段顺序；历史报名保留提交时的表单快照。</p>
         </Panel>
       )}
 
@@ -164,20 +166,20 @@ export function RegistrationFormBuilder({
 
 function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
   return (
-    <div className="max-w-2xl border border-neutral-900 p-5 bg-neutral-50 dark:bg-neutral-950">
-      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-5">/ Application Preview</div>
+    <div className="max-w-2xl rounded-xl border border-neutral-200 bg-neutral-50/70 p-5">
+      <div className="text-xs font-semibold text-neutral-500 mb-4">报名表单预览</div>
       <div className="space-y-4">
         {fields.map((field) => {
           // 多选预览与学员端一致: 复选卡片(不是原生 multiple select)
           if (field.type === 'multiselect') {
             return (
               <fieldset key={field.id} className="block">
-                <legend className="block mb-2 text-xs font-bold">
-                  {field.label || '未命名字段'}{field.required && <span className="text-red-600"> *</span>}
+                <legend className="block mb-2 text-xs font-medium text-neutral-700">
+                  {field.label || '未命名字段'}{field.required && <span className="text-danger-700"> *</span>}
                 </legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {field.options?.map((option) => (
-                    <label key={option} className="flex items-center gap-2 border border-neutral-200 bg-neutral-0 dark:bg-neutral-100 px-3 py-2 text-sm">
+                    <label key={option} className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-0 px-3 py-2 text-sm text-neutral-700">
                       <input type="checkbox" disabled />{option}
                     </label>
                   ))}
@@ -188,19 +190,19 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
           // 文件预览: 与学员端一致的附件上传按钮(不是浏览器原生文件控件)
           if (field.type === 'file') {
             return (
-              <div key={field.id} className="block text-xs font-bold">
+              <div key={field.id} className="block text-xs font-medium text-neutral-700">
                 <span className="block mb-2">
-                  {field.label || '未命名字段'}{field.required && <span className="text-red-600"> *</span>}
+                  {field.label || '未命名字段'}{field.required && <span className="text-danger-700"> *</span>}
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest">
+                <span className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 bg-neutral-900 text-neutral-0 text-xs font-semibold">
                   <Upload className="w-3.5 h-3.5" /> 上传文件
                 </span>
               </div>
             );
           }
           return (
-            <label key={field.id} className="block text-xs font-bold">
-              <span className="block mb-2">{field.label || '未命名字段'}{field.required && <span className="text-red-600"> *</span>}</span>
+            <label key={field.id} className="block text-xs font-medium text-neutral-700">
+              <span className="block mb-2">{field.label || '未命名字段'}{field.required && <span className="text-danger-700"> *</span>}</span>
               {field.type === 'textarea' ? (
                 <textarea placeholder={field.placeholder} maxLength={field.maxLength} className={inputClass} />
               ) : field.type === 'select' ? (
@@ -214,7 +216,7 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
             </label>
           );
         })}
-        {fields.length === 0 && <p className="text-sm text-neutral-600">当前仅收集登录用户的姓名和邮箱。</p>}
+        {fields.length === 0 && <p className="text-sm text-neutral-500">当前仅收集登录用户的姓名和邮箱。</p>}
       </div>
     </div>
   );

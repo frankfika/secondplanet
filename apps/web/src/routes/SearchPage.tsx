@@ -250,7 +250,7 @@ export function SearchPage() {
 
 const TYPE_LABEL: Record<SearchResultType, string> = {
   course: '课程',
-  degree: '学位',
+  degree: '学习路径',
   hackathon: '黑客松',
   instructor: '讲师',
 };
@@ -274,7 +274,7 @@ function Card({ children, className }: { children: React.ReactNode; className?: 
   return (
     <div
       className={cn(
-        'rounded-lg bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 p-4',
+        'rounded-2xl bg-neutral-0 border border-neutral-200/80 p-4',
         className,
       )}
     >
@@ -301,7 +301,7 @@ function CourseResultCard({ item }: { item: SearchResult }) {
   return (
     <Link
       to={item.href}
-      className="group rounded-2xl bg-neutral-0 border border-neutral-200/80 p-3 hover:border-neutral-300 hover:shadow-sm transition-all flex flex-col"
+      className="group rounded-2xl bg-neutral-0 border border-neutral-200/80 p-3 hover:border-neutral-300 hover:shadow-sm transition-[border-color,box-shadow] flex flex-col"
     >
       <CourseCoverArt
         variant="card"
@@ -327,7 +327,7 @@ function DegreeResultCard({ item }: { item: SearchResult }) {
   return (
     <Link
       to={item.href}
-      className="group rounded-2xl bg-neutral-0 border border-neutral-200/80 hover:border-neutral-300 hover:shadow-sm transition-all p-5 flex flex-col"
+      className="group rounded-2xl bg-neutral-0 border border-neutral-200/80 hover:border-neutral-300 hover:shadow-sm transition-[border-color,box-shadow] p-5 flex flex-col"
     >
       <div className="flex items-center gap-2 mb-2.5">
         <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-neutral-100 text-neutral-700 text-[11px] font-medium rounded-full">
@@ -369,7 +369,7 @@ function HackathonResultCard({ item }: { item: SearchResult }) {
   return (
     <Link
       to={item.href}
-      className="group rounded-2xl bg-neutral-0 border border-neutral-200/80 hover:border-neutral-300 hover:shadow-sm transition-all p-4 flex items-center gap-4"
+      className="group rounded-2xl bg-neutral-0 border border-neutral-200/80 hover:border-neutral-300 hover:shadow-sm transition-[border-color,box-shadow] p-4 flex items-center gap-4"
     >
       <div className="w-24 h-20 rounded-xl overflow-hidden bg-neutral-100 shrink-0">
         <img src={posterSrc} alt={item.title} className="w-full h-full object-cover" />
@@ -412,22 +412,22 @@ function InstructorResultCard({ item }: { item: SearchResult }) {
   return (
     <Link
       to={item.href}
-      className="group rounded-lg bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 hover:border-neutral-900 hover:shadow-md transition p-5 flex items-start gap-4"
+      className="group rounded-2xl bg-neutral-0 border border-neutral-200/80 hover:border-neutral-300 hover:shadow-sm transition-[border-color,box-shadow] p-5 flex items-start gap-4"
     >
-      <div className="w-14 h-14 rounded-sm bg-neutral-950 flex items-center justify-center text-ink-fg text-xl font-bold shrink-0">
+      <div className="w-12 h-12 rounded-full bg-brand-50 flex items-center justify-center text-brand-700 text-lg font-bold shrink-0">
         {initial}
       </div>
       <div className="flex-1 min-w-0">
-        <h3 className="font-semibold text-base group-hover:text-neutral-900 transition line-clamp-1">
+        <h3 className="font-semibold text-base text-neutral-900 group-hover:text-brand-700 transition-colors line-clamp-1">
           {item.title}
         </h3>
         {item.subtitle && (
-          <p className="mt-0.5 text-sm text-neutral-600 dark:text-neutral-600 line-clamp-1">
+          <p className="mt-0.5 text-sm text-neutral-600 line-clamp-1">
             {item.subtitle}
           </p>
         )}
         {item.meta && (
-          <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-600 font-mono">
+          <p className="mt-2 text-xs text-neutral-500 font-mono">
             {item.meta}
           </p>
         )}

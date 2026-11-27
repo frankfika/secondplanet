@@ -81,16 +81,16 @@ export function CertificatesPage() {
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
     })[char] ?? char);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1130" viewBox="0 0 1600 1130">
-      <rect width="1600" height="1130" fill="var(--neutral-50)"/><rect x="45" y="45" width="1510" height="1040" fill="none" stroke="var(--neutral-900)" stroke-width="10"/>
-      <text x="800" y="205" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="var(--neutral-900)">SECONDPLANET</text>
-      <text x="800" y="315" text-anchor="middle" font-family="Arial,sans-serif" font-size="70" font-weight="800" fill="var(--neutral-900)">${escapeXml(getCertificateTypeShortLabel(cert.type))}</text>
-      <text x="800" y="455" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="var(--neutral-600)">兹证明</text>
-      <text x="800" y="545" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="700" fill="var(--neutral-900)">${escapeXml(holderName)}</text>
-      <text x="800" y="640" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="var(--neutral-600)">已完成</text>
-      <text x="800" y="725" text-anchor="middle" font-family="Arial,sans-serif" font-size="44" font-weight="700" fill="var(--neutral-900)">${escapeXml(cert.title)}</text>
-      <text x="800" y="865" text-anchor="middle" font-family="monospace" font-size="26" fill="var(--neutral-600)">${escapeXml(cert.serialNumber)}</text>
-      <text x="800" y="930" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" fill="var(--neutral-600)">颁发日期 ${escapeXml(issuedDate)}</text>
-      <text x="800" y="1005" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="var(--neutral-600)">验证地址 ${escapeXml(`${window.location.origin}/verify/${cert.serialNumber}`)}</text>
+      <rect width="1600" height="1130" fill="rgb(250, 249, 246)"/><rect x="45" y="45" width="1510" height="1040" rx="24" fill="rgb(255, 255, 255)" stroke="rgb(5, 150, 105)" stroke-width="8"/><rect x="65" y="65" width="1470" height="1000" rx="16" fill="none" stroke="rgb(231, 228, 220)" stroke-width="2"/>
+      <text x="800" y="205" text-anchor="middle" font-family="Arial,sans-serif" font-size="38" font-weight="700" letter-spacing="6" fill="rgb(5, 150, 105)">SECONDPLANET</text>
+      <text x="800" y="315" text-anchor="middle" font-family="Arial,sans-serif" font-size="68" font-weight="800" fill="rgb(20, 20, 19)">${escapeXml(getCertificateTypeShortLabel(cert.type))}</text>
+      <text x="800" y="455" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="rgb(78, 75, 69)">兹证明</text>
+      <text x="800" y="545" text-anchor="middle" font-family="Arial,sans-serif" font-size="54" font-weight="700" fill="rgb(20, 20, 19)">${escapeXml(holderName)}</text>
+      <text x="800" y="640" text-anchor="middle" font-family="Arial,sans-serif" font-size="34" fill="rgb(78, 75, 69)">已完成</text>
+      <text x="800" y="725" text-anchor="middle" font-family="Arial,sans-serif" font-size="44" font-weight="700" fill="rgb(20, 20, 19)">${escapeXml(cert.title)}</text>
+      <text x="800" y="865" text-anchor="middle" font-family="monospace" font-size="26" fill="rgb(78, 75, 69)">${escapeXml(cert.serialNumber)}</text>
+      <text x="800" y="930" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" fill="rgb(78, 75, 69)">颁发日期 ${escapeXml(issuedDate)}</text>
+      <text x="800" y="1005" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" fill="rgb(78, 75, 69)">验证地址 ${escapeXml(`${window.location.origin}/verify/${cert.serialNumber}`)}</text>
     </svg>`;
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
     const anchor = document.createElement('a');
@@ -104,11 +104,11 @@ export function CertificatesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 顶部 */}
         <PageHeader
-          icon={<Award className="w-5 h-5 text-cert-500" />}
+          icon={<Award className="w-5 h-5 text-cert-700" />}
           title="我的证书"
         />
 
@@ -121,7 +121,7 @@ export function CertificatesPage() {
         </div>
 
         {/* 4 tab */}
-        <div className="border-b border-neutral-200 dark:border-neutral-200 mb-6 -mx-4 sm:mx-0">
+        <div className="border-b border-neutral-200/80 mb-6 -mx-4 sm:mx-0">
           <div className="flex items-center gap-1 overflow-x-auto px-4 sm:px-0">
             {TABS.map((t) => (
               <button
@@ -130,7 +130,7 @@ export function CertificatesPage() {
                 className={cn(
                   'px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap inline-flex items-center gap-1.5',
                   activeTab === t.key
-                    ? 'border-neutral-900 text-neutral-900'
+                    ? 'border-brand-700 text-brand-700'
                     : 'border-transparent text-neutral-600 hover:text-neutral-900',
                 )}
               >
@@ -161,7 +161,7 @@ export function CertificatesPage() {
             action={
               <Link
                 to="/courses"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-white rounded-md hover:bg-neutral-950/85 transition-colors text-sm font-medium"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 transition-colors text-sm font-medium shadow-sm"
               >
                 去完成课程
               </Link>
@@ -197,11 +197,11 @@ function StatCard({
 }) {
   return (
     <Card padding="md" variant="default">
-      <div className="text-xs text-neutral-600 dark:text-neutral-600">{label}</div>
+      <div className="text-xs text-neutral-600">{label}</div>
       <div
         className={cn(
           'mt-1 text-3xl font-bold',
-          highlight ? 'text-neutral-900' : 'text-neutral-900 dark:text-neutral-900',
+          highlight ? 'text-brand-700' : 'text-neutral-900',
         )}
       >
         {value}
@@ -229,24 +229,25 @@ function CertificateCard({
   const serialShort = cert.serialNumber.replace(/^OCSG-/, '');
 
   return (
-    <Card padding="none" variant="default" hoverable>
-      {/* 证书缩略图(渐变 + serial) */}
+    <Card padding="none" variant="default" hoverable className="overflow-hidden">
+      {/* 证书缩略图(暖色编排 + serial) */}
       <div
         className={cn(
-          'relative aspect-[4/3] rounded-t-lg bg-gradient-to-br flex items-center justify-center overflow-hidden',
+          'relative aspect-[4/3] rounded-t-2xl flex items-center justify-center overflow-hidden',
           getCertificateTypeMeta(typeKey).gradientClass,
         )}
       >
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_30%_20%,white,transparent_60%)]" />
         <div className="relative text-center px-4">
-          <Award className="w-10 h-10 text-white mx-auto mb-2" />
-          <div className="text-white/80 text-xs font-mono tracking-wider mb-1">
+          <div className="mx-auto mb-2.5 flex h-11 w-11 items-center justify-center rounded-2xl bg-neutral-0/80 shadow-sm">
+            <Award className="w-6 h-6" />
+          </div>
+          <div className="text-xs font-mono tracking-wider opacity-75 mb-1">
             SecondPlanet
           </div>
-          <div className="text-white text-base font-bold leading-tight">
+          <div className="text-neutral-900 text-base font-bold leading-tight">
             {getCertificateTypeShortLabel(typeKey) ?? '证书'}
           </div>
-          <div className="mt-3 text-white/90 text-[10px] font-mono tracking-wider">
+          <div className="mt-3 inline-block rounded-full bg-neutral-0/80 px-2.5 py-0.5 text-[10px] font-mono tracking-wider text-neutral-700">
             {cert.serialNumber}
           </div>
         </div>
@@ -254,17 +255,17 @@ function CertificateCard({
 
       {/* 信息 */}
       <div className="p-4">
-        <h3 className="text-sm font-semibold truncate" title={cert.title}>
+        <h3 className="text-sm font-semibold truncate text-neutral-900" title={cert.title}>
           {cert.title}
         </h3>
-        <div className="mt-1 text-xs text-neutral-600 dark:text-neutral-600 flex items-center gap-1.5">
+        <div className="mt-1 text-xs text-neutral-600 flex items-center gap-1.5">
           <span>编号: {serialShort}</span>
         </div>
-        <div className="mt-1 text-xs text-neutral-600 dark:text-neutral-600">
+        <div className="mt-1 text-xs text-neutral-600">
           颁发: {issuedDate}
         </div>
         {cert.holderName && (
-          <div className="mt-1 text-xs text-neutral-600 dark:text-neutral-600">
+          <div className="mt-1 text-xs text-neutral-600">
             持证人: {cert.holderName}
           </div>
         )}
@@ -273,14 +274,14 @@ function CertificateCard({
         <div className="mt-3 flex items-center gap-1.5">
           <Link
             to={`/dashboard/certificates/${cert.id}`}
-            className="flex-1 inline-flex items-center justify-center gap-1 h-8 px-2 text-xs font-medium rounded-md bg-neutral-950 text-white hover:bg-neutral-950/85 transition-colors"
+            className="flex-1 inline-flex items-center justify-center gap-1 h-8 px-3 text-xs font-medium rounded-full bg-brand-700 text-ink-fg hover:bg-brand-900 transition-colors"
           >
             <Eye className="w-3.5 h-3.5" />
             查看
           </Link>
           <button
             onClick={onDownload}
-            className="inline-flex items-center justify-center gap-1 h-8 px-2 text-xs font-medium rounded-md bg-neutral-100 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-200 transition-colors"
+            className="inline-flex items-center justify-center gap-1 h-8 px-3 text-xs font-medium rounded-full bg-neutral-100 text-neutral-900 hover:bg-neutral-200 transition-colors"
             title="下载 SVG 证书"
           >
             <Download className="w-3.5 h-3.5" />
@@ -288,7 +289,7 @@ function CertificateCard({
           </button>
           <Link
             to={`/verify/${cert.serialNumber}`}
-            className="inline-flex items-center justify-center gap-1 h-8 px-2 text-xs font-medium rounded-md bg-info-100 text-info-500 hover:bg-info-500/20 transition-colors"
+            className="inline-flex items-center justify-center gap-1 h-8 px-3 text-xs font-medium rounded-full bg-info-100 text-info-700 hover:bg-info-500/20 transition-colors"
             title="公开验证"
           >
             <ShieldCheck className="w-3.5 h-3.5" />

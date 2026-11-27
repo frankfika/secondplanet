@@ -122,10 +122,10 @@ export function CountdownChip({
     <time
       dateTime={targetDate.toISOString()}
       className={
-        'inline-flex items-center gap-1.5 tabular-nums text-xs ' +
+        'inline-flex items-center gap-1.5 tabular-nums text-xs font-medium ' +
         (compact
-          ? 'text-warning-500'
-          : 'text-warning-500 bg-warning-100 dark:bg-warning-500/20 px-2 py-1 rounded-md') +
+          ? 'text-warning-700'
+          : 'text-warning-700 bg-warning-100 px-2.5 py-1 rounded-full') +
         (className ? ' ' + className : '')
       }
       aria-label={`${prefix} ${formatTimeLeft(t)}`}

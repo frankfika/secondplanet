@@ -179,7 +179,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.prev}
                       disabled={!pagination.hasPrev}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       上一页
                     </button>
@@ -187,7 +187,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.next}
                       disabled={!pagination.hasNext}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       下一页
                     </button>

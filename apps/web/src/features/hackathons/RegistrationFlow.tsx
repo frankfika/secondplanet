@@ -437,7 +437,7 @@ export function RegistrationForm({
           {requiredFields.length > 0 && (
             <div className="h-1.5 rounded-full bg-neutral-200/80 overflow-hidden">
               <div
-                className="h-full rounded-full bg-brand-500 transition-all duration-300"
+                className="h-full rounded-full bg-brand-500 transition-[width] duration-300"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -445,7 +445,7 @@ export function RegistrationForm({
         </div>
       )}
 
-      {fields.length === 0 && <p className="rounded-xl border border-neutral-200 bg-neutral-50 dark:bg-neutral-100 p-4 text-sm text-neutral-700">组织者未设置附加问题，确认提交即可完成报名。</p>}
+      {fields.length === 0 && <p className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-sm text-neutral-700">组织者未设置附加问题，确认提交即可完成报名。</p>}
       {fields.map((field) => (
         <RegistrationField
           key={field.id}
@@ -463,7 +463,7 @@ export function RegistrationForm({
           {isQuick ? '确认报名' : '提交报名'}
         </Button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className="w-full py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-50 transition-colors">
+          <button type="button" onClick={onCancel} className="w-full py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900 transition-colors">
             取消
           </button>
         )}
@@ -472,7 +472,7 @@ export function RegistrationForm({
   );
 }
 
-const inputClass = 'w-full rounded-xl border border-neutral-300 bg-neutral-0 dark:bg-neutral-100 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 aria-[invalid=true]:border-danger-500';
+const inputClass = 'w-full rounded-xl border border-neutral-300 bg-neutral-0 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 aria-[invalid=true]:border-danger-500';
 
 function RegistrationField({ hackathonId, field, value, error, variant = 'default', onAskAiAssist, onChange }: {
   hackathonId: string;
@@ -527,7 +527,7 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
                   'flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs sm:text-sm cursor-pointer transition-colors',
                   isChecked
                     ? 'border-brand-500 bg-brand-50/85 text-brand-900 font-medium'
-                    : 'border-neutral-200 bg-neutral-0 dark:bg-neutral-100 text-neutral-700 hover:border-brand-300',
+                    : 'border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-brand-300',
                 )}
               >
                 <span className="flex items-center gap-2 min-w-0">
@@ -573,7 +573,7 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition-colors',
                   active
-                    ? 'border-brand-500 bg-brand-900 text-ink-fg font-semibold shadow-sm dark:bg-brand-700 dark:text-neutral-950'
+                    ? 'border-brand-500 bg-brand-900 text-ink-fg font-semibold shadow-sm'
                     : 'border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-brand-300 hover:text-brand-700',
                 )}
               >

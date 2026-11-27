@@ -428,7 +428,7 @@ export function ProfilePage() {
           </div>
           <div className="p-4 sm:p-5 space-y-4">
             {receivedInvitations.length > 0 && (
-              <div className="rounded-2xl border border-brand-200/70 bg-brand-50/70 p-4 space-y-2.5">
+              <div className="rounded-2xl border border-brand-300/70 bg-brand-50/70 p-4 space-y-2.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-700">
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>收到的黑客松邀请 ({receivedInvitations.length})</span>
@@ -449,7 +449,7 @@ export function ProfilePage() {
                       </div>
                       <Link
                         to={`/hackathons/${inv.hackathon.id}?invite=${encodeURIComponent(inv.token)}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800 shrink-0"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-900 shrink-0 transition-colors"
                       >
                         查看并报名 <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
@@ -639,7 +639,7 @@ export function ProfilePage() {
               <Link
                 key={to}
                 to={to}
-                className="group flex items-start gap-3.5 rounded-xl border border-neutral-200/70 bg-neutral-50/70 p-4 transition-all hover:bg-neutral-50 hover:border-neutral-300"
+                className="group flex items-start gap-3.5 rounded-xl border border-neutral-200/70 bg-neutral-50/70 p-4 transition-colors hover:bg-neutral-50 hover:border-neutral-300"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
                   <Icon className="h-5 w-5" />

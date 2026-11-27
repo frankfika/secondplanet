@@ -65,7 +65,7 @@ export function Drawer({
         type="button"
         aria-label="关闭"
         onClick={onClose}
-        className="flex-1 bg-neutral-950/50 dark:bg-neutral-950/70 backdrop-blur-sm animate-in fade-in"
+        className="flex-1 bg-neutral-950/40 backdrop-blur-sm animate-in fade-in"
       />
       <div
         ref={drawerRef}
@@ -75,7 +75,7 @@ export function Drawer({
         aria-label={title ? undefined : '侧边面板'}
         tabIndex={-1}
         className={cn(
-          'relative bg-neutral-0 dark:bg-neutral-100 text-neutral-900 border-l border-neutral-200 shadow-2xl',
+          'relative bg-neutral-0 text-neutral-900 border-l border-neutral-200/80 shadow-2xl',
           'flex flex-col h-full overflow-hidden',
           'animate-in slide-in-from-right duration-200',
           className,
@@ -83,7 +83,7 @@ export function Drawer({
         style={{ width: `${width}px`, maxWidth: '100vw' }}
       >
         {(title || actions) && (
-          <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-neutral-200">
+          <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-neutral-200/80">
             <div id={titleId} className="flex-1 min-w-0 text-base font-bold truncate">
               {title}
             </div>
@@ -93,7 +93,7 @@ export function Drawer({
               type="button"
               onClick={onClose}
               aria-label="关闭"
-              className="p-1.5 rounded-md text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-200 transition-colors"
+              className="p-1.5 rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

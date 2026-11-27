@@ -805,7 +805,7 @@ export function CourseDetailPage() {
                   <Link
                     key={link.id}
                     to={`/instructors/${link.instructor.slug}`}
-                    className="group flex items-start gap-4 rounded-2xl border border-neutral-200/80 bg-neutral-0 p-5 transition-all hover:border-neutral-300 hover:shadow-sm"
+                    className="group flex items-start gap-4 rounded-2xl border border-neutral-200/80 bg-neutral-0 p-5 transition-colors hover:border-neutral-300 hover:shadow-sm"
                   >
                     <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-700 text-xl font-bold text-ink-fg">
                       {link.instructor.avatarUrl ? (
@@ -1146,7 +1146,7 @@ function ReviewsSection({
       <div className="lg:col-span-2 space-y-4">
         {isLoading && <p className="text-sm text-neutral-600">加载中…</p>}
         {isError && (
-          <p className="text-sm text-red-700">评价加载失败,请刷新重试</p>
+          <p className="text-sm text-danger-700">评价加载失败,请刷新重试</p>
         )}
         {!isLoading && !isError && reviews.length === 0 && (
           <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-0 p-6 text-center">
@@ -1167,7 +1167,7 @@ function ReviewsSection({
                   </div>
                 </div>
               </div>
-              <div className="text-xs font-semibold text-amber-600 shrink-0">
+              <div className="text-xs font-semibold text-cert-700 shrink-0">
                 {'★'.repeat(r.rating)}
                 <span className="text-neutral-300">{'★'.repeat(5 - r.rating)}</span>
               </div>
@@ -1202,7 +1202,7 @@ function ReviewsSection({
                       role="radio"
                       aria-checked={rating === n}
                       onClick={() => setRating(n)}
-                      className={`text-xl ${n <= rating ? 'text-amber-500' : 'text-neutral-300'} hover:text-amber-500 transition-colors`}
+                      className={`text-xl ${n <= rating ? 'text-cert-500' : 'text-neutral-300'} hover:text-cert-500 transition-colors`}
                     >
                       ★
                     </button>
@@ -1270,7 +1270,7 @@ function SimilarCoursesSection({
             <Link
               key={c.id}
               to={`/courses/${c.id}`}
-              className="group block rounded-2xl border border-neutral-200/80 bg-neutral-0 p-2.5 hover:border-neutral-300 hover:shadow-sm transition-all"
+              className="group block rounded-2xl border border-neutral-200/80 bg-neutral-0 p-2.5 hover:border-neutral-300 hover:shadow-sm transition-colors"
             >
               <CourseCoverArt
                 variant="card"

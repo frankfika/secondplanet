@@ -83,7 +83,7 @@ export function NotFoundPage() {
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex items-center justify-between gap-6 border border-neutral-900 text-neutral-900 px-6 py-4 font-bold uppercase tracking-wider text-sm hover:bg-neutral-100 transition-colors min-h-[48px]"
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-neutral-300 bg-neutral-0 text-neutral-900 px-6 py-3 font-semibold text-sm hover:bg-neutral-100 transition-colors min-h-[44px]"
           >
             <span className="flex items-center gap-2">
               <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -99,9 +99,9 @@ export function NotFoundPage() {
             <label htmlFor="notfound-search" className="sr-only">
               <I18nText k="error.404.search.label" default="搜索课程 / 学位 / 黑客松" />
             </label>
-            <div className="flex items-stretch border-2 border-neutral-900 bg-neutral-0">
-              <div className="flex items-center pl-4 text-neutral-900">
-                <Search className="w-5 h-5" aria-hidden="true" />
+            <div className="flex items-center rounded-full border border-neutral-200/80 bg-neutral-50 p-1.5 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:bg-neutral-0 transition-colors">
+              <div className="flex items-center pl-3.5 text-neutral-400">
+                <Search className="w-4 h-4" aria-hidden="true" />
               </div>
               <input
                 id="notfound-search"
@@ -111,11 +111,11 @@ export function NotFoundPage() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="搜索课程 / 学位 / 黑客松"
                 aria-label="搜索课程 / 学位 / 黑客松"
-                className="flex-1 px-3 py-3 bg-transparent text-neutral-900 placeholder:text-neutral-600 focus:outline-none text-sm font-medium"
+                className="flex-1 px-3 py-2 bg-transparent text-neutral-900 placeholder:text-neutral-400 focus:outline-none text-sm"
               />
               <button
                 type="submit"
-                className="px-5 bg-neutral-950 text-ink-fg text-sm font-bold uppercase tracking-wider hover:bg-neutral-950/85 transition-colors"
+                className="px-5 py-2 rounded-full bg-brand-700 text-ink-fg text-sm font-semibold hover:bg-brand-900 transition-colors"
               >
                 <I18nText k="error.404.search.cta" default="Search" />
               </button>
@@ -123,10 +123,10 @@ export function NotFoundPage() {
           </form>
 
           {popularCategories.length > 0 && <div>
-            <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-3">
-              <I18nText k="error.404.popular" default="/ Popular" />
+            <div className="text-xs font-semibold text-neutral-500 mb-3">
+              <I18nText k="error.404.popular" default="热门分类" />
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="flex flex-wrap gap-2">
               {popularCategories.map((category) => (
                 <ActionButton
                   key={category.key}

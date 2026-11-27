@@ -342,7 +342,7 @@ export function WebAssistantDrawer() {
         type="button"
         aria-label="关闭"
         onClick={closeDrawer}
-        className="flex-1 bg-neutral-950/50 dark:bg-neutral-950/70 backdrop-blur-sm"
+        className="flex-1 bg-neutral-950/40 backdrop-blur-sm"
       />
 
       {/* drawer body */}
@@ -353,22 +353,22 @@ export function WebAssistantDrawer() {
         aria-label="AI 网页助手"
         tabIndex={-1}
         className={cn(
-          'relative bg-neutral-0 dark:bg-neutral-100 shadow-2xl',
+          'relative bg-neutral-0 shadow-2xl',
           'flex flex-col overflow-hidden',
           // mobile: 底部抽屉
-          'inset-x-0 bottom-0 h-[80vh] rounded-t-lg border-t border-neutral-200',
+          'inset-x-0 bottom-0 h-[80vh] rounded-t-3xl border-t border-neutral-200/80',
           // desktop: 浮窗
-          'md:inset-auto md:bottom-[80px] md:right-6 md:h-[600px] md:w-[480px] md:rounded-lg md:border',
+          'md:inset-auto md:bottom-[80px] md:right-6 md:h-[600px] md:w-[480px] md:rounded-2xl md:border',
           'animate-in slide-in-from-bottom md:slide-in-from-bottom duration-200',
         )}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-neutral-200 bg-neutral-0 dark:bg-neutral-100">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 bg-neutral-950 flex items-center justify-center text-ink-fg rounded-md shrink-0">
+        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-neutral-200/80 bg-neutral-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 bg-brand-700 flex items-center justify-center text-ink-fg rounded-full shrink-0">
               <Sparkles className="w-4 h-4" />
             </div>
-            <h2 className="text-sm font-bold truncate">AI 网页助手</h2>
+            <h2 className="text-sm font-semibold text-neutral-900 truncate">AI 网页助手</h2>
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <button
@@ -377,7 +377,7 @@ export function WebAssistantDrawer() {
               onClick={handleNewSession}
               aria-label="新对话"
               data-testid="chat-header-new"
-              className="p-1.5 rounded-md text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-200 transition-colors"
+              className="p-1.5 rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
               title="新对话"
             >
               <Plus className="w-4 h-4" />
@@ -386,7 +386,7 @@ export function WebAssistantDrawer() {
               type="button"
               onClick={closeDrawer}
               aria-label="关闭"
-              className="p-1.5 rounded-md text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-200 transition-colors"
+              className="p-1.5 rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -396,7 +396,7 @@ export function WebAssistantDrawer() {
         {/* Body — 两栏:desktop 左 session 列表 / mobile 只消息区 */}
         <div className="flex-1 flex min-h-0">
           {/* Session list — desktop 显, mobile 隐 */}
-          <aside className="hidden md:flex w-56 shrink-0 border-r border-neutral-200 bg-neutral-50 dark:bg-neutral-100">
+          <aside className="hidden md:flex w-56 shrink-0 border-r border-neutral-200/80 bg-neutral-50">
             <WebAssistantSessionList
               sessions={sessionsQuery.data ?? []}
               currentSessionId={currentSessionId}
@@ -410,7 +410,7 @@ export function WebAssistantDrawer() {
           <div className="flex-1 flex flex-col min-w-0">
             <div
               ref={scrollRef}
-              className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-neutral-50 dark:bg-neutral-50"
+              className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-neutral-50"
               data-testid="chat-message-list"
             >
               {sessionsQuery.isLoading && !currentSessionId ? (
@@ -455,10 +455,9 @@ export function WebAssistantDrawer() {
                           onClick={() => handleQuickPrompt(q.promptText)}
                           data-testid={`chat-quick-${q.label}`}
                           className={cn(
-                            'flex items-center gap-2 px-3 py-2 text-sm text-left',
-                            'rounded-md border border-neutral-200 bg-neutral-0',
-                            'hover:border-neutral-900 hover:bg-neutral-50',
-                            'dark:bg-neutral-100 dark:hover:bg-neutral-200',
+                            'flex items-center gap-2 px-3.5 py-2.5 text-sm text-left',
+                            'rounded-xl border border-neutral-200/80 bg-neutral-0',
+                            'hover:border-brand-300 hover:bg-brand-50/40',
                             'transition-colors text-neutral-900',
                           )}
                         >
@@ -489,7 +488,7 @@ export function WebAssistantDrawer() {
                       data-testid="chat-pending"
                     >
                       <div className="flex flex-col max-w-[85%]">
-                        <div className="px-3 py-2 text-sm bg-neutral-100 dark:bg-neutral-200 text-neutral-900 rounded-md rounded-bl-sm min-w-[160px]">
+                        <div className="px-3.5 py-2.5 text-sm bg-neutral-0 border border-neutral-200/80 text-neutral-900 rounded-2xl rounded-bl-sm min-w-[160px] shadow-sm">
                           <div className="flex flex-col gap-2">
                             <span className="text-xs text-neutral-600">正在思考...</span>
                             <Skeleton variant="text" count={3} />
@@ -504,7 +503,7 @@ export function WebAssistantDrawer() {
 
             {sendError && (
               <div
-                className="px-4 py-2 text-xs text-danger-500 bg-danger-500/10 border-t border-danger-500/20"
+                className="px-4 py-2 text-xs text-danger-700 bg-danger-100 border-t border-danger-500/20"
                 role="alert"
               >
                 {sendError}

@@ -5,6 +5,8 @@ import api from '../../lib/api';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { useToast } from '../../components/auth/Toast';
 import { Tabs, TabPanel } from '../../components/ui/Tabs';
+import { cn } from '../../lib/cn';
+import { AdminPageHeader, ADMIN_CARD_CLASS, ADMIN_INPUT_CLASS } from './components/AdminForm';
 
 interface AiConfigRow {
   id: string;
@@ -159,24 +161,33 @@ export function AdminAiPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <header>
-        <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-500 mb-2">
-          / Admin · AI
-        </div>
-        <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">AI 运维</h2>
-        <p className="mt-2 max-w-3xl text-sm text-neutral-600">
-          平台统一支持 OpenAI-compatible、Anthropic、Gemini 和 Ollama API。Key 由管理员在这里填写并加密入库，不从业务配置文件读取。
-          保存后必须 Verify；验证通过的 active 配置才会用于课程、学位和全局 AI 助手。
-          <br />
-          紧急时可在「运行开关」临时关闭平台 Provider 预算（BYOK 不受影响）。
-        </p>
-      </header>
+    <div>
+      <AdminPageHeader
+        eyebrow="Admin · AI"
+        title="AI 配置"
+        description={
+          <>
+            平台统一支持 OpenAI-compatible、Anthropic、Gemini 和 Ollama API。Key 由管理员在这里填写并加密入库，不从业务配置文件读取。
+            保存后必须 Verify；验证通过的 active 配置才会用于课程、学位和全局 AI 助手。
+            <br />
+            紧急时可在「运行开关」临时关闭平台 Provider 预算（BYOK 不受影响）。
+          </>
+        }
+      />
 
       <Tabs<'config' | 'runtime' | 'metrics' | 'dlq' | 'alerts'>
         value={activeTab}
         onChange={(k) => setActiveTab(k)}
         ariaLabel="AI 运维"
+        className="flex flex-wrap gap-1.5 border-b border-neutral-200/80 pb-3 mb-6"
+        itemClassName={(_item, active) =>
+          cn(
+            'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors',
+            active
+              ? 'bg-neutral-900 text-neutral-0'
+              : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/70',
+          )
+        }
         items={[
           { key: 'config', label: '配置' },
           { key: 'runtime', label: '运行开关' },
@@ -188,53 +199,70 @@ export function AdminAiPage() {
       />
 
       <TabPanel value={activeTab} tabKey="config" idPrefix="admin-ai" keepMounted>
-      <section className="border-2 border-neutral-900 bg-neutral-0 p-5">
+      <div className="space-y-6">
+      <section className={`${ADMIN_CARD_CLASS} p-6`}>
         <div className="flex items-center justify-between gap-3 mb-4">
-          <h3 className="font-bold uppercase tracking-widest">当前配置</h3>
+          <h3 className="text-base font-semibold text-neutral-900">当前配置</h3>
           <span className="text-xs text-neutral-500">Key 永远只显示末 4 位</span>
         </div>
         {isLoading ? (
           <p className="text-sm text-neutral-500">加载中…</p>
         ) : configs.length === 0 ? (
-          <div className="border border-dashed border-neutral-400 p-4 text-sm text-neutral-600">
+          <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50/50 p-6 text-sm text-neutral-500">
             尚未配置 AI 服务。请在下方选择预设或填写自定义 OpenAI-compatible 接口。
           </div>
         ) : (
           <div className="space-y-3">
             {configs.map((row) => (
-              <article key={row.id} className="border border-neutral-300 p-4">
+              <article key={row.id} className="rounded-xl border border-neutral-200/80 bg-neutral-50/40 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <strong className="font-bold uppercase">{PRESETS[row.provider as keyof typeof PRESETS]?.label ?? row.provider}</strong>
-                      {row.isActive && <span className="bg-neutral-950 px-2 py-0.5 text-[10px] font-bold uppercase text-ink-fg">Active</span>}
+                      <strong className="text-sm font-semibold text-neutral-900">{PRESETS[row.provider as keyof typeof PRESETS]?.label ?? row.provider}</strong>
+                      {row.isActive && (
+                        <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700">
+                          Active
+                        </span>
+                      )}
                       {row.verifiedAt ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
-                          <CheckCircle2 className="h-4 w-4" /> Verified
+                        <span className="inline-flex items-center gap-1 rounded-full bg-success-100 px-2.5 py-0.5 text-[11px] font-semibold text-success-700">
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Verified
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700">
-                          <CircleAlert className="h-4 w-4" /> 待验证
+                        <span className="inline-flex items-center gap-1 rounded-full bg-warning-100 px-2.5 py-0.5 text-[11px] font-semibold text-warning-700">
+                          <CircleAlert className="h-3.5 w-3.5" /> 待验证
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 break-all font-mono text-xs text-neutral-600">{row.baseUrl}</p>
-                    <p className="mt-1 font-mono text-xs">{row.model} · {row.apiKeyMasked}</p>
+                    <p className="mt-1.5 break-all font-mono text-xs text-neutral-600">{row.baseUrl}</p>
+                    <p className="mt-1 font-mono text-xs text-neutral-800">{row.model} · {row.apiKeyMasked}</p>
                     {row.verifiedAt && <p className="mt-1 text-xs text-neutral-500">验证时间：{new Date(row.verifiedAt).toLocaleString()}</p>}
-                    {row.lastVerifyError && <p className="mt-2 text-xs text-red-700">上次验证失败：{row.lastVerifyError}</p>}
+                    {row.lastVerifyError && <p className="mt-2 text-xs text-danger-700">上次验证失败：{row.lastVerifyError}</p>}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => verifyMutation.mutate(row.provider)} disabled={verifyMutation.isPending}
-                      className="inline-flex items-center gap-1 border border-neutral-900 px-3 py-2 text-xs font-bold uppercase hover:bg-neutral-950 hover:text-ink-fg disabled:opacity-50">
-                      <PlugZap className="h-4 w-4" /> Verify
+                    <button
+                      type="button"
+                      onClick={() => verifyMutation.mutate(row.provider)}
+                      disabled={verifyMutation.isPending}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-0 px-3.5 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors disabled:opacity-50"
+                    >
+                      <PlugZap className="h-3.5 w-3.5" /> Verify
                     </button>
-                    <button type="button" onClick={() => edit(row)} className="inline-flex items-center gap-1 border border-neutral-900 px-3 py-2 text-xs font-bold uppercase hover:bg-neutral-100">
-                      <Pencil className="h-4 w-4" /> 编辑
+                    <button
+                      type="button"
+                      onClick={() => edit(row)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-0 px-3.5 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
+                    >
+                      <Pencil className="h-3.5 w-3.5" /> 编辑
                     </button>
-                    <button type="button" onClick={() => {
-                      if (window.confirm(`确认删除 ${row.provider} 配置？`)) deleteMutation.mutate(row.provider);
-                    }} className="inline-flex items-center gap-1 border border-red-700 px-3 py-2 text-xs font-bold uppercase text-red-700 hover:bg-red-50">
-                      <Trash2 className="h-4 w-4" /> 删除
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`确认删除 ${row.provider} 配置？`)) deleteMutation.mutate(row.provider);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-danger-500/30 bg-danger-100 px-3.5 py-1.5 text-xs font-semibold text-danger-700 hover:bg-danger-500 hover:text-ink-fg transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> 删除
                     </button>
                   </div>
                 </div>
@@ -255,62 +283,67 @@ export function AdminAiPage() {
           return;
         }
         saveMutation.mutate();
-      }} className="border-2 border-neutral-900 bg-neutral-0 p-5">
+      }} className={`${ADMIN_CARD_CLASS} p-6`}>
         <div className="flex items-center gap-2 mb-5">
-          <KeyRound className="h-5 w-5" />
-          <h3 className="font-bold uppercase tracking-widest">{editingProvider ? `编辑 ${editingProvider}` : '新增 AI 配置'}</h3>
+          <KeyRound className="h-4 w-4 text-brand-700" />
+          <h3 className="text-base font-semibold text-neutral-900">{editingProvider ? `编辑 ${editingProvider}` : '新增 AI 配置'}</h3>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block md:col-span-2">
-            <span className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-neutral-600">服务预设</span>
+            <span className="mb-1.5 block text-xs font-medium text-neutral-700">服务预设</span>
             <select value={preset} onChange={(event) => choosePreset(event.target.value as PresetKey)} disabled={!!editingProvider}
-              className="w-full border border-neutral-900 bg-neutral-0 px-4 py-3 text-sm disabled:opacity-60">
+              className={ADMIN_INPUT_CLASS}>
               {Object.entries(PRESETS).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}
               <option value="custom">自定义 OpenAI-compatible 服务</option>
             </select>
           </label>
 
           <label className="block">
-            <span className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-neutral-600">Provider ID</span>
+            <span className="mb-1.5 block text-xs font-medium text-neutral-700">Provider ID</span>
             <input value={form.provider} onChange={(event) => setForm({ ...form, provider: event.target.value.toLowerCase() })}
               disabled={!!editingProvider || preset !== 'custom'} placeholder="my-provider"
-              className="w-full border border-neutral-900 px-4 py-3 text-sm font-mono disabled:opacity-60" />
+              className={cn(ADMIN_INPUT_CLASS, 'font-mono')} />
           </label>
           <label className="block">
-            <span className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-neutral-600">Model</span>
+            <span className="mb-1.5 block text-xs font-medium text-neutral-700">Model</span>
             <input value={form.model} onChange={(event) => setForm({ ...form, model: event.target.value })} placeholder="model-name"
-              className="w-full border border-neutral-900 px-4 py-3 text-sm font-mono" />
+              className={cn(ADMIN_INPUT_CLASS, 'font-mono')} />
           </label>
           <label className="block md:col-span-2">
-            <span className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-neutral-600">Base URL</span>
+            <span className="mb-1.5 block text-xs font-medium text-neutral-700">Base URL</span>
             <input value={form.baseUrl} onChange={(event) => setForm({ ...form, baseUrl: event.target.value })}
-              placeholder="https://api.example.com/v1" className="w-full border border-neutral-900 px-4 py-3 text-sm font-mono" />
-            <span className="mt-1 block text-xs text-neutral-500">
+              placeholder="https://api.example.com/v1" className={cn(ADMIN_INPUT_CLASS, 'font-mono')} />
+            <span className="mt-1.5 block text-xs text-neutral-500">
               {form.provider === 'minimax' ? 'MiniMax 会请求 Base URL + /v1/messages' : '兼容接口会请求 Base URL + /chat/completions'}
             </span>
           </label>
           <label className="block md:col-span-2">
-            <span className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-neutral-600">
-              API Key {editingProvider && <span className="normal-case tracking-normal text-neutral-400">（留空保留原 Key）</span>}
+            <span className="mb-1.5 block text-xs font-medium text-neutral-700">
+              API Key {editingProvider && <span className="text-neutral-400 font-normal">（留空保留原 Key）</span>}
             </span>
             <input type="password" value={form.apiKey} onChange={(event) => setForm({ ...form, apiKey: event.target.value })}
-              placeholder="sk-..." autoComplete="new-password" className="w-full border border-neutral-900 px-4 py-3 text-sm font-mono" />
+              placeholder="sk-..." autoComplete="new-password" className={cn(ADMIN_INPUT_CLASS, 'font-mono')} />
           </label>
-          <label className="flex items-center gap-2 text-sm md:col-span-2">
-            <input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />
+          <label className="flex items-center gap-2 text-sm text-neutral-700 md:col-span-2">
+            <input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} className="rounded border-neutral-300" />
             保存为平台 active 配置（同一时间只允许一个）
           </label>
         </div>
 
-        <div className="mt-5 flex gap-2">
+        <div className="mt-5 flex flex-wrap gap-2">
           <button type="submit" disabled={saveMutation.isPending}
-            className="bg-neutral-950 px-5 py-3 text-xs font-bold uppercase tracking-widest text-ink-fg disabled:opacity-50">
+            className="rounded-full bg-neutral-900 px-5 py-2.5 text-xs sm:text-sm font-semibold text-neutral-0 hover:bg-neutral-800 transition-colors disabled:opacity-50">
             {saveMutation.isPending ? '保存中…' : editingProvider ? '保存修改' : '加密保存'}
           </button>
-          {editingProvider && <button type="button" onClick={reset} className="border border-neutral-900 px-5 py-3 text-xs font-bold uppercase tracking-widest">取消</button>}
+          {editingProvider && (
+            <button type="button" onClick={reset} className="rounded-full border border-neutral-200 bg-neutral-0 px-5 py-2.5 text-xs sm:text-sm font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors">
+              取消
+            </button>
+          )}
         </div>
       </form>
+      </div>
       </TabPanel>
 
       {/* v1.9-alpha.2 (batch-8 C-03): 其余 4 tab panel */}
@@ -419,26 +452,26 @@ function RuntimeControlTab({
   });
 
   if (query.isLoading) return <p className="text-sm text-neutral-500" data-testid="runtime-loading">加载中…</p>;
-  if (query.error || !query.data) return <p className="text-sm text-red-700" data-testid="runtime-error">加载失败,请刷新重试</p>;
+  if (query.error || !query.data) return <p className="text-sm text-danger-700" data-testid="runtime-error">加载失败,请刷新重试</p>;
 
   const confirm = (msg: string) => window.confirm(msg);
 
   return (
     <div className="space-y-4" data-testid="runtime-tab">
-      <p className="text-sm text-neutral-600">
-        保存后会 invalidate 学员侧 capability 缓存(<code>chat-capabilities</code> /
-        <code>ai-personal-courses</code>)。学员浏览器自身另有 30–60s staleTime,因此
-        <strong>最迟下一次 capability 查询生效</strong>,不是瞬时。所有 PATCH 必须带当前
-        <code> updatedAt</code>,遇 409 表示已被并发修改,请重新确认。
+      <p className="rounded-2xl border border-neutral-200/80 bg-neutral-50/70 p-4 text-xs sm:text-sm text-neutral-600 leading-relaxed">
+        保存后会 invalidate 学员侧 capability 缓存(<code className="font-mono text-neutral-800">chat-capabilities</code> /
+        <code className="font-mono text-neutral-800">ai-personal-courses</code>)。学员浏览器自身另有 30–60s staleTime,因此
+        <strong className="font-semibold text-neutral-900">最迟下一次 capability 查询生效</strong>,不是瞬时。所有 PATCH 必须带当前
+        <code className="font-mono text-neutral-800"> updatedAt</code>,遇 409 表示已被并发修改,请重新确认。
       </p>
 
-      <section className="border-2 border-neutral-900 bg-neutral-0 p-5">
-        <h3 className="font-bold uppercase tracking-widest mb-3">AI 个人课程</h3>
-        <p className="text-xs text-neutral-600 mb-3">
+      <section className={`${ADMIN_CARD_CLASS} p-6`}>
+        <h3 className="text-base font-semibold text-neutral-900 mb-2">AI 个人课程</h3>
+        <p className="text-xs text-neutral-500 mb-4 leading-relaxed">
           关闭后学员菜单与 /ai-courses 入口消失,已生成内容保留;进行中的生成/辅导调用会以
-          503 <code>AI_PERSONAL_COURSES_DISABLED</code> 失败,恢复后可重试。BYOK chat 不受影响。
+          503 <code className="font-mono text-neutral-700">AI_PERSONAL_COURSES_DISABLED</code> 失败,恢复后可重试。BYOK chat 不受影响。
         </p>
-        <label className="flex items-center gap-2 mb-2">
+        <label className="flex items-center gap-2 mb-3">
           <input
             type="checkbox"
             checked={personalDisabled}
@@ -448,11 +481,11 @@ function RuntimeControlTab({
             }}
             data-testid="runtime-personal-toggle"
           />
-          <span className="text-sm">临时关闭 AI 个人课程</span>
+          <span className="text-sm text-neutral-800">临时关闭 AI 个人课程</span>
         </label>
         {personalDisabled && (
-          <label className="block mb-3">
-            <span className="block text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">关闭原因 (≤300 字)</span>
+          <label className="block mb-4">
+            <span className="block text-xs font-medium text-neutral-700 mb-1.5">关闭原因 (≤300 字)</span>
             <textarea
               value={personalReason}
               onChange={(e) => {
@@ -461,7 +494,7 @@ function RuntimeControlTab({
               }}
               maxLength={300}
               rows={3}
-              className="w-full border border-neutral-900 p-2 text-sm"
+              className={cn(ADMIN_INPUT_CLASS, 'resize-y')}
               data-testid="runtime-personal-reason"
             />
           </label>
@@ -473,26 +506,26 @@ function RuntimeControlTab({
             if (personalDisabled && !confirm('确认临时关闭 AI 个人课程?学员侧最迟 30–60s 生效,进行中的生成会 503 失败。')) return;
             personalMutation.mutate();
           }}
-          className="bg-neutral-950 px-4 py-2 text-xs font-bold uppercase text-ink-fg disabled:opacity-50"
+          className="rounded-full bg-neutral-900 px-5 py-2 text-xs font-semibold text-neutral-0 hover:bg-neutral-800 transition-colors disabled:opacity-50"
           data-testid="runtime-personal-submit"
         >
           保存
         </button>
       </section>
 
-      <section className="border-2 border-neutral-900 bg-neutral-0 p-5">
-        <h3 className="font-bold uppercase tracking-widest mb-3">平台 Provider 预算</h3>
-        <p className="text-xs text-neutral-600 mb-3">
-          关闭后无 BYOK 配置的用户 chat 返回 429 <code>AI_PLATFORM_BUDGET_DISABLED</code>,
+      <section className={`${ADMIN_CARD_CLASS} p-6`}>
+        <h3 className="text-base font-semibold text-neutral-900 mb-2">平台 Provider 预算</h3>
+        <p className="text-xs text-neutral-500 mb-4 leading-relaxed">
+          关闭后无 BYOK 配置的用户 chat 返回 429 <code className="font-mono text-neutral-700">AI_PLATFORM_BUDGET_DISABLED</code>,
           BYOK 不受影响。
         </p>
-        <p className="text-sm mb-3" data-testid="runtime-budget-status">
+        <p className="text-sm text-neutral-700 mb-4" data-testid="runtime-budget-status">
           当前状态:{' '}
           <span
             className={
               query.data.platformProviderBudgetDisabled
-                ? 'bg-red-700 px-2 py-0.5 text-[10px] font-bold uppercase text-white'
-                : 'bg-emerald-700 px-2 py-0.5 text-[10px] font-bold uppercase text-white'
+                ? 'rounded-full bg-danger-100 px-2.5 py-0.5 text-[11px] font-semibold text-danger-700'
+                : 'rounded-full bg-success-100 px-2.5 py-0.5 text-[11px] font-semibold text-success-700'
             }
           >
             {query.data.platformProviderBudgetDisabled ? '已关闭' : '开启中'}
@@ -509,14 +542,14 @@ function RuntimeControlTab({
               return;
             budgetMutation.mutate();
           }}
-          className="bg-neutral-950 px-4 py-2 text-xs font-bold uppercase text-ink-fg disabled:opacity-50"
+          className="rounded-full bg-neutral-900 px-5 py-2 text-xs font-semibold text-neutral-0 hover:bg-neutral-800 transition-colors disabled:opacity-50"
           data-testid="runtime-budget-submit"
         >
           {query.data.platformProviderBudgetDisabled ? '恢复平台 Provider 预算' : '临时关闭平台 Provider 预算'}
         </button>
       </section>
 
-      <p className="text-[10px] text-neutral-500">
+      <p className="text-xs text-neutral-400">
         最后修改时间: {new Date(query.data.updatedAt).toLocaleString()}
       </p>
     </div>
@@ -583,10 +616,10 @@ function MetricsTab() {
             type="button"
             onClick={() => setWindowMinutes(w)}
             data-testid={`metrics-window-${w}`}
-            className={`px-4 py-2 text-xs font-bold uppercase border ${
+            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
               windowMinutes === w
-                ? 'bg-neutral-950 text-ink-fg border-neutral-900'
-                : 'bg-neutral-0 text-neutral-700 border-neutral-300 hover:border-neutral-900'
+                ? 'bg-neutral-900 text-neutral-0'
+                : 'border border-neutral-200 bg-neutral-0 text-neutral-700 hover:bg-neutral-50'
             }`}
           >
             {w === 60 ? '最近 1 小时' : '最近 24 小时'}
@@ -595,12 +628,12 @@ function MetricsTab() {
       </div>
 
       {query.isLoading && <p className="text-sm text-neutral-500" data-testid="metrics-loading">加载中…</p>}
-      {query.error && <p className="text-sm text-red-700" data-testid="metrics-error">加载失败,请刷新重试</p>}
+      {query.error && <p className="text-sm text-danger-700" data-testid="metrics-error">加载失败,请刷新重试</p>}
 
       {data && (
-        <div className="space-y-5" data-testid="metrics-grid">
+        <div className="space-y-6" data-testid="metrics-grid">
           <section>
-            <h3 className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-2">队列</h3>
+            <h3 className="text-xs font-semibold text-neutral-500 mb-2.5">队列</h3>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               <MetricCard label="待派发" value={data.queue.pendingDispatch} />
               <MetricCard label="排队中" value={data.queue.queued} />
@@ -611,7 +644,7 @@ function MetricsTab() {
           </section>
 
           <section>
-            <h3 className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-2">
+            <h3 className="text-xs font-semibold text-neutral-500 mb-2.5">
               失败（窗口 {data.windowMinutes} 分钟）
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -624,16 +657,16 @@ function MetricsTab() {
           </section>
 
           <section>
-            <h3 className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-2">Worker 心跳</h3>
+            <h3 className="text-xs font-semibold text-neutral-500 mb-2.5">Worker 心跳</h3>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               <MetricCard label="状态" value={data.worker.status} />
               <MetricCard label="心跳年龄" value={formatSeconds(data.worker.ageSeconds)} />
             </div>
-            {data.worker.reason && <p className="mt-2 text-xs text-amber-700">{data.worker.reason}</p>}
+            {data.worker.reason && <p className="mt-2 text-xs text-warning-700">{data.worker.reason}</p>}
           </section>
 
           <section>
-            <h3 className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-2">
+            <h3 className="text-xs font-semibold text-neutral-500 mb-2.5">
               成本（{data.cost.periodKey}）
             </h3>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
@@ -646,7 +679,7 @@ function MetricsTab() {
             </div>
           </section>
 
-          <p className="text-[10px] text-neutral-500">采样时间: {new Date(data.sampledAt).toLocaleString()}</p>
+          <p className="text-xs text-neutral-400">采样时间: {new Date(data.sampledAt).toLocaleString()}</p>
         </div>
       )}
     </div>
@@ -655,9 +688,9 @@ function MetricsTab() {
 
 function MetricCard({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="border-2 border-neutral-900 bg-neutral-0 p-4" data-testid={`metric-${label}`}>
-      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-1">{label}</div>
-      <div className="text-2xl font-bold">{value}</div>
+    <div className={`${ADMIN_CARD_CLASS} p-4`} data-testid={`metric-${label}`}>
+      <div className="text-xs font-medium text-neutral-500 mb-1">{label}</div>
+      <div className="text-2xl font-bold text-neutral-900 tabular-nums">{value}</div>
     </div>
   );
 }
@@ -707,26 +740,28 @@ function DlqTab() {
   return (
     <div className="space-y-4" data-testid="dlq-tab">
       {query.isLoading && <p className="text-sm text-neutral-500" data-testid="dlq-loading">加载中…</p>}
-      {query.error && <p className="text-sm text-red-700" data-testid="dlq-error">加载失败</p>}
+      {query.error && <p className="text-sm text-danger-700" data-testid="dlq-error">加载失败</p>}
       {query.data && (
         <>
           {query.data.items.length === 0 ? (
-            <p className="text-sm text-neutral-500" data-testid="dlq-empty">DLQ 暂无任务</p>
+            <div className={`${ADMIN_CARD_CLASS} p-10 text-center text-sm text-neutral-500`} data-testid="dlq-empty">
+              DLQ 暂无任务
+            </div>
           ) : (
-            <div className="space-y-2" data-testid="dlq-list">
+            <div className="space-y-3" data-testid="dlq-list">
               {query.data.items.map((row) => (
-                <article key={row.id} className="border border-neutral-300 p-3 flex flex-wrap items-start justify-between gap-3">
+                <article key={row.id} className={`${ADMIN_CARD_CLASS} p-4 flex flex-wrap items-start justify-between gap-3`}>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <strong className="font-mono text-xs" data-testid={`dlq-row-${row.id}`}>{row.id}</strong>
-                      <span className="bg-neutral-950 px-2 py-0.5 text-[10px] font-bold uppercase text-ink-fg">{row.type}</span>
+                      <strong className="font-mono text-xs font-semibold text-neutral-900" data-testid={`dlq-row-${row.id}`}>{row.id}</strong>
+                      <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-700">{row.type}</span>
                       {row.errorCode && (
-                        <span className="border border-red-700 px-2 py-0.5 text-[10px] font-bold uppercase text-red-700">
+                        <span className="rounded-full bg-danger-100 px-2.5 py-0.5 text-[11px] font-semibold text-danger-700 font-mono">
                           {row.errorCode}
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-xs text-neutral-500">
+                    <p className="mt-1.5 text-xs text-neutral-500">
                       失败时间: {row.finishedAt ? new Date(row.finishedAt).toLocaleString() : '—'}
                       {' · '}重试 手动 {row.manualRetries} / 队列 {row.queueAttempts}
                     </p>
@@ -738,7 +773,7 @@ function DlqTab() {
                     }}
                     disabled={replayMutation.isPending}
                     data-testid={`dlq-replay-${row.id}`}
-                    className="border border-neutral-900 px-3 py-2 text-xs font-bold uppercase hover:bg-neutral-950 hover:text-ink-fg disabled:opacity-50"
+                    className="rounded-full border border-neutral-200 bg-neutral-0 px-3.5 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-900 hover:text-neutral-0 hover:border-neutral-900 transition-colors disabled:opacity-50"
                   >
                     Replay
                   </button>
@@ -746,13 +781,13 @@ function DlqTab() {
               ))}
             </div>
           )}
-          <div className="flex justify-between items-center pt-2 border-t border-neutral-200">
+          <div className="flex justify-between items-center pt-3 border-t border-neutral-200/80">
             <button
               type="button"
               disabled={!cursor}
               onClick={() => setCursor(null)}
               data-testid="dlq-first"
-              className="text-xs underline disabled:opacity-50"
+              className="rounded-full border border-neutral-200 bg-neutral-0 px-4 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors disabled:opacity-40"
             >
               首页
             </button>
@@ -761,7 +796,7 @@ function DlqTab() {
               disabled={!query.data.nextCursor}
               onClick={() => setCursor(query.data?.nextCursor ?? null)}
               data-testid="dlq-next"
-              className="px-3 py-2 border border-neutral-900 text-xs font-bold uppercase disabled:opacity-50"
+              className="rounded-full border border-neutral-200 bg-neutral-0 px-4 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors disabled:opacity-40"
             >
               下一页
             </button>
@@ -789,36 +824,38 @@ function AlertsTab() {
   const result = evaluateMutation.data;
 
   return (
-    <div className="space-y-4" data-testid="alerts-tab">
-      <p className="text-sm text-neutral-600">
-        点击下方按钮执行一次评估。评估结果原样展示(<code>sent</code> 为 false 表示未触发阈值,
-        或未配置 <code>AI_OPS_ALERT_WEBHOOK</code>,或仍在冷却窗口内)。
+    <div className={`${ADMIN_CARD_CLASS} p-6 space-y-4`} data-testid="alerts-tab">
+      <p className="text-sm text-neutral-600 leading-relaxed">
+        点击下方按钮执行一次评估。评估结果原样展示(<code className="font-mono text-neutral-800">sent</code> 为 false 表示未触发阈值,
+        或未配置 <code className="font-mono text-neutral-800">AI_OPS_ALERT_WEBHOOK</code>,或仍在冷却窗口内)。
       </p>
       <button
         type="button"
         onClick={() => evaluateMutation.mutate()}
         disabled={evaluateMutation.isPending}
         data-testid="alerts-evaluate"
-        className="bg-neutral-950 px-4 py-2 text-xs font-bold uppercase text-ink-fg disabled:opacity-50"
+        className="rounded-full bg-neutral-900 px-5 py-2 text-xs font-semibold text-neutral-0 hover:bg-neutral-800 transition-colors disabled:opacity-50"
       >
         {evaluateMutation.isPending ? '评估中…' : '评估告警'}
       </button>
 
       {result && (
-        <div className="space-y-3" data-testid="alerts-list">
+        <div className="space-y-3 pt-2" data-testid="alerts-list">
           {result.reasons.length === 0 ? (
-            <p className="text-sm text-emerald-700" data-testid="alerts-empty">无告警:所有阈值均未触发</p>
+            <p className="rounded-xl bg-success-100 px-4 py-3 text-sm font-medium text-success-700" data-testid="alerts-empty">
+              无告警:所有阈值均未触发
+            </p>
           ) : (
             <>
-              <p className="text-sm" data-testid="alerts-sent">
+              <p className="text-sm text-neutral-700" data-testid="alerts-sent">
                 投递状态: {result.sent ? '已投递 webhook' : '未投递(无 webhook 或冷却中)'}
               </p>
-              <ul className="space-y-1">
+              <ul className="space-y-2">
                 {result.reasons.map((reason) => (
                   <li
                     key={reason}
                     data-testid={`alert-${reason}`}
-                    className="border border-amber-600 bg-amber-50 px-3 py-2 font-mono text-xs"
+                    className="rounded-xl border border-warning-500/30 bg-warning-100 px-3.5 py-2.5 font-mono text-xs text-warning-700"
                   >
                     {reason}
                   </li>
@@ -827,8 +864,8 @@ function AlertsTab() {
             </>
           )}
           <details className="text-xs text-neutral-600">
-            <summary className="cursor-pointer font-bold uppercase tracking-widest text-[10px]">采样指标</summary>
-            <pre className="mt-2 whitespace-pre-wrap break-all">{JSON.stringify(result.metrics, null, 2)}</pre>
+            <summary className="cursor-pointer font-semibold text-neutral-700 hover:text-neutral-900">采样指标</summary>
+            <pre className="mt-2 rounded-xl bg-neutral-50 border border-neutral-200/80 p-3 whitespace-pre-wrap break-all font-mono text-[11px]">{JSON.stringify(result.metrics, null, 2)}</pre>
           </details>
         </div>
       )}

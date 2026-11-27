@@ -49,10 +49,10 @@ export function WebAssistantMessage({ message, sources, pending }: WebAssistantM
       <div className={cn('flex flex-col max-w-[85%]', isUser ? 'items-end' : 'items-start')}>
         <div
           className={cn(
-            'px-3 py-2 text-sm leading-relaxed break-words',
+            'px-3.5 py-2.5 text-sm leading-relaxed break-words',
             isUser
-              ? 'bg-neutral-950 text-ink-fg rounded-md rounded-br-sm'
-              : 'bg-neutral-100 text-neutral-900 dark:bg-neutral-200 dark:text-neutral-900 rounded-md rounded-bl-sm',
+              ? 'bg-brand-700 text-ink-fg rounded-2xl rounded-br-sm'
+              : 'bg-neutral-0 border border-neutral-200/80 text-neutral-900 rounded-2xl rounded-bl-sm shadow-sm',
           )}
         >
           {pending ? (
@@ -76,10 +76,9 @@ export function WebAssistantMessage({ message, sources, pending }: WebAssistantM
                   type="button"
                   onClick={() => handleSourceClick(s.url)}
                   className={cn(
-                    'inline-flex items-center gap-1.5 px-2 py-1 text-xs',
-                    'rounded-md border border-neutral-200 bg-neutral-0',
-                    'text-neutral-900 hover:border-neutral-900 hover:bg-neutral-50',
-                    'dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200',
+                    'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs',
+                    'rounded-full border border-neutral-200/80 bg-neutral-0',
+                    'text-neutral-700 hover:border-brand-300 hover:bg-brand-50/40 hover:text-brand-900',
                     'transition-colors',
                   )}
                   title={s.title}

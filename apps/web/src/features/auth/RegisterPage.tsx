@@ -156,10 +156,10 @@ export function RegisterPage() {
               已有本平台账号?系统会自动合并到你的账号
             </p>
           </section>
-          <div className="my-6 flex items-center gap-3 text-xs text-neutral-600">
-            <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-200" />
+          <div className="my-6 flex items-center gap-3 text-xs text-neutral-500">
+            <div className="flex-1 h-px bg-neutral-200" />
             <span>或使用邮箱</span>
-            <div className="flex-1 h-px bg-neutral-200 dark:bg-neutral-200" />
+            <div className="flex-1 h-px bg-neutral-200" />
           </div>
         </>
       )}
@@ -201,7 +201,7 @@ export function RegisterPage() {
             <button
               type="button"
               onClick={() => setShowPassword((s) => !s)}
-              className="p-1 -mr-1 rounded hover:bg-neutral-100 dark:hover:bg-neutral-100 transition-colors"
+              className="p-1 -mr-1 rounded-lg hover:bg-neutral-100 transition-colors"
               aria-label={showPassword ? '隐藏密码' : '显示密码'}
             >
               {showPassword ? (
@@ -242,23 +242,23 @@ export function RegisterPage() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-neutral-600 dark:text-neutral-600">
+      <p className="mt-6 text-center text-sm text-neutral-600">
         已有账号?{' '}
         <Link
           to="/auth/login"
-          className="text-neutral-900 underline underline-offset-2 hover:bg-neutral-950 hover:text-ink-fg font-medium"
+          className="text-brand-700 hover:text-brand-900 font-medium transition-colors"
         >
           直接登录 →
         </Link>
       </p>
 
-      <p className="mt-4 text-center text-[10px] text-neutral-600">
+      <p className="mt-4 text-center text-xs text-neutral-500">
         继续即表示你同意我们的{' '}
-        <a href="/terms" className="underline hover:text-neutral-600">
+        <a href="/terms" className="underline hover:text-neutral-900 transition-colors">
           服务条款
         </a>{' '}
         和{' '}
-        <a href="/privacy" className="underline hover:text-neutral-600">
+        <a href="/privacy" className="underline hover:text-neutral-900 transition-colors">
           隐私政策
         </a>
       </p>

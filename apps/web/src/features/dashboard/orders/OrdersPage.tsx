@@ -131,17 +131,17 @@ export function OrdersPage() {
   const [confirmRefundId, setConfirmRefundId] = useState<string | null>(null);
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 顶部: 返回 + 标题 */}
         <PageHeader
-          icon={<ShoppingBag className="w-5 h-5 text-neutral-900" />}
+          icon={<ShoppingBag className="w-5 h-5 text-brand-700" />}
           title="我的订单"
           meta={`共 ${orders.length} 笔`}
         />
 
         {/* 5 tab 横向 (mobile 滚) */}
-        <div className="border-b border-neutral-200 dark:border-neutral-200 mb-6 -mx-4 sm:mx-0">
+        <div className="border-b border-neutral-200/80 mb-6 -mx-4 sm:mx-0">
           <div className="flex items-center gap-1 overflow-x-auto px-4 sm:px-0 scrollbar-hide">
             {TABS.map((t) => (
               <button
@@ -150,7 +150,7 @@ export function OrdersPage() {
                 className={cn(
                   'px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap',
                   activeTab === t.key
-                    ? 'border-neutral-900 text-neutral-900'
+                    ? 'border-brand-700 text-brand-700'
                     : 'border-transparent text-neutral-600 hover:text-neutral-900',
                 )}
               >
@@ -180,7 +180,7 @@ export function OrdersPage() {
             action={
               <Link
                 to="/courses"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-neutral-950 text-ink-fg rounded-md hover:bg-neutral-950/85 transition-colors text-sm font-medium"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 transition-colors text-sm font-medium shadow-sm"
               >
                 <Search className="w-4 h-4" />
                 浏览课程
@@ -283,20 +283,20 @@ function OrderCard({
           <LazyImage
             src={itemThumb}
             alt={itemTitle}
-            className="w-16 h-16 rounded-md object-cover bg-neutral-200 dark:bg-neutral-200 shrink-0"
+            className="w-16 h-16 rounded-xl object-cover bg-neutral-200 shrink-0"
           />
         )}
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h3 className="text-sm font-semibold truncate">{itemTitle}</h3>
-              <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-600">
+              <p className="mt-0.5 text-xs text-neutral-600">
                 {order.type === 'course' ? '课程' : '学位'} · #{orderNo}
               </p>
             </div>
             <span
               className={cn(
-                'px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap',
+                'px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap',
                 statusClass(order.status),
               )}
             >
@@ -338,9 +338,9 @@ function OrderTable({
   const statusLabel = (s: OrderStatus) => getLabel(s) || getOrderStatusLabel(s);
   const statusClass = (s: OrderStatus) => getColor(s) || getOrderStatusChipClass(s);
   return (
-    <div className="hidden lg:block bg-neutral-0 dark:bg-neutral-100 rounded-lg border border-neutral-200 overflow-hidden">
+    <div className="hidden lg:block bg-neutral-0 rounded-2xl border border-neutral-200/80 shadow-sm overflow-hidden">
       <table className="w-full text-sm">
-        <thead className="bg-neutral-100 dark:bg-neutral-100 text-neutral-600 dark:text-neutral-600 text-xs uppercase">
+        <thead className="bg-neutral-50 text-neutral-600 text-xs">
           <tr>
             <th className="px-4 py-3 text-left font-medium">订单号</th>
             <th className="px-4 py-3 text-left font-medium">类型</th>
@@ -351,7 +351,7 @@ function OrderTable({
             <th className="px-4 py-3 text-right font-medium">操作</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-neutral-200">
+        <tbody className="divide-y divide-neutral-200/80">
           {orders.map((o) => {
             const item = o.course ?? o.degree;
             const itemTitle = item?.title ?? '未知商品';
@@ -364,10 +364,10 @@ function OrderTable({
               minute: '2-digit',
             });
             return (
-              <tr key={o.id} className="hover:bg-neutral-50 dark:hover:bg-neutral-50 transition-colors">
+              <tr key={o.id} className="hover:bg-neutral-50 transition-colors">
                 <td className="px-4 py-3 font-mono text-xs text-neutral-600">#{orderNo}</td>
                 <td className="px-4 py-3">
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-100">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-700">
                     {o.type === 'course' ? '课程' : '学位'}
                   </span>
                 </td>
@@ -380,7 +380,7 @@ function OrderTable({
                 <td className="px-4 py-3 text-center">
                   <span
                     className={cn(
-                      'px-2 py-0.5 rounded-full text-xs font-medium',
+                      'px-2.5 py-0.5 rounded-full text-xs font-medium',
                       statusClass(o.status),
                     )}
                   >
@@ -422,8 +422,8 @@ function OrderActions({
   paymentOperationsAvailable: boolean;
 }) {
   const baseBtn = cn(
-    'inline-flex items-center justify-center gap-1 rounded-md font-medium transition-colors',
-    compact ? 'h-7 px-2 text-xs' : 'h-8 px-3 text-xs',
+    'inline-flex items-center justify-center gap-1 rounded-full font-medium transition-colors',
+    compact ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-xs',
   );
   const supportPath = (kind: 'payment' | 'refund') => {
     const params = new URLSearchParams({
@@ -438,7 +438,7 @@ function OrderActions({
         to={`/dashboard/orders/${order.id}`}
         className={cn(
           baseBtn,
-          'bg-neutral-100 dark:bg-neutral-100 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-200',
+          'bg-neutral-100 text-neutral-900 hover:bg-neutral-200',
         )}
         title="查看详情"
       >
@@ -453,7 +453,7 @@ function OrderActions({
               disabled={isAnyPending}
               className={cn(
                 baseBtn,
-                'bg-neutral-950 text-ink-fg hover:bg-neutral-950/85',
+                'bg-brand-700 text-ink-fg hover:bg-brand-900',
                 'disabled:opacity-50 disabled:cursor-not-allowed',
               )}
               title="去支付"
@@ -464,7 +464,7 @@ function OrderActions({
           ) : (
             <Link
               to={supportPath('payment')}
-              className={cn(baseBtn, 'bg-neutral-950 text-ink-fg hover:bg-neutral-950/85')}
+              className={cn(baseBtn, 'bg-brand-700 text-ink-fg hover:bg-brand-900')}
               title="联系平台协助付款"
             >
               <CreditCard className="w-3.5 h-3.5" />
@@ -476,7 +476,7 @@ function OrderActions({
             disabled={isAnyPending}
             className={cn(
               baseBtn,
-              'bg-neutral-100 dark:bg-neutral-100 text-neutral-600 hover:bg-neutral-200',
+              'bg-neutral-100 text-neutral-600 hover:bg-neutral-200',
               'disabled:opacity-50 disabled:cursor-not-allowed',
             )}
             title="取消订单"
@@ -493,7 +493,7 @@ function OrderActions({
             disabled={isAnyPending}
             className={cn(
               baseBtn,
-              'bg-info-100 text-info-500 hover:bg-info-500/20',
+              'bg-info-100 text-info-700 hover:bg-info-500/20',
               'disabled:opacity-50 disabled:cursor-not-allowed',
             )}
             title="申请退款"
@@ -504,7 +504,7 @@ function OrderActions({
         ) : (
           <Link
             to={supportPath('refund')}
-            className={cn(baseBtn, 'bg-info-100 text-info-500 hover:bg-info-500/20')}
+            className={cn(baseBtn, 'bg-info-100 text-info-700 hover:bg-info-500/20')}
             title="联系平台申请退款"
           >
             <Undo2 className="w-3.5 h-3.5" />

@@ -337,7 +337,7 @@ export function HackathonInvitePoster({
           type="button"
           onClick={handleDownload}
           disabled={generating || !dataUrl}
-          className="h-10 shrink-0 sm:flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-brand-700 text-ink-fg px-5 text-xs sm:text-sm font-semibold hover:bg-brand-800 transition-colors disabled:opacity-50"
+          className="h-10 shrink-0 sm:flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-brand-700 text-ink-fg px-5 text-xs sm:text-sm font-semibold hover:bg-brand-900 transition-colors disabled:opacity-50"
         >
           <Download className="w-4 h-4" />
           <span>下载邀请海报 (PNG)</span>

@@ -90,9 +90,9 @@ export function ForbiddenPage() {
       }
       footer={
         <div className="text-sm text-neutral-600">
-          <div className="flex items-center gap-2 mb-2 font-bold uppercase text-[10px] tracking-[0.3em] text-neutral-900">
-            <Mail className="w-4 h-4" aria-hidden="true" />
-            <I18nText k="error.403.contact" default="/ Need Help?" />
+          <div className="flex items-center gap-2 mb-2 font-semibold text-xs text-neutral-900">
+            <Mail className="w-4 h-4 text-brand-700" aria-hidden="true" />
+            <I18nText k="error.403.contact" default="需要帮助？" />
           </div>
           <p className="mb-2">
             <I18nText
@@ -102,7 +102,7 @@ export function ForbiddenPage() {
           </p>
           <Link
             to="/enterprise#inquiry"
-            className="text-neutral-900 underline underline-offset-4 hover:text-neutral-800 font-bold"
+            className="text-brand-700 underline underline-offset-4 hover:text-brand-900 font-semibold transition-colors"
           >
             提交联系申请
           </Link>

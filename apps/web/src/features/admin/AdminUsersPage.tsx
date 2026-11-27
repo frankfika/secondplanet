@@ -1,8 +1,8 @@
 /**
- * AdminUsersPage — P1-3 重写 (admin 用户管理) — brutalist 重构
+ * AdminUsersPage — admin 用户管理（温暖轻编辑体风格）
  *
  * 功能:
- *   - 顶部:搜索框(邮箱/昵称 模糊)
+ *   - 顶部:搜索框(邮箱/昵称 模糊) + 账号状态筛选
  *   - 表格:头像 + 昵称 + 邮箱 + 角色 chip + 操作(查看详情 / 改角色)
  *   - 行内"查看" → 右侧 Drawer 弹出 6 section:
  *     1) 基本信息:头像 / 邮箱 / 角色 / 注册时间 / 最后登录
@@ -16,11 +16,6 @@
  *     2) 授权课程:输入课程 ID 逗号分隔
  *     3) 重置密码:由服务端生成一次性临时密码并吊销旧会话
  *     4) 停用/恢复账号:立即阻断访问并吊销会话，保留历史数据
- *
- * 设计:brutalist — 跟 AdminBadgesPage / AdminCoursesPage / AdminReviewsPage 一致
- *   - 黑白硬边、无圆角、无阴影、tracking-widest
- *   - 不使用 dark mode 变体(其他 admin 页也是亮态)
- *   - 不用 <Card> / <Button> / <Input> 基础组件,改 brutalist helpers
  */
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -48,6 +43,13 @@ import { useLocaleDate } from '../../hooks/useLocaleDate';
 import { cn } from '../../lib/cn';
 import { useEnum, useI18n } from '../../lib/cms';
 import { auditLogsApi } from '../../lib/auditLogsApi';
+import {
+  AdminButton,
+  AdminField,
+  AdminPageHeader,
+  ADMIN_CARD_CLASS,
+  ADMIN_INPUT_CLASS,
+} from './components/AdminForm';
 
 interface UserSummary {
   id: string;
@@ -110,29 +112,29 @@ interface UserDetail extends UserSummary {
 const ROLE_META: Record<string, { label: string; color: string; icon: typeof Shield }> = {
   student: {
     label: '学员',
-    color: 'border border-neutral-900 text-neutral-900',
+    color: 'bg-neutral-100 text-neutral-700',
     icon: UserIcon,
   },
   instructor: {
     label: '讲师',
-    color: 'border border-neutral-900 text-neutral-900 bg-neutral-100',
+    color: 'bg-info-100 text-info-700',
     icon: GraduationCap,
   },
   admin: {
     label: '管理员',
-    color: 'bg-neutral-950 text-ink-fg',
+    color: 'bg-brand-50 text-brand-700',
     icon: ShieldCheck,
   },
 };
 
-// Fallback: order_status 颜色硬编码(API 失败时),AdminUsersPage 在订单列里用
+// Fallback: order_status 语义色(API 失败时),AdminUsersPage 在订单列里用
 const FALLBACK_STATUS_COLOR: Record<string, string> = {
-  pending: 'border border-neutral-900 text-neutral-900',
-  paid: 'bg-neutral-950 text-ink-fg',
-  failed: 'border border-neutral-900 text-neutral-900 bg-neutral-50',
-  refunded: 'border border-neutral-900 text-neutral-900 bg-neutral-100',
-  cancelled: 'border border-neutral-900 text-neutral-600',
-  expired: 'border border-neutral-900 text-neutral-600',
+  pending: 'bg-warning-100 text-warning-700',
+  paid: 'bg-success-100 text-success-700',
+  failed: 'bg-danger-100 text-danger-700',
+  refunded: 'bg-info-100 text-info-700',
+  cancelled: 'bg-neutral-100 text-neutral-600',
+  expired: 'bg-neutral-100 text-neutral-600',
 };
 
 export function AdminUsersPage() {
@@ -234,64 +236,62 @@ export function AdminUsersPage() {
   return (
     <div>
       {/* 顶部 */}
-      <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
-        <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
-            <I18nText k="admin.users.eyebrow" default="/ Admin · Users" />
-          </div>
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">
-            <I18nText k="admin.users.title" default="用户管理" />
-          </h2>
-        </div>
-        <div className="flex w-full max-w-xl items-end gap-2">
-          <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
-            账号状态
+      <AdminPageHeader
+        eyebrow={<I18nText k="admin.users.eyebrow" default="Admin · Users" />}
+        title={<I18nText k="admin.users.title" default="用户管理" />}
+        actions={
+          <div className="flex w-full sm:w-auto flex-wrap sm:flex-nowrap items-center gap-2">
+            <label htmlFor="admin-user-status" className="sr-only">
+              账号状态
+            </label>
             <select
+              id="admin-user-status"
+              aria-label="账号状态"
               value={accountStatus}
               onChange={(event) => setAccountStatus(event.target.value as typeof accountStatus)}
-              className="mt-1 block min-h-10 border-2 border-neutral-900 bg-neutral-0 px-3 text-xs font-bold uppercase"
+              className={cn(ADMIN_INPUT_CLASS, 'w-auto min-w-[112px]')}
             >
               <option value="active">正常</option>
               <option value="disabled">已停用</option>
               <option value="all">全部</option>
             </select>
-          </label>
-          <div className="relative flex-1">
-            <label htmlFor="admin-user-search" className="sr-only">搜索用户</label>
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-            <input
-              id="admin-user-search"
-              type="text"
-              placeholder={t('admin.users.search_placeholder', '搜索邮箱 / 昵称...')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-neutral-0 dark:bg-neutral-100 border-2 border-neutral-900 dark:border-neutral-800 text-sm text-neutral-900 dark:text-neutral-900 focus:outline-none focus:bg-neutral-100 focus:ring-2 focus:ring-neutral-900 dark:focus:bg-neutral-800 transition-colors"
-            />
+            <div className="relative flex-1 sm:w-64">
+              <label htmlFor="admin-user-search" className="sr-only">搜索用户</label>
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 pointer-events-none" />
+              <input
+                id="admin-user-search"
+                type="text"
+                placeholder={t('admin.users.search_placeholder', '搜索邮箱 / 昵称...')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className={cn(ADMIN_INPUT_CLASS, 'pl-10')}
+              />
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* 错误态 */}
       {isError && (
-        <div className="border-2 border-neutral-900 bg-neutral-50 text-neutral-900 p-4 text-sm">
+        <div className="rounded-2xl border border-danger-500/30 bg-danger-100/60 text-danger-700 p-4 text-sm mb-4">
           <I18nText k="admin.users.load_failed" default="加载用户列表失败" />
-          <button onClick={() => refetch()} className="ml-2 underline">
+          <button onClick={() => refetch()} className="ml-2 font-semibold underline">
             <I18nText k="common.retry" default="重试" />
           </button>
         </div>
       )}
 
       {/* 表格 */}
-      <div className="border-2 border-neutral-900 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+      <div className={cn(ADMIN_CARD_CLASS, 'overflow-hidden')}>
+        <div className="hidden md:grid md:grid-cols-12 gap-4 px-5 py-3.5 bg-neutral-50 border-b border-neutral-200/80 text-xs font-semibold text-neutral-500">
           <div className="md:col-span-1">#</div>
-          <div className="md:col-span-4">User</div>
-          <div className="md:col-span-4">Email</div>
-          <div className="md:col-span-2">Role</div>
-          <div className="md:col-span-1 text-right">Action</div>
+          <div className="md:col-span-4">用户</div>
+          <div className="md:col-span-4">邮箱</div>
+          <div className="md:col-span-2">角色</div>
+          <div className="md:col-span-1 text-right">操作</div>
         </div>
         {isLoading ? (
-          <div className="p-4 space-y-2">
+          <div className="p-5 space-y-2">
             {Array.from({ length: 5 }).map((_, i) => (
               <Skeleton key={i} variant="text" className="h-12 w-full" />
             ))}
@@ -304,33 +304,34 @@ export function AdminUsersPage() {
               <div
                 key={user.id}
                 className={cn(
-                  'grid grid-cols-1 md:grid-cols-12 gap-4 p-4 items-center text-sm',
+                  'grid grid-cols-1 md:grid-cols-12 gap-4 px-5 py-4 items-center text-sm',
                   i < users.length - 1 && 'border-b border-neutral-100',
-                  'hover:bg-neutral-50 transition-colors',
+                  'hover:bg-neutral-50/80 transition-colors',
                   user.deletedAt && 'opacity-60',
                 )}
               >
-                <div className="col-span-12 md:col-span-1 text-[10px] font-bold text-neutral-400">
+                <div className="col-span-12 md:col-span-1 text-xs font-medium text-neutral-400 tabular-nums">
                   {String(i + 1).padStart(2, '0')}
                 </div>
                 <div className="col-span-12 md:col-span-4 flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 bg-neutral-950 text-ink-fg text-sm font-bold flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-brand-700 text-ink-fg text-xs font-semibold flex items-center justify-center shrink-0">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
-                  <span className="font-bold tracking-tight truncate">{user.name}</span>
+                  <span className="font-semibold text-neutral-900 truncate">{user.name}</span>
                   {user.deletedAt && (
-                    <span className="border border-neutral-900 px-1.5 py-0.5 text-[9px] font-bold uppercase">
+                    <span className="rounded-full bg-danger-100 text-danger-700 px-2.5 py-0.5 text-[11px] font-semibold shrink-0">
                       已停用
                     </span>
                   )}
                 </div>
                 <div className="col-span-12 md:col-span-4 text-xs text-neutral-600 truncate flex items-center gap-1.5">
-                  <Mail className="w-3 h-3" /> {user.email}
+                  <Mail className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                  <span className="truncate">{user.email}</span>
                 </div>
                 <div className="col-span-12 md:col-span-2">
                   <span
                     className={cn(
-                      'inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest',
+                      'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                       roleMeta.color,
                     )}
                   >
@@ -340,17 +341,18 @@ export function AdminUsersPage() {
                 </div>
                 <div className="col-span-12 md:col-span-1 text-right">
                   <button
+                    type="button"
                     onClick={() => setSelectedUserId(user.id)}
-                    className="inline-flex items-center gap-1 px-3 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-neutral-0 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 hover:border-neutral-300 transition-colors"
                   >
-                    <Eye className="w-3 h-3" /> <I18nText k="admin.users.action.detail" default="详情" />
+                    <Eye className="w-3.5 h-3.5" /> <I18nText k="admin.users.action.detail" default="详情" />
                   </button>
                 </div>
               </div>
             );
           })
         ) : (
-          <div className="p-16 text-center text-sm text-neutral-600">
+          <div className="p-16 text-center text-sm text-neutral-500">
             <I18nText k="admin.users.empty" default="未找到用户" />
           </div>
         )}
@@ -444,16 +446,16 @@ function UserDetailContent({
     getOrderStatusColor(s) || FALLBACK_STATUS_COLOR[s] || FALLBACK_STATUS_COLOR.pending;
 
   return (
-    <div className="divide-y divide-neutral-100">
+    <div className="divide-y divide-neutral-200/70">
       {/* 1) 基本信息 */}
       <section className="p-5">
         <SectionTitle icon={UserIcon} title={t('admin.users.section.basic', '基本信息')} />
         <div className="grid grid-cols-2 gap-4 mt-3 text-sm">
-          <Field label={t('admin.users.field.user_id', '用户 ID')} value={<span className="font-mono text-xs">{detail.id}</span>} />
+          <Field label={t('admin.users.field.user_id', '用户 ID')} value={<span className="font-mono text-xs text-neutral-700">{detail.id}</span>} />
           <Field label={t('admin.users.field.role', '角色')}>
             <span
               className={cn(
-                'inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest',
+                'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                 roleMeta.color,
               )}
             >
@@ -468,18 +470,28 @@ function UserDetailContent({
           />
           <Field label={t('admin.users.field.password_reset', '需重置密码')}>
             {detail.passwordResetRequired ? (
-              <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-neutral-950 text-ink-fg">
+              <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-warning-100 text-warning-700">
                 <I18nText k="admin.users.flag.yes" default="是" />
               </span>
             ) : (
-              <span className="text-neutral-600">
+              <span className="text-neutral-500">
                 <I18nText k="admin.users.flag.no" default="否" />
               </span>
             )}
           </Field>
           <Field
             label="账号状态"
-            value={isDisabled ? `已停用 · ${formatDateTime(detail.deletedAt)}` : '正常'}
+            value={
+              isDisabled ? (
+                <span className="inline-flex items-center rounded-full bg-danger-100 text-danger-700 px-2.5 py-0.5 text-[11px] font-semibold">
+                  已停用 · {formatDateTime(detail.deletedAt)}
+                </span>
+              ) : (
+                <span className="inline-flex items-center rounded-full bg-success-100 text-success-700 px-2.5 py-0.5 text-[11px] font-semibold">
+                  正常
+                </span>
+              )
+            }
           />
         </div>
         <div className="flex flex-wrap items-center gap-2 mt-4">
@@ -488,31 +500,31 @@ function UserDetailContent({
             onChange={(e) => onChangeRole(e.target.value)}
             disabled={isUpdating || isDisabled}
             aria-label={t('admin.users.field.change_role', '修改角色')}
-            className="px-3 py-2 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-widest focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 disabled:opacity-50"
+            className={cn(ADMIN_INPUT_CLASS, 'w-auto py-1.5 text-xs')}
           >
             <option value="student">student</option>
             <option value="instructor">instructor</option>
             <option value="admin">admin</option>
           </select>
-          <BrutalButton
+          <AdminButton
             size="sm"
             variant="secondary"
             disabled={isUpdating || isDisabled}
             onClick={onResetPassword}
           >
             <I18nText k="admin.users.action.reset_password" default="重置密码" />
-          </BrutalButton>
+          </AdminButton>
           {isDisabled ? (
-            <BrutalButton size="sm" variant="primary" disabled={isUpdating} onClick={onRestore}>
+            <AdminButton size="sm" variant="primary" disabled={isUpdating} onClick={onRestore}>
               恢复账号
-            </BrutalButton>
+            </AdminButton>
           ) : (
-            <BrutalButton size="sm" variant="danger" disabled={isUpdating} onClick={onDisable}>
+            <AdminButton size="sm" variant="danger" disabled={isUpdating} onClick={onDisable}>
               停用账号
-            </BrutalButton>
+            </AdminButton>
           )}
         </div>
-        <p className="text-[10px] text-neutral-600 mt-2">
+        <p className="text-xs text-neutral-500 mt-2.5 leading-relaxed">
           停用后所有访问令牌与刷新会话立即失效；恢复不会删除或重建历史业务数据。
         </p>
       </section>
@@ -530,10 +542,10 @@ function UserDetailContent({
         </div>
         {detail.enrollments.length > 0 && (
           <div className="mt-4">
-            <h4 className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2">
+            <h4 className="text-xs font-semibold text-neutral-500 mb-2">
               <I18nText k="admin.users.recent_enrollments" default="最近报名 (前 20)" />
             </h4>
-            <ul className="space-y-1 text-xs">
+            <ul className="space-y-1.5 text-xs">
               {detail.enrollments.slice(0, 10).map((e) => {
                 // P1 修复(2026-07-24): 完成度 + "已完成" 标记
                 const total = e.course?._count?.lessons ?? 0;
@@ -542,33 +554,34 @@ function UserDetailContent({
                 return (
                   <li
                     key={e.id}
-                    className="py-1.5 px-2 bg-neutral-50"
+                    className="rounded-xl bg-neutral-50/80 border border-neutral-200/60 py-2 px-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate flex-1">
+                      <span className="truncate flex-1 font-medium text-neutral-800">
                         {e.course?.title ?? e.degree?.title ?? t('admin.users.unknown_course', '未知课程')}
                       </span>
                       {e.course && total > 0 && (
                         <span
-                          className={`text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 ${
+                          className={cn(
+                            'rounded-full px-2 py-0.5 text-[11px] font-semibold shrink-0',
                             isDone
-                              ? 'bg-neutral-950 text-white'
+                              ? 'bg-success-100 text-success-700'
                               : pct > 0
-                                ? 'border border-neutral-900 text-neutral-900'
-                                : 'text-neutral-400'
-                          }`}
+                                ? 'bg-brand-50 text-brand-700'
+                                : 'bg-neutral-100 text-neutral-500',
+                          )}
                         >
                           {isDone ? '✓ 已完成' : `${pct}%`}
                         </span>
                       )}
-                      <span className="text-neutral-600 whitespace-nowrap">
+                      <span className="text-neutral-500 whitespace-nowrap tabular-nums">
                         {formatDate(e.enrolledAt)}
                       </span>
                     </div>
                     {e.course && total > 0 && !isDone && pct > 0 && (
-                      <div className="mt-1 h-1 bg-neutral-100">
+                      <div className="mt-1.5 h-1.5 rounded-full bg-neutral-200/80 overflow-hidden">
                         <div
-                          className="h-full bg-neutral-950 transition-[width]"
+                          className="h-full rounded-full bg-brand-500 transition-[width]"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -588,7 +601,7 @@ function UserDetailContent({
           title={t('admin.users.section.orders', '订单 ({count})').replace('{count}', String(detail._count.orders))}
         />
         {detail.orders.length === 0 ? (
-          <p className="text-xs text-neutral-600 mt-2">
+          <p className="text-xs text-neutral-500 mt-2">
             <I18nText k="admin.users.no_orders" default="无订单" />
           </p>
         ) : (
@@ -596,15 +609,15 @@ function UserDetailContent({
             {detail.orders.slice(0, 10).map((o) => (
               <li
                 key={o.id}
-                className="flex items-center justify-between gap-2 py-1.5 px-2 bg-neutral-50"
+                className="flex items-center justify-between gap-2 rounded-xl bg-neutral-50/80 border border-neutral-200/60 py-2 px-3"
               >
                 <div className="min-w-0">
-                  <div className="font-mono">{o.id.slice(0, 8).toUpperCase()}</div>
-                  <div className="text-neutral-600">{o.type} · ¥{Number(o.amount).toFixed(2)}</div>
+                  <div className="font-mono font-medium text-neutral-900">{o.id.slice(0, 8).toUpperCase()}</div>
+                  <div className="text-neutral-500">{o.type} · ¥{Number(o.amount).toFixed(2)}</div>
                 </div>
                 <span
                   className={cn(
-                    'inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-widest',
+                    'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                     orderStatusClass(o.status),
                   )}
                 >
@@ -623,7 +636,7 @@ function UserDetailContent({
           title={t('admin.users.section.certificates', '证书 ({count})').replace('{count}', String(detail._count.certificates))}
         />
         {detail.certificates.length === 0 ? (
-          <p className="text-xs text-neutral-600 mt-2">
+          <p className="text-xs text-neutral-500 mt-2">
             <I18nText k="admin.users.no_certificates" default="未获证书" />
           </p>
         ) : (
@@ -631,13 +644,13 @@ function UserDetailContent({
             {detail.certificates.slice(0, 10).map((c) => (
               <li
                 key={c.id}
-                className="flex items-center justify-between gap-2 py-1.5 px-2 bg-neutral-50"
+                className="flex items-center justify-between gap-2 rounded-xl bg-neutral-50/80 border border-neutral-200/60 py-2 px-3"
               >
                 <div className="min-w-0">
-                  <div className="font-medium truncate">{c.title}</div>
-                  <div className="font-mono text-[10px] text-neutral-600">{c.serialNumber}</div>
+                  <div className="font-medium text-neutral-900 truncate">{c.title}</div>
+                  <div className="font-mono text-[11px] text-neutral-500">{c.serialNumber}</div>
                 </div>
-                <span className="text-[10px] text-neutral-600 whitespace-nowrap">
+                <span className="text-xs text-neutral-500 whitespace-nowrap tabular-nums">
                   {formatDate(c.issuedAt)}
                 </span>
               </li>
@@ -653,21 +666,21 @@ function UserDetailContent({
           title={t('admin.users.section.points', '积分 (当前 {count})').replace('{count}', String(detail.points))}
         />
         {detail.pointTransactions.length === 0 ? (
-          <p className="text-xs text-neutral-600 mt-2">
+          <p className="text-xs text-neutral-500 mt-2">
             <I18nText k="admin.users.no_point_history" default="无流水" />
           </p>
         ) : (
-          <ul className="space-y-1 mt-3 text-xs">
+          <ul className="space-y-1.5 mt-3 text-xs">
             {detail.pointTransactions.slice(0, 10).map((p) => (
               <li
                 key={p.id}
-                className="flex items-center justify-between gap-2 py-1.5 px-2 bg-neutral-50"
+                className="flex items-center justify-between gap-2 rounded-xl bg-neutral-50/80 border border-neutral-200/60 py-2 px-3"
               >
-                <span className="truncate text-neutral-600">{p.reason}</span>
+                <span className="truncate text-neutral-700">{p.reason}</span>
                 <span
                   className={cn(
-                    'font-bold tabular-nums',
-                    p.delta >= 0 ? 'text-neutral-900' : 'text-neutral-600 line-through',
+                    'font-semibold tabular-nums',
+                    p.delta >= 0 ? 'text-success-700' : 'text-danger-700',
                   )}
                 >
                   {p.delta >= 0 ? '+' : ''}
@@ -684,25 +697,25 @@ function UserDetailContent({
         <SectionTitle icon={RefreshCw} title={t('admin.users.section.grant', '授权课程')} />
         {!showGrant ? (
           <div className="mt-3">
-            <BrutalButton
+            <AdminButton
               size="sm"
               variant="secondary"
               disabled={isUpdating || isDisabled}
               onClick={() => setShowGrant(true)}
             >
               <I18nText k="admin.users.action.grant_new" default="授权新课程" />
-            </BrutalButton>
+            </AdminButton>
           </div>
         ) : (
           <div className="mt-3 space-y-3">
-            <BrutalField
+            <AdminField
               label={t('admin.users.field.course_ids', '课程 ID(逗号分隔)')}
               value={courseInput}
               onChange={setCourseInput}
               placeholder={t('admin.users.placeholder.course_ids', '例如:abc123, def456')}
             />
             <div className="flex gap-2">
-              <BrutalButton
+              <AdminButton
                 size="sm"
                 variant="primary"
                 disabled={isUpdating || isDisabled}
@@ -721,8 +734,8 @@ function UserDetailContent({
                 }}
               >
                 <I18nText k="admin.users.action.confirm_grant" default="确认授权" />
-              </BrutalButton>
-              <BrutalButton
+              </AdminButton>
+              <AdminButton
                 size="sm"
                 variant="secondary"
                 onClick={() => {
@@ -731,7 +744,7 @@ function UserDetailContent({
                 }}
               >
                 <I18nText k="common.cancel" default="取消" />
-              </BrutalButton>
+              </AdminButton>
             </div>
           </div>
         )}
@@ -741,33 +754,33 @@ function UserDetailContent({
       <section className="p-5">
         <SectionTitle icon={Calendar} title={t('admin.users.section.activity', '活动日志')} />
         {activityQuery.isLoading ? (
-          <p className="mt-2 text-xs text-neutral-600">加载中…</p>
+          <p className="mt-2 text-xs text-neutral-500">加载中…</p>
         ) : activityQuery.isError ? (
           <button
             type="button"
             onClick={() => activityQuery.refetch()}
-            className="mt-2 text-xs font-bold underline"
+            className="mt-2 text-xs font-semibold text-danger-700 underline"
           >
             活动日志加载失败，点击重试
           </button>
         ) : activityQuery.data?.data.length ? (
           <ul className="mt-3 space-y-1.5">
             {activityQuery.data.data.map((log) => (
-              <li key={log.id} className="bg-neutral-50 px-2 py-1.5 text-xs">
+              <li key={log.id} className="rounded-xl bg-neutral-50/80 border border-neutral-200/60 px-3 py-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold uppercase tracking-wider">{log.action}</span>
-                  <span className="whitespace-nowrap text-[10px] text-neutral-600">
+                  <span className="font-semibold text-neutral-900">{log.action}</span>
+                  <span className="whitespace-nowrap text-[11px] text-neutral-500 tabular-nums">
                     {formatDateTime(log.createdAt)}
                   </span>
                 </div>
-                <div className="mt-0.5 truncate font-mono text-[10px] text-neutral-600">
+                <div className="mt-0.5 truncate font-mono text-[11px] text-neutral-500">
                   {log.entity}{log.entityId ? ` · ${log.entityId}` : ''}
                 </div>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-xs text-neutral-600">暂无活动记录</p>
+          <p className="mt-2 text-xs text-neutral-500">暂无活动记录</p>
         )}
       </section>
     </div>
@@ -776,8 +789,8 @@ function UserDetailContent({
 
 function SectionTitle({ icon: Icon, title }: { icon: typeof UserIcon; title: string }) {
   return (
-    <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-neutral-900">
-      <Icon className="w-4 h-4" />
+    <h3 className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+      <Icon className="w-4 h-4 text-brand-700" />
       {title}
     </h3>
   );
@@ -786,109 +799,21 @@ function SectionTitle({ icon: Icon, title }: { icon: typeof UserIcon; title: str
 function Field({ label, children, value }: { label: string; children?: React.ReactNode; value?: React.ReactNode }) {
   return (
     <div>
-      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-0.5">
+      <div className="text-xs font-medium text-neutral-500 mb-0.5">
         {label}
       </div>
-      <div className="text-sm font-medium">{children ?? value}</div>
+      <div className="text-sm font-medium text-neutral-900">{children ?? value}</div>
     </div>
   );
 }
 
 function StatBox({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-neutral-50 p-3 text-center">
-      <div className="text-2xl font-bold tabular-nums">{value}</div>
-      <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mt-1">
+    <div className="rounded-xl border border-neutral-200/80 bg-neutral-50/70 p-3 text-center">
+      <div className="text-2xl font-bold text-neutral-900 tabular-nums">{value}</div>
+      <div className="text-xs font-medium text-neutral-500 mt-1">
         {label}
       </div>
     </div>
-  );
-}
-
-// ──────────────────────────────────────────────────────────────────────
-// Brutalist 表单组件 — 跟 AdminBadgesPage / AdminCoursesPage 同风格
-// 黑白硬边、无圆角、统一 tracking-widest 标签
-// ──────────────────────────────────────────────────────────────────────
-
-function BrutalField({
-  label,
-  value,
-  onChange,
-  type = 'text',
-  required,
-  multiline,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  type?: string;
-  required?: boolean;
-  multiline?: boolean;
-  placeholder?: string;
-}) {
-  return (
-    <div>
-      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 flex items-center gap-1">
-        {label}
-        {required && <span className="text-red-600">*</span>}
-      </label>
-      {multiline ? (
-        <textarea
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={3}
-          required={required}
-          placeholder={placeholder}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 text-sm text-neutral-900 dark:text-neutral-900 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors resize-none"
-        />
-      ) : (
-        <input
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          required={required}
-          placeholder={placeholder}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 text-sm text-neutral-900 dark:text-neutral-900 focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800 transition-colors"
-        />
-      )}
-    </div>
-  );
-}
-
-function BrutalButton({
-  children,
-  onClick,
-  variant = 'primary',
-  size = 'md',
-  disabled,
-  type,
-  className = '',
-}: {
-  children: React.ReactNode;
-  onClick?: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
-  size?: 'sm' | 'md';
-  disabled?: boolean;
-  type?: 'button' | 'submit';
-  className?: string;
-}) {
-  const base =
-    'inline-flex items-center justify-center font-bold uppercase tracking-widest transition-colors disabled:opacity-50';
-  const sizeCls = size === 'sm' ? 'px-4 py-2 text-[10px]' : 'px-6 py-3 text-xs';
-  const variantCls = {
-    primary: 'bg-neutral-950 text-ink-fg hover:bg-neutral-950/85',
-    secondary: 'border border-neutral-900 text-neutral-900 hover:bg-neutral-100',
-    danger: 'border border-neutral-900 text-neutral-900 hover:bg-neutral-950 hover:text-ink-fg',
-  }[variant];
-  return (
-    <button
-      type={type ?? 'button'}
-      onClick={onClick}
-      disabled={disabled}
-      className={`${base} ${sizeCls} ${variantCls} ${className}`}
-    >
-      {children}
-    </button>
   );
 }

@@ -50,9 +50,9 @@ const VARIANT_ICON: Record<ConfirmVariant, ReactNode> = {
 };
 
 const VARIANT_ICON_BG: Record<ConfirmVariant, string> = {
-  danger: 'bg-danger-100 dark:bg-danger-500/20 text-danger-500',
-  warning: 'bg-warning-100 dark:bg-warning-500/20 text-warning-500',
-  info: 'bg-info-100 dark:bg-info-500/20 text-info-500',
+  danger: 'bg-danger-100 text-danger-700',
+  warning: 'bg-warning-100 text-warning-700',
+  info: 'bg-info-100 text-info-700',
 };
 
 const VARIANT_BUTTON: Record<ConfirmVariant, 'danger' | 'primary' | 'secondary'> = {
@@ -103,7 +103,7 @@ export function ConfirmDialog({
         type="button"
         aria-label="关闭"
         onClick={() => !isLoading && onClose()}
-        className="absolute inset-0 bg-neutral-950/50 dark:bg-neutral-950/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-neutral-950/40 backdrop-blur-sm"
       />
       <div
         ref={dialogRef}
@@ -112,14 +112,14 @@ export function ConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className="relative max-w-md w-full bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 rounded-lg p-6 shadow-xl"
+        className="relative max-w-md w-full bg-neutral-0 border border-neutral-200/80 rounded-3xl p-6 shadow-xl"
       >
         <button
           type="button"
           onClick={onClose}
           disabled={isLoading}
           aria-label="关闭"
-          className="absolute top-3 right-3 p-1.5 rounded-md text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-200 transition-colors disabled:opacity-50"
+          className="absolute top-3 right-3 p-1.5 rounded-full text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors disabled:opacity-50"
         >
           <X className="w-4 h-4" />
         </button>
@@ -135,14 +135,14 @@ export function ConfirmDialog({
           <div className="flex-1 min-w-0">
             <h2
               id={titleId}
-              className="text-base font-bold text-neutral-900 dark:text-neutral-900 mb-1"
+              className="text-base font-bold text-neutral-900 mb-1"
             >
               {title}
             </h2>
             {description && (
               <p
                 id={descriptionId}
-                className="text-sm text-neutral-600 dark:text-neutral-600"
+                className="text-sm text-neutral-600"
               >
                 {description}
               </p>

@@ -24,7 +24,7 @@ import type { OrderStatus } from '@secondplanet/shared-types';
 
 export interface OrderStatusMeta {
   label: string;
-  /** brutalist chip 配色 (含 dark mode 变体) */
+  /** 状态 chip 配色 */
   chipClass: string;
   /** 圆点状态图标 (用于详情页 hero icon) */
   icon: ReactNode;
@@ -39,11 +39,11 @@ const LABEL: Record<OrderStatus, string> = {
 };
 
 const CHIP_CLASS: Record<OrderStatus, string> = {
-  pending: 'bg-warning-100 text-warning-500 dark:bg-warning-500/20 dark:text-warning-500',
-  paid: 'bg-success-100 text-success-500 dark:bg-success-500/20 dark:text-success-500',
-  failed: 'bg-danger-100 text-danger-500 dark:bg-danger-500/20 dark:text-danger-500',
-  expired: 'bg-neutral-200 text-neutral-600 dark:bg-neutral-200 dark:text-neutral-600',
-  refunded: 'bg-info-100 text-info-500 dark:bg-info-500/20 dark:text-info-500',
+  pending: 'bg-warning-100 text-warning-700',
+  paid: 'bg-success-100 text-success-700',
+  failed: 'bg-danger-100 text-danger-700',
+  expired: 'bg-neutral-200 text-neutral-700',
+  refunded: 'bg-info-100 text-info-700',
 };
 
 const ICON: Record<OrderStatus, ReactNode> = {

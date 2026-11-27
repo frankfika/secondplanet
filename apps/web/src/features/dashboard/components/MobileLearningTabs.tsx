@@ -29,7 +29,7 @@ export function MobileLearningTabs({
   };
 
   return (
-    <div role="tablist" aria-label="学习视图" className="grid border-b border-neutral-200 bg-neutral-0 dark:border-neutral-400 dark:bg-neutral-100 md:hidden" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+    <div role="tablist" aria-label="学习视图" className="grid border-b border-neutral-200/80 bg-neutral-0 md:hidden" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
       {tabs.map((tab, index) => (
         <button
           key={tab.id}
@@ -42,8 +42,8 @@ export function MobileLearningTabs({
           onClick={() => onTabChange(tab.id)}
           onKeyDown={(event) => activateFromKey(event, index)}
           className={cn(
-            'min-h-11 border-b-2 px-3 text-sm font-medium',
-            activeId === tab.id ? 'border-neutral-950 text-neutral-950 dark:border-white dark:text-white' : 'border-transparent text-neutral-600 dark:text-neutral-800',
+            'min-h-11 border-b-2 px-3 text-sm font-medium transition-colors',
+            activeId === tab.id ? 'border-brand-700 text-brand-700' : 'border-transparent text-neutral-600 hover:text-neutral-900',
           )}
         >
           {tab.label}

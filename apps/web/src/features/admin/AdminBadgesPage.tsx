@@ -6,6 +6,14 @@ import { useToast } from '../../components/auth/Toast';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { badgesApi } from '../../lib/badgesApi';
 import api from '../../lib/api';
+import {
+  AdminButton,
+  AdminField,
+  AdminLabel,
+  AdminPageHeader,
+  AdminSelect,
+  ADMIN_CARD_CLASS,
+} from './components/AdminForm';
 import type {
   Badge,
   BadgeCriteriaType,
@@ -172,53 +180,50 @@ export function AdminBadgesPage() {
 
   return (
     <div>
-      <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
-        <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
-            / Admin · Badges
-          </div>
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">徽章管理</h2>
-        </div>
-        <button
-          onClick={() => {
-            resetForm();
-            setIsCreating(true);
-          }}
-          className="inline-flex items-center gap-2 px-5 py-3 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
-        >
-          <Plus className="w-4 h-4" /> 新增徽章
-        </button>
-      </div>
+      <AdminPageHeader
+        eyebrow="Admin · Badges"
+        title="徽章管理"
+        actions={
+          <AdminButton
+            onClick={() => {
+              resetForm();
+              setIsCreating(true);
+            }}
+          >
+            <Plus className="w-4 h-4" /> 新增徽章
+          </AdminButton>
+        }
+      />
 
       {isCreating && (
         <form
           onSubmit={handleSubmit}
-          className="border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-6 mb-8"
+          className={`${ADMIN_CARD_CLASS} p-5 md:p-6 mb-8`}
         >
-          <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-4">
-            {editingId ? `/ Edit Badge · ${form.code}` : '/ New Badge'}
+          <div className="text-sm font-semibold text-neutral-900 mb-4">
+            {editingId ? `编辑徽章 · ${form.code}` : '新增徽章'}
           </div>
 
           <div className="grid md:grid-cols-2 gap-4">
-            <BrutalField
+            <AdminField
               label="唯一标识 Code"
               value={form.code}
               onChange={(v) => setForm({ ...form, code: v })}
               required
               disabled={!!editingId}
             />
-            <BrutalField
+            <AdminField
               label="徽章名称"
               value={form.name}
               onChange={(v) => setForm({ ...form, name: v })}
               required
             />
-            <BrutalField
+            <AdminField
               label="图标名（如 award）"
               value={form.icon}
               onChange={(v) => setForm({ ...form, icon: v })}
             />
-            <BrutalField
+            <AdminField
               label="分组 Category"
               value={form.category}
               onChange={(v) => setForm({ ...form, category: v })}
@@ -226,19 +231,19 @@ export function AdminBadgesPage() {
           </div>
 
           {/* P1-3 嵌套规则切换 */}
-          <div className="mt-4 p-3 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800 dark:bg-neutral-800 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4" />
+          <div className="mt-4 p-4 rounded-xl border border-neutral-200 bg-neutral-50/70 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Layers className="w-4 h-4 text-brand-700 shrink-0" />
               <div>
-                <div className="text-xs font-bold uppercase tracking-widest">
+                <div className="text-xs font-semibold text-neutral-900">
                   高级 · 嵌套条件 DSL
                 </div>
-                <div className="text-[10px] text-neutral-600 mt-0.5">
+                <div className="text-xs text-neutral-500 mt-0.5">
                   AND / OR / NOT 组合多条件 · 提交时自动覆盖单条件
                 </div>
               </div>
             </div>
-            <label className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-700 cursor-pointer shrink-0">
               <input
                 type="checkbox"
                 checked={form.useAdvanced}
@@ -254,7 +259,7 @@ export function AdminBadgesPage() {
                         : f.criteriaJson,
                   }));
                 }}
-                className="w-4 h-4 accent-neutral-900"
+                className="w-4 h-4 rounded border-neutral-300 accent-brand-700"
               />
               {form.useAdvanced ? '已开启' : '关闭'}
             </label>
@@ -262,13 +267,13 @@ export function AdminBadgesPage() {
 
           {!form.useAdvanced ? (
             <div className="grid md:grid-cols-2 gap-4 mt-4">
-              <BrutalSelect
+              <AdminSelect
                 label="达成条件类型"
                 value={form.criteriaType}
                 onChange={(v) => setForm({ ...form, criteriaType: v as BadgeCriteriaType })}
                 options={criteriaTypeOptions.map((o) => ({ value: o.value, label: o.label }))}
               />
-              <BrutalField
+              <AdminField
                 label="达成阈值"
                 type="number"
                 value={String(form.criteriaValue)}
@@ -278,7 +283,7 @@ export function AdminBadgesPage() {
               {/* P1 修复(2026-07-24): course_specific 时显示 courseId 输入 */}
               {form.criteriaType === 'course_specific' && (
                 <div className="md:col-span-2">
-                  <BrutalSelect
+                  <AdminSelect
                     label="目标课程"
                     value={form.specificCourseId}
                     onChange={(v) => setForm({ ...form, specificCourseId: v })}
@@ -295,9 +300,7 @@ export function AdminBadgesPage() {
             </div>
           ) : (
             <div className="mt-4">
-              <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 block">
-                嵌套规则
-              </label>
+              <AdminLabel>嵌套规则</AdminLabel>
               <RuleBuilder
                 rule={form.criteriaJson ?? { op: 'and', rules: [] }}
                 onChange={(r) => setForm({ ...form, criteriaJson: r })}
@@ -308,13 +311,13 @@ export function AdminBadgesPage() {
           )}
 
           <div className="grid md:grid-cols-2 gap-4 mt-4">
-            <BrutalField
+            <AdminField
               label="解锁奖励积分"
               type="number"
               value={String(form.points)}
               onChange={(v) => setForm({ ...form, points: Number(v) })}
             />
-            <BrutalField
+            <AdminField
               label="排序"
               type="number"
               value={String(form.orderIndex)}
@@ -322,7 +325,7 @@ export function AdminBadgesPage() {
             />
           </div>
           <div className="mt-4">
-            <BrutalField
+            <AdminField
               label="描述 / 解锁条件"
               value={form.description}
               onChange={(v) => setForm({ ...form, description: v })}
@@ -330,90 +333,87 @@ export function AdminBadgesPage() {
               multiline
             />
           </div>
-          <label className="mt-4 flex items-center gap-2 text-sm">
+          <label className="mt-4 inline-flex items-center gap-2 text-sm cursor-pointer">
             <input
               type="checkbox"
               checked={form.isActive}
               onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-              className="w-4 h-4 border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 accent-neutral-900"
+              className="w-4 h-4 rounded border-neutral-300 accent-brand-700"
             />
-            <span className="font-bold uppercase tracking-widest text-[10px]">启用</span>
+            <span className="font-medium text-neutral-700">启用徽章</span>
           </label>
-          <div className="flex gap-2 mt-6 pt-4 border-t border-neutral-100">
-            <button
-              type="submit"
-              className="px-6 py-3 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
-            >
+          <div className="flex gap-2 mt-6 pt-4 border-t border-neutral-200/70">
+            <AdminButton type="submit">
               {editingId ? '更新' : '保存'}
-            </button>
-            <button
-              type="button"
-              onClick={resetForm}
-              className="px-6 py-3 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800 transition-colors"
-            >
+            </AdminButton>
+            <AdminButton variant="secondary" onClick={resetForm}>
               取消
-            </button>
+            </AdminButton>
           </div>
         </form>
       )}
 
-      <div className="border-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+      <div className={`${ADMIN_CARD_CLASS} overflow-hidden`}>
+        <div className="hidden md:grid md:grid-cols-12 gap-4 px-5 py-3.5 bg-neutral-50 border-b border-neutral-200/80 text-xs font-semibold text-neutral-500">
           <div className="col-span-12 md:col-span-1">#</div>
-          <div className="col-span-12 md:col-span-4">Badge</div>
-          <div className="col-span-12 md:col-span-2">Condition</div>
-          <div className="col-span-12 md:col-span-1">Pts</div>
-          <div className="col-span-12 md:col-span-2">Status</div>
-          <div className="col-span-12 md:col-span-2 text-right">Action</div>
+          <div className="col-span-12 md:col-span-4">徽章</div>
+          <div className="col-span-12 md:col-span-2">触发条件</div>
+          <div className="col-span-12 md:col-span-1">积分</div>
+          <div className="col-span-12 md:col-span-2">状态</div>
+          <div className="col-span-12 md:col-span-2 text-right">操作</div>
         </div>
         {badges?.map((badge, i) => (
           <div
             key={badge.id}
-            className={`grid grid-cols-1 md:grid-cols-12 gap-4 p-4 items-center text-sm ${
+            className={`grid grid-cols-1 md:grid-cols-12 gap-4 px-5 py-4 items-center text-sm ${
               i < (badges?.length ?? 0) - 1 ? 'border-b border-neutral-100' : ''
-            } hover:bg-neutral-50 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800 transition-colors`}
+            } hover:bg-neutral-50/80 transition-colors`}
           >
-            <div className="col-span-12 md:col-span-1 text-[10px] font-bold text-neutral-400">
+            <div className="col-span-12 md:col-span-1 text-xs font-medium text-neutral-400 tabular-nums">
               {String(i + 1).padStart(2, '0')}
             </div>
             <div className="col-span-12 md:col-span-4 flex items-center gap-3 min-w-0">
-              <div className="shrink-0 w-9 h-9 bg-neutral-950 text-ink-fg flex items-center justify-center">
+              <div className="shrink-0 w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center">
                 <Award className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="font-bold tracking-tight truncate">{badge.name}</div>
-                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+                <div className="font-semibold text-neutral-900 truncate">{badge.name}</div>
+                <div className="text-xs font-mono text-neutral-500 truncate">
                   {badge.code}
                 </div>
               </div>
             </div>
-            <div className="col-span-12 md:col-span-2 text-xs">
+            <div className="col-span-12 md:col-span-2 text-xs text-neutral-600">
               {criteriaTypeOptions.find((o) => o.value === badge.criteriaType)?.label} ≥ {badge.criteriaValue}
             </div>
-            <div className="col-span-12 md:col-span-1 font-bold tracking-tighter text-sm">{badge.points}</div>
+            <div className="col-span-12 md:col-span-1 font-semibold text-neutral-900 text-sm tabular-nums">{badge.points}</div>
             <div className="col-span-12 md:col-span-2">
               <span
-                className={`inline-flex px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                   badge.isActive
-                    ? 'bg-neutral-950 text-white'
-                    : 'border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-neutral-900 dark:text-neutral-900 dark:text-neutral-900'
+                    ? 'bg-success-100 text-success-700'
+                    : 'bg-neutral-100 text-neutral-600'
                 }`}
               >
-                {badge.isActive ? 'Active' : 'Disabled'}
+                {badge.isActive ? '已启用' : '已停用'}
               </span>
             </div>
             <div className="col-span-12 md:col-span-2 flex items-center justify-end gap-1">
               <button
+                type="button"
                 onClick={() => startEdit(badge)}
-                className="p-2 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
+                className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
                 title="编辑"
+                aria-label={`编辑 ${badge.name}`}
               >
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
               <button
+                type="button"
                 onClick={() => setPendingDelete(badge)}
-                className="p-2 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
+                className="p-2 rounded-lg text-danger-700 hover:bg-danger-100 transition-colors"
                 title="删除"
+                aria-label={`删除 ${badge.name}`}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -421,7 +421,7 @@ export function AdminBadgesPage() {
           </div>
         ))}
         {(!badges || badges.length === 0) && (
-          <div className="p-16 text-center text-sm text-neutral-600">暂无徽章</div>
+          <div className="p-16 text-center text-sm text-neutral-500">暂无徽章</div>
         )}
       </div>
 
@@ -447,87 +447,6 @@ export function AdminBadgesPage() {
   );
 }
 
-function BrutalField({
-  label,
-  value,
-  onChange,
-  type = 'text',
-  required,
-  multiline,
-  disabled,
-  placeholder,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  type?: string;
-  required?: boolean;
-  multiline?: boolean;
-  disabled?: boolean;
-  placeholder?: string;
-}) {
-  return (
-    <div>
-      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 flex items-center gap-1">
-        {label}
-        {required && <span className="text-red-600">*</span>}
-      </label>
-      {multiline ? (
-        <textarea
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={3}
-          required={required}
-          disabled={disabled}
-          placeholder={placeholder}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors resize-none disabled:opacity-50"
-        />
-      ) : (
-        <input
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          required={required}
-          disabled={disabled}
-          placeholder={placeholder}
-          className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors disabled:opacity-50"
-        />
-      )}
-    </div>
-  );
-}
-
-function BrutalSelect({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <div>
-      <label className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-2 block">
-        {label}
-      </label>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full px-4 py-3 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-sm focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 dark:focus:bg-neutral-800 transition-colors"
-      >
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
 // ──────────────────────────────────────────────────────────────────────
 // RuleBuilder — P1-3 嵌套条件 DSL 编辑器
 //
@@ -547,6 +466,9 @@ const OP_OPTIONS: { value: BadgeCriteriaOp; label: string }[] = [
   { value: 'or', label: 'OR（任一满足）' },
   { value: 'not', label: 'NOT（全部不满足）' },
 ];
+
+const RULE_CONTROL_CLASS =
+  'rounded-lg border border-neutral-200 bg-neutral-0 px-2.5 py-1.5 text-xs text-neutral-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-colors';
 
 function isOpRule(r: BadgeCriteriaRule): r is BadgeCriteriaRule & { op: BadgeCriteriaOp; rules: BadgeCriteriaRule[] } {
   return !!r.op;
@@ -573,23 +495,25 @@ function RuleBuilder({
     // 组合节点
     return (
       <div
-        className="border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100"
+        className="rounded-xl border border-neutral-200/80 bg-neutral-0 overflow-hidden"
         style={{ marginLeft: depth * 12 }}
       >
-        <div className="flex items-center gap-2 p-2 bg-neutral-50 dark:bg-neutral-800 dark:bg-neutral-800 border-b border-neutral-900 dark:border-neutral-800 dark:border-neutral-800">
+        <div className="flex items-center flex-wrap gap-2 px-3 py-2.5 bg-neutral-50 border-b border-neutral-200/80">
           <button
             type="button"
             onClick={() => setExpanded((e) => !e)}
-            className="p-0.5 hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800"
+            className="p-1 rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+            aria-label={expanded ? '收起条件组' : '展开条件组'}
           >
             {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
           </button>
           <select
+            aria-label="逻辑运算符"
             value={rule.op}
             onChange={(e) =>
               onChange({ ...rule, op: e.target.value as BadgeCriteriaOp })
             }
-            className="px-2 py-1 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-xs font-bold uppercase tracking-widest bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100"
+            className={`${RULE_CONTROL_CLASS} font-semibold`}
           >
             {OP_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -597,10 +521,10 @@ function RuleBuilder({
               </option>
             ))}
           </select>
-          <span className="text-[10px] text-neutral-600 font-mono">
+          <span className="text-xs text-neutral-500 font-mono tabular-nums">
             {rule.rules.length} 子规则
           </span>
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1.5">
             <button
               type="button"
               onClick={() =>
@@ -609,7 +533,7 @@ function RuleBuilder({
                   rules: [...rule.rules, emptyLeaf()],
                 })
               }
-              className="px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
+              className="rounded-lg border border-neutral-200 bg-neutral-0 px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
               title="加叶子"
             >
               + 叶子
@@ -622,7 +546,7 @@ function RuleBuilder({
                   rules: [...rule.rules, { op: 'and', rules: [] }],
                 })
               }
-              className="px-2 py-1 text-[10px] font-bold uppercase tracking-widest border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
+              className="rounded-lg border border-neutral-200 bg-neutral-0 px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
               title="加组合"
             >
               + 组合
@@ -630,14 +554,14 @@ function RuleBuilder({
           </div>
         </div>
         {expanded && (
-          <div className="p-2 space-y-2">
+          <div className="p-3 space-y-2">
             {rule.rules.length === 0 && (
-              <div className="text-[10px] text-neutral-400 italic p-2">
+              <div className="text-xs text-neutral-400 italic p-2">
                 空组合(永远不达成) · 点上面 + 叶子 / + 组合 添加
               </div>
             )}
             {rule.rules.map((child, idx) => (
-              <div key={idx} className="flex items-start gap-1">
+              <div key={idx} className="flex items-start gap-1.5">
                 <div className="flex-1 min-w-0">
                   <RuleBuilder
                     rule={child}
@@ -656,8 +580,9 @@ function RuleBuilder({
                     const next = rule.rules.filter((_, i) => i !== idx);
                     onChange({ ...rule, rules: next });
                   }}
-                  className="p-1 mt-1 text-neutral-400 hover:text-neutral-900 dark:text-neutral-900 dark:hover:text-neutral-50 hover:bg-neutral-100 dark:bg-neutral-800 dark:hover:bg-neutral-800 dark:hover:bg-neutral-800"
+                  className="p-1.5 mt-1 rounded-lg text-neutral-400 hover:text-danger-700 hover:bg-danger-100 transition-colors"
                   title="删除"
+                  aria-label="删除子规则"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -672,18 +597,19 @@ function RuleBuilder({
   // 叶子节点
   return (
     <div
-      className="border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 p-2 flex items-center gap-2"
+      className="rounded-xl border border-neutral-200/80 bg-neutral-50/50 p-2.5 flex items-center flex-wrap gap-2"
       style={{ marginLeft: depth * 12 }}
     >
-      <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+      <span className="rounded-full bg-neutral-100 text-neutral-600 px-2 py-0.5 text-[11px] font-semibold">
         叶子
       </span>
       <select
+        aria-label="叶子条件类型"
         value={rule.type ?? 'lessons_completed'}
         onChange={(e) =>
           onChange({ ...rule, type: e.target.value as BadgeCriteriaType })
         }
-        className="flex-1 px-2 py-1 border border-neutral-900 dark:border-neutral-800 dark:border-neutral-800 text-xs bg-neutral-0 dark:bg-neutral-100 dark:bg-neutral-100 focus:outline-none focus:bg-neutral-100 dark:bg-neutral-800 dark:focus:bg-neutral-800 dark:focus:bg-neutral-800"
+        className={`flex-1 min-w-[140px] ${RULE_CONTROL_CLASS}`}
       >
         {criteriaTypeOptions.map((o) => (
           <option key={o.value} value={o.value}>
@@ -693,9 +619,10 @@ function RuleBuilder({
       </select>
       {rule.type === 'course_specific' ? (
         <select
+          aria-label="目标课程"
           value={rule.courseId ?? ''}
           onChange={(e) => onChange({ ...rule, courseId: e.target.value, value: 1 })}
-          className="min-w-0 flex-1 px-2 py-1 border border-neutral-900 dark:border-neutral-800 text-xs bg-neutral-0 dark:bg-neutral-100"
+          className={`min-w-0 flex-1 ${RULE_CONTROL_CLASS}`}
         >
           <option value="">— 选择课程 —</option>
           {courses.map((course) => (
@@ -706,14 +633,15 @@ function RuleBuilder({
         </select>
       ) : (
         <>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+          <span className="text-xs font-medium text-neutral-500">
             阈值
           </span>
           <input
+            aria-label="阈值"
             type="number"
             value={rule.value ?? 1}
             onChange={(e) => onChange({ ...rule, value: Number(e.target.value) })}
-            className="w-20 px-2 py-1 border border-neutral-900 dark:border-neutral-800 text-xs focus:outline-none focus:bg-neutral-100 dark:focus:bg-neutral-800"
+            className={`w-20 ${RULE_CONTROL_CLASS}`}
           />
         </>
       )}

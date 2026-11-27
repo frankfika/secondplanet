@@ -341,7 +341,7 @@ export function CourseListPage() {
                 className={cn(
                   'shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors',
                   mobileFiltersOpen || activeFilterCount > costFilter.size
-                    ? 'bg-brand-50 text-brand-700 border border-brand-200'
+                    ? 'bg-brand-50 text-brand-700 border border-brand-300'
                     : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900',
                 )}
               >
@@ -587,7 +587,7 @@ function CourseCardLink({ course }: { course: Course }) {
   const primary = course.courseLinks?.find((l) => l.isPrimary)?.instructor ?? course.courseLinks?.[0]?.instructor;
 
   return (
-    <div className="group relative rounded-2xl bg-neutral-0 border border-neutral-200/80 p-3 hover:border-neutral-300 hover:shadow-sm transition-all flex flex-col">
+    <div className="group relative rounded-2xl bg-neutral-0 border border-neutral-200/80 p-3 hover:border-neutral-300 hover:shadow-sm transition-colors flex flex-col">
       {isExternal ? (
         <a
           href={courseHref}
@@ -680,7 +680,7 @@ function PaginationControl({
           onClick={onPrev}
           disabled={currentPage <= 1}
           aria-label="上一页"
-          className="inline-flex min-h-10 items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex min-h-10 items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           <ChevronLeft className="w-3.5 h-3.5" /> 上一页
         </button>
@@ -694,7 +694,7 @@ function PaginationControl({
             if (!Number.isNaN(n)) onGoto(n);
           }}
           aria-label="跳到指定页"
-          className="min-h-10 w-14 px-2 py-1.5 rounded-md text-xs font-mono text-center bg-neutral-0 border border-neutral-300"
+          className="min-h-10 w-14 px-2 py-1.5 rounded-full text-xs font-mono text-center bg-neutral-0 border border-neutral-300"
         />
         <span className="text-xs text-neutral-600">/ {totalPages}</span>
         <button
@@ -702,7 +702,7 @@ function PaginationControl({
           onClick={onNext}
           disabled={currentPage >= totalPages}
           aria-label="下一页"
-          className="inline-flex min-h-10 items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex min-h-10 items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           下一页 <ChevronRight className="w-3.5 h-3.5" />
         </button>
