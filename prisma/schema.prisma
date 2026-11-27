@@ -40,7 +40,9 @@ model User {
   practiceCompletions  PracticeCompletion[]
   userBadges           UserBadge[]
   pointTransactions    PointTransaction[]
-  organizedHackathons  Hackathon[]             @relation("OrganizedHackathons")
+  organizedHackathons        Hackathon[]             @relation("OrganizedHackathons")
+  sentHackathonInvitations   HackathonInvitation[]   @relation("SentHackathonInvitations")
+  receivedHackathonInvitations HackathonInvitation[] @relation("ReceivedHackathonInvitations")
   reviews              Review[]
   reviewHelpfulVotes   ReviewHelpful[]
   notes                Note[]
@@ -592,8 +594,10 @@ enum PaymentMethod {
 model Hackathon {
   id                     String          @id @default(uuid())
   title                  String
+  tagline                String?         @db.VarChar(200)
   description            String          @db.Text
   bannerUrl              String?         @map("banner_url") @db.Text
+  portraitBannerUrl      String?         @map("portrait_banner_url") @db.Text
   status                 HackathonStatus @default(upcoming)
   startDate              DateTime        @map("start_date")
   endDate                DateTime        @map("end_date")
@@ -610,6 +614,11 @@ model Hackathon {
   registrationLabel      String?         @map("registration_label")
   registrationMode       RegistrationMode @default(internal) @map("registration_mode")
   registrationFields     Json?            @map("registration_fields")
+  allowInvitations       Boolean          @default(false) @map("allow_invitations")
+  inviteRewardEnabled    Boolean          @default(false) @map("invite_reward_enabled")
+  inviteRewardPoints     Int              @default(0) @map("invite_reward_points")
+  inviteRewardText       String?          @map("invite_reward_text") @db.Text
+  inviteRewardMaxCount   Int?             @map("invite_reward_max_count")
   organizerId            String?         @map("organizer_id")
   createdAt              DateTime        @default(now()) @map("created_at")
   updatedAt              DateTime        @updatedAt @map("updated_at")
@@ -621,11 +630,43 @@ model Hackathon {
   announcements Announcement[]
   // P1 修复(2026-07-24): 赞助商
   sponsors      Sponsor[]
+  invitations   HackathonInvitation[]
   organizer     User?                   @relation("OrganizedHackathons", fields: [organizerId], references: [id], onDelete: SetNull)
 
   @@index([status, startDate])
   @@index([organizerId])
   @@map("hackathons")
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  revoked
+}
+
+model HackathonInvitation {
+  id                  String           @id @default(uuid())
+  hackathonId         String           @map("hackathon_id")
+  inviterId           String           @map("inviter_id")
+  inviteeEmail        String?          @map("invitee_email")
+  inviteeName         String?          @map("invitee_name")
+  inviteeUserId       String?          @map("invitee_user_id")
+  token               String           @unique
+  message             String?          @db.Text
+  status              InvitationStatus @default(pending)
+  rewardPointsAwarded Int              @default(0) @map("reward_points_awarded")
+  rewardedAt          DateTime?        @map("rewarded_at")
+  acceptedAt          DateTime?        @map("accepted_at")
+  createdAt           DateTime         @default(now()) @map("created_at")
+
+  hackathon   Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  inviter     User      @relation("SentHackathonInvitations", fields: [inviterId], references: [id], onDelete: Cascade)
+  inviteeUser User?     @relation("ReceivedHackathonInvitations", fields: [inviteeUserId], references: [id], onDelete: SetNull)
+
+  @@index([hackathonId, inviterId])
+  @@index([inviteeEmail, status])
+  @@index([inviteeUserId, status])
+  @@map("hackathon_invitations")
 }
 
 enum HackathonStatus {
@@ -808,6 +849,7 @@ enum PointRefType {
   practice
   badge
   enrollment
+  hackathon_invite
 }
 
 enum I18nCategory {

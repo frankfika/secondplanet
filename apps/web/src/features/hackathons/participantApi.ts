@@ -36,11 +36,14 @@ export interface SubmissionPayload {
 
 // Local adapters keep this feature compatible while the shared API contract rolls out.
 export const participantApi = {
-  register: (id: string, answers: RegistrationAnswers) =>
+  register: (id: string, answers: RegistrationAnswers, inviteToken?: string) =>
     (hackathonsApi.register as unknown as (
       hackathonId: string,
-      payload: { answers: RegistrationAnswers },
-    ) => Promise<ParticipantRegistration>)(id, { answers }),
+      payload: { answers: RegistrationAnswers; inviteToken?: string },
+    ) => Promise<ParticipantRegistration>)(id, {
+      answers,
+      ...(inviteToken ? { inviteToken } : {}),
+    }),
 
   getMyRegistration: async (id: string) =>
     (await hackathonsApi.getMyRegistration(id)) as ParticipantRegistration | null,

@@ -1,0 +1,399 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, Copy, Gift, Link2, Save, Send, Settings2, Trash2, UserPlus } from 'lucide-react';
+import { hackathonsApi } from '../../../lib/hackathonsApi';
+import { useToast } from '../../../components/auth/Toast';
+import { actionButtonClass } from './ui';
+
+interface InvitationsPanelProps {
+  hackathonId: string;
+  hackathonTitle?: string;
+  allowInvitations?: boolean;
+  inviteRewardEnabled?: boolean;
+  inviteRewardPoints?: number;
+  inviteRewardText?: string | null;
+  inviteRewardMaxCount?: number | null;
+  onConfigSaved?: () => void;
+}
+
+export function InvitationsPanel({
+  hackathonId,
+  hackathonTitle,
+  allowInvitations: initialAllow = false,
+  inviteRewardEnabled: initialRewardEnabled = false,
+  inviteRewardPoints: initialRewardPoints = 0,
+  inviteRewardText: initialRewardText = '',
+  inviteRewardMaxCount: initialRewardMaxCount = null,
+  onConfigSaved,
+}: InvitationsPanelProps) {
+  const { showToast } = useToast();
+  const queryClient = useQueryClient();
+  const [allowInvitations, setAllowInvitations] = useState(initialAllow);
+  const [inviteRewardEnabled, setInviteRewardEnabled] = useState(initialRewardEnabled);
+  const [inviteRewardPoints, setInviteRewardPoints] = useState(String(initialRewardPoints ?? 0));
+  const [inviteRewardMaxCount, setInviteRewardMaxCount] = useState(
+    initialRewardMaxCount != null ? String(initialRewardMaxCount) : '',
+  );
+  const [inviteRewardText, setInviteRewardText] = useState(initialRewardText ?? '');
+
+  useEffect(() => {
+    setAllowInvitations(initialAllow);
+    setInviteRewardEnabled(initialRewardEnabled);
+    setInviteRewardPoints(String(initialRewardPoints ?? 0));
+    setInviteRewardMaxCount(initialRewardMaxCount != null ? String(initialRewardMaxCount) : '');
+    setInviteRewardText(initialRewardText ?? '');
+  }, [
+    hackathonId,
+    initialAllow,
+    initialRewardEnabled,
+    initialRewardPoints,
+    initialRewardMaxCount,
+    initialRewardText,
+  ]);
+
+  const [inviteeEmail, setInviteeEmail] = useState('');
+  const [inviteeName, setInviteeName] = useState('');
+  const [message, setMessage] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const { data: invitations = [], isLoading } = useQuery({
+    queryKey: ['admin-hackathon-invitations', hackathonId],
+    queryFn: () => hackathonsApi.listInvitations(hackathonId, 'all'),
+    enabled: !!hackathonId,
+  });
+
+  const saveConfigMutation = useMutation({
+    mutationFn: () =>
+      hackathonsApi.update(hackathonId, {
+        allowInvitations,
+        inviteRewardEnabled: allowInvitations ? inviteRewardEnabled : false,
+        inviteRewardPoints: Number(inviteRewardPoints) || 0,
+        inviteRewardMaxCount: inviteRewardMaxCount.trim()
+          ? Number(inviteRewardMaxCount) || 0
+          : null,
+        inviteRewardText: inviteRewardText.trim() || null,
+      }),
+    onSuccess: () => {
+      showToast('邀请与奖励设置已保存', 'success');
+      queryClient.invalidateQueries({ queryKey: ['admin-hackathons'] });
+      queryClient.invalidateQueries({ queryKey: ['hackathons'] });
+      queryClient.invalidateQueries({ queryKey: ['hackathon', hackathonId] });
+      onConfigSaved?.();
+    },
+    onError: (err: { response?: { data?: { message?: string | string[] } } }) => {
+      const msg = err?.response?.data?.message;
+      showToast(Array.isArray(msg) ? msg[0] : msg ?? '保存失败', 'error');
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (payload: { inviteeEmail?: string; inviteeName?: string; message?: string }) =>
+      hackathonsApi.createInvitation(hackathonId, payload),
+    onSuccess: (_, variables) => {
+      showToast(variables.inviteeEmail ? '已发送邀请' : '已生成专属分享链接', 'success');
+      setInviteeEmail('');
+      setInviteeName('');
+      setMessage('');
+      queryClient.invalidateQueries({ queryKey: ['admin-hackathon-invitations', hackathonId] });
+    },
+    onError: (err: { response?: { data?: { message?: string | string[] } } }) => {
+      const msg = err?.response?.data?.message;
+      showToast(Array.isArray(msg) ? msg[0] : msg ?? '邀请创建失败', 'error');
+    },
+  });
+
+  const revokeMutation = useMutation({
+    mutationFn: (invitationId: string) => hackathonsApi.revokeInvitation(hackathonId, invitationId),
+    onSuccess: () => {
+      showToast('已撤销邀请', 'success');
+      queryClient.invalidateQueries({ queryKey: ['admin-hackathon-invitations', hackathonId] });
+    },
+    onError: () => showToast('撤销失败', 'error'),
+  });
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+
+  async function handleCopy(token: string, key: string) {
+    const url = `${origin}/hackathons/${hackathonId}?invite=${encodeURIComponent(token)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(key);
+      showToast('邀请链接已复制', 'success');
+      window.setTimeout(() => setCopiedId((cur) => (cur === key ? null : cur)), 2000);
+    } catch {
+      showToast('复制失败，请手动复制', 'error');
+    }
+  }
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const email = inviteeEmail.trim();
+    if (!email) {
+      showToast('请填写受邀人邮箱', 'error');
+      return;
+    }
+    createMutation.mutate({
+      inviteeEmail: email,
+      inviteeName: inviteeName.trim() || undefined,
+      message: message.trim() || undefined,
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* 活动邀请与奖励配置 */}
+      <div className="rounded-xl border border-neutral-200 bg-neutral-0 p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+            <Settings2 className="w-4 h-4 text-brand-700" />
+            <span>本场活动邀请与奖励规则</span>
+          </div>
+          <button
+            type="button"
+            disabled={saveConfigMutation.isPending}
+            onClick={() => saveConfigMutation.mutate()}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-900 text-neutral-0 px-4 text-xs font-semibold hover:bg-neutral-800 transition-colors disabled:opacity-50"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{saveConfigMutation.isPending ? '保存中…' : '保存邀请设置'}</span>
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-5 pt-1">
+          <label className="inline-flex items-center gap-2 cursor-pointer text-sm font-medium text-neutral-900">
+            <input
+              type="checkbox"
+              checked={allowInvitations}
+              onChange={(e) => setAllowInvitations(e.target.checked)}
+              className="w-4 h-4 rounded border-neutral-300 text-brand-700 focus:ring-brand-500"
+            />
+            <span>开启人员邀请功能（允许选手生成链接、专属海报并按邮箱邀请）</span>
+          </label>
+
+          {allowInvitations && (
+            <label className="inline-flex items-center gap-2 cursor-pointer text-sm font-medium text-neutral-900">
+              <input
+                type="checkbox"
+                checked={inviteRewardEnabled}
+                onChange={(e) => setInviteRewardEnabled(e.target.checked)}
+                className="w-4 h-4 rounded border-neutral-300 text-brand-700 focus:ring-brand-500"
+              />
+              <span className="inline-flex items-center gap-1">
+                <Gift className="w-3.5 h-3.5 text-brand-700" />
+                开启邀请激励奖励
+              </span>
+            </label>
+          )}
+        </div>
+
+        {allowInvitations && inviteRewardEnabled && (
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-neutral-100">
+            <label className="md:col-span-3 block space-y-1">
+              <span className="text-xs font-medium text-neutral-700">每成功邀请 1 人奖励积分</span>
+              <input
+                type="number"
+                min={0}
+                max={10000}
+                value={inviteRewardPoints}
+                onChange={(e) => setInviteRewardPoints(e.target.value)}
+                className="w-full h-10 rounded-lg border border-neutral-300 bg-neutral-0 px-3 text-sm text-neutral-900"
+              />
+            </label>
+            <label className="md:col-span-3 block space-y-1">
+              <span className="text-xs font-medium text-neutral-700">单人奖励人数上限（空=不限）</span>
+              <input
+                type="number"
+                min={0}
+                max={1000}
+                value={inviteRewardMaxCount}
+                onChange={(e) => setInviteRewardMaxCount(e.target.value)}
+                placeholder="例如：10"
+                className="w-full h-10 rounded-lg border border-neutral-300 bg-neutral-0 px-3 text-sm text-neutral-900"
+              />
+            </label>
+            <label className="md:col-span-6 block space-y-1">
+              <span className="text-xs font-medium text-neutral-700">奖励说明文案（展示在邀请抽屉与海报中）</span>
+              <input
+                type="text"
+                maxLength={1000}
+                value={inviteRewardText}
+                onChange={(e) => setInviteRewardText(e.target.value)}
+                placeholder="例如：每成功邀请 1 位好友报名即得 50 积分，满 3 人送周边"
+                className="w-full h-10 rounded-lg border border-neutral-300 bg-neutral-0 px-3 text-sm text-neutral-900"
+              />
+            </label>
+          </div>
+        )}
+      </div>
+
+      {/* 邀请发送区 */}
+      {!allowInvitations ? (
+        <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-5 text-sm text-neutral-600">
+          当前活动尚未开启人员邀请功能，勾选上方「开启人员邀请功能」并点击「保存邀请设置」后，即可支持选手自助邀请和管理员代发邀请。
+        </div>
+      ) : (
+        <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+              <UserPlus className="w-4 h-4 text-brand-700" />
+              <span>邀请参与者加入{hackathonTitle ? `「${hackathonTitle}」` : ''}</span>
+            </div>
+            <button
+              type="button"
+              disabled={createMutation.isPending}
+              onClick={() => createMutation.mutate({})}
+              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-neutral-0 px-3.5 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-100 transition-colors"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span>生成通用邀请链接</span>
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <label className="md:col-span-4 block space-y-1">
+              <span className="text-xs font-medium text-neutral-700">受邀人邮箱 *</span>
+              <input
+                type="email"
+                required
+                value={inviteeEmail}
+                onChange={(e) => setInviteeEmail(e.target.value)}
+                placeholder="name@example.com"
+                className="w-full h-10 rounded-lg border border-neutral-300 bg-neutral-0 px-3 text-sm text-neutral-900"
+              />
+            </label>
+            <label className="md:col-span-3 block space-y-1">
+              <span className="text-xs font-medium text-neutral-700">受邀人称呼</span>
+              <input
+                type="text"
+                maxLength={80}
+                value={inviteeName}
+                onChange={(e) => setInviteeName(e.target.value)}
+                placeholder="可选"
+                className="w-full h-10 rounded-lg border border-neutral-300 bg-neutral-0 px-3 text-sm text-neutral-900"
+              />
+            </label>
+            <label className="md:col-span-3 block space-y-1">
+              <span className="text-xs font-medium text-neutral-700">附言</span>
+              <input
+                type="text"
+                maxLength={300}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="欢迎参加本次黑客松"
+                className="w-full h-10 rounded-lg border border-neutral-300 bg-neutral-0 px-3 text-sm text-neutral-900"
+              />
+            </label>
+            <div className="md:col-span-2">
+              <button type="submit" disabled={createMutation.isPending} className={actionButtonClass}>
+                <Send className="w-3.5 h-3.5" />
+                <span>发送邀请</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h4 className="text-xs font-bold uppercase tracking-widest text-neutral-600">
+            全部邀请记录 ({invitations.length})
+          </h4>
+        </div>
+        {isLoading ? (
+          <div className="py-8 text-center text-sm text-neutral-500">加载中...</div>
+        ) : invitations.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-neutral-200 py-10 text-center text-sm text-neutral-500">
+            暂无人员邀请记录
+          </div>
+        ) : (
+          <div className="overflow-x-auto border border-neutral-200 rounded-xl bg-neutral-0">
+            <table className="w-full min-w-[680px] text-left text-sm">
+              <thead className="border-b border-neutral-200 bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                <tr>
+                  <th className="px-4 py-3">受邀人</th>
+                  <th className="px-4 py-3">发起人</th>
+                  <th className="px-4 py-3">状态</th>
+                  <th className="px-4 py-3">已发奖励</th>
+                  <th className="px-4 py-3">创建时间</th>
+                  <th className="px-4 py-3 text-right">操作</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-100">
+                {invitations.map((inv) => {
+                  const inviteeLabel = inv.inviteeEmail
+                    ? inv.inviteeName || inv.inviteeUser?.name || inv.inviteeEmail
+                    : '通用分享链接';
+                  const isAccepted = inv.status === 'accepted';
+                  return (
+                    <tr key={inv.id} className="hover:bg-neutral-50/70">
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-neutral-900">{inviteeLabel}</div>
+                        {inv.inviteeEmail && (
+                          <div className="text-xs text-neutral-500">{inv.inviteeEmail}</div>
+                        )}
+                        {inv.message && (
+                          <div className="text-xs text-neutral-500 mt-0.5 line-clamp-1">“{inv.message}”</div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-neutral-600">
+                        {inv.inviter?.name ?? '成员'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            isAccepted
+                              ? 'bg-brand-50 text-brand-700'
+                              : 'bg-neutral-100 text-neutral-600'
+                          }`}
+                        >
+                          {isAccepted ? '已接受' : '待接受'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs tabular-nums">
+                        {(inv.rewardPointsAwarded ?? 0) > 0 ? (
+                          <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-700 px-2 py-0.5 font-semibold">
+                            +{inv.rewardPointsAwarded} 积分
+                          </span>
+                        ) : (
+                          <span className="text-neutral-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-neutral-500 tabular-nums">
+                        {new Date(inv.createdAt).toLocaleDateString('zh-CN')}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(inv.token, inv.id)}
+                            title="复制邀请链接"
+                            className="p-1.5 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+                          >
+                            {copiedId === inv.id ? (
+                              <Check className="w-3.5 h-3.5 text-brand-700" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={revokeMutation.isPending}
+                            onClick={() => revokeMutation.mutate(inv.id)}
+                            title="撤销邀请"
+                            className="p-1.5 rounded-lg text-neutral-500 hover:bg-danger-50 hover:text-danger-700"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

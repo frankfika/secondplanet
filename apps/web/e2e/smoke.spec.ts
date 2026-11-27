@@ -41,9 +41,9 @@ test.describe('Smoke', () => {
       'X-Forwarded-For': isMobile ? '203.0.113.12' : '203.0.113.11',
     });
     await page.goto('/');
-    // 新首页(个人悬浮双栏学习工作区)首屏是「小星」对话问候 + 发现画布,
+    // 新首页(MidLand 式个人工作台)首屏包含 SecondPlanet 品牌入口与核心工作台内容,
     // 等它渲染出来(桌面 worker 首次访问要付 Vite 冷编译成本)。
-    await expect(page.getByText(/我是小星/).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/SecondPlanet/).first()).toBeVisible({ timeout: 20_000 });
     // Give lazy sections and image requests time to settle before asserting the
     // full anonymous-home runtime surface, not just the initial document.
     await page.waitForLoadState('networkidle');

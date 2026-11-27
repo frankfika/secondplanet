@@ -32,8 +32,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Seo } from '../../components/Seo';
 import {
   Search as SearchIcon,
-  Star,
-  ArrowUpRight,
   X as XIcon,
   SlidersHorizontal as FilterIcon,
   ChevronUp,
@@ -51,7 +49,7 @@ import { QueryErrorState } from '../../components/QueryErrorState';
 import { cn } from '../../lib/cn';
 import { useEnum, useList, usePageSettings, useI18n, pickPage } from '../../lib/cms';
 import { usePagination } from '../../hooks/usePagination';
-import { firstCourseTag, parseCourseTags } from '../../lib/courseTags';
+import { CourseCoverArt } from '../home/WorkspaceCovers';
 
 // =============================================================
 // 类型(与 API 实际返回对齐)
@@ -132,18 +130,9 @@ export function CourseListPage() {
 
   // CMS-driven copy
   const CATEGORIES = useCategories();
-  const { data: hotKws } = useList<{ keyword: string; scope?: string; isActive?: boolean }>('hot-keywords');
-  const hotKeywords = useMemo(() => {
-    if (hotKws && hotKws.length > 0) {
-      return hotKws
-        .filter((k) => (k.scope ?? 'courses') === 'courses' && k.isActive !== false)
-        .map((k) => k.keyword);
-    }
-    return ['LangChain', 'RAG', 'Agent', 'vLLM', 'Fine-tuning'];
-  }, [hotKws]);
   const { data: pageData } = usePageSettings('courses', [
     'list.h1', 'list.sub_template', 'list.search_placeholder',
-    'list.hot_label', 'list.sort_label', 'list.empty_title',
+    'list.sort_label', 'list.empty_title',
     'list.empty_title_template', 'list.empty_desc', 'list.clear_filters', 'list.loading',
   ]);
   const { t } = useI18n();
@@ -249,189 +238,155 @@ export function CourseListPage() {
     (minRating > 0 ? 1 : 0);
 
   return (
-    <div className="bg-neutral-0 dark:bg-neutral-50 min-h-screen text-neutral-900">
+    <div className="bg-neutral-50 min-h-screen text-neutral-900">
       <Seo
-        title={coursesH1}
+        title={`${coursesH1} — SecondPlanet`}
         description="从系统化课程中找到你的下一步"
         path="/courses"
       />
-      {/* Header banner — TodayAI 居中日光风格 */}
-      <section className="bg-gradient-to-b from-brand-50/60 via-neutral-0 to-neutral-0 dark:from-brand-50/20 dark:via-neutral-50 dark:to-neutral-50 border-b border-neutral-200/60">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-10 md:pt-14 md:pb-12 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-neutral-0/90 border border-neutral-200/80 text-xs text-neutral-600 mb-4 shadow-sm">
-            <span className="w-1.5 h-1.5 rounded-full bg-brand-500" />
-            <span>系统化工程课程</span>
+      {/* Header + 单行横向筛选区（紧凑设计，手机首屏直达课程） */}
+      <section className="bg-neutral-0 border-b border-neutral-200/80">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 pb-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
+                {coursesH1}
+              </h1>
+              <p className="mt-1 text-sm text-neutral-500">
+                {courses
+                  ? pickPage(pageData, 'list.sub_template', 'zh-CN', t('courses.list.sub', '从 {count} 门系统化课程中找到你的下一步'))
+                      .replace('{count}', String(courses.length))
+                  : isError
+                    ? '课程服务暂时不可用，请稍后重试'
+                    : pickPage(pageData, 'list.loading', 'zh-CN', t('common.loading', '加载课程中...'))}
+              </p>
+            </div>
+
+            <form onSubmit={(e) => e.preventDefault()} className="w-full sm:max-w-xs shrink-0">
+              <SearchInput
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={pickPage(pageData, 'list.search_placeholder', 'zh-CN', t('courses.list.search_placeholder', '搜索课程 / 讲师 / 技能'))}
+                ariaLabel={t('courses.list.search_placeholder', '搜索课程 / 讲师 / 技能')}
+                fullWidth
+              />
+            </form>
           </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight text-neutral-900">
-            {coursesH1}
-          </h1>
-          <p className="mt-2.5 text-sm md:text-base text-neutral-600">
-            {courses
-              ? pickPage(pageData, 'list.sub_template', 'zh-CN', t('courses.list.sub', '从 {count} 门系统化课程中找到你的下一步'))
-                  .replace('{count}', String(courses.length))
-              : isError
-                ? '课程服务暂时不可用，请稍后重试'
-                : pickPage(pageData, 'list.loading', 'zh-CN', t('common.loading', '加载课程中...'))}
-          </p>
 
-          {/* 居中胶囊搜索框(URL 同步) */}
-          <form
-            onSubmit={(e) => e.preventDefault()}
-            className="mt-6 max-w-xl mx-auto"
-          >
-            <SearchInput
-              size="lg"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={pickPage(pageData, 'list.search_placeholder', 'zh-CN', t('courses.list.search_placeholder', '搜索课程 / 讲师 / 技能'))}
-              ariaLabel={t('courses.list.search_placeholder', '搜索课程 / 讲师 / 技能')}
-              fullWidth
-            />
-          </form>
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 min-w-0">
+              {/* 收费类型胶囊(保留原生 checkbox 无障碍语义以兼容键盘与单测) */}
+              {(['free', 'paid', 'charity'] as const).map((k) => {
+                const active = costFilter.has(k);
+                const labelText =
+                  k === 'free'
+                    ? t('course.cost.free', '免费')
+                    : k === 'paid'
+                      ? t('course.cost.paid', '付费')
+                      : t('course.cost.charity', '公益');
+                return (
+                  <label
+                    key={k}
+                    className={cn(
+                      'inline-flex shrink-0 items-center px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors select-none whitespace-nowrap',
+                      active
+                        ? 'bg-neutral-900 text-neutral-0'
+                        : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900',
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      className="sr-only"
+                      checked={active}
+                      onChange={(e) => {
+                        const next = new Set(costFilter);
+                        if (e.target.checked) next.add(k);
+                        else next.delete(k);
+                        setCostFilter(next);
+                      }}
+                    />
+                    <span>{labelText}</span>
+                  </label>
+                );
+              })}
 
-          {/* 热门关键词 + AI 定制快捷入口 */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <span className="text-xs text-neutral-400">{pickPage(pageData, 'list.hot_label', 'zh-CN', t('courses.list.hot_label', '热门:'))}</span>
-            {hotKeywords.map((kw) => (
-              <button
-                key={kw}
-                type="button"
-                onClick={() => setInput(kw)}
-                className="px-3 py-1 rounded-full text-xs bg-neutral-0 border border-neutral-200/80 text-neutral-600 hover:bg-brand-50 hover:text-brand-900 hover:border-brand-300/60 transition-colors"
-              >
-                {kw}
-              </button>
-            ))}
-            <span className="mx-1 text-neutral-300">|</span>
-            <Link
-              to="/ai-courses/new"
-              className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-900 transition-colors"
-            >
-              没找到？让 Agent 定制专属课 <ArrowUpRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* 主体:去侧边栏！单行轻盈胶囊筛选条 + 全宽三列卡片网格 */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
-        {/* 顶部一排横向胶囊筛选 + 排序 */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <div className="flex flex-wrap items-center gap-2">
-            {/* 收费类型胶囊(保留原生 checkbox 无障碍语义以兼容键盘与单测) */}
-            {(['free', 'paid', 'charity'] as const).map((k) => {
-              const active = costFilter.has(k);
-              const labelText =
-                k === 'free'
-                  ? t('course.cost.free', '免费')
-                  : k === 'paid'
-                    ? t('course.cost.paid', '付费')
-                    : t('course.cost.charity', '公益');
-              return (
-                <label
-                  key={k}
-                  className={cn(
-                    'inline-flex items-center px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer transition-colors select-none',
-                    active
-                      ? 'bg-brand-500 text-ink-fg shadow-sm'
-                      : 'bg-neutral-50 border border-neutral-200 text-neutral-600 hover:border-brand-300 hover:text-neutral-900',
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    className="sr-only"
-                    checked={active}
-                    onChange={(e) => {
-                      const next = new Set(costFilter);
-                      if (e.target.checked) next.add(k);
-                      else next.delete(k);
-                      setCostFilter(next);
+              {CATEGORIES.slice(0, 4).map((cat) => {
+                const active = selectedTags.has(cat.key);
+                return (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    onClick={() => {
+                      const next = new Set(selectedTags);
+                      if (active) next.delete(cat.key);
+                      else next.add(cat.key);
+                      setSelectedTags(next);
                     }}
-                  />
-                  <span>{labelText}</span>
-                </label>
-              );
-            })}
+                    className={cn(
+                      'shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors',
+                      active
+                        ? 'bg-neutral-900 text-neutral-0'
+                        : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900',
+                    )}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
 
-            {/* 分类/热门标签胶囊 */}
-            {CATEGORIES.slice(0, 4).map((cat) => {
-              const active = selectedTags.has(cat.key);
-              return (
-                <button
-                  key={cat.key}
-                  type="button"
-                  onClick={() => {
-                    const next = new Set(selectedTags);
-                    if (active) next.delete(cat.key);
-                    else next.add(cat.key);
-                    setSelectedTags(next);
-                  }}
-                  className={cn(
-                    'px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors',
-                    active
-                      ? 'bg-neutral-900 text-neutral-0'
-                      : 'bg-neutral-50 border border-neutral-200 text-neutral-600 hover:border-neutral-300 hover:text-neutral-900',
-                  )}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
-
-            {/* 折叠式「更多筛选」按钮 */}
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen((v) => !v)}
-              aria-expanded={mobileFiltersOpen}
-              className={cn(
-                'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors',
-                mobileFiltersOpen || activeFilterCount > costFilter.size
-                  ? 'bg-brand-50 text-brand-900 border border-brand-300/60'
-                  : 'bg-neutral-50 border border-neutral-200 text-neutral-600 hover:text-neutral-900',
-              )}
-            >
-              <FilterIcon className="w-3.5 h-3.5" />
-              <span>{t('courses.filter.title', '更多筛选')}</span>
-              {activeFilterCount > 0 && <span className="font-mono">({activeFilterCount})</span>}
-              {mobileFiltersOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            </button>
-
-            {activeFilterCount > 0 && (
               <button
                 type="button"
-                onClick={clearAll}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs text-neutral-500 hover:text-neutral-900 transition-colors"
+                onClick={() => setMobileFiltersOpen((v) => !v)}
+                aria-expanded={mobileFiltersOpen}
+                className={cn(
+                  'shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors',
+                  mobileFiltersOpen || activeFilterCount > costFilter.size
+                    ? 'bg-brand-50 text-brand-700 border border-brand-200'
+                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900',
+                )}
               >
-                <XIcon className="w-3.5 h-3.5" />
-                <span>{t('courses.list.clear_all', '清除全部筛选')}</span>
+                <FilterIcon className="w-3.5 h-3.5" />
+                <span>{t('courses.filter.title', '更多筛选')}</span>
+                {activeFilterCount > 0 && <span className="font-mono">({activeFilterCount})</span>}
+                {mobileFiltersOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>
-            )}
-          </div>
 
-          {/* 右侧计数 + 排序选择 */}
-          <div className="flex items-center gap-3">
-            {!isError && (
-              <span className="text-xs text-neutral-500">
-                {isLoading
-                  ? t('common.loading.dots', '加载中…')
-                  : `${t('common.found.label', '共找到')} ${sorted.length} ${t('common.units.courses', '门课程')}`}
-              </span>
-            )}
-            <label className="inline-flex items-center gap-1.5 text-xs text-neutral-500">
-              <span>{pickPage(pageData, 'list.sort_label', 'zh-CN', t('courses.list.sort_label', '排序：'))}</span>
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs text-neutral-500 hover:text-neutral-900 transition-colors"
+                >
+                  <XIcon className="w-3.5 h-3.5" />
+                  <span>{t('courses.list.clear_all', '清除筛选')}</span>
+                </button>
+              )}
+            </div>
+
+            <div className="shrink-0 flex items-center gap-2">
+              {!isError && (
+                <span className="hidden md:inline text-xs text-neutral-500 tabular-nums">
+                  {isLoading
+                    ? t('common.loading.dots', '加载中…')
+                    : `${sorted.length} 门`}
+                </span>
+              )}
               <select
                 aria-label="课程排序"
                 value={sort}
                 onChange={(event) => setSort(event.target.value as SortKey)}
-                className="h-8 rounded-full border border-neutral-200 bg-neutral-0 px-3.5 py-0 leading-normal text-xs font-medium text-neutral-800 outline-none focus:border-brand-500 cursor-pointer"
+                className="h-8 rounded-full border border-neutral-200 bg-neutral-0 px-3 text-xs font-medium text-neutral-800 outline-none focus:border-brand-500 cursor-pointer"
               >
                 <option value="popular">最热门</option>
                 <option value="recent">最新</option>
                 <option value="rating">评分</option>
               </select>
-            </label>
+            </div>
           </div>
         </div>
+      </section>
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-8 pb-16">
 
         {/* 展开的高级筛选面板（默认收起，保持页面轻盈无负担） */}
         {mobileFiltersOpen && (
@@ -619,131 +574,71 @@ function CourseCardLink({ course }: { course: Course }) {
   const isFree = course.costType === 'free';
   const isCharity = course.costType === 'charity';
   const { getLabel: getLevelLabel } = useEnum('course_level');
-  const levelLabel = (lv: Course['level']) => getLevelLabel(lv) || lv;
-  const tags = parseCourseTags(course.tags);
-  // 卡片用覆盖层链接提供真实 href；讲师链接提升 z-index 保持独立可点。
-  // 这样既避免嵌套 <a>，也保留复制链接、新标签页和辅助技术语义。
-  const courseHref = course.externalUrl && course.courseType === 'third_party'
-    ? course.externalUrl
-    : `/courses/${course.id}`;
+  const levelLabel = (lv: Course['level']) => {
+    const label = getLevelLabel(lv);
+    if (label && label !== lv) return label;
+    const map: Record<Course['level'], string> = { Beginner: '入门', Intermediate: '进阶', Advanced: '高级', Expert: '专家' };
+    return map[lv] ?? lv;
+  };
+  const priceLabel = isFree ? '免费' : isCharity ? '公益' : `¥${Number(course.price).toFixed(0)}`;
+  const courseHref =
+    course.externalUrl && course.courseType === 'third_party' ? course.externalUrl : `/courses/${course.id}`;
   const isExternal = !!(course.externalUrl && course.courseType === 'third_party');
+  const primary = course.courseLinks?.find((l) => l.isPrimary)?.instructor ?? course.courseLinks?.[0]?.instructor;
+
   return (
-    <div className="group relative rounded-3xl bg-neutral-0 border border-neutral-200 hover:border-brand-500/60 hover:shadow-md transition-[border-color,box-shadow] overflow-hidden flex flex-col">
+    <div className="group relative rounded-2xl bg-neutral-0 border border-neutral-200/80 p-3 hover:border-neutral-300 hover:shadow-sm transition-all flex flex-col">
       {isExternal ? (
         <a
           href={courseHref}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`查看课程：${course.title}（外部网站）`}
-          className="absolute inset-0 z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
+          className="absolute inset-0 z-[1] rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
         />
       ) : (
         <Link
           to={courseHref}
           aria-label={`查看课程：${course.title}`}
-          className="absolute inset-0 z-[1] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
+          className="absolute inset-0 z-[1] rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500"
         />
       )}
-      <div
-        className="aspect-video bg-brand-50 dark:bg-brand-100/30 relative overflow-hidden"
-      >
-        {course.thumbnail && (
-          <img
-            src={course.thumbnail}
-            alt={`${course.title} 封面`}
-            loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/60 via-transparent to-transparent" />
-        {firstCourseTag(course.tags) && (
-          <span className="absolute top-3 left-3 text-[11px] px-2.5 py-0.5 rounded-full bg-neutral-0/90 backdrop-blur-sm font-medium text-neutral-900 z-[2]">
-            {firstCourseTag(course.tags)}
-          </span>
-        )}
-        <span className="absolute top-3 right-3 text-[11px] px-2.5 py-0.5 rounded-full bg-neutral-950/75 backdrop-blur-sm text-ink-fg font-medium z-[2]">
-          {levelLabel(course.level)}
-        </span>
-        <span
-          className={cn(
-            'absolute bottom-3 right-3 text-[11px] px-2.5 py-0.5 rounded-full font-medium z-[2]',
-            isFree
-              ? 'bg-success-100 text-success-700'
-              : isCharity
-              ? 'bg-warning-100 text-warning-700'
-              : 'bg-neutral-0/95 text-neutral-900 font-mono',
-          )}
-        >
-          {isFree ? '免费' : isCharity ? '公益' : `¥ ${course.price}`}
-        </span>
-      </div>
-      <div className="p-5 flex-1 flex flex-col">
-        <h3 className="font-semibold text-base text-neutral-900 group-hover:text-brand-700 transition-colors line-clamp-1">
+
+      <CourseCoverArt
+        variant="card"
+        title={course.title}
+        thumbnail={course.thumbnail}
+        tags={course.tags}
+        priceLabel={priceLabel}
+        className="aspect-[16/10] h-auto max-h-44 sm:max-h-48 rounded-xl"
+      />
+
+      <div className="pt-3 px-1 flex-1 flex flex-col">
+        <h3 className="text-[15px] font-semibold text-neutral-900 group-hover:text-brand-700 transition-colors leading-snug line-clamp-1">
           {course.title}
         </h3>
-        <p className="mt-1.5 text-sm text-neutral-600 line-clamp-2">
-          {course.description}
-        </p>
-        {tags.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {tags.slice(0, 3)
-              .map((t) => (
-                <span
-                  key={t}
-                  className="px-2 py-0.5 rounded-sm text-[11px] font-medium bg-neutral-100 text-neutral-600"
-                >
-                  {t}
-                </span>
-              ))}
-          </div>
-        )}
-        <div className="mt-auto pt-3 flex items-center justify-between text-xs text-neutral-600 border-t border-neutral-200/70">
-          <div className="flex items-center gap-2 truncate min-w-0">
-            {/* 2026-08-04: 讲师头像 — 优先 courseLinks 头像, fallback 死字符串 */}
-            {(() => {
-              const primary = course.courseLinks?.find((l) => l.isPrimary)?.instructor
-                ?? course.courseLinks?.[0]?.instructor;
-              if (primary?.avatarUrl) {
-                return (
-                  <img
-                    src={primary.avatarUrl}
-                    alt={`${primary.name} 头像`}
-                    className="w-5 h-5 rounded-full object-cover shrink-0 bg-neutral-100"
-                  />
-                );
-              }
-              return <div className="w-5 h-5 rounded-full bg-neutral-950 shrink-0" />;
-            })()}
-            {(() => {
-              // 2026-08-04: 讲师名字 Link 到 /instructors/:slug (courseLinks 优先)
-              // 阻止冒泡避免点讲师跳到课程页
-              const primary = course.courseLinks?.find((l) => l.isPrimary)?.instructor
-                ?? course.courseLinks?.[0]?.instructor;
-              if (primary) {
-                return (
-                  <Link
-                    to={`/instructors/${primary.slug}`}
-                    className="relative z-[2] truncate text-neutral-900 font-medium hover:underline"
-                  >
-                    {primary.name}
-                    {course.courseLinks && course.courseLinks.length > 1 && (
-                      <span className="text-neutral-600 font-normal"> 等 {course.courseLinks.length - 1} 位</span>
-                    )}
-                  </Link>
-                );
-              }
-              return <span className="truncate">{course.instructor}</span>;
-            })()}
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            {course.reviewCount > 0 && (
-              <span className="inline-flex items-center gap-1 font-mono" title={`${course.reviewCount} 条评价`}>
-                <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                {course.rating.toFixed(1)}
-              </span>
+        <p className="mt-1 text-xs text-neutral-500 line-clamp-1">{course.description}</p>
+
+        <div className="mt-auto pt-3 flex items-center justify-between gap-2 text-xs text-neutral-500">
+          <div className="flex items-center gap-1.5 min-w-0">
+            {primary ? (
+              <Link
+                to={`/instructors/${primary.slug}`}
+                className="relative z-[2] truncate text-neutral-700 font-medium hover:underline"
+              >
+                {primary.name}
+                {course.courseLinks && course.courseLinks.length > 1 && (
+                  <span className="text-neutral-400 font-normal"> 等</span>
+                )}
+              </Link>
+            ) : (
+              <span className="truncate text-neutral-700">{course.instructor}</span>
             )}
-            <span className="font-mono">{course.duration}</span>
-            <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+          </div>
+          <div className="flex items-center gap-2 shrink-0 tabular-nums">
+            <span>{levelLabel(course.level)}</span>
+            <span>·</span>
+            <span>{course.duration}</span>
           </div>
         </div>
       </div>

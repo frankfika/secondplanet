@@ -7,6 +7,7 @@ import { learningHomeKeys } from '../ai-courses/queryKeys';
 import { Button, buttonClassName } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useAiCourseCapability } from '../ai-courses/aiCourseCapability';
+import { CourseCoverArt } from '../home/WorkspaceCovers';
 
 export function MyLearningHomePage() {
   const aiCourseCapability = useAiCourseCapability();
@@ -24,38 +25,119 @@ export function MyLearningHomePage() {
   }, [aiCoursesEnabled, home.data?.pages]);
 
   return (
-    <main className="min-h-full bg-neutral-100 px-4 py-8 md:px-8 md:py-12">
+    <main className="min-h-full bg-neutral-50 px-4 py-7 sm:px-6 md:px-8 md:py-10">
       <div className="mx-auto max-w-6xl">
-        <div className="flex flex-col gap-5 border-b border-neutral-300 pb-8 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-4 border-b border-neutral-200/80 pb-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500">My learning</p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.045em] text-neutral-950 md:text-6xl">继续上次的思考。</h1>
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-neutral-600">{aiCoursesEnabled ? '平台课程和你自己创建的 AI 课程，都从这里接着学。' : '你的平台课程都从这里接着学。'}</p>
+            <p className="text-xs font-semibold text-brand-700">我的学习</p>
+            <h1 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
+              继续上次的思考。
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-sm text-neutral-500">
+              {aiCoursesEnabled ? '平台课程和你自己创建的 AI 课程，都从这里接着学。' : '你的平台课程都从这里接着学。'}
+            </p>
           </div>
-          {aiCoursesEnabled && <Link to="/ai-courses/new" className={buttonClassName()}><Sparkles className="h-4 w-4" aria-hidden="true" /><span>创建自己的课程</span></Link>}
+          {aiCoursesEnabled && (
+            <Link to="/ai-courses/new" className={buttonClassName()}>
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              <span>创建自己的课程</span>
+            </Link>
+          )}
         </div>
 
         {home.isPending ? (
-          <div className="mt-8 grid gap-4 md:grid-cols-2">{Array.from({ length: 4 }).map((_, index) => <Skeleton key={index} className="h-48 rounded-lg" />)}</div>
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-36 rounded-2xl" />
+            ))}
+          </div>
         ) : home.isError ? (
-          <section role="alert" className="mt-8 rounded-lg border border-neutral-200 bg-neutral-0 p-8"><h2 className="font-semibold">学习记录暂时无法加载</h2><Button variant="secondary" className="mt-4" onClick={() => void home.refetch()}>重新加载</Button></section>
+          <section role="alert" className="mt-6 rounded-2xl border border-neutral-200 bg-neutral-0 p-8">
+            <h2 className="font-semibold text-neutral-900">学习记录暂时无法加载</h2>
+            <Button variant="secondary" className="mt-4" onClick={() => void home.refetch()}>
+              重新加载
+            </Button>
+          </section>
         ) : items.length === 0 ? (
-          <section className="mt-8 rounded-lg border border-dashed border-neutral-300 bg-neutral-0 p-6 text-center sm:p-10"><BookOpen className="mx-auto h-8 w-8" aria-hidden="true" /><h2 className="mt-4 text-2xl font-semibold">还没有进行中的学习</h2><p className="mt-2 text-sm text-neutral-600">{aiCoursesEnabled ? '选择平台课程，或者从一个问题开始创建你的第一门 AI 课程。' : '选择一门平台课程开始学习。'}</p><div className="mx-auto mt-6 flex max-w-xs flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center"><Link to="/courses" className={buttonClassName({ variant: 'secondary', fullWidth: true })}>浏览课程</Link>{aiCoursesEnabled && <Link to="/ai-courses/new" className={buttonClassName({ fullWidth: true })}>问一个问题</Link>}</div></section>
+          <section className="mt-6 rounded-2xl border border-dashed border-neutral-300 bg-neutral-0 p-6 text-center sm:p-10">
+            <BookOpen className="mx-auto h-8 w-8 text-neutral-400" aria-hidden="true" />
+            <h2 className="mt-4 text-xl font-semibold text-neutral-900">还没有进行中的学习</h2>
+            <p className="mt-2 text-sm text-neutral-600">
+              {aiCoursesEnabled ? '选择平台课程，或者从一个问题开始创建你的第一门 AI 课程。' : '选择一门平台课程开始学习。'}
+            </p>
+            <div className="mx-auto mt-6 flex max-w-xs flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
+              <Link to="/courses" className={buttonClassName({ variant: 'secondary', fullWidth: true })}>
+                浏览课程
+              </Link>
+              {aiCoursesEnabled && (
+                <Link to="/ai-courses/new" className={buttonClassName({ fullWidth: true })}>
+                  问一个问题
+                </Link>
+              )}
+            </div>
+          </section>
         ) : (
           <>
-            <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
               {items.map((item) => {
                 const progress = Math.min(100, Math.max(0, item.progress));
                 return (
-                <Link key={`${item.kind}:${item.id}`} to={item.continueHref} className="group rounded-lg border border-neutral-200 bg-neutral-0 p-5 transition hover:-translate-y-0.5 hover:border-neutral-400 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2 sm:p-6">
-                  <div className="flex items-center justify-between"><span className={item.kind === 'ai_personal' ? 'rounded-full bg-info-100 px-3 py-1 text-xs font-semibold' : 'rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold'}>{item.kind === 'ai_personal' ? 'AI 自建课程' : '平台课程'}</span><ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" aria-hidden="true" /></div>
-                  <h2 className="mt-7 text-2xl font-semibold tracking-tight text-neutral-950">{item.title}</h2>
-                  <div className="mt-8 flex items-center justify-between text-xs text-neutral-500"><span>学习进度</span><span>{progress}%</span></div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100" role="progressbar" aria-label={`${item.title}学习进度`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><div className="h-full rounded-full bg-brand-500" style={{ width: `${progress}%` }} /></div>
-                </Link>
-              );})}
+                  <Link
+                    key={`${item.kind}:${item.id}`}
+                    to={item.continueHref}
+                    className="group rounded-2xl border border-neutral-200/80 bg-neutral-0 p-4 sm:p-5 transition-all hover:border-neutral-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
+                  >
+                    <div className="flex items-start gap-3.5 sm:gap-4">
+                      <div className="w-24 h-16 shrink-0 rounded-xl overflow-hidden">
+                        <CourseCoverArt
+                          variant="card"
+                          title={item.title}
+                          className="h-full w-full rounded-xl"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={
+                              item.kind === 'ai_personal'
+                                ? 'rounded-full bg-info-100 text-info-700 px-2.5 py-0.5 text-[11px] font-semibold'
+                                : 'rounded-full bg-neutral-100 text-neutral-700 px-2.5 py-0.5 text-[11px] font-semibold'
+                            }
+                          >
+                            {item.kind === 'ai_personal' ? 'AI 自建课程' : '平台课程'}
+                          </span>
+                          <ArrowRight className="h-4 w-4 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:text-neutral-900" aria-hidden="true" />
+                        </div>
+                        <h2 className="mt-2 text-base sm:text-lg font-semibold tracking-tight text-neutral-900 group-hover:text-brand-700 transition-colors line-clamp-2">
+                          {item.title}
+                        </h2>
+                      </div>
+                    </div>
+                    <div className="mt-4 flex items-center justify-between text-xs text-neutral-500">
+                      <span>学习进度</span>
+                      <span className="tabular-nums font-medium">{progress}%</span>
+                    </div>
+                    <div
+                      className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-neutral-100"
+                      role="progressbar"
+                      aria-label={`${item.title}学习进度`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={progress}
+                    >
+                      <div className="h-full rounded-full bg-brand-500" style={{ width: `${progress}%` }} />
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
-            {home.hasNextPage && <div className="mt-8 flex justify-center"><Button variant="secondary" isLoading={home.isFetchingNextPage} onClick={() => void home.fetchNextPage()}>加载更多</Button></div>}
+            {home.hasNextPage && (
+              <div className="mt-8 flex justify-center">
+                <Button variant="secondary" isLoading={home.isFetchingNextPage} onClick={() => void home.fetchNextPage()}>
+                  加载更多
+                </Button>
+              </div>
+            )}
           </>
         )}
       </div>

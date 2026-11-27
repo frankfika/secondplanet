@@ -29,13 +29,22 @@ function buildSafeUrlRegex(protocols: readonly string[]): RegExp {
   return new RegExp(`^(?:${proto}):\\/\\/[^\\s/$.?#].[^\\s]*$`, 'i');
 }
 
-export function SafeUrl(options: { optional?: boolean; maxLength?: number; protocols?: readonly string[] } = {}) {
-  const { optional = false, maxLength = 500, protocols = DEFAULT_PROTOCOLS } = options;
-  const regex = buildSafeUrlRegex(protocols);
+const RELATIVE_IMAGE_REGEX = /^\/images\/(?!.*\.\.)[a-zA-Z0-9._/-]+$/;
+
+export function SafeUrl(
+  options: { optional?: boolean; maxLength?: number; protocols?: readonly string[]; allowRelative?: boolean } = {},
+) {
+  const { optional = false, maxLength = 500, protocols = DEFAULT_PROTOCOLS, allowRelative = false } = options;
+  const httpRegex = buildSafeUrlRegex(protocols);
+  const combinedRegex = allowRelative
+    ? new RegExp(`(?:${httpRegex.source})|(?:${RELATIVE_IMAGE_REGEX.source})`, 'i')
+    : httpRegex;
   const decorators: PropertyDecorator[] = [
-    Matches(regex, {
+    Matches(combinedRegex, {
       // class-validator 用 $property 插值字段名; 之前的 {property} 会原样泄漏给用户
-      message: `$property 必须是合法的 ${protocols.join('/')} URL`,
+      message: allowRelative
+        ? `$property 必须是合法的 ${protocols.join('/')} URL 或 /images/... 站内图片路径`
+        : `$property 必须是合法的 ${protocols.join('/')} URL`,
     }),
   ];
   if (optional) {

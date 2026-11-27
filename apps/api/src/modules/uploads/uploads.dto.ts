@@ -6,8 +6,8 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { UploadScope } from './uploads.config';
 
 export class SignUploadDto {
-  @ApiProperty({ enum: ['lesson-video', 'resource', 'course-thumbnail', 'degree-thumbnail', 'hackathon-banner', 'hackathon-judge-avatar', 'hackathon-sponsor-logo', 'hackathon-application-file', 'submission-attachment', 'submission-video', 'user-avatar'] })
-  @IsIn(['lesson-video', 'resource', 'course-thumbnail', 'degree-thumbnail', 'hackathon-banner', 'hackathon-judge-avatar', 'hackathon-sponsor-logo', 'hackathon-application-file', 'submission-attachment', 'submission-video', 'user-avatar'])
+  @ApiProperty({ enum: ['lesson-video', 'resource', 'course-thumbnail', 'degree-thumbnail', 'hackathon-banner', 'hackathon-portrait-banner', 'hackathon-judge-avatar', 'hackathon-sponsor-logo', 'hackathon-application-file', 'submission-attachment', 'submission-video', 'user-avatar'] })
+  @IsIn(['lesson-video', 'resource', 'course-thumbnail', 'degree-thumbnail', 'hackathon-banner', 'hackathon-portrait-banner', 'hackathon-judge-avatar', 'hackathon-sponsor-logo', 'hackathon-application-file', 'submission-attachment', 'submission-video', 'user-avatar'])
   scope: UploadScope;
 
   @ApiProperty({ description: '原始文件名, 用于扩展名推断' })
@@ -37,8 +37,8 @@ export class CompleteUploadDto {
   @MaxLength(1024)
   key: string;
 
-  @ApiProperty({ enum: ['lesson-video', 'resource', 'course-thumbnail', 'degree-thumbnail', 'hackathon-banner', 'hackathon-judge-avatar', 'hackathon-sponsor-logo', 'hackathon-application-file', 'submission-attachment', 'submission-video', 'user-avatar'] })
-  @IsIn(['lesson-video', 'resource', 'course-thumbnail', 'degree-thumbnail', 'hackathon-banner', 'hackathon-judge-avatar', 'hackathon-sponsor-logo', 'hackathon-application-file', 'submission-attachment', 'submission-video', 'user-avatar'])
+  @ApiProperty({ enum: ['lesson-video', 'resource', 'course-thumbnail', 'degree-thumbnail', 'hackathon-banner', 'hackathon-portrait-banner', 'hackathon-judge-avatar', 'hackathon-sponsor-logo', 'hackathon-application-file', 'submission-attachment', 'submission-video', 'user-avatar'] })
+  @IsIn(['lesson-video', 'resource', 'course-thumbnail', 'degree-thumbnail', 'hackathon-banner', 'hackathon-portrait-banner', 'hackathon-judge-avatar', 'hackathon-sponsor-logo', 'hackathon-application-file', 'submission-attachment', 'submission-video', 'user-avatar'])
   scope: UploadScope;
 
   @ApiPropertyOptional({ description: '目标 entity id；两个私有附件 scope 均使用 hackathonId (创建和更新都一样)' })

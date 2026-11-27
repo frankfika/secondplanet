@@ -145,6 +145,12 @@ export class UploadsService {
         if (!h) throw new NotFoundException(`Hackathon ${refId} 不存在`);
         return;
       }
+      case 'hackathon-portrait-banner': {
+        if (!isAdmin) throw new ForbiddenException('仅 admin 可上传 hackathon 竖版海报');
+        const h = await this.prisma.hackathon.findUnique({ where: { id: refId } });
+        if (!h) throw new NotFoundException(`Hackathon ${refId} 不存在`);
+        return;
+      }
       case 'hackathon-judge-avatar': {
         if (!isAdmin) throw new ForbiddenException('仅 admin 可上传 judge avatar');
         const j = await this.prisma.judge.findUnique({ where: { id: refId } });
@@ -314,6 +320,7 @@ export class UploadsService {
       'course-thumbnail': 'Course',
       'degree-thumbnail': 'NanoDegree',
       'hackathon-banner': 'Hackathon',
+      'hackathon-portrait-banner': 'Hackathon',
       'hackathon-judge-avatar': 'Judge',
       'hackathon-sponsor-logo': 'Sponsor',
       'hackathon-application-file': 'HackathonRegistration',
@@ -372,6 +379,14 @@ export class UploadsService {
         const r = await this.prisma.hackathon.update({
           where: { id: refId },
           data: { bannerUrl: publicUrl },
+        });
+        return !!r;
+      }
+      case 'hackathon-portrait-banner': {
+        if (!isAdmin) return false;
+        const r = await this.prisma.hackathon.update({
+          where: { id: refId },
+          data: { portraitBannerUrl: publicUrl },
         });
         return !!r;
       }

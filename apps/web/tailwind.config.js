@@ -39,7 +39,7 @@ export default {
   safelist: [
     { pattern: /^(bg|text|border|ring)-(info|success|warning|danger)-(100|500|700)$/ },
     { pattern: /^(bg|text|border|ring)-(brand)-(50|100|300|500|700|900)$/ },
-    { pattern: /^(bg|text|border|ring)-(xp|cert)-(100|500)$/ },
+    { pattern: /^(bg|text|border|ring)-(xp|cert)-(100|500|700)$/ },
     { pattern: /^(bg|text|border|ring)-neutral-(0|50|100|200|300|400|500|600|700|800|900|950)$/ },
   ],
   theme: {
@@ -58,8 +58,8 @@ export default {
         warning: semantic('warning'),
         danger:  semantic('danger'),
         info:    semantic('info'),
-        xp:      duo('xp'),
-        cert:    duo('cert'),
+        xp:      semantic('xp'),
+        cert:    semantic('cert'),
         // 墨面(neutral-950)上的文字:两主题恒亮,不随主题翻
         ink:     { fg: 'rgb(var(--ink-fg-rgb) / <alpha-value>)' },
       },

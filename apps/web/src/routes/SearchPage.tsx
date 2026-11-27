@@ -27,7 +27,6 @@ import {
   GraduationCap,
   Trophy,
   User as UserIcon,
-  Clock,
   ArrowUpRight,
   MapPin,
 } from 'lucide-react';
@@ -37,25 +36,15 @@ import { Input } from '../components/ui/Input';
 import { buttonClassName } from '../components/ui/Button';
 import { searchAll, groupResults, type SearchResult, type SearchResultType } from '../lib/searchApi';
 import { cn } from '../lib/cn';
-import { firstCourseTag } from '../lib/courseTags';
+import { CourseCoverArt, resolveHackathonArtwork } from '../features/home/WorkspaceCovers';
 
 const TYPE_TABS: { key: SearchResultType | 'all'; label: string }[] = [
   { key: 'all', label: '全部' },
   { key: 'course', label: '课程' },
-  { key: 'degree', label: '学位' },
+  { key: 'degree', label: '学习路径' },
   { key: 'hackathon', label: '黑客松' },
   { key: 'instructor', label: '讲师' },
 ];
-
-// 课程封面渐变(跟 HomePage 一致 — brutalist 全黑白)
-function getCourseCoverGradient(tags: string | undefined): string {
-  const t = (tags ?? '').toLowerCase();
-  if (t.includes('rag')) return 'from-neutral-900 to-neutral-800';
-  if (t.includes('mlops') || t.includes('deploy') || t.includes('vllm')) return 'from-neutral-900 to-neutral-800';
-  if (t.includes('fine') || t.includes('tune') || t.includes('lora')) return 'from-neutral-900 to-neutral-800';
-  if (t.includes('llm') || t.includes('langchain')) return 'from-neutral-900 to-neutral-800';
-  return 'from-neutral-900 to-neutral-800';
-}
 
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -122,48 +111,37 @@ export function SearchPage() {
   };
 
   return (
-    <div className="bg-neutral-50 dark:bg-neutral-950 min-h-[60vh]">
+    <div className="bg-neutral-50 min-h-[60vh]">
       {/* 顶部 header */}
-      <section className="bg-neutral-0 dark:bg-neutral-100 border-b border-neutral-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-12">
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-neutral-600 dark:text-neutral-600 mb-2">
-            <SearchIcon className="w-3 h-3" />
-            / Search
-          </div>
-          <h1 className="text-3xl md:text-display-md font-bold text-neutral-900 dark:text-neutral-900">
-            {urlQ ? (
-              <>
-                搜索: <span className="text-neutral-900 underline underline-offset-2">「{urlQ}」</span>
-              </>
-            ) : (
-              '全站搜索'
-            )}
+      <section className="bg-neutral-0 border-b border-neutral-200/80">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
+            {urlQ ? `搜索「${urlQ}」` : '全站搜索'}
           </h1>
-          <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-600">
+          <p className="mt-1.5 text-sm text-neutral-500">
             {isLoading
               ? '搜索中...'
               : urlQ
                 ? `共找到 ${totalCount} 条结果`
                 : '输入关键词开始搜索'}
             {data?.hasFailures && (
-              <span className="ml-2 text-warning-500">(部分服务暂不可用)</span>
+              <span className="ml-2 text-warning-700">(部分服务暂不可用)</span>
             )}
           </p>
 
-          {/* 搜索框(在搜索页内可以编辑关键字) */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               setDebouncedQ(input);
             }}
-            className="mt-6 max-w-2xl"
+            className="mt-5 max-w-xl"
           >
             <Input
               type="search"
               size="lg"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="搜索课程 / 学位 / 黑客松 / 讲师..."
+              placeholder="搜索课程 / 学习路径 / 黑客松 / 讲师..."
               leftIcon={<SearchIcon className="w-4 h-4" />}
               fullWidth
             />
@@ -172,9 +150,9 @@ export function SearchPage() {
       </section>
 
       {/* 结果类型筛选 */}
-      <section className="bg-neutral-0 dark:bg-neutral-100 border-b border-neutral-200 sticky top-16 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="搜索结果类型">
+      <section className="bg-neutral-0 border-b border-neutral-200/80 sticky top-14 sm:top-16 z-30">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 flex-nowrap" role="tablist" aria-label="搜索结果类型">
             {TYPE_TABS.map((t) => {
               const count = t.key === 'all'
                 ? totalCount
@@ -188,14 +166,14 @@ export function SearchPage() {
                   aria-selected={active}
                   onClick={() => handleTypeChange(t.key)}
                   className={cn(
-                    'px-3 py-1.5 text-xs font-bold uppercase tracking-widest transition-colors rounded-md',
+                    'shrink-0 whitespace-nowrap px-3.5 py-1.5 text-xs font-semibold transition-colors rounded-full',
                     active
-                      ? 'bg-neutral-950 text-ink-fg'
-                      : 'bg-transparent text-neutral-600 dark:text-neutral-600 hover:bg-neutral-100 dark:hover:bg-neutral-100',
+                      ? 'bg-neutral-900 text-neutral-0'
+                      : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900',
                   )}
                 >
                   {t.label}
-                  <span className={cn('ml-1.5 font-mono', active ? 'text-ink-fg/80' : 'text-neutral-400')}>
+                  <span className={cn('ml-1.5 font-mono', active ? 'text-neutral-200' : 'text-neutral-400')}>
                     {count}
                   </span>
                 </button>
@@ -206,7 +184,7 @@ export function SearchPage() {
       </section>
 
       {/* 列表 */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-16">
         {isLoading || isFetching ? (
           <div className="grid sm:grid-cols-2 gap-5">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -320,58 +298,26 @@ function ResultCard({ item }: { item: SearchResult }) {
 }
 
 function CourseResultCard({ item }: { item: SearchResult }) {
-  const tags = firstCourseTag(item.meta);
   return (
     <Link
       to={item.href}
-      className="group rounded-lg bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 hover:border-neutral-900 hover:shadow-md transition overflow-hidden flex flex-col"
+      className="group rounded-2xl bg-neutral-0 border border-neutral-200/80 p-3 hover:border-neutral-300 hover:shadow-sm transition-all flex flex-col"
     >
-      <div className={`aspect-video bg-gradient-to-br ${getCourseCoverGradient(tags)} relative overflow-hidden`}>
-        {/* P0-fix (2026-10-16): 渲染课程封面图,与 CourseListPage/HomePage 一致 */}
-        {item.thumbnail && (
-          <img
-            src={item.thumbnail}
-            alt={`${item.title} 封面`}
-            loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-        )}
-        {tags && (
-          <span className="relative z-[2] absolute top-3 left-3 text-xs px-2 py-0.5 rounded-full bg-neutral-0/90 dark:bg-neutral-0/90 font-medium text-neutral-900">
-            {tags}
-          </span>
-        )}
-        {item.badge && (
-          <span
-            className={cn(
-              'absolute z-[2] top-3 right-3 text-xs px-2 py-0.5 rounded-full font-medium',
-              item.badge === '免费'
-                ? 'bg-success-500 text-white'
-                : item.badge === '公益'
-                ? 'bg-warning-100 text-warning-500 border border-warning-500'
-                : 'bg-xp-500 text-white font-mono',
-            )}
-          >
-            {item.badge}
-          </span>
-        )}
-      </div>
-      <div className="p-5 flex-1 flex flex-col">
-        <h3 className="font-semibold text-base group-hover:text-neutral-900 transition line-clamp-1">
+      <CourseCoverArt
+        variant="card"
+        title={item.title}
+        thumbnail={item.thumbnail}
+        tags={item.meta}
+        priceLabel={item.badge}
+        className="aspect-[16/10] h-auto max-h-40 rounded-xl"
+      />
+      <div className="pt-3 px-1 flex-1 flex flex-col">
+        <h3 className="font-semibold text-base text-neutral-900 group-hover:text-brand-700 transition-colors line-clamp-1">
           {item.title}
         </h3>
         {item.subtitle && (
-          <p className="mt-1.5 text-sm text-neutral-600 dark:text-neutral-600 line-clamp-2">
-            {item.subtitle}
-          </p>
+          <p className="mt-1 text-xs text-neutral-500 line-clamp-2">{item.subtitle}</p>
         )}
-        <div className="mt-auto pt-3 flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-600 border-t border-neutral-200">
-          <span className="flex items-center gap-1 truncate">
-            <Clock className="w-3 h-3" />
-            <span className="truncate">{item.subtitle ? '' : '点击查看详情'}</span>
-          </span>
-          <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-        </div>
       </div>
     </Link>
   );
@@ -381,32 +327,32 @@ function DegreeResultCard({ item }: { item: SearchResult }) {
   return (
     <Link
       to={item.href}
-      className="group rounded-lg bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 hover:border-neutral-900 hover:shadow-md transition p-5 flex flex-col"
+      className="group rounded-2xl bg-neutral-0 border border-neutral-200/80 hover:border-neutral-300 hover:shadow-sm transition-all p-5 flex flex-col"
     >
-      <div className="flex items-center gap-2 mb-3">
-        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-neutral-100 text-neutral-900 text-[10px] font-bold uppercase tracking-widest rounded-full">
-          <GraduationCap className="w-3 h-3" /> Nano Degree
+      <div className="flex items-center gap-2 mb-2.5">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-neutral-100 text-neutral-700 text-[11px] font-medium rounded-full">
+          <GraduationCap className="w-3 h-3" /> 学习路径
         </span>
         {item.badge && (
           <span
             className={cn(
-              'text-[10px] font-bold uppercase tracking-widest',
-              item.badge === '免费' ? 'text-success-500' : 'text-xp-500',
+              'text-[11px] font-semibold',
+              item.badge === '免费' ? 'text-brand-700' : 'text-neutral-700',
             )}
           >
             {item.badge}
           </span>
         )}
       </div>
-      <h3 className="font-semibold text-base group-hover:text-neutral-900 transition line-clamp-1">
+      <h3 className="font-semibold text-base text-neutral-900 group-hover:text-brand-700 transition-colors line-clamp-1">
         {item.title}
       </h3>
       {item.subtitle && (
-        <p className="mt-1.5 text-sm text-neutral-600 dark:text-neutral-600 line-clamp-2">
+        <p className="mt-1.5 text-sm text-neutral-600 line-clamp-2">
           {item.subtitle}
         </p>
       )}
-      <div className="mt-auto pt-3 flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-600 border-t border-neutral-200">
+      <div className="mt-auto pt-3 flex items-center justify-between text-xs text-neutral-500 border-t border-neutral-200/70">
         {item.meta ? (
           <span className="font-mono">{item.meta}</span>
         ) : (
@@ -419,46 +365,43 @@ function DegreeResultCard({ item }: { item: SearchResult }) {
 }
 
 function HackathonResultCard({ item }: { item: SearchResult }) {
+  const posterSrc = resolveHackathonArtwork(item.title);
   return (
     <Link
       to={item.href}
-      className="group rounded-lg bg-neutral-0 dark:bg-neutral-100 border border-neutral-200 hover:border-neutral-900 hover:shadow-md transition p-5 flex flex-col"
+      className="group rounded-2xl bg-neutral-0 border border-neutral-200/80 hover:border-neutral-300 hover:shadow-sm transition-all p-4 flex items-center gap-4"
     >
-      <div className="flex items-center gap-2 mb-3">
-        <span
-          className={cn(
-            'inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest rounded-full',
-            item.badge === '进行中'
-              ? 'bg-success-500 text-white'
-              : item.badge === '评审中'
-              ? 'bg-warning-500 text-white'
-              : item.badge === '已结束'
-              ? 'bg-neutral-200 text-neutral-600'
-              : 'bg-neutral-100 text-neutral-900',
-          )}
-        >
-          <Trophy className="w-3 h-3" /> {item.badge ?? '即将开始'}
-        </span>
+      <div className="w-24 h-20 rounded-xl overflow-hidden bg-neutral-100 shrink-0">
+        <img src={posterSrc} alt={item.title} className="w-full h-full object-cover" />
       </div>
-      <h3 className="font-semibold text-base group-hover:text-neutral-900 transition line-clamp-1">
-        {item.title}
-      </h3>
-      {item.subtitle && (
-        <p className="mt-1.5 text-sm text-neutral-600 dark:text-neutral-600 line-clamp-2">
-          {item.subtitle}
-        </p>
-      )}
-      <div className="mt-auto pt-3 flex items-center justify-between text-xs text-neutral-600 dark:text-neutral-600 border-t border-neutral-200">
-        {item.meta ? (
-          <span className="flex items-center gap-1 truncate">
-            <MapPin className="w-3 h-3" />
-            <span className="truncate">{item.meta}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 mb-1.5">
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold rounded-full',
+              item.badge === '进行中'
+                ? 'bg-brand-50 text-brand-700'
+                : item.badge === '即将开始'
+                  ? 'bg-info-100 text-info-700'
+                  : 'bg-neutral-100 text-neutral-600',
+            )}
+          >
+            <Trophy className="w-3 h-3" /> {item.badge ?? '即将开始'}
           </span>
-        ) : (
-          <span />
-        )}
-        <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+        </div>
+        <h3 className="font-semibold text-base text-neutral-900 group-hover:text-brand-700 transition-colors line-clamp-1">
+          {item.title}
+        </h3>
+        <div className="mt-1 flex items-center gap-2 text-xs text-neutral-500">
+          {item.meta && (
+            <span className="flex items-center gap-1 truncate">
+              <MapPin className="w-3 h-3" />
+              <span className="truncate">{item.meta}</span>
+            </span>
+          )}
+        </div>
       </div>
+      <ArrowUpRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-900 shrink-0" />
     </Link>
   );
 }

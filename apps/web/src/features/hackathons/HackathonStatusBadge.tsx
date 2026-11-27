@@ -1,14 +1,21 @@
 import type { HackathonStatus } from '@secondplanet/shared-types';
 import { useEnum } from '../../lib/cms';
 
-// Fallback(API 失败时) —— 跟 review/cms-audit-labels.md §3 hackathon_status 当前值一致
-// 白底徽章在暗色模式下保持白底 + 深色文字(brutalist 白块),不翻转文字色。
-const FALLBACK_STYLE: Record<HackathonStatus, string> = {
-  upcoming: 'bg-neutral-950 text-ink-fg border-neutral-900 dark:border-neutral-700',
-  active: 'bg-neutral-0 text-neutral-900 border-neutral-900 dark:border-neutral-700',
-  judging: 'bg-neutral-950 text-ink-fg border-neutral-900 dark:border-neutral-700',
-  finished: 'bg-neutral-0 text-neutral-600 border-neutral-600',
-  cancelled: 'bg-neutral-0 text-neutral-900 border-neutral-900 dark:border-neutral-700 line-through',
+// 按赛事阶段赋予清晰的语义色，避免全站单调同色
+const STYLE: Record<HackathonStatus, { cls: string; dot: string }> = {
+  active: { cls: 'bg-brand-50 text-brand-700', dot: 'bg-brand-500' },
+  upcoming: { cls: 'bg-info-100 text-info-700', dot: 'bg-info-500' },
+  judging: { cls: 'bg-neutral-100 text-neutral-600', dot: 'bg-neutral-400' },
+  finished: { cls: 'bg-neutral-100 text-neutral-600', dot: 'bg-neutral-400' },
+  cancelled: { cls: 'bg-neutral-100 text-neutral-400', dot: 'bg-neutral-300' },
+};
+
+const FALLBACK_LABEL: Record<HackathonStatus, string> = {
+  upcoming: '即将开始',
+  active: '进行中',
+  judging: '已结束',
+  finished: '已结束',
+  cancelled: '已取消',
 };
 
 interface HackathonStatusBadgeProps {
@@ -17,15 +24,16 @@ interface HackathonStatusBadgeProps {
 }
 
 export function HackathonStatusBadge({ status, className = '' }: HackathonStatusBadgeProps) {
-  const { getLabel, getColor } = useEnum('hackathon_status');
-  const apiColor = getColor(status);
-  // 优先 API colorClass(可能有 dark mode),fallback 走原 brutalist 硬编码
-  const styleClass = apiColor ?? FALLBACK_STYLE[status];
+  const { getLabel } = useEnum('hackathon_status');
+  const normalizedStatus: HackathonStatus = status === 'judging' ? 'finished' : status;
+  const style = STYLE[normalizedStatus] ?? STYLE.finished;
+  const label = getLabel(normalizedStatus) || FALLBACK_LABEL[normalizedStatus] || normalizedStatus;
   return (
     <span
-      className={`inline-flex items-center text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 border ${styleClass} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${style.cls} ${className}`}
     >
-      {getLabel(status)}
+      <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} aria-hidden="true" />
+      {label}
     </span>
   );
 }

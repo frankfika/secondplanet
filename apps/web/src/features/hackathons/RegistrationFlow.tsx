@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, ArrowUpRight, Check, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
 import type { HackathonFormField, HackathonWithDetails } from '@secondplanet/shared-types';
@@ -26,9 +26,16 @@ interface RegistrationFlowProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onOpenParticipation: () => void;
+  inviteToken?: string;
 }
 
-export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticipation }: RegistrationFlowProps) {
+export function RegistrationFlow({
+  hackathon,
+  open,
+  onOpenChange,
+  onOpenParticipation,
+  inviteToken,
+}: RegistrationFlowProps) {
   const user = useAuthStore((state) => state.user);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const { data: registration, isLoading } = useQuery({
@@ -51,9 +58,25 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
   const openForRegistration = hackathon.status !== 'cancelled' && hackathon.status !== 'finished' && hackathon.status !== 'judging';
   const location = useLocation();
   const [, setSearchParams] = useSearchParams();
+  const initialPrefill = useMemo(() => {
+    if (!user?.name) return undefined;
+    const prefill: RegistrationAnswers = {};
+    (hackathon.registrationFields ?? []).forEach((f) => {
+      if (/nickname|name|姓名|昵称|称呼/i.test(`${f.id} ${f.label}`)) {
+        prefill[f.id] = user.name;
+      }
+    });
+    return Object.keys(prefill).length ? prefill : undefined;
+  }, [hackathon.registrationFields, user?.name]);
   // 深链报名: /hackathons/:id?register=1 —— 已登录直接弹表单; 未登录先登录/注册,
-  // loginHref 里的 from 保留 register=1, 登录回跳后这里的 effect 会接着把表单弹开。
-  const loginHref = `/auth/login?from=${encodeURIComponent(location.pathname + location.search)}`;
+  // loginHref 里的 from 强制带上 register=1, 登录回跳后这里的 effect 会自动把表单弹开。
+  const registerSearch = useMemo(() => {
+    const params = new URLSearchParams(location.search);
+    if (!closed && openForRegistration) params.set('register', '1');
+    const qs = params.toString();
+    return qs ? `?${qs}` : '';
+  }, [closed, location.search, openForRegistration]);
+  const loginHref = `/auth/login?from=${encodeURIComponent(location.pathname + registerSearch)}`;
   useEffect(() => {
     const wantRegister = new URLSearchParams(location.search).get('register') === '1';
     if (!wantRegister || !user || isLoading) return;
@@ -68,41 +91,53 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
     <>
       <div className="flex flex-col gap-3">
         {isLoading ? (
-          <div className="rounded-2xl border border-ink-fg/20 bg-neutral-0/10 px-4 py-3 text-xs text-brand-50">正在读取报名状态…</div>
+          <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-xs text-neutral-600">正在读取报名状态…</div>
         ) : activeRegistration ? (
-          <RegistrationStatus registration={activeRegistration} onOpenParticipation={onOpenParticipation} />
+          <RegistrationStatus
+            registration={activeRegistration}
+            onOpenParticipation={onOpenParticipation}
+            onCancelRegistration={activeRegistration.status !== 'cancelled' ? () => setConfirmCancel(true) : undefined}
+          />
         ) : user ? (
           <button
             type="button"
             disabled={closed || !openForRegistration}
             onClick={() => onOpenChange(true)}
-            className="inline-flex items-center justify-between gap-6 rounded-full bg-neutral-0 text-brand-900 px-6 py-3.5 font-semibold text-sm hover:bg-brand-50 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex w-full md:w-auto md:min-w-[200px] h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-6 font-semibold text-sm hover:bg-neutral-800 transition-colors disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed"
           >
             <span>{!openForRegistration ? '报名未开放' : closed ? '报名已截止' : registration?.status === 'cancelled' ? '重新报名' : '立即报名'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
+        ) : closed || !openForRegistration ? (
+          <button
+            type="button"
+            disabled
+            className="inline-flex w-full md:w-auto md:min-w-[200px] h-11 items-center justify-center rounded-full bg-neutral-100 text-neutral-500 px-6 font-semibold text-sm cursor-not-allowed"
+          >
+            <span>{!openForRegistration ? '报名未开放' : '报名已截止'}</span>
+          </button>
         ) : (
-          <a href={loginHref} className="inline-flex items-center justify-between gap-6 rounded-full bg-neutral-0 text-brand-900 px-6 py-3.5 font-semibold text-sm hover:bg-brand-50 transition-colors shadow-sm">
-            <span>{!openForRegistration ? '报名未开放' : closed ? '报名已截止' : '登录后报名'}</span><ArrowRight className="w-4 h-4" />
-          </a>
+          <Link to={loginHref} className="inline-flex w-full md:w-auto md:min-w-[200px] h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-6 font-semibold text-sm hover:bg-neutral-800 transition-colors">
+            <span>立即报名</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
         )}
 
         {openForRegistration && hackathon.registrationUrl && (
-          <a href={hackathon.registrationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-between rounded-full border border-ink-fg/30 px-4 py-2.5 text-xs font-medium text-brand-50 hover:bg-neutral-0/10 transition-colors">
+          <a href={hackathon.registrationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 px-4 py-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors">
             <span>{hackathon.registrationLabel || '访问活动外部页面'}</span><ArrowUpRight className="w-3.5 h-3.5" />
           </a>
         )}
-        {activeRegistration && activeRegistration.status !== 'cancelled' && (
-          <button type="button" onClick={() => setConfirmCancel(true)} className="self-start inline-flex items-center min-h-[32px] px-2 -ml-1 text-xs font-medium text-brand-100 hover:text-ink-fg underline underline-offset-4">
-            取消报名
-          </button>
-        )}
       </div>
 
-      <Drawer open={open} onClose={() => onOpenChange(false)} title={`报名 · ${hackathon.title}`} width={560}>
+      <Drawer open={open} onClose={() => onOpenChange(false)} title={`拿票报名 · ${hackathon.title}`} width={520}>
         <RegistrationForm
           hackathonId={hackathon.id}
           fields={hackathon.registrationFields ?? []}
+          variant="quick"
+          initialPrefill={initialPrefill}
+          inviteToken={inviteToken}
+          enableDraft
           onSuccess={() => onOpenChange(false)}
           onCancel={() => onOpenChange(false)}
         />
@@ -112,30 +147,102 @@ export function RegistrationFlow({ hackathon, open, onOpenChange, onOpenParticip
         onClose={() => setConfirmCancel(false)}
         onConfirm={() => cancelMutation.mutateAsync().then(() => undefined)}
         title="确认取消报名？"
-        description="取消后需要重新提交报名；已创建的队伍和作品可能受影响。"
+        description="取消后需要重新报名，已提交的作品可能受影响。"
         confirmText="确认取消"
       />
     </>
   );
 }
 
-function RegistrationStatus({ registration, onOpenParticipation }: { registration: ParticipantRegistration; onOpenParticipation: () => void }) {
+function RegistrationStatus({
+  registration,
+  onOpenParticipation,
+  onCancelRegistration,
+}: {
+  registration: ParticipantRegistration;
+  onOpenParticipation: () => void;
+  onCancelRegistration?: () => void;
+}) {
+  const [showDetails, setShowDetails] = useState(false);
   const approved = isApproved(registration);
   const review = registration.reviewStatus;
   const label = review ? REVIEW_LABELS[review] : '报名成功';
+  const entries = useMemo(() => {
+    const fields = registration.formSnapshot ?? [];
+    return fields
+      .map((field) => {
+        const answer = registration.answers?.[field.id];
+        if (answer == null || answer === '' || (Array.isArray(answer) && !answer.length)) return null;
+        const text = Array.isArray(answer)
+          ? answer.join('、')
+          : typeof answer === 'string'
+            ? answer
+            : typeof answer === 'number'
+              ? String(answer)
+              : answer.name;
+        return { id: field.id, label: field.label, text };
+      })
+      .filter((item): item is { id: string; label: string; text: string } => !!item);
+  }, [registration.answers, registration.formSnapshot]);
+
   return (
-    <div className="rounded-2xl border border-ink-fg/25 bg-neutral-0/10 backdrop-blur-sm p-4">
-      <div className="flex items-center gap-2 font-semibold text-sm text-ink-fg">
-        <CheckCircle2 className="w-4 h-4" /> 报名状态 · {label}
+    <div className="rounded-2xl bg-brand-50/80 border border-brand-100 px-4 py-3.5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 font-semibold text-sm text-neutral-900">
+          <CheckCircle2 className="w-4 h-4 text-brand-700 shrink-0" />
+          <span>{approved ? '已拿到入场票' : `已报名 · ${label}`}</span>
+        </div>
+
+        {(entries.length > 0 || onCancelRegistration) && (
+          <div className="flex items-center gap-3 text-xs">
+            {entries.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowDetails((v) => !v)}
+                aria-expanded={showDetails}
+                className="font-medium text-neutral-600 hover:text-neutral-900 transition-colors"
+              >
+                {showDetails ? '收起' : '详情'}
+              </button>
+            )}
+            {onCancelRegistration && (
+              <button
+                type="button"
+                onClick={onCancelRegistration}
+                className="text-neutral-500 hover:text-neutral-900 underline underline-offset-4 transition-colors"
+              >
+                取消
+              </button>
+            )}
+          </div>
+        )}
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-brand-50">
-        {approved ? '你已获得参赛资格，可以组队并提交作品。' : review === 'rejected' ? '本次报名未通过审核。' : review === 'waitlisted' ? '你目前在候补名单中，请留意审核通知。' : '报名已提交，审核结果将在这里更新。'}
-      </p>
-      {registration.reviewNote && <p className="mt-3 border-l-2 border-ink-fg/40 pl-3 text-xs text-brand-50">审核备注：{registration.reviewNote}</p>}
+
+      {registration.reviewNote && (
+        <p className="border-l-2 border-brand-300 pl-3 text-xs text-neutral-700">
+          审核备注：{registration.reviewNote}
+        </p>
+      )}
+
       {approved && (
-        <button type="button" onClick={onOpenParticipation} className="mt-4 inline-flex w-full items-center justify-between rounded-full bg-neutral-0 text-brand-900 px-5 py-2.5 text-xs font-semibold hover:bg-brand-50 transition-colors shadow-sm">
-          进入参赛中心 <ArrowRight className="w-4 h-4" />
+        <button
+          type="button"
+          onClick={onOpenParticipation}
+          className="inline-flex w-full h-10 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-4 text-sm font-semibold hover:bg-neutral-800 transition-colors"
+        >
+          去提交作品 <ArrowRight className="w-4 h-4" />
         </button>
+      )}
+
+      {showDetails && entries.length > 0 && (
+        <dl className="pt-2.5 border-t border-brand-100 space-y-2 text-xs">
+          {entries.map((entry) => (
+            <div key={entry.id} className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-4">
+              <dt className="text-neutral-500 shrink-0">{entry.label}</dt>
+              <dd className="font-medium text-neutral-900 sm:text-right break-words whitespace-pre-line">{entry.text}</dd>
+            </div>
+          ))}
+        </dl>
       )}
     </div>
   );
@@ -176,6 +283,7 @@ export function RegistrationForm({
   onCancel,
   variant = 'default',
   initialPrefill,
+  inviteToken,
   enableDraft = false,
   onAskAiAssist,
 }: {
@@ -183,8 +291,9 @@ export function RegistrationForm({
   fields: HackathonFormField[];
   onSuccess: () => void;
   onCancel?: () => void;
-  variant?: 'default' | 'canvas';
+  variant?: 'default' | 'canvas' | 'quick';
   initialPrefill?: RegistrationAnswers;
+  inviteToken?: string;
   enableDraft?: boolean;
   onAskAiAssist?: (fieldLabel: string) => void;
 }) {
@@ -223,12 +332,15 @@ export function RegistrationForm({
   }, [answers, draftKey, enableDraft]);
 
   const mutation = useApiMutation({
-    mutationFn: (payload: RegistrationAnswers) => participantApi.register(hackathonId, payload),
+    mutationFn: (payload: RegistrationAnswers) =>
+      participantApi.register(hackathonId, payload, inviteToken),
     successMessage: '报名已提交',
     invalidateKeys: [
       ['hackathon-registration', hackathonId],
       ['hackathon', hackathonId],
       ['home', 'hackathons'],
+      ['profile', 'hackathon-invitations'],
+      ['hackathon-invite-preview'],
     ],
     onSuccess: () => {
       if (enableDraft) {
@@ -286,12 +398,14 @@ export function RegistrationForm({
   };
 
   const isCanvas = variant === 'canvas';
+  const isQuick = variant === 'quick';
+  const showProgressBar = fields.length > 0 && !isQuick;
 
   return (
     // noValidate: 关闭浏览器原生校验提示(英文气泡), 统一走下方中文行内错误 + aria-invalid
     <form onSubmit={submit} noValidate className={isCanvas ? 'space-y-4' : 'p-5 space-y-5'}>
       {/* 实时必填进度条 + 草稿/预填状态提示 */}
-      {fields.length > 0 && (
+      {showProgressBar && (
         <div className="space-y-2 rounded-xl bg-neutral-50 border border-neutral-200/70 px-3.5 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-medium text-neutral-700">
@@ -346,7 +460,7 @@ export function RegistrationForm({
       ))}
       <div className="pt-1 space-y-2">
         <Button type="submit" fullWidth size="lg" isLoading={mutation.isPending}>
-          提交报名
+          {isQuick ? '确认报名' : '提交报名'}
         </Button>
         {onCancel && (
           <button type="button" onClick={onCancel} className="w-full py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-50 transition-colors">
@@ -365,7 +479,7 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
   field: HackathonFormField;
   value: RegistrationAnswer | undefined;
   error?: string;
-  variant?: 'default' | 'canvas';
+  variant?: 'default' | 'canvas' | 'quick';
   onAskAiAssist?: (fieldLabel: string) => void;
   onChange: (value: RegistrationAnswer) => void;
 }) {
@@ -401,7 +515,7 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
         <legend className="mb-2 text-xs font-semibold text-neutral-800">
           {field.label}
           {field.required && <span className="ml-1 text-danger-500" aria-hidden="true">*</span>}
-          {selected.length > 0 && <span className="ml-2 font-mono text-[11px] font-normal text-brand-900">已选 {selected.length} 项</span>}
+          {selected.length > 0 && <span className="ml-2 text-[11px] font-normal text-brand-900">已选 {selected.length} 项</span>}
         </legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {field.options?.map((option) => {
@@ -437,8 +551,8 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
     );
   }
 
-  // 在工作区画布中：选项不超过 6 个的单选题渲染为一触即选胶囊，免去系统下拉菜单
-  if (variant === 'canvas' && field.type === 'select' && field.options && field.options.length > 0 && field.options.length <= 6) {
+  // 在 quick / canvas 模式中：选项不超过 6 个的单选题渲染为一触即选胶囊，免去系统下拉菜单
+  if ((variant === 'canvas' || variant === 'quick') && field.type === 'select' && field.options && field.options.length > 0 && field.options.length <= 6) {
     const currentVal = typeof value === 'string' ? value : '';
     return (
       <fieldset aria-describedby={describedBy}>
@@ -504,7 +618,7 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
             onChange={(event) => onChange(event.target.value)}
           />
           {field.maxLength && (
-            <div className="mt-1 flex justify-end text-[11px] font-mono text-neutral-400">
+            <div className="mt-1 flex justify-end text-[11px] tabular-nums text-neutral-400">
               {textVal.length} / {field.maxLength}
             </div>
           )}

@@ -24,6 +24,7 @@ export type UploadScope =
   | 'course-thumbnail'
   | 'degree-thumbnail'
   | 'hackathon-banner'
+  | 'hackathon-portrait-banner'
   | 'hackathon-judge-avatar'
   | 'hackathon-sponsor-logo'
   | 'hackathon-application-file'
@@ -122,6 +123,15 @@ export const UPLOAD_SCOPES: Record<UploadScope, ScopeConfig> = {
     presignTtlSec: 10 * 60,
     publicRead: true,
     description: '黑客松 banner (jpg/png/webp, max 8MB)',
+  },
+  'hackathon-portrait-banner': {
+    keyPrefix: 'hackathons/posters-portrait',
+    allowedRoles: [UserRole.admin],
+    maxSizeMB: 8,
+    allowedMime: ['image/jpeg', 'image/png', 'image/webp'],
+    presignTtlSec: 10 * 60,
+    publicRead: true,
+    description: '黑客松竖版海报 (jpg/png/webp, max 8MB)',
   },
   'hackathon-judge-avatar': {
     keyPrefix: 'hackathons/judges/avatars',

@@ -26,8 +26,6 @@ import {
   TrendingUp,
   TrendingDown,
   AlertTriangle,
-  Sun,
-  Moon,
   ScrollText,
   FileText,
   MessageCircle,
@@ -36,7 +34,6 @@ import {
 } from 'lucide-react';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { QueryErrorState } from '../../components/QueryErrorState';
-import { useTheme, useThemeStore } from '../../stores/themeStore';
 import { adminApi, type AdminKpi } from '../../lib/adminApi';
 import { useLocaleDate } from '../../hooks/useLocaleDate';
 import { cn } from '../../lib/cn';
@@ -75,9 +72,6 @@ const TONE_TEXT: Record<Tone, string> = {
 // 主页面
 // =============================================================
 export function AdminDashboardPage() {
-  const theme = useTheme();
-  const toggleTheme = useThemeStore((s) => s.toggle);
-  const isDark = theme === 'dark';
   const { formatNumber } = useLocaleDate();
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -108,16 +102,6 @@ export function AdminDashboardPage() {
           <span className="border border-neutral-900 bg-neutral-0 px-3 py-2 text-[10px] font-bold uppercase tracking-widest">
             实时数据
           </span>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isDark ? '切换为亮色' : '切换为暗色'}
-            title={isDark ? '切换为亮色' : '切换为暗色'}
-            className="px-4 py-2 border border-neutral-900 text-neutral-900 text-xs font-bold uppercase tracking-widest hover:bg-neutral-100 transition-colors inline-flex items-center gap-1.5"
-          >
-            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            {isDark ? '浅色' : '深色'}
-          </button>
         </div>
       </div>
 
@@ -198,8 +182,8 @@ export function AdminDashboardPage() {
               />
               <TodoItem
                 href="/admin/hackathons"
-                title="本周新发布黑客松"
-                sub="查看时间线、状态、参赛队伍"
+                title="近期黑客松管理"
+                sub="查看活动状态、报名审核与人员邀请"
                 chip="查看"
                 chipTone="info"
                 dot="info"

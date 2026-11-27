@@ -13,13 +13,12 @@
  */
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles, Moon, Sun, ArrowLeft } from 'lucide-react';
+import { Sparkles, ArrowLeft } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { cn } from '../../lib/cn';
 import api from '../../lib/api';
 import { useSiteSettings, pickSite } from '../../lib/cms';
-import { useThemeStore } from '../../stores/themeStore';
 
 interface SiteStats {
   activeLearners: number;
@@ -42,8 +41,6 @@ function formatStatNumber(n: number): string {
 }
 
 export function AuthShell({ children }: { children: ReactNode }) {
-  const theme = useThemeStore((s) => s.theme);
-  const toggle = useThemeStore((s) => s.toggle);
   // 公开站点统计 — 来自 /api/v1/site/stats
   const { data: stats } = useQuery({
     queryKey: ['site', 'stats'],
@@ -95,27 +92,13 @@ export function AuthShell({ children }: { children: ReactNode }) {
             </div>
             <span className="font-medium tracking-tight text-[15px] text-neutral-900">SecondPlanet</span>
           </Link>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={toggle}
-              className="p-2 rounded-full text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100/80 transition-colors"
-              aria-label={theme === 'dark' ? '切换到亮色' : '切换到暗色'}
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-4 h-4" />
-              ) : (
-                <Moon className="w-4 h-4" />
-              )}
-            </button>
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100/80 transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              {pickSite(siteData, 'brand.nav.back_home', 'zh-CN', '返回首页')}
-            </Link>
-          </div>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100/80 transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            {pickSite(siteData, 'brand.nav.back_home', 'zh-CN', '返回首页')}
+          </Link>
         </div>
       </header>
 

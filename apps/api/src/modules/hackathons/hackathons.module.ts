@@ -3,9 +3,10 @@ import { HackathonsController } from './hackathons.controller';
 import { HackathonsService } from './hackathons.service';
 import { NotificationModule } from '../notification/notification.module';
 import { UploadsModule } from '../uploads/uploads.module';
+import { PointsModule } from '../points/points.module';
 
 @Module({
-  imports: [NotificationModule, UploadsModule],
+  imports: [NotificationModule, UploadsModule, PointsModule],
   controllers: [HackathonsController],
   providers: [HackathonsService],
   exports: [HackathonsService],

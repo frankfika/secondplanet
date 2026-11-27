@@ -23,54 +23,56 @@
  */
 
 :root {
-  /* === 中性阶:Sunlit Eucalyptus-Paper & Deep Forest-Ink（清透浅纸面 + 极高对比度纯白浮层） === */
+  /* === 中性阶:Warm Alabaster Studio Paper & Deep Editorial Ink === */
   --neutral-0:      #ffffff;   --neutral-0-rgb:    255 255 255;
-  --neutral-50:     #f3f7f5;   --neutral-50-rgb:   243 247 245;
-  --neutral-100:    #e7efeb;   --neutral-100-rgb:  231 239 235;
-  --neutral-200:    #d5e2dc;   --neutral-200-rgb:  213 226 220;
-  --neutral-300:    #b7cac1;   --neutral-300-rgb:  183 202 193;
-  --neutral-400:    #7c9288;   --neutral-400-rgb:  124 146 136;
-  --neutral-500:    #52685f;   --neutral-500-rgb:  82 104 95;
-  --neutral-600:    #3a4f46;   --neutral-600-rgb:  58 79 70;
-  --neutral-700:    #273931;   --neutral-700-rgb:  39 57 49;
-  --neutral-800:    #1a2922;   --neutral-800-rgb:  26 41 34;
-  --neutral-900:    #0f1f18;   --neutral-900-rgb:  15 31 24;
-  --neutral-950:    #08120e;   --neutral-950-rgb:  8 18 14;
+  --neutral-50:     #faf9f6;   --neutral-50-rgb:   250 249 246;
+  --neutral-100:    #f3f1ec;   --neutral-100-rgb:  243 241 236;
+  --neutral-200:    #e7e4dc;   --neutral-200-rgb:  231 228 220;
+  --neutral-300:    #d5d1c7;   --neutral-300-rgb:  213 209 199;
+  --neutral-400:    #9a968c;   --neutral-400-rgb:  154 150 140;
+  --neutral-500:    #6b685f;   --neutral-500-rgb:  107 104 95;
+  --neutral-600:    #4e4b45;   --neutral-600-rgb:  78 75 69;
+  --neutral-700:    #33312d;   --neutral-700-rgb:  51 49 45;
+  --neutral-800:    #201f1c;   --neutral-800-rgb:  32 31 28;
+  --neutral-900:    #141413;   --neutral-900-rgb:  20 20 19;
+  --neutral-950:    #0c0c0b;   --neutral-950-rgb:  12 12 11;
 
   /* 墨面(neutral-950)上的文字:两主题都恒亮 */
   --ink-fg:         #ffffff;   --ink-fg-rgb:  255 255 255;
 
-  /* === 强调色:OpenCSG 通透清亮翡翠绿 (#10B981 / #059669 / #065F46) === */
-  --brand-50:     #e8fbf2;   --brand-50-rgb: 232 251 242;
-  --brand-100:    #c6f6df;   --brand-100-rgb: 198 246 223;
-  --brand-300:    #5ee3a8;   --brand-300-rgb: 94 227 168;
+  /* === 强调色:Emerald (#10B981 / #059669 / #047857) === */
+  --brand-50:     #ecfdf5;   --brand-50-rgb: 236 253 245;
+  --brand-100:    #d1fae5;   --brand-100-rgb: 209 250 229;
+  --brand-300:    #6ee7b7;   --brand-300-rgb: 110 231 183;
   --brand-500:    #10b981;   --brand-500-rgb: 16 185 129;
   --brand-700:    #059669;   --brand-700-rgb: 5 150 105;
-  --brand-900:    #065f46;   --brand-900-rgb: 6 95 70;
+  --brand-900:    #047857;   --brand-900-rgb: 4 120 87;
 
-  /* === 语义色:Radix green / amber / red === */
+  /* === 语义色:Radix green / amber / red / cobalt blue === */
   --success-500:     #30a46c;   --success-500-rgb: 48 164 108;
   --success-100:     #e6f6eb;   --success-100-rgb: 230 246 235;
   --success-700:     #146c42;   --success-700-rgb: 20 108 66;
 
-  --warning-500:     #ffc53d;   --warning-500-rgb: 255 197 61;
-  --warning-100:     #fff7c2;   --warning-100-rgb: 255 247 194;
-  --warning-700:     #8a4d00;   --warning-700-rgb: 138 77 0;
+  --warning-500:     #f59e0b;   --warning-500-rgb: 245 158 11;
+  --warning-100:     #fffbeb;   --warning-100-rgb: 255 251 235;
+  --warning-700:     #b45309;   --warning-700-rgb: 180 83 9;
 
   --danger-500:      #e5484d;   --danger-500-rgb: 229 72 77;
   --danger-100:      #feebec;   --danger-100-rgb: 254 235 236;
   --danger-700:      #ce2c31;   --danger-700-rgb: 206 44 49;
 
-  /* info 同步清亮翡翠绿 */
-  --info-500:        #10b981;   --info-500-rgb: 16 185 129;
-  --info-100:        #ecfdf5;   --info-100-rgb: 236 253 245;
-  --info-700:        #047857;   --info-700-rgb: 4 120 87;
+  /* info: Cobalt Blue */
+  --info-500:        #3b82f6;   --info-500-rgb: 59 130 246;
+  --info-100:        #eff6ff;   --info-100-rgb: 239 246 255;
+  --info-700:        #1d4ed8;   --info-700-rgb: 29 78 216;
 
-  /* 学习专用色:积分 / 等级(紫)、证书 / 学位(金)——功能性区分,不做装饰 */
-  --xp-500:           #8B5CF6;   --xp-500-rgb: 139 92 246;
-  --xp-100:           #EDE9FE;   --xp-100-rgb: 237 233 254;
-  --cert-500:         #C9A227;   --cert-500-rgb: 201 162 39;
-  --cert-100:         #FEF3C7;   --cert-100-rgb: 254 243 199;
+  /* 学习专用色:积分 / 等级(紫)、证书 / 学位(金) */
+  --xp-500:           #7c3aed;   --xp-500-rgb: 124 58 237;
+  --xp-100:           #f3e8ff;   --xp-100-rgb: 243 232 255;
+  --xp-700:           #6d28d9;   --xp-700-rgb: 109 40 217;
+  --cert-500:         #f59e0b;   --cert-500-rgb: 245 158 11;
+  --cert-100:         #fef3c7;   --cert-100-rgb: 254 243 199;
+  --cert-700:         #b45309;   --cert-700-rgb: 180 83 9;
 
   /* === 字体 stack === */
   /* 拉丁 Satoshi(Fontshare)+ 中文思源黑体 Noto Sans SC;数字与代码走 mono */
@@ -103,28 +105,28 @@
   --radius-3xl:  2rem;
   --radius-full: 9999px;
 
-  /* === 阴影:立体微弥散层次 === */
-  --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04);
-  --shadow-md: 0 8px 24px -4px rgb(15 23 42 / 0.08), 0 2px 6px -2px rgb(15 23 42 / 0.04);
-  --shadow-lg: 0 20px 44px -10px rgb(6 78 59 / 0.12), 0 4px 12px -4px rgb(15 23 42 / 0.06);
+  /* === 阴影:温暖柔和的微弥散层次 === */
+  --shadow-sm: 0 1px 3px 0 rgb(20 20 19 / 0.05), 0 1px 2px -1px rgb(20 20 19 / 0.03);
+  --shadow-md: 0 8px 24px -4px rgb(20 20 19 / 0.07), 0 2px 6px -2px rgb(20 20 19 / 0.04);
+  --shadow-lg: 0 18px 40px -12px rgb(20 20 19 / 0.12), 0 4px 12px -4px rgb(20 20 19 / 0.05);
 }
 
 /* ============================================================
  * Light 模式显式选择器 (P1-fix 2026-10-16)
  * ============================================================ */
 .light {
-  --neutral-0-rgb:      255 255 255;
-  --neutral-50-rgb:     243 247 245;
-  --neutral-100-rgb:    231 239 235;
-  --neutral-200-rgb:    213 226 220;
-  --neutral-300-rgb:    183 202 193;
-  --neutral-400-rgb:    124 146 136;
-  --neutral-500-rgb:    82 104 95;
-  --neutral-600-rgb:    58 79 70;
-  --neutral-700-rgb:    39 57 49;
-  --neutral-800-rgb:    26 41 34;
-  --neutral-900-rgb:    15 31 24;
-  --neutral-950-rgb:    8 18 14;
+  --neutral-0:        #ffffff;   --neutral-0-rgb:      255 255 255;
+  --neutral-50:       #faf9f6;   --neutral-50-rgb:     250 249 246;
+  --neutral-100:      #f3f1ec;   --neutral-100-rgb:    243 241 236;
+  --neutral-200:      #e7e4dc;   --neutral-200-rgb:    231 228 220;
+  --neutral-300:      #d5d1c7;   --neutral-300-rgb:    213 209 199;
+  --neutral-400:      #9a968c;   --neutral-400-rgb:    154 150 140;
+  --neutral-500:      #6b685f;   --neutral-500-rgb:    107 104 95;
+  --neutral-600:      #4e4b45;   --neutral-600-rgb:    78 75 69;
+  --neutral-700:      #33312d;   --neutral-700-rgb:    51 49 45;
+  --neutral-800:      #201f1c;   --neutral-800-rgb:    32 31 28;
+  --neutral-900:      #141413;   --neutral-900-rgb:    20 20 19;
+  --neutral-950:      #0c0c0b;   --neutral-950-rgb:    12 12 11;
 }
 
 
@@ -169,10 +171,14 @@
   --danger-100:      #500f1c;   --danger-100-rgb: 80 15 28;
   --danger-700:      #ff9592;   --danger-700-rgb: 255 149 146;
 
-  --info-500:        #10b981;   --info-500-rgb: 16 185 129;
-  --info-100:        #062e22;   --info-100-rgb: 6 46 34;
-  --info-700:        #6ee7b7;   --info-700-rgb: 110 231 183;
+  --info-500:        #60a5fa;   --info-500-rgb: 96 165 250;
+  --info-100:        #172554;   --info-100-rgb: 23 37 84;
+  --info-700:        #93c5fd;   --info-700-rgb: 147 197 253;
 
-  --xp-500:          #A78BFA;   --xp-500-rgb: 167 139 250;
-  --cert-500:        #FBBF24;   --cert-500-rgb: 251 191 36;
+  --xp-100:          #2e1065;   --xp-100-rgb: 46 16 101;
+  --xp-500:          #a78bfa;   --xp-500-rgb: 167 139 250;
+  --xp-700:          #c4b5fd;   --xp-700-rgb: 196 181 253;
+  --cert-100:        #451a03;   --cert-100-rgb: 69 26 3;
+  --cert-500:        #fbbf24;   --cert-500-rgb: 251 191 36;
+  --cert-700:        #fcd34d;   --cert-700-rgb: 252 211 77;
 }

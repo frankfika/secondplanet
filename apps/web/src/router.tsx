@@ -134,11 +134,17 @@ export const router = createBrowserRouter([
           { path: 'enterprise', element: <PublicSuspense><AdminEnterprisePage /></PublicSuspense> },
           { path: 'reviews', element: <PublicSuspense><AdminReviewsPage /></PublicSuspense> },
           { path: 'audit', element: <PublicSuspense><AdminAuditLogsPage /></PublicSuspense> },
+          { path: 'audit-logs', element: <Navigate to="/admin/audit" replace /> },
+          { path: 'cms', element: <Navigate to="/admin/settings" replace /> },
           { path: 'ai', element: <PublicSuspense><AdminAiPage /></PublicSuspense> },
           { path: 'settings', element: <PublicSuspense><AdminSettingsPage /></PublicSuspense> },
         ],
       },
     ],
+  },
+  {
+    path: '/learning/:courseId',
+    element: <AuthGuard><PublicSuspense><LegacyLearningRedirect /></PublicSuspense></AuthGuard>,
   },
   { path: '/login', element: <PublicSuspense><LoginPage /></PublicSuspense> },
   // ===== P0-2 / P0-3 新增路由 — 公开 + 登录态 sub-page =====

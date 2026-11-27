@@ -49,6 +49,7 @@ import {
   LIKE_STORAGE_KEY,
 } from '../../components/AiTwitterPulseCard';
 import { cn } from '../../lib/cn';
+import { CourseCoverArt } from './WorkspaceCovers';
 
 export interface LearnerMemory {
   background: string;
@@ -88,6 +89,7 @@ interface CanvasCourseDetail {
   title: string;
   description: string;
   learningPoints?: string;
+  tags?: string | null;
   instructor: string;
   level: string;
   duration: string;
@@ -121,7 +123,7 @@ function readStoredSet(key: string): Set<string> {
 // =============================================================
 // 0. 顶部统一返回条（所有 Canvas 子视图共享）
 // =============================================================
-function CanvasSubHeader({
+export function CanvasSubHeader({
   label,
   onBack,
   onAsk,
@@ -163,10 +165,12 @@ export function InlineAuthPanel({
   reason,
   onSuccess,
   onCancel,
+  embedded = false,
 }: {
   reason?: string;
   onSuccess: () => void;
-  onCancel: () => void;
+  onCancel?: () => void;
+  embedded?: boolean;
 }) {
   const authCtx = useContext(AuthContext);
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -206,113 +210,123 @@ export function InlineAuthPanel({
     }
   };
 
+  const formContent = (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-lg font-bold text-neutral-900">
+          {mode === 'login' ? '登录 SecondPlanet' : '注册学习账号'}
+        </h2>
+        <p className="mt-1 text-xs text-neutral-500">
+          {reason || '登录后即可提交黑客松报名、保存课程进度，并在完成后继续刚才的操作。'}
+        </p>
+      </div>
+
+      <div className="inline-flex rounded-full bg-neutral-100 p-1 text-xs">
+        <button
+          type="button"
+          onClick={() => {
+            setMode('login');
+            setError(null);
+          }}
+          className={cn(
+            'px-4 py-1 rounded-full transition-colors',
+            mode === 'login' ? 'bg-neutral-0 text-neutral-900 font-semibold shadow-sm' : 'text-neutral-600',
+          )}
+        >
+          登录
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setMode('register');
+            setError(null);
+          }}
+          className={cn(
+            'px-4 py-1 rounded-full transition-colors',
+            mode === 'register' ? 'bg-neutral-0 text-neutral-900 font-semibold shadow-sm' : 'text-neutral-600',
+          )}
+        >
+          注册新账号
+        </button>
+      </div>
+
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
+        {mode === 'register' && (
+          <div>
+            <label className="block text-xs font-medium text-neutral-700 mb-1">姓名 / 昵称</label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="怎么称呼你"
+              className="w-full px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-sm text-neutral-900 outline-none focus:border-brand-500"
+            />
+          </div>
+        )}
+
+        <div>
+          <label className="block text-xs font-medium text-neutral-700 mb-1">邮箱</label>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="name@example.com"
+            className="w-full px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-sm text-neutral-900 outline-none focus:border-brand-500"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium text-neutral-700 mb-1">密码</label>
+          <input
+            type="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={mode === 'register' ? '至少 6 位密码' : '输入密码'}
+            className="w-full px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-sm text-neutral-900 outline-none focus:border-brand-500"
+          />
+        </div>
+
+        {error && <p className="text-xs text-danger-700 bg-danger-100/70 px-3 py-2 rounded-xl">{error}</p>}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button
+            type="submit"
+            disabled={submitting}
+            className={buttonClassName({ variant: 'primary', size: 'md' })}
+          >
+            {submitting ? '正在处理…' : mode === 'login' ? '登录并继续' : '注册并继续'}
+          </button>
+
+          {import.meta.env.DEV && mode === 'login' && (
+            <button
+              type="button"
+              onClick={() => {
+                setEmail('student@test.com');
+                setPassword('123456');
+              }}
+              className="text-xs text-brand-700 hover:underline font-mono"
+            >
+              填入演示账号
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+
+  if (embedded) {
+    return formContent;
+  }
+
   return (
     <div className="sp-pane-enter">
-      <CanvasSubHeader label="账号登录与继续" onBack={onCancel} />
+      <CanvasSubHeader label="账号登录与继续" onBack={onCancel ?? (() => {})} />
 
-      <div className="sp-focal-card max-w-md mx-auto space-y-4">
-        <div>
-          <h2 className="text-lg font-bold text-neutral-900">
-            {mode === 'login' ? '登录 SecondPlanet' : '注册学习账号'}
-          </h2>
-          <p className="mt-1 text-xs text-neutral-500">
-            {reason || '登录后即可提交黑客松报名、保存课程进度，并在完成后继续刚才的操作。'}
-          </p>
-        </div>
-
-        <div className="inline-flex rounded-full bg-neutral-100 p-1 text-xs">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('login');
-              setError(null);
-            }}
-            className={cn(
-              'px-4 py-1 rounded-full transition-colors',
-              mode === 'login' ? 'bg-neutral-0 text-neutral-900 font-semibold shadow-sm' : 'text-neutral-600',
-            )}
-          >
-            登录
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('register');
-              setError(null);
-            }}
-            className={cn(
-              'px-4 py-1 rounded-full transition-colors',
-              mode === 'register' ? 'bg-neutral-0 text-neutral-900 font-semibold shadow-sm' : 'text-neutral-600',
-            )}
-          >
-            注册新账号
-          </button>
-        </div>
-
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
-          {mode === 'register' && (
-            <div>
-              <label className="block text-xs font-medium text-neutral-700 mb-1">姓名 / 昵称</label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="怎么称呼你"
-                className="w-full px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-sm text-neutral-900 outline-none focus:border-brand-500"
-              />
-            </div>
-          )}
-
-          <div>
-            <label className="block text-xs font-medium text-neutral-700 mb-1">邮箱</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              className="w-full px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-sm text-neutral-900 outline-none focus:border-brand-500"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-neutral-700 mb-1">密码</label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={mode === 'register' ? '至少 6 位密码' : '输入密码'}
-              className="w-full px-3.5 py-2 rounded-xl bg-neutral-50 border border-neutral-200 text-sm text-neutral-900 outline-none focus:border-brand-500"
-            />
-          </div>
-
-          {error && <p className="text-xs text-danger-700 bg-danger-100/70 px-3 py-2 rounded-xl">{error}</p>}
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <button
-              type="submit"
-              disabled={submitting}
-              className={buttonClassName({ variant: 'primary', size: 'md' })}
-            >
-              {submitting ? '正在处理…' : mode === 'login' ? '登录并继续' : '注册并继续'}
-            </button>
-
-            {import.meta.env.DEV && mode === 'login' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail('student@test.com');
-                  setPassword('123456');
-                }}
-                className="text-xs text-brand-700 hover:underline font-mono"
-              >
-                填入演示账号
-              </button>
-            )}
-          </div>
-        </form>
+      <div className="sp-focal-card max-w-md mx-auto">
+        {formContent}
       </div>
     </div>
   );
@@ -442,6 +456,20 @@ export function CourseCanvasView({
 
       {/* 唯一视觉焦点头卡片 */}
       <div className="sp-focal-card space-y-3.5">
+        <CourseCoverArt
+          variant="detail"
+          title={course.title}
+          tags={course.tags ?? course.level}
+          topicLabel={parseStringList(course.tags)[0] || course.level}
+          priceLabel={
+            course.costType === 'free'
+              ? '免费课程'
+              : course.costType === 'charity'
+                ? '公益课程'
+                : `¥${Number(course.price).toFixed(0)}`
+          }
+        />
+
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500 font-mono">
           <span className="inline-flex items-center gap-1.5">
             <BookOpen className="w-3.5 h-3.5 text-brand-700" />
@@ -603,7 +631,7 @@ export function CourseCanvasView({
                   className="w-full flex items-center justify-between gap-2 text-left text-xs sm:text-sm font-semibold text-neutral-900 hover:text-brand-700"
                 >
                   <span>
-                    第 {idx + 1} 章 · {ch.title}
+                    {/^第\s*\d+\s*章/.test(ch.title.trim()) ? ch.title : `第 ${idx + 1} 章 · ${ch.title}`}
                   </span>
                   <ChevronDown
                     className={cn('w-4 h-4 text-neutral-400 transition-transform', expanded && 'rotate-180')}
@@ -629,7 +657,9 @@ export function CourseCanvasView({
                           <span className="inline-flex items-center gap-2 min-w-0">
                             <Play className="w-3 h-3 text-brand-700 shrink-0" />
                             <span className="truncate">
-                              {idx + 1}.{lIdx + 1} {lesson.title}
+                              {/^\d+\.\d+\s*/.test(lesson.title.trim())
+                                ? lesson.title
+                                : `${idx + 1}.${lIdx + 1} ${lesson.title}`}
                             </span>
                           </span>
                           <span className="text-[11px] font-mono text-brand-700 shrink-0">
@@ -777,7 +807,14 @@ export function HackathonCanvasView({
     : '开赛前';
 
   const approved = isApproved(activeReg);
-  const statusText = detail.status === 'active' ? '进行中' : detail.status === 'upcoming' ? '即将开放' : detail.status;
+  const statusText =
+    detail.status === 'active'
+      ? '进行中'
+      : detail.status === 'upcoming'
+        ? '即将开放'
+        : detail.status === 'finished' || detail.status === 'judging'
+          ? '已结束'
+          : detail.status;
   const regBadgeText = activeReg?.reviewStatus ? REVIEW_LABELS[activeReg.reviewStatus] : '已报名';
 
   const handleOpenSignup = () => {

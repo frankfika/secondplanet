@@ -13,7 +13,6 @@ import type {
   CreateSubmissionRequest,
   UpdateSubmissionRequest,
   CreateAnnouncementRequest,
-  JudgeSubmissionRequest,
   RegisterHackathonRequest,
   ReviewHackathonRegistrationRequest,
   HackathonRegistrationList,
@@ -21,6 +20,66 @@ import type {
 } from '@secondplanet/shared-types';
 
 const PREFIX = '/api/v1/hackathons';
+
+export interface HackathonInvitationItem {
+  id: string;
+  hackathonId: string;
+  inviterId: string;
+  inviteeEmail?: string | null;
+  inviteeName?: string | null;
+  inviteeUserId?: string | null;
+  token: string;
+  message?: string | null;
+  status: 'pending' | 'accepted' | 'revoked';
+  rewardPointsAwarded?: number;
+  rewardedAt?: string | null;
+  acceptedAt?: string | null;
+  createdAt: string;
+  inviter?: {
+    id: string;
+    name: string;
+    email?: string;
+    avatarUrl?: string | null;
+  };
+  inviteeUser?: {
+    id: string;
+    name: string;
+    email?: string;
+    avatarUrl?: string | null;
+  } | null;
+}
+
+export interface HackathonInvitationPreview {
+  id: string;
+  token: string;
+  status: 'pending' | 'accepted' | 'revoked';
+  message?: string | null;
+  inviteeName?: string | null;
+  createdAt: string;
+  hackathon: {
+    id: string;
+    title: string;
+    status: string;
+    startDate: string;
+    endDate: string;
+    location?: string | null;
+    allowInvitations?: boolean;
+    inviteRewardEnabled?: boolean;
+    inviteRewardPoints?: number;
+    inviteRewardText?: string | null;
+  };
+  inviter: {
+    id: string;
+    name: string;
+    avatarUrl?: string | null;
+  };
+}
+
+export interface ReceivedHackathonInvitation extends HackathonInvitationPreview {
+  hackathon: HackathonInvitationPreview['hackathon'] & {
+    bannerUrl?: string | null;
+  };
+}
 
 export const hackathonsApi = {
   getAll: async (params?: { status?: string; search?: string }): Promise<HackathonListItem[]> => {
@@ -157,12 +216,34 @@ export const hackathonsApi = {
     return data;
   },
 
-  judgeSubmission: async (
+  createInvitation: async (
     id: string,
-    submissionId: string,
-    payload: JudgeSubmissionRequest,
-  ): Promise<Submission> => {
-    const { data } = await api.post(`${PREFIX}/${id}/submissions/${submissionId}/judge`, payload);
+    payload: { inviteeEmail?: string; inviteeName?: string; message?: string } = {},
+  ): Promise<HackathonInvitationItem> => {
+    const { data } = await api.post(`${PREFIX}/${id}/invitations`, payload);
+    return data;
+  },
+
+  listInvitations: async (
+    id: string,
+    scope: 'mine' | 'all' = 'mine',
+  ): Promise<HackathonInvitationItem[]> => {
+    const { data } = await api.get(`${PREFIX}/${id}/invitations`, { params: { scope } });
+    return data;
+  },
+
+  revokeInvitation: async (id: string, invitationId: string): Promise<HackathonInvitationItem> => {
+    const { data } = await api.delete(`${PREFIX}/${id}/invitations/${invitationId}`);
+    return data;
+  },
+
+  getInvitationByToken: async (token: string): Promise<HackathonInvitationPreview> => {
+    const { data } = await api.get(`${PREFIX}/invitations/token/${encodeURIComponent(token)}`);
+    return data;
+  },
+
+  getMyReceivedInvitations: async (): Promise<ReceivedHackathonInvitation[]> => {
+    const { data } = await api.get(`${PREFIX}/invitations/mine`);
     return data;
   },
 };

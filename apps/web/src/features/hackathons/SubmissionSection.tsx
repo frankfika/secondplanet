@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, Edit3, FileCheck2, Plus, Send } from 'lucide-react';
 import type { UploadedFileMeta } from '@secondplanet/shared-types';
 import { useApiMutation } from '../../hooks/useApiMutation';
-import { useAuthStore } from '../../stores/authStore';
 import { useToast } from '../../components/auth/Toast';
 import { Drawer } from '../../components/ui/Drawer';
 import { Button } from '../../components/ui/Button';
@@ -12,17 +11,11 @@ import { AttachmentUpload } from './AttachmentUpload';
 import { participantApi, type ParticipantSubmission, type SubmissionPayload } from './participantApi';
 
 export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = false }: { hackathonId: string; deadline: string | Date; embeddedInCanvas?: boolean }) {
-  const user = useAuthStore((state) => state.user);
   const [editor, setEditor] = useState<ParticipantSubmission | 'new' | null>(null);
   const { data: submissions = [], isLoading } = useQuery({
     queryKey: ['hackathon-submissions', hackathonId],
     queryFn: () => participantApi.getMySubmissions(hackathonId),
   });
-  const { data: teams = [] } = useQuery({
-    queryKey: ['hackathon-teams', hackathonId],
-    queryFn: () => participantApi.getTeams(hackathonId),
-  });
-  const myTeam = teams.find((team) => team.captainId === user?.id || team.members?.some((member) => member.userId === user?.id));
   const invalidateKeys = [['hackathon-submissions', hackathonId], ['hackathon', hackathonId]];
   const saveMutation = useApiMutation({
     mutationFn: ({ id, payload }: { id?: string; payload: SubmissionPayload }) => id
@@ -66,8 +59,7 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
         }
       >
         <div>
-          {!embeddedInCanvas && <div className="text-[11px] font-mono text-brand-900">Submission</div>}
-          <h2 id="submission-section-title" className={embeddedInCanvas ? 'text-sm font-bold text-neutral-900' : 'mt-0.5 text-lg font-semibold tracking-tight text-neutral-900'}>我的作品</h2>
+          <h2 id="submission-section-title" className={embeddedInCanvas ? 'text-sm font-bold text-neutral-900' : 'text-lg font-semibold tracking-tight text-neutral-900'}>我的作品</h2>
         </div>
         {canEdit && <Button size="sm" onClick={() => setEditor('new')}><Plus className="w-4 h-4" /> 新建草稿</Button>}
       </div>
@@ -91,7 +83,6 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
               key={editor === 'new' ? 'new' : editor.id}
               hackathonId={hackathonId}
               submission={editor === 'new' ? null : editor}
-              teamId={editor === 'new' ? myTeam?.id : editor.teamId || undefined}
               saving={saveMutation.isPending}
               onSave={(id, payload) => saveMutation.mutate({ id, payload })}
               onDownload={download}
@@ -135,7 +126,6 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
                     ))}
                   </ul>
                 )}
-                {submission.feedback && <p className="mt-4 rounded-r-xl border-l-2 border-brand-500 bg-brand-50/70 pl-3 py-2 text-xs text-neutral-700">评审反馈{submission.scoredBy?.name ? `（${submission.scoredBy.name}）` : ''}：{submission.feedback}</p>}
               </article>
             ))}
           </div>
@@ -148,7 +138,6 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
               key={editor === 'new' ? 'new' : editor.id}
               hackathonId={hackathonId}
               submission={editor === 'new' ? null : editor}
-              teamId={editor === 'new' ? myTeam?.id : editor.teamId || undefined}
               saving={saveMutation.isPending}
               onSave={(id, payload) => saveMutation.mutate({ id, payload })}
               onDownload={download}

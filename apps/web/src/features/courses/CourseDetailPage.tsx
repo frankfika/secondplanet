@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Circle,
   ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   Award,
   Star,
@@ -31,7 +32,7 @@ import { QueryErrorState } from '../../components/QueryErrorState';
 import { PurchaseModal } from '../degrees/PurchaseModal';
 import { Seo } from '../../components/Seo';
 import { Tabs, TabPanel } from '../../components/ui/Tabs';
-import { LazyImage } from '../../components/ui/LazyImage';
+import { CourseCoverArt } from '../home/WorkspaceCovers';
 import { parseCourseTags, parseStringList } from '../../lib/courseTags';
 import { isDirectVideoUrl, normalizeEmbeddedVideoUrl } from '../../lib/videoUrl';
 import type { PracticeCompletion, PracticeProject } from '@secondplanet/shared-types';
@@ -124,29 +125,28 @@ function resourceLabel(type: Resource['type']) {
   return { pdf: 'PDF', code: '代码', link: '链接', video: '视频', audio: '音频' }[type];
 }
 
-const courseTypeLabel = (t: Course['courseType']) => {
-  switch (t) {
-    case 'own': return '自有课程';
-    case 'partner': return '合作课程';
-    case 'public': return '公开课程';
-    case 'third_party': return '第三方课程';
+function formatCourseLevel(level?: string): string {
+  switch (level) {
+    case 'Beginner':
+      return '入门';
+    case 'Intermediate':
+      return '进阶';
+    case 'Advanced':
+      return '高级';
+    case 'Expert':
+      return '专家';
+    default:
+      return level || '课程';
   }
-};
-
-const courseTypeBadgeClass = (t: Course['courseType']) => {
-  switch (t) {
-    case 'own': return 'bg-neutral-950 text-ink-fg';
-    case 'partner': return 'bg-[#4B5563] text-white';
-    case 'public': return 'border border-neutral-900 text-neutral-900';
-    case 'third_party': return 'bg-neutral-100 text-neutral-900 border border-neutral-900';
-  }
-};
+}
 
 export function CourseDetailPage() {
   const { id } = useParams<{ id: string }>();
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'overview' | 'video' | 'resources' | 'practices' | 'reviews'>('overview');
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'syllabus' | 'instructors' | 'resources' | 'practices' | 'reviews'
+  >('overview');
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [purchaseOpen, setPurchaseOpen] = useState(false);
@@ -317,6 +317,7 @@ export function CourseDetailPage() {
   const learningPoints = parseStringList(course.learningPoints);
   const tags = parseCourseTags(course.tags);
   const isFree = course.costType === 'free' || course.costType === 'charity';
+  const isCharity = course.costType === 'charity';
 
   const resourcesByChapter = course.chapters
     .map((chapter) => ({
@@ -330,11 +331,36 @@ export function CourseDetailPage() {
     .reduce((sum, l) => sum + l.resources.length, 0);
 
   const totalLessons = course.chapters.reduce((s, c) => s + c.lessons.length, 0);
+  const reviewCount = reviewsQuery.data?.total ?? 0;
+  const hasInstructors = Boolean(
+    (course.courseLinks && course.courseLinks.length > 0) || course.instructor?.trim(),
+  );
+  const firstPlayableLesson =
+    course.chapters.flatMap((c) => c.lessons).find((l) => l.isPreview || isUnlocked) ?? null;
+  const resumeLessonId =
+    (
+      course.chapters.flatMap((c) => c.lessons).find((l) => !completedLessonIds.has(l.id)) ??
+      course.chapters.flatMap((c) => c.lessons)[0]
+    )?.id ?? null;
+
+  const safeTab =
+    (activeTab === 'practices' && practiceProjects.length === 0) ||
+    (activeTab === 'resources' && totalResources === 0) ||
+    (activeTab === 'instructors' && !hasInstructors)
+      ? 'overview'
+      : activeTab;
+
+  const metaParts = [
+    formatCourseLevel(course.level),
+    course.duration,
+    `${totalLessons} 课时`,
+    totalResources > 0 ? `${totalResources} 份资源` : null,
+  ].filter(Boolean);
 
   return (
-    <div className="bg-neutral-50 text-neutral-900 animate-in fade-in duration-500">
+    <div className="bg-neutral-50 text-neutral-900 min-h-screen">
       <Seo
-        title={course.title}
+        title={`${course.title} — SecondPlanet`}
         description={course.description?.slice(0, 200) ?? ''}
         path={`/courses/${course.id}`}
         image={course.thumbnail}
@@ -366,136 +392,117 @@ export function CourseDetailPage() {
           },
         }}
       />
-      {/* Hero — clean Coursera-style split */}
-      <section className="border-b border-neutral-200 bg-neutral-0 dark:bg-neutral-50">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 lg:grid-cols-12 gap-8 px-4 sm:px-6 lg:px-8 py-8 lg:py-12 items-start">
-          <div className="lg:col-span-7 flex flex-col justify-center">
-            <Link
-              to="/courses"
-              className="mb-5 inline-flex w-fit items-center gap-1.5 text-xs font-medium text-neutral-600 transition-colors hover:text-brand-700"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" /> 返回全部课程
-            </Link>
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-900 dark:bg-brand-100 text-xs font-medium">
-                {course.level}
-              </span>
-              {isFree ? (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-100 text-success-700 text-xs font-medium">
-                  免费
-                </span>
-              ) : (
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-900 font-mono text-xs font-semibold">
-                  ¥{course.price}
-                </span>
-              )}
-              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${courseTypeBadgeClass(course.courseType)}`}>
-                {courseTypeLabel(course.courseType)}
-              </span>
-            </div>
-            <h1 className="mb-4 break-words text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl text-neutral-900">
-              {course.title}
-            </h1>
-            <p className="mb-6 max-w-2xl text-base leading-relaxed text-neutral-600">
-              {course.description}
-            </p>
 
-            <div className="grid grid-cols-3 rounded-lg border border-neutral-200 bg-neutral-50 divide-x divide-neutral-200">
-              <div className="p-4">
-                <div className="text-xs text-neutral-500 mb-1">时长</div>
-                <div className="text-lg sm:text-xl font-bold font-mono tracking-tight text-neutral-900">{course.duration}</div>
-              </div>
-              <div className="p-4">
-                <div className="text-xs text-neutral-500 mb-1">课时</div>
-                <div className="text-lg sm:text-xl font-bold font-mono tracking-tight text-neutral-900">{totalLessons}</div>
-              </div>
-              <div className="p-4">
-                <div className="text-xs text-neutral-500 mb-1">资源</div>
-                <div className="text-lg sm:text-xl font-bold font-mono tracking-tight text-neutral-900">{totalResources}</div>
-              </div>
-            </div>
-          </div>
+      {/* 首屏：左封面 + 右标题 / 一行元信息 / 主报名按钮 */}
+      <section className="border-b border-neutral-200/80 bg-neutral-0">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-5 pb-8 sm:pb-10">
+          <Link
+            to="/courses"
+            className="mb-5 inline-flex w-fit items-center gap-1 text-xs font-medium text-neutral-500 transition-colors hover:text-neutral-900"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>返回课程</span>
+          </Link>
 
-          {/* Right: thumbnail + CTA card */}
-          <div className="lg:col-span-5 flex min-h-0 flex-col rounded-xl border border-neutral-200 bg-neutral-0 text-neutral-900 overflow-hidden shadow-lg">
-            <div className="relative h-56 shrink-0 overflow-hidden border-b border-neutral-200 bg-brand-50 dark:bg-brand-100/30 sm:h-64">
-              <LazyImage
-                src={course.thumbnail}
-                alt={course.title}
-                fill
-                eager
-                className="object-cover"
-                fallback={
-                  <div className="flex h-full w-full flex-col items-center justify-center bg-brand-50 dark:bg-brand-100/30 px-8 text-center">
-                    <BookOpen className="h-12 w-12 text-brand-700/40" />
-                    <p className="mt-4 max-w-sm text-sm font-semibold text-neutral-600">{course.title}</p>
-                  </div>
-                }
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-start">
+            <div className="md:col-span-5">
+              <CourseCoverArt
+                variant="detail"
+                title={course.title}
+                thumbnail={course.thumbnail}
+                tags={course.tags}
+                className="w-full aspect-[16/10] max-h-48 sm:max-h-56 md:max-h-64 h-auto rounded-2xl border border-neutral-200/70"
               />
             </div>
-            <div className="flex flex-1 flex-col gap-4 p-6">
+
+            <div className="md:col-span-7 min-w-0">
+              <div className="mb-2.5 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-700 text-xs font-medium">
+                  {formatCourseLevel(course.level)}
+                </span>
+                {isFree ? (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 text-xs font-semibold">
+                    {isCharity ? '公益' : '免费'}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-neutral-900 text-neutral-0 font-mono text-xs font-semibold">
+                    ¥{course.price}
+                  </span>
+                )}
+              </div>
+
+              <h1 className="break-words text-2xl font-bold leading-tight tracking-tight sm:text-3xl text-neutral-900">
+                {course.title}
+              </h1>
+              <p className="mt-2 text-sm text-neutral-500 tabular-nums">{metaParts.join(' · ')}</p>
+
+              <div className="mt-2.5 text-xs text-neutral-500 flex items-center gap-1.5 flex-wrap">
+                <UserIcon className="w-3.5 h-3.5 shrink-0" />
+                {course.courseLinks && course.courseLinks.length > 0 ? (
+                  course.courseLinks.map((link, idx) => (
+                    <span key={link.id} className="inline-flex items-center gap-1.5">
+                      {idx > 0 && <span className="text-neutral-300">·</span>}
+                      <Link
+                        to={`/instructors/${link.instructor.slug}`}
+                        className="text-neutral-700 hover:text-brand-700 underline-offset-4 hover:underline font-medium"
+                      >
+                        {link.instructor.name}
+                        {link.role === 'mentor' && <span className="ml-1 text-neutral-400">(导师)</span>}
+                      </Link>
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-neutral-700">{course.instructor}</span>
+                )}
+              </div>
+
               {user && courseProgress ? (
-                <div className="flex items-center gap-4 rounded-lg border border-neutral-200 bg-neutral-50 p-3.5">
-                  <ProgressRing percent={courseProgress.percent} size={56} strokeWidth={5} />
+                <div className="mt-4 flex items-center gap-3.5 rounded-2xl border border-neutral-200/80 bg-neutral-50 p-3">
+                  <ProgressRing percent={courseProgress.percent} size={46} strokeWidth={4} />
                   <div>
-                    <div className="text-[11px] font-mono uppercase tracking-wider text-neutral-500">学习进度</div>
-                    <div className="text-base font-semibold tracking-tight text-neutral-900">
+                    <div className="text-[11px] font-medium text-neutral-500">学习进度</div>
+                    <div className="text-sm font-semibold tracking-tight text-neutral-900 tabular-nums">
                       {courseProgress.completedLessons}/{courseProgress.totalLessons} 课时
                     </div>
                   </div>
                 </div>
               ) : null}
 
-              {enrolled ? (
-                <Link
-                  to={`/learning/${id}`}
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-700 text-ink-fg px-6 py-3 font-medium text-sm hover:bg-brand-900 transition-colors"
-                >
-                  <CheckIcon className="w-4 h-4" /> 已报名，立即学习
-                </Link>
-              ) : course.courseType === 'third_party' && course.externalUrl ? (
-                <a
-                  href={course.externalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-700 text-ink-fg px-6 py-3 font-medium text-sm hover:bg-brand-900 transition-colors"
-                >
-                  <span>前往学习</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </a>
-              ) : user ? (
-                <button
-                  onClick={() => setPurchaseOpen(true)}
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-700 text-ink-fg px-6 py-3 font-medium text-sm hover:bg-brand-900 transition-colors"
-                >
-                  <span>{isFree ? '免费加入学习' : `立即购买 ¥${course.price}`}</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </button>
-              ) : (
-                <Link
-                  to="/login"
-                  className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-700 text-ink-fg px-6 py-3 font-medium text-sm hover:bg-brand-900 transition-colors"
-                >
-                  <span>登录后加入课程</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </Link>
-              )}
-
-              <div className="text-xs text-neutral-500 pt-1 flex items-center gap-2 flex-wrap">
-                <UserIcon className="w-3.5 h-3.5" />
-                {course.courseLinks && course.courseLinks.length > 0 ? (
-                  course.courseLinks.map((link) => (
-                    <Link
-                      key={link.id}
-                      to={`/instructors/${link.instructor.slug}`}
-                      className="text-neutral-700 hover:text-brand-700 underline-offset-4 hover:underline font-medium"
-                    >
-                      {link.instructor.name}
-                      {link.role === 'mentor' && <span className="ml-1 text-neutral-400">(导师)</span>}
-                    </Link>
-                  ))
+              <div className="mt-5">
+                {enrolled ? (
+                  <Link
+                    to={resumeLessonId ? `/dashboard/learning/${id}/lessons/${resumeLessonId}` : `/dashboard/learning/${id}`}
+                    className="inline-flex w-full md:w-auto md:min-w-[200px] h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-6 font-semibold text-sm hover:bg-neutral-800 transition-colors"
+                  >
+                    <CheckIcon className="w-4 h-4" /> 已报名，立即学习
+                  </Link>
+                ) : course.courseType === 'third_party' && course.externalUrl ? (
+                  <a
+                    href={course.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex w-full md:w-auto md:min-w-[200px] h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-6 font-semibold text-sm hover:bg-neutral-800 transition-colors"
+                  >
+                    <span>前往学习</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </a>
+                ) : user ? (
+                  <button
+                    type="button"
+                    onClick={() => setPurchaseOpen(true)}
+                    className="inline-flex w-full md:w-auto md:min-w-[200px] h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-6 font-semibold text-sm hover:bg-neutral-800 transition-colors"
+                  >
+                    <span>{isFree ? '免费加入学习' : `立即购买 ¥${course.price}`}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
                 ) : (
-                  <span>{course.instructor}</span>
+                  <Link
+                    to={`/auth/login?from=${encodeURIComponent(`/courses/${course.id}`)}`}
+                    className="inline-flex w-full md:w-auto md:min-w-[200px] h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-6 font-semibold text-sm hover:bg-neutral-800 transition-colors"
+                  >
+                    <span>登录后加入课程</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
                 )}
               </div>
             </div>
@@ -503,22 +510,32 @@ export function CourseDetailPage() {
         </div>
       </section>
 
-      {/* Tabs bar — P1-3 用公共 Tabs,加 role/aria-selected */}
-      <section className="border-b border-neutral-200 bg-neutral-0 sticky top-16 z-40">
-        <div className="max-w-7xl mx-auto px-6 flex overflow-x-auto scrollbar-hide">
-          <Tabs<'overview' | 'video' | 'resources' | 'practices' | 'reviews'>
-            value={activeTab}
+      {/* Tabs bar */}
+      <section className="border-b border-neutral-200/80 bg-neutral-0 sticky top-14 sm:top-16 z-30">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto scrollbar-hide">
+          <Tabs<'overview' | 'syllabus' | 'instructors' | 'resources' | 'practices' | 'reviews'>
+            value={safeTab}
             onChange={(k) => setActiveTab(k)}
             ariaLabel="课程详情"
             items={[
               { key: 'overview', label: '课程概览', icon: BookOpen },
-              { key: 'video', label: '视频课程', icon: PlayCircle },
-              { key: 'resources', label: `学习资源 (${totalResources})`, icon: FileText },
-              { key: 'practices', label: `实践项目 (${practiceProjects.length})`, icon: Code },
-              // v1.9-alpha.2 (batch-7 A-05 续): reviews tab, 计数来自 reviewsQuery.total
+              {
+                key: 'syllabus',
+                label: totalLessons > 0 ? `课程大纲 (${totalLessons})` : '课程大纲',
+                icon: PlayCircle,
+              },
+              ...(hasInstructors
+                ? [{ key: 'instructors' as const, label: '讲师介绍', icon: UserIcon }]
+                : []),
+              ...(totalResources > 0
+                ? [{ key: 'resources' as const, label: `学习资源 (${totalResources})`, icon: FileText }]
+                : []),
+              ...(practiceProjects.length > 0
+                ? [{ key: 'practices' as const, label: `实践项目 (${practiceProjects.length})`, icon: Code }]
+                : []),
               {
                 key: 'reviews',
-                label: `学员评价 (${reviewsQuery.data?.total ?? 0})`,
+                label: reviewCount > 0 ? `学员评价 (${reviewCount})` : '学员评价',
                 icon: MessageSquare,
               },
             ]}
@@ -527,8 +544,8 @@ export function CourseDetailPage() {
             itemClassName={(_, active) =>
               `py-3.5 px-4 text-xs sm:text-sm font-medium transition-colors flex items-center gap-2 shrink-0 border-b-2 -mb-px ${
                 active
-                  ? 'text-brand-700 border-brand-700 font-semibold'
-                  : 'text-neutral-600 border-transparent hover:text-neutral-900'
+                  ? 'text-neutral-900 border-neutral-900 font-semibold'
+                  : 'text-neutral-500 border-transparent hover:text-neutral-900'
               }`
             }
           />
@@ -536,149 +553,95 @@ export function CourseDetailPage() {
       </section>
 
       {/* Tab content */}
-      <section className="border-b border-neutral-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <TabPanel value={activeTab} tabKey="overview" idPrefix="course-detail">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2 space-y-8">
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-brand-700 mb-2">
-                    课程简介
-                  </div>
-                  <p className="text-base md:text-lg leading-relaxed text-neutral-800">{course.description}</p>
-                </div>
-
-                {learningPoints.length > 0 && (
-                  <div>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-brand-700 mb-3">
-                      你将掌握的能力
-                    </div>
-                    <div className="grid sm:grid-cols-2 gap-3">
-                      {learningPoints.map((p, i) => (
-                        <div
-                          key={i}
-                          className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-0 p-4"
-                        >
-                          <div className="shrink-0 w-7 h-7 rounded-md bg-brand-50 dark:bg-brand-100 text-brand-700 text-xs font-mono font-bold flex items-center justify-center">
-                            {String(i + 1).padStart(2, '0')}
-                          </div>
-                          <span className="text-sm font-medium leading-relaxed pt-0.5 text-neutral-900">{p}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* 2026-08-04: 讲师/导师介绍区块 — 来自 courseLinks 表 */}
-                {course.courseLinks && course.courseLinks.length > 0 && (
-                  <div>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-brand-700 mb-3">
-                      讲师与导师
-                    </div>
-                    <div className="space-y-3">
-                      {course.courseLinks.map((link) => (
-                        <Link
-                          key={link.id}
-                          to={`/instructors/${link.instructor.slug}`}
-                          className="group flex items-start gap-4 rounded-lg border border-neutral-200 bg-neutral-0 p-4 transition-[border-color,box-shadow] hover:border-brand-300 hover:shadow-sm"
-                        >
-                          <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-700 text-xl font-bold text-ink-fg">
-                            {link.instructor.avatarUrl ? (
-                              <img
-                                src={link.instructor.avatarUrl}
-                                alt={`${link.instructor.name} 头像`}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              link.instructor.name.charAt(0)
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-base font-semibold group-hover:text-brand-700 transition-colors">{link.instructor.name}</span>
-                              <span className="rounded-full bg-brand-50 dark:bg-brand-100 px-2 py-0.5 text-[11px] font-medium text-brand-900">
-                                {link.role === 'mentor' ? '导师' : link.isPrimary ? '主讲' : '讲师'}
-                              </span>
-                            </div>
-                            {link.instructor.title && (
-                              <p className="mt-0.5 text-xs text-neutral-600">
-                                {[link.instructor.title, link.instructor.company].filter(Boolean).join(' · ')}
-                              </p>
-                            )}
-                            {link.instructor.headline && (
-                              <p className="mt-2 line-clamp-2 text-sm leading-6 text-neutral-700">
-                                {link.instructor.headline}
-                              </p>
-                            )}
-                            {link.instructor.expertiseLinks.length > 0 && (
-                              <div className="mt-2 flex flex-wrap gap-1.5">
-                                {link.instructor.expertiseLinks.slice(0, 3).map(({ expertise }) => (
-                                  <span
-                                    key={expertise.id}
-                                    className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-neutral-700"
-                                  >
-                                    {expertise.label}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                          <ArrowUpRight className="h-4 w-4 shrink-0 text-neutral-400 group-hover:text-brand-700" />
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                )}
+      <section className="border-b border-neutral-200/80">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+          <TabPanel value={safeTab} tabKey="overview" idPrefix="course-detail">
+            <div className="max-w-3xl space-y-8">
+              <div>
+                <h2 className="text-base font-semibold text-neutral-900 mb-2">课程简介</h2>
+                <p className="text-sm sm:text-base leading-relaxed text-neutral-700">
+                  {course.description}
+                </p>
               </div>
 
-              {/* Sidebar: chapters list */}
-              <div>
-                <div className="rounded-lg border border-neutral-200 bg-neutral-0 overflow-hidden">
-                  <div className="p-4 border-b border-neutral-200 bg-neutral-50/70">
-                    <div className="text-xs font-medium text-neutral-500">课程大纲</div>
-                    <div className="text-base font-semibold mt-0.5 text-neutral-900">{course.chapters.length} 个模块</div>
-                  </div>
-                  <div className="divide-y divide-neutral-200/70">
-                    {course.chapters.map((chapter, i) => (
+              {learningPoints.length > 0 && (
+                <div>
+                  <h2 className="text-base font-semibold text-neutral-900 mb-3">你将掌握的能力</h2>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {learningPoints.map((p, i) => (
                       <div
-                        key={chapter.id}
-                        className="p-4 hover:bg-neutral-50 transition-colors"
+                        key={i}
+                        className="flex items-start gap-3 rounded-2xl border border-neutral-200/80 bg-neutral-0 p-3.5 sm:p-4"
                       >
-                        <div className="text-[11px] font-mono text-brand-700 mb-1">
-                          模块 {String(i + 1).padStart(2, '0')}
+                        <div className="shrink-0 w-7 h-7 rounded-lg bg-brand-50 text-brand-700 text-xs font-mono font-bold flex items-center justify-center">
+                          {String(i + 1).padStart(2, '0')}
                         </div>
-                        <div className="text-sm font-semibold tracking-tight leading-snug text-neutral-900">{chapter.title}</div>
-                        <div className="text-xs text-neutral-500 mt-1">
-                          {chapter.lessons.length} 课时
-                        </div>
+                        <span className="text-sm font-medium leading-relaxed pt-0.5 text-neutral-900">
+                          {p}
+                        </span>
                       </div>
                     ))}
                   </div>
                 </div>
+              )}
+
+              {tags.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="pt-4 border-t border-neutral-200/70 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('syllabus')}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neutral-300 bg-neutral-0 px-4 text-xs font-semibold text-neutral-900 hover:bg-neutral-50 transition-colors"
+                >
+                  <span>查看课程大纲</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                {hasInstructors && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('instructors')}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-0 px-4 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
+                  >
+                    <span>了解讲师</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           </TabPanel>
 
-          <TabPanel value={activeTab} tabKey="video" idPrefix="course-detail">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-              <div className="lg:col-span-2">
+          <TabPanel value={safeTab} tabKey="syllabus" idPrefix="course-detail">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+              <div className="lg:col-span-7 space-y-4">
                 {activeLesson && !activeLesson.isPreview && !isUnlocked ? (
-                  <div className="aspect-video rounded-lg bg-neutral-950 flex items-center justify-center text-ink-fg">
+                  <div className="aspect-video rounded-2xl bg-neutral-950 flex items-center justify-center text-ink-fg">
                     <div className="text-center px-6">
                       <Lock className="w-10 h-10 mx-auto mb-3 text-brand-300" />
                       <h3 className="text-xl font-bold tracking-tight mb-2">报名后解锁完整课程</h3>
-                      <p className="text-sm text-white/60 mb-6">加入课程后即可观看全部视频与配套资源</p>
+                      <p className="text-sm text-ink-fg/75 mb-6">加入课程后即可观看全部视频与配套资源</p>
                       {user ? (
                         <button
+                          type="button"
                           onClick={() => setPurchaseOpen(true)}
-                          className="px-6 py-2.5 rounded-md bg-brand-700 text-ink-fg font-medium text-sm hover:bg-brand-900 transition-colors"
+                          className="px-6 py-2.5 rounded-full bg-brand-700 text-ink-fg font-semibold text-sm hover:bg-brand-900 transition-colors"
                         >
                           {isFree ? '免费加入学习' : `立即购买 ¥${course.price}`}
                         </button>
                       ) : (
                         <Link
-                          to="/login"
-                          className="px-6 py-2.5 rounded-md bg-brand-700 text-ink-fg font-medium text-sm hover:bg-brand-900 transition-colors"
+                          to={`/auth/login?from=${encodeURIComponent(`/courses/${course.id}`)}`}
+                          className="inline-flex px-6 py-2.5 rounded-full bg-brand-700 text-ink-fg font-semibold text-sm hover:bg-brand-900 transition-colors"
                         >
                           登录后解锁
                         </Link>
@@ -686,9 +649,15 @@ export function CourseDetailPage() {
                     </div>
                   </div>
                 ) : activeLesson?.videoUrl ? (
-                  <div className="aspect-video rounded-lg bg-neutral-950 border border-neutral-200 overflow-hidden relative">
+                  <div className="aspect-video rounded-2xl bg-neutral-950 border border-neutral-200/80 overflow-hidden relative">
                     {isDirectVideoUrl(activeLesson.videoUrl) ? (
-                      <video src={activeLesson.videoUrl} title={activeLesson.title} className="w-full h-full" controls playsInline />
+                      <video
+                        src={activeLesson.videoUrl}
+                        title={activeLesson.title}
+                        className="w-full h-full"
+                        controls
+                        playsInline
+                      />
                     ) : (
                       <>
                         <iframe
@@ -703,7 +672,7 @@ export function CourseDetailPage() {
                           href={activeLesson.videoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="absolute top-3 right-3 z-10 rounded-md bg-neutral-0/95 text-neutral-900 px-3 py-1.5 text-xs font-medium border border-neutral-200 shadow-sm hover:bg-neutral-0"
+                          className="absolute top-3 right-3 z-10 rounded-full bg-neutral-0/95 text-neutral-900 px-3 py-1.5 text-xs font-medium border border-neutral-200 shadow-sm hover:bg-neutral-0"
                         >
                           无法播放？新窗口打开 ↗
                         </a>
@@ -711,111 +680,239 @@ export function CourseDetailPage() {
                     )}
                   </div>
                 ) : (
-                  <div className="aspect-video rounded-lg bg-neutral-0 border border-neutral-200 flex items-center justify-center text-neutral-500">
-                    <div className="text-center">
-                      <PlayCircle className="w-10 h-10 mx-auto mb-2 text-neutral-400" />
-                      <span className="text-sm">选择右侧课时开始观看</span>
+                  <div className="aspect-video rounded-2xl bg-neutral-0 border border-neutral-200/80 flex items-center justify-center text-neutral-500 p-6">
+                    <div className="text-center space-y-3">
+                      <PlayCircle className="w-10 h-10 mx-auto text-neutral-400" />
+                      <div className="text-sm text-neutral-600">
+                        {activeLesson ? '该课时暂无视频内容，可阅读课时说明或切换其他课时' : '选择右侧课时开始观看'}
+                      </div>
+                      {!activeLesson && firstPlayableLesson && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveLesson(firstPlayableLesson)}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-900 text-neutral-0 px-4 text-xs font-semibold hover:bg-neutral-800 transition-colors"
+                        >
+                          <PlayCircle className="w-3.5 h-3.5" />
+                          <span>开始学习第一节</span>
+                        </button>
+                      )}
                     </div>
+                  </div>
+                )}
+
+                {activeLesson && (
+                  <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 px-5 py-4">
+                    <div className="text-xs font-medium text-brand-700 mb-1">当前课时</div>
+                    <h3 className="text-base font-semibold text-neutral-900">{activeLesson.title}</h3>
+                    {activeLesson.description && (
+                      <p className="mt-1.5 text-sm text-neutral-600 leading-relaxed">
+                        {activeLesson.description}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
 
-              <div className="lg:col-span-1">
-                <div className="rounded-lg border border-neutral-200 bg-neutral-0 overflow-hidden">
-                  <div className="p-4 border-b border-neutral-200 bg-neutral-50/70">
-                    <div className="text-xs font-semibold text-neutral-700">课程目录</div>
-                  </div>
-                  {course.chapters.map((chapter) => (
-                    <div key={chapter.id} className="border-b border-neutral-200/70 last:border-b-0">
-                      <div className="px-4 py-2.5 bg-neutral-50 text-xs font-medium text-neutral-600">
-                        {chapter.title}
-                      </div>
-                      {chapter.lessons.map((lesson) => {
-                        const isCompleted = completedLessonIds.has(lesson.id);
-                        const locked = !lesson.isPreview && !isUnlocked;
-                        const active = activeLesson?.id === lesson.id;
-                        return (
-                          <div
-                            key={lesson.id}
-                            className={`flex items-center gap-2 px-3 py-2.5 border-t border-neutral-200/60 transition-colors ${
-                              active ? 'bg-brand-50 text-brand-900 dark:bg-brand-100' : 'hover:bg-neutral-50'
-                            }`}
-                          >
-                            <button
-                              onClick={() => {
-                                setActiveLesson(lesson);
-                                setActiveTab('video');
-                              }}
-                              disabled={locked}
-                              className="flex items-center gap-2 flex-1 min-w-0 text-left text-sm disabled:cursor-not-allowed"
-                            >
-                              {locked ? (
-                                <Lock className="w-3.5 h-3.5 shrink-0" />
-                              ) : isCompleted ? (
-                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                              ) : (
-                                <PlayCircle className="w-3.5 h-3.5 shrink-0" />
-                              )}
-                              <span className="line-clamp-1 text-xs font-medium">{lesson.title}</span>
-                            </button>
-                            {user && !locked && (
-                              <button
-                                onClick={() => completeLessonMutation.mutate(lesson.id)}
-                                disabled={isCompleted || completeLessonMutation.isPending}
-                                className={`shrink-0 p-1 transition-colors ${
-                                  isCompleted ? 'text-neutral-900' : 'text-neutral-400 hover:text-neutral-900'
-                                }`}
-                                title={isCompleted ? '已完成' : '标记完成'}
-                              >
-                                {isCompleted ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Circle className="w-3.5 h-3.5" />}
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
+              <div className="lg:col-span-5">
+                <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 overflow-hidden">
+                  <div className="px-4 py-3.5 border-b border-neutral-200/70 bg-neutral-50/70 flex items-center justify-between">
+                    <div className="text-sm font-semibold text-neutral-900">课程目录</div>
+                    <div className="text-xs text-neutral-500 tabular-nums">
+                      {course.chapters.length} 个模块 · {totalLessons} 课时
                     </div>
-                  ))}
+                  </div>
+                  {course.chapters.length === 0 ? (
+                    <div className="p-8 text-center text-sm text-neutral-500">暂无课程大纲</div>
+                  ) : (
+                    course.chapters.map((chapter, ci) => (
+                      <div key={chapter.id} className="border-b border-neutral-200/70 last:border-b-0">
+                        <div className="px-4 py-2.5 bg-neutral-50 flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-neutral-800 truncate">
+                            模块 {String(ci + 1).padStart(2, '0')} · {chapter.title}
+                          </span>
+                          <span className="text-[11px] text-neutral-500 shrink-0 tabular-nums">
+                            {chapter.lessons.length} 课时
+                          </span>
+                        </div>
+                        {chapter.lessons.map((lesson) => {
+                          const isCompleted = completedLessonIds.has(lesson.id);
+                          const locked = !lesson.isPreview && !isUnlocked;
+                          const active = activeLesson?.id === lesson.id;
+                          return (
+                            <div
+                              key={lesson.id}
+                              className={`flex items-center gap-2 px-3.5 py-2.5 border-t border-neutral-200/60 transition-colors ${
+                                active ? 'bg-brand-50 text-brand-900' : 'hover:bg-neutral-50'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveLesson(lesson);
+                                  setActiveTab('syllabus');
+                                }}
+                                disabled={locked}
+                                className="flex items-center gap-2.5 flex-1 min-w-0 text-left text-sm disabled:cursor-not-allowed disabled:opacity-60"
+                              >
+                                {locked ? (
+                                  <Lock className="w-3.5 h-3.5 shrink-0 text-neutral-400" />
+                                ) : isCompleted ? (
+                                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-brand-700" />
+                                ) : (
+                                  <PlayCircle className="w-3.5 h-3.5 shrink-0 text-neutral-500" />
+                                )}
+                                <span className="line-clamp-1 text-xs sm:text-sm font-medium text-neutral-800">
+                                  {lesson.title}
+                                </span>
+                                {lesson.isPreview && !isUnlocked && (
+                                  <span className="shrink-0 rounded-full bg-brand-50 text-brand-700 px-2 py-0.5 text-[10px] font-medium">
+                                    试看
+                                  </span>
+                                )}
+                              </button>
+                              {user && !locked && (
+                                <button
+                                  type="button"
+                                  onClick={() => completeLessonMutation.mutate(lesson.id)}
+                                  disabled={isCompleted || completeLessonMutation.isPending}
+                                  className={`shrink-0 p-1 transition-colors ${
+                                    isCompleted ? 'text-brand-700' : 'text-neutral-400 hover:text-neutral-900'
+                                  }`}
+                                  title={isCompleted ? '已完成' : '标记完成'}
+                                >
+                                  {isCompleted ? (
+                                    <CheckCircle2 className="w-4 h-4" />
+                                  ) : (
+                                    <Circle className="w-4 h-4" />
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </div>
           </TabPanel>
 
-          <TabPanel value={activeTab} tabKey="resources" idPrefix="course-detail">
-            <div>
-              {resourcesByChapter.length === 0 ? (
-                <div className="text-center py-24 text-neutral-600">暂无附加资源</div>
+          <TabPanel value={safeTab} tabKey="instructors" idPrefix="course-detail">
+            <div className="max-w-3xl space-y-4">
+              {course.courseLinks && course.courseLinks.length > 0 ? (
+                course.courseLinks.map((link) => (
+                  <Link
+                    key={link.id}
+                    to={`/instructors/${link.instructor.slug}`}
+                    className="group flex items-start gap-4 rounded-2xl border border-neutral-200/80 bg-neutral-0 p-5 transition-all hover:border-neutral-300 hover:shadow-sm"
+                  >
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-700 text-xl font-bold text-ink-fg">
+                      {link.instructor.avatarUrl ? (
+                        <img
+                          src={link.instructor.avatarUrl}
+                          alt={`${link.instructor.name} 头像`}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        link.instructor.name.charAt(0)
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-base font-semibold text-neutral-900 group-hover:text-brand-700 transition-colors">
+                          {link.instructor.name}
+                        </span>
+                        <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-medium text-brand-700">
+                          {link.role === 'mentor' ? '导师' : link.isPrimary ? '主讲' : '讲师'}
+                        </span>
+                      </div>
+                      {link.instructor.title && (
+                        <p className="mt-1 text-xs text-neutral-500">
+                          {[link.instructor.title, link.instructor.company].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
+                      {link.instructor.headline && (
+                        <p className="mt-2 text-sm leading-relaxed text-neutral-700">
+                          {link.instructor.headline}
+                        </p>
+                      )}
+                      {link.instructor.expertiseLinks.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {link.instructor.expertiseLinks.slice(0, 4).map(({ expertise }) => (
+                            <span
+                              key={expertise.id}
+                              className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-neutral-600"
+                            >
+                              {expertise.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-neutral-400 group-hover:text-brand-700" />
+                  </Link>
+                ))
               ) : (
-                <div className="border border-neutral-900">
+                <div className="flex items-center gap-4 rounded-2xl border border-neutral-200/80 bg-neutral-0 p-5">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-700 text-lg font-bold text-ink-fg">
+                    {course.instructor.charAt(0)}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-base font-semibold text-neutral-900">{course.instructor}</div>
+                    <div className="text-xs text-neutral-500 mt-0.5">课程主讲人</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </TabPanel>
+
+          <TabPanel value={safeTab} tabKey="resources" idPrefix="course-detail">
+            <div className="max-w-4xl">
+              {resourcesByChapter.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-0 py-16 text-center text-sm text-neutral-500">
+                  暂无附加学习资源
+                </div>
+              ) : (
+                <div className="space-y-4">
                   {resourcesByChapter.map(({ chapter, lessons }, ci) => (
-                    <div key={chapter.id} className={ci < resourcesByChapter.length - 1 ? 'border-b border-neutral-900' : ''}>
-                      <div className="p-4 bg-neutral-950 text-ink-fg">
-                        <div className="text-[10px] font-bold uppercase tracking-widest text-white/50 mb-1">
+                    <div
+                      key={chapter.id}
+                      className="rounded-2xl border border-neutral-200/80 bg-neutral-0 overflow-hidden"
+                    >
+                      <div className="px-5 py-3.5 bg-neutral-50 border-b border-neutral-200/70">
+                        <div className="text-[11px] font-mono font-semibold text-brand-700 mb-0.5">
                           模块 {String(ci + 1).padStart(2, '0')}
                         </div>
-                        <div className="text-base font-bold tracking-tight">{chapter.title}</div>
+                        <div className="text-sm font-semibold text-neutral-900">{chapter.title}</div>
                       </div>
-                      <div>
+                      <div className="divide-y divide-neutral-200/70">
                         {lessons.flatMap((lesson) =>
                           lesson.resources.map((res) => {
                             const locked = res.isLocked && !isUnlocked;
                             const content = (
                               <>
-                              <div className="shrink-0 w-9 h-9 bg-neutral-950 text-ink-fg flex items-center justify-center">
-                                {locked ? <Lock className="w-4 h-4" /> : resourceIcon(res.type)}
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="text-sm font-bold tracking-tight truncate">{res.title}</div>
-                                <div className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">
-                                  {lesson.title} · {resourceLabel(res.type)}
+                                <div className="shrink-0 w-9 h-9 rounded-xl bg-neutral-100 text-neutral-700 flex items-center justify-center">
+                                  {locked ? <Lock className="w-4 h-4 text-neutral-500" /> : resourceIcon(res.type)}
                                 </div>
-                              </div>
-                              <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 group-hover:text-neutral-900">
-                                {locked ? '报名后解锁' : 'Open →'}
-                              </span>
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-sm font-semibold text-neutral-900 truncate">
+                                    {res.title}
+                                  </div>
+                                  <div className="text-xs text-neutral-500 mt-0.5">
+                                    {lesson.title} · {resourceLabel(res.type)}
+                                  </div>
+                                </div>
+                                <span className="text-xs font-medium text-neutral-600 group-hover:text-brand-700 shrink-0">
+                                  {locked ? '报名后解锁' : '打开资源 →'}
+                                </span>
                               </>
                             );
                             return locked ? (
-                              <div key={res.id} className="flex items-center gap-4 px-4 py-3 border-t border-neutral-100 bg-neutral-50">
+                              <div
+                                key={res.id}
+                                className="flex items-center gap-3.5 px-5 py-3.5 bg-neutral-50/50"
+                              >
                                 {content}
                               </div>
                             ) : (
@@ -824,7 +921,7 @@ export function CourseDetailPage() {
                                 href={res.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex items-center gap-4 px-4 py-3 border-t border-neutral-100 bg-neutral-0 hover:bg-neutral-50 transition-colors group"
+                                className="flex items-center gap-3.5 px-5 py-3.5 bg-neutral-0 hover:bg-neutral-50 transition-colors group"
                               >
                                 {content}
                               </a>
@@ -839,30 +936,37 @@ export function CourseDetailPage() {
             </div>
           </TabPanel>
 
-          <TabPanel value={activeTab} tabKey="practices" idPrefix="course-detail">
+          <TabPanel value={safeTab} tabKey="practices" idPrefix="course-detail">
             {!isUnlocked ? (
-              <div className="text-center py-24 bg-neutral-0 border border-neutral-900">
-                <Lock className="w-10 h-10 mx-auto mb-4 text-neutral-600" />
-                <div className="text-lg font-bold tracking-tighter mb-2">报名后解锁实践项目</div>
-                <p className="text-sm text-neutral-600 mb-6">完成真实项目，把课程知识变成可展示的成果。</p>
+              <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 text-center py-16 px-6 max-w-2xl mx-auto">
+                <Lock className="w-10 h-10 mx-auto mb-3 text-neutral-400" />
+                <div className="text-lg font-semibold tracking-tight text-neutral-900 mb-2">
+                  报名后解锁实践项目
+                </div>
+                <p className="text-sm text-neutral-600 mb-6">
+                  完成真实项目，把课程知识变成可展示的成果。
+                </p>
                 {user ? (
                   <button
+                    type="button"
                     onClick={() => setPurchaseOpen(true)}
-                    className="px-6 py-3 bg-neutral-950 text-ink-fg font-bold uppercase tracking-widest text-xs hover:bg-neutral-950/85"
+                    className="inline-flex h-10 items-center rounded-full bg-neutral-900 text-neutral-0 px-6 text-sm font-semibold hover:bg-neutral-800 transition-colors"
                   >
-                    {isFree ? 'Free Enroll' : `Buy ¥${course.price}`}
+                    {isFree ? '免费加入学习' : `立即购买 ¥${course.price}`}
                   </button>
                 ) : (
                   <Link
-                    to="/auth/login"
-                    className="inline-flex px-6 py-3 bg-neutral-950 text-ink-fg font-bold uppercase tracking-widest text-xs hover:bg-neutral-950/85"
+                    to={`/auth/login?from=${encodeURIComponent(`/courses/${course.id}`)}`}
+                    className="inline-flex h-10 items-center rounded-full bg-neutral-900 text-neutral-0 px-6 text-sm font-semibold hover:bg-neutral-800 transition-colors"
                   >
-                    Login
+                    登录后解锁
                   </Link>
                 )}
               </div>
             ) : practiceProjects.length === 0 ? (
-              <div className="text-center py-24 text-neutral-600">本课程暂未发布实践项目</div>
+              <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-0 py-16 text-center text-sm text-neutral-500">
+                本课程暂未发布实践项目
+              </div>
             ) : (
               <div className="grid gap-5 lg:grid-cols-2">
                 {practiceProjects.map((project, index) => {
@@ -870,47 +974,66 @@ export function CourseDetailPage() {
                   const completed = completion?.status === 'completed';
                   const started = !!completion;
                   return (
-                    <article key={project.id} className="border border-neutral-900 bg-neutral-0 flex flex-col">
-                      <div className="p-5 border-b border-neutral-900 flex items-start justify-between gap-4">
+                    <article
+                      key={project.id}
+                      className="rounded-2xl border border-neutral-200/80 bg-neutral-0 flex flex-col overflow-hidden"
+                    >
+                      <div className="p-5 border-b border-neutral-200/70 flex items-start justify-between gap-4">
                         <div>
-                          <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-neutral-600 mb-2">
-                            Project {String(index + 1).padStart(2, '0')} · {project.difficulty}
+                          <div className="text-xs font-mono font-semibold text-brand-700 mb-1">
+                            项目 {String(index + 1).padStart(2, '0')} · {project.difficulty}
                           </div>
-                          <h3 className="text-xl font-bold tracking-tight">{project.title}</h3>
+                          <h3 className="text-base sm:text-lg font-bold tracking-tight text-neutral-900">
+                            {project.title}
+                          </h3>
                         </div>
-                        <span className={`shrink-0 px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${completed ? 'bg-neutral-950 text-white' : 'border border-neutral-900'}`}>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            completed
+                              ? 'bg-brand-50 text-brand-700'
+                              : started
+                                ? 'bg-cert-100 text-cert-700'
+                                : 'bg-neutral-100 text-neutral-600'
+                          }`}
+                        >
                           {completed ? '已完成' : started ? '进行中' : '未开始'}
                         </span>
                       </div>
                       <div className="p-5 flex-1 space-y-4">
                         <p className="text-sm leading-relaxed text-neutral-700">{project.description}</p>
-                        <div className="flex flex-wrap gap-3 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
-                          <span className="inline-flex items-center gap-1.5"><Clock3 className="w-3.5 h-3.5" /> {project.estimatedTime} min</span>
+                        <div className="flex flex-wrap gap-3 text-xs text-neutral-500">
+                          <span className="inline-flex items-center gap-1.5 tabular-nums">
+                            <Clock3 className="w-3.5 h-3.5" /> {project.estimatedTime} 分钟
+                          </span>
                           <span>{project.projectType.replaceAll('_', ' ')}</span>
                         </div>
                         {project.objectives && (
                           <div>
-                            <div className="text-[10px] font-bold uppercase tracking-widest mb-1">目标</div>
-                            <p className="text-sm whitespace-pre-line">{project.objectives}</p>
+                            <div className="text-xs font-semibold text-neutral-800 mb-1">目标</div>
+                            <p className="text-sm text-neutral-600 whitespace-pre-line">{project.objectives}</p>
                           </div>
                         )}
                         {project.requirements && (
                           <div>
-                            <div className="text-[10px] font-bold uppercase tracking-widest mb-1">要求</div>
-                            <p className="text-sm whitespace-pre-line">{project.requirements}</p>
+                            <div className="text-xs font-semibold text-neutral-800 mb-1">要求</div>
+                            <p className="text-sm text-neutral-600 whitespace-pre-line">{project.requirements}</p>
                           </div>
                         )}
                       </div>
-                      <div className="p-4 border-t border-neutral-900 flex flex-wrap gap-2">
+                      <div className="px-5 py-4 border-t border-neutral-200/70 bg-neutral-50/50 flex flex-wrap gap-2">
                         {!user ? (
-                          <Link to="/auth/login" className="px-4 py-2 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest">
+                          <Link
+                            to={`/auth/login?from=${encodeURIComponent(`/courses/${course.id}`)}`}
+                            className="inline-flex h-9 items-center rounded-full bg-neutral-900 text-neutral-0 px-4 text-xs font-semibold hover:bg-neutral-800 transition-colors"
+                          >
                             登录后开始
                           </Link>
                         ) : !started ? (
                           <button
+                            type="button"
                             onClick={() => startPracticeMutation.mutate(project.id)}
                             disabled={startPracticeMutation.isPending}
-                            className="px-4 py-2 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest disabled:opacity-50"
+                            className="inline-flex h-9 items-center rounded-full bg-neutral-900 text-neutral-0 px-4 text-xs font-semibold hover:bg-neutral-800 transition-colors disabled:opacity-50"
                           >
                             开始实践
                           </button>
@@ -920,15 +1043,16 @@ export function CourseDetailPage() {
                               href={project.projectUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="px-4 py-2 border border-neutral-900 text-[10px] font-bold uppercase tracking-widest hover:bg-neutral-100"
+                              className="inline-flex h-9 items-center rounded-full border border-neutral-300 bg-neutral-0 text-neutral-900 px-4 text-xs font-medium hover:bg-neutral-100 transition-colors"
                             >
                               打开项目 ↗
                             </a>
                             {!completed && (
                               <button
+                                type="button"
                                 onClick={() => completePracticeMutation.mutate(project.id)}
                                 disabled={completePracticeMutation.isPending}
-                                className="px-4 py-2 bg-neutral-950 text-ink-fg text-[10px] font-bold uppercase tracking-widest disabled:opacity-50"
+                                className="inline-flex h-9 items-center rounded-full bg-neutral-900 text-neutral-0 px-4 text-xs font-semibold hover:bg-neutral-800 transition-colors disabled:opacity-50"
                               >
                                 标记完成
                               </button>
@@ -944,7 +1068,7 @@ export function CourseDetailPage() {
           </TabPanel>
 
           {/* v1.9-alpha.2 (batch-7 A-05 续): Reviews tab — 列表 + 新评价表单 */}
-          <TabPanel value={activeTab} tabKey="reviews" idPrefix="course-detail">
+          <TabPanel value={safeTab} tabKey="reviews" idPrefix="course-detail">
             <ReviewsSection
               reviews={reviewsQuery.data?.items ?? []}
               isLoading={reviewsQuery.isLoading}
@@ -957,26 +1081,9 @@ export function CourseDetailPage() {
         </div>
       </section>
 
-      {/* v1.9-alpha.2 (batch-7 A-05 续): 相似课程 — tags footer 之上 */}
+      {/* v1.9-alpha.2 (batch-7 A-05 续): 相似课程 */}
       {similarQuery.data && similarQuery.data.length > 0 && (
         <SimilarCoursesSection courses={similarQuery.data} />
-      )}
-
-      {/* Tags footer */}
-      {tags.length > 0 && (
-        <section className="border-b border-neutral-900 bg-neutral-0">
-          <div className="max-w-7xl mx-auto px-6 py-8 flex flex-wrap items-center gap-3">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mr-2">Tags</span>
-            {tags.map((tag) => (
-              <span
-                key={tag}
-                className="px-3 py-1.5 border border-neutral-900 text-[10px] font-bold uppercase tracking-widest hover:bg-neutral-950 hover:text-ink-fg transition-colors"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        </section>
       )}
 
       {/* Toasts */}
@@ -984,12 +1091,12 @@ export function CourseDetailPage() {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`flex items-center gap-2 px-4 py-3 border-2 border-neutral-900 animate-in fade-in slide-in-from-right duration-300 ${
-              toast.type === 'points' ? 'bg-neutral-950 text-white' : 'bg-neutral-0 text-neutral-900'
+            className={`flex items-center gap-2 px-4 py-3 rounded-xl border border-neutral-200 shadow-lg animate-in fade-in slide-in-from-right duration-300 ${
+              toast.type === 'points' ? 'bg-neutral-900 text-neutral-0' : 'bg-neutral-0 text-neutral-900'
             }`}
           >
             {toast.type === 'points' ? <Star className="w-4 h-4" /> : <Award className="w-4 h-4" />}
-            <span className="text-sm font-bold tracking-tight">{toast.message}</span>
+            <span className="text-sm font-semibold tracking-tight">{toast.message}</span>
           </div>
         ))}
       </div>
@@ -1042,36 +1149,36 @@ function ReviewsSection({
           <p className="text-sm text-red-700">评价加载失败,请刷新重试</p>
         )}
         {!isLoading && !isError && reviews.length === 0 && (
-          <div className="border border-dashed border-neutral-900 p-6 text-center">
-            <p className="text-sm text-neutral-600">暂无评价 — 学完课程后回来分享你的体验</p>
+          <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-0 p-6 text-center">
+            <p className="text-sm text-neutral-500">暂无评价 — 学完课程后回来分享你的体验</p>
           </div>
         )}
         {reviews.map((r) => (
-          <article key={r.id} className="border border-neutral-900 p-5 bg-neutral-0">
+          <article key={r.id} className="rounded-2xl border border-neutral-200/80 p-5 bg-neutral-0">
             <header className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-8 h-8 rounded-full bg-neutral-950 text-ink-fg text-xs font-bold uppercase flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-full bg-brand-700 text-ink-fg text-xs font-bold uppercase flex items-center justify-center shrink-0">
                   {r.user.name.slice(0, 1)}
                 </span>
                 <div className="min-w-0">
-                  <div className="text-sm font-bold truncate">{r.user.name}</div>
-                  <div className="text-xs text-neutral-600">
+                  <div className="text-sm font-semibold truncate">{r.user.name}</div>
+                  <div className="text-xs text-neutral-500">
                     {new Date(r.createdAt).toLocaleDateString()}
                   </div>
                 </div>
               </div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-amber-600 shrink-0">
+              <div className="text-xs font-semibold text-amber-600 shrink-0">
                 {'★'.repeat(r.rating)}
                 <span className="text-neutral-300">{'★'.repeat(5 - r.rating)}</span>
               </div>
             </header>
-            <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{r.content}</p>
+            <p className="text-sm leading-relaxed whitespace-pre-wrap break-words text-neutral-700">{r.content}</p>
             <footer className="mt-3 flex items-center gap-2">
               <button
                 type="button"
                 disabled={helpful.isPending}
                 onClick={() => helpful.mutate(r.id)}
-                className="text-[10px] font-bold uppercase tracking-widest border border-neutral-900 px-3 py-1.5 hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-50"
+                className="text-xs font-medium rounded-full border border-neutral-200 px-3 py-1 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors disabled:opacity-50"
               >
                 有用 ({r.helpful})
               </button>
@@ -1081,12 +1188,12 @@ function ReviewsSection({
       </div>
 
       <aside className="space-y-4">
-        <div className="border border-neutral-900 p-5 bg-neutral-0">
-          <h3 className="text-[10px] font-bold uppercase tracking-widest mb-3">写评价</h3>
+        <div className="rounded-2xl border border-neutral-200/80 p-5 bg-neutral-0">
+          <h3 className="text-sm font-semibold text-neutral-900 mb-3">写评价</h3>
           {loggedIn ? (
             <form onSubmit={onSubmit} className="space-y-3">
               <div>
-                <span className="block text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">评分</span>
+                <span className="block text-xs font-medium text-neutral-500 mb-1">评分</span>
                 <div className="flex gap-1" role="radiogroup" aria-label="评分">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <button
@@ -1103,28 +1210,28 @@ function ReviewsSection({
                 </div>
               </div>
               <label className="block">
-                <span className="block text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-1">内容 (≥5 字)</span>
+                <span className="block text-xs font-medium text-neutral-500 mb-1">内容（至少 5 字）</span>
                 <textarea
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   minLength={5}
                   rows={4}
                   placeholder="说说你对这门课的看法"
-                  className="w-full border border-neutral-900 p-2 text-sm bg-neutral-0"
+                  className="w-full rounded-xl border border-neutral-300 p-2.5 text-sm bg-neutral-0 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"
                   data-testid="review-content"
                 />
               </label>
               <button
                 type="submit"
                 disabled={creating.isPending || content.trim().length < 5}
-                className="w-full bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest py-3 disabled:opacity-50"
+                className="w-full rounded-full bg-neutral-900 text-neutral-0 text-xs font-semibold py-2.5 hover:bg-neutral-800 transition-colors disabled:opacity-50"
               >
                 {creating.isPending ? '提交中…' : '提交评价'}
               </button>
             </form>
           ) : (
             <div className="text-xs text-neutral-600">
-              <a href={`/auth/login?from=${encodeURIComponent(window.location.pathname)}`} className="underline">
+              <a href={`/auth/login?from=${encodeURIComponent(window.location.pathname)}`} className="font-medium text-brand-700 underline">
                 登录
               </a>{' '}
               后即可写评价
@@ -1147,35 +1254,37 @@ function SimilarCoursesSection({
     title: string;
     thumbnail: string;
     level: string;
+    tags?: string;
     ratingAvg: number;
     ratingCount: number;
   }>;
 }) {
   return (
-    <section className="border-b border-neutral-900 bg-neutral-0">
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        <h3 className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 mb-4">
+    <section className="bg-neutral-50 py-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h3 className="text-base font-semibold text-neutral-900 mb-4">
           相关课程
         </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           {courses.map((c) => (
             <Link
               key={c.id}
               to={`/courses/${c.id}`}
-              className="group block border border-neutral-900 bg-neutral-0 hover:bg-neutral-100 transition-colors"
+              className="group block rounded-2xl border border-neutral-200/80 bg-neutral-0 p-2.5 hover:border-neutral-300 hover:shadow-sm transition-all"
             >
-              <div className="aspect-video bg-neutral-950 overflow-hidden">
-                <img
-                  src={c.thumbnail}
-                  alt={c.title}
-                  loading="lazy"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                />
-              </div>
-              <div className="p-3">
-                <h4 className="text-xs font-bold line-clamp-2 leading-tight">{c.title}</h4>
-                <p className="mt-1 text-[10px] text-neutral-600">
-                  {c.ratingCount > 0 ? `★ ${c.ratingAvg.toFixed(1)} (${c.ratingCount})` : '新课程'}
+              <CourseCoverArt
+                variant="card"
+                title={c.title}
+                thumbnail={c.thumbnail}
+                tags={c.tags}
+                className="aspect-[16/10] h-auto max-h-32 rounded-xl"
+              />
+              <div className="pt-2.5 px-1">
+                <h4 className="text-xs sm:text-sm font-semibold text-neutral-900 group-hover:text-brand-700 transition-colors line-clamp-2 leading-snug">
+                  {c.title}
+                </h4>
+                <p className="mt-1 text-[11px] text-neutral-500">
+                  {c.ratingCount > 0 ? `★ ${c.ratingAvg.toFixed(1)} (${c.ratingCount})` : '推荐课程'}
                 </p>
               </div>
             </Link>

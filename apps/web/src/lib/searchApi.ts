@@ -101,8 +101,7 @@ function mapDegree(d: DegreeSearchRaw): SearchResult {
 function mapHackathon(h: { id: string; title: string; description?: string; status?: string; startDate?: string | Date; location?: string | null }): SearchResult {
   let badge = '即将开始';
   if (h.status === 'active') badge = '进行中';
-  else if (h.status === 'judging') badge = '评审中';
-  else if (h.status === 'finished') badge = '已结束';
+  else if (h.status === 'judging' || h.status === 'finished') badge = '已结束';
   else if (h.status === 'cancelled') badge = '已取消';
   return {
     type: 'hackathon',

@@ -10,6 +10,7 @@ import { AuditLogService } from '../audit/audit-log.service';
 import { HackathonStatus, Prisma, ReviewStatus, SubmissionStatus } from '@prisma/client';
 import { NotificationService } from '../notification/notification.service';
 import { UploadsService } from '../uploads/uploads.service';
+import { PointsService } from '../points/points.service';
 
 // Mock PrismaService. hackathons.service hits many tables; we lazy-add the
 // ones we use as we go. For $transaction (createTeam), we mirror orders.spec:
@@ -54,6 +55,17 @@ const mockPrisma: any = {
     findMany: jest.fn(),
     create: jest.fn(),
   },
+  user: {
+    findUnique: jest.fn(),
+  },
+  hackathonInvitation: {
+    findFirst: jest.fn(),
+    findMany: jest.fn(),
+    findUnique: jest.fn(),
+    count: jest.fn(),
+    create: jest.fn(),
+    update: jest.fn(),
+  },
   $queryRawUnsafe: jest.fn(),
 };
 mockPrisma.$transaction = jest.fn(async (cb: (tx: any) => any) => cb(mockPrisma));
@@ -63,6 +75,7 @@ const mockAuditLog: any = {
 };
 
 const mockNotifications: any = { create: jest.fn() };
+const mockPoints: any = { award: jest.fn() };
 const mockUploads: any = {
   getRegistrationAttachmentUrl: jest.fn(),
   getSubmissionAttachmentUrl: jest.fn(),
@@ -104,9 +117,18 @@ describe('HackathonsService', () => {
     mockPrisma.submission.update.mockReset();
     mockPrisma.announcement.findMany.mockReset();
     mockPrisma.announcement.create.mockReset();
+    mockPrisma.user.findUnique.mockReset();
+    mockPrisma.hackathonInvitation.findFirst.mockReset();
+    mockPrisma.hackathonInvitation.findMany.mockReset();
+    mockPrisma.hackathonInvitation.findUnique.mockReset();
+    mockPrisma.hackathonInvitation.count.mockReset();
+    mockPrisma.hackathonInvitation.create.mockReset();
+    mockPrisma.hackathonInvitation.update.mockReset();
     mockAuditLog.log.mockClear();
     mockNotifications.create.mockReset();
     mockNotifications.create.mockResolvedValue({ id: 'n1' });
+    mockPoints.award.mockReset();
+    mockPoints.award.mockResolvedValue({ id: 'pt-1' });
     mockUploads.getRegistrationAttachmentUrl.mockReset();
     mockUploads.getSubmissionAttachmentUrl.mockReset();
     mockUploads.verifyPrivateAttachment.mockReset();
@@ -125,6 +147,7 @@ describe('HackathonsService', () => {
         { provide: AuditLogService, useValue: mockAuditLog },
         { provide: NotificationService, useValue: mockNotifications },
         { provide: UploadsService, useValue: mockUploads },
+        { provide: PointsService, useValue: mockPoints },
       ],
     }).compile();
     return module.get<HackathonsService>(HackathonsService);
@@ -218,6 +241,107 @@ describe('HackathonsService', () => {
           action: 'HACKATHON_CREATE',
           entity: 'hackathon',
           entityId: 'h1',
+        }),
+      );
+    });
+
+    it('应持久化并修剪 tagline 与 portraitBannerUrl，空白或未提供时存为 null', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.create.mockResolvedValue({
+        id: 'h2',
+        title: 'Poster Hack',
+        tagline: '48 小时创造 AI Agent',
+        portraitBannerUrl: '/images/hackathons/poster-agent-portrait.png',
+      });
+
+      const result = await service.create(
+        {
+          title: 'Poster Hack',
+          tagline: '  48 小时创造 AI Agent  ',
+          description: 'desc',
+          portraitBannerUrl: '  /images/hackathons/poster-agent-portrait.png  ',
+          startDate: '2026-08-01T00:00:00.000Z',
+          endDate: '2026-08-15T00:00:00.000Z',
+        } as any,
+        'organizer-1',
+      );
+
+      expect(result).toMatchObject({
+        tagline: '48 小时创造 AI Agent',
+        portraitBannerUrl: '/images/hackathons/poster-agent-portrait.png',
+      });
+      expect(mockPrisma.hackathon.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tagline: '48 小时创造 AI Agent',
+            portraitBannerUrl: '/images/hackathons/poster-agent-portrait.png',
+          }),
+        }),
+      );
+    });
+  });
+
+  // ============================================================
+  // update
+  // ============================================================
+  describe('update', () => {
+    it('应支持更新并在传入空字符串或 null 时将 tagline 与 portraitBannerUrl 清空为 null', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        title: 'AI Hack 2026',
+        startDate: new Date('2026-08-01T00:00:00.000Z'),
+        endDate: new Date('2026-08-15T00:00:00.000Z'),
+        registerDeadline: null,
+        submissionDeadline: null,
+        minTeamSize: 1,
+        maxTeamSize: 5,
+      });
+      mockPrisma.hackathon.update
+        .mockResolvedValueOnce({
+          id: 'h1',
+          tagline: '新标语',
+          portraitBannerUrl: 'https://cdn.example.com/portrait.png',
+        })
+        .mockResolvedValueOnce({
+          id: 'h1',
+          tagline: null,
+          portraitBannerUrl: null,
+        });
+
+      const updated = await service.update('h1', {
+        tagline: '  新标语  ',
+        portraitBannerUrl: '  https://cdn.example.com/portrait.png  ',
+      });
+      expect(updated).toMatchObject({
+        tagline: '新标语',
+        portraitBannerUrl: 'https://cdn.example.com/portrait.png',
+      });
+      expect(mockPrisma.hackathon.update).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tagline: '新标语',
+            portraitBannerUrl: 'https://cdn.example.com/portrait.png',
+          }),
+        }),
+      );
+
+      const cleared = await service.update('h1', {
+        tagline: '',
+        portraitBannerUrl: null,
+      });
+      expect(cleared).toMatchObject({
+        tagline: null,
+        portraitBannerUrl: null,
+      });
+      expect(mockPrisma.hackathon.update).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tagline: null,
+            portraitBannerUrl: null,
+          }),
         }),
       );
     });
@@ -982,6 +1106,203 @@ describe('HackathonsService', () => {
         service.judgeSubmission('h1', 's-bad', { score: 50 }),
       ).rejects.toThrow(NotFoundException);
       expect(mockPrisma.submission.update).not.toHaveBeenCalled();
+    });
+  });
+
+  // ============================================================
+  // invitations
+  // ============================================================
+  describe('invitations', () => {
+    it('未开启人员邀请的黑客松拒绝生成邀请', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h-closed-invite',
+        title: '仅公开活动',
+        status: HackathonStatus.upcoming,
+        allowInvitations: false,
+      });
+
+      await expect(service.createInvitation('u1', 'h-closed-invite', {})).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('未指定邮箱时生成可复用分享链接，重复调用返回同一链接', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        title: 'RAG 黑客松',
+        status: HackathonStatus.upcoming,
+        allowInvitations: true,
+      });
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        name: 'Alice',
+        email: 'alice@example.com',
+      });
+      mockPrisma.hackathonInvitation.findFirst.mockResolvedValueOnce(null);
+      mockPrisma.hackathonInvitation.create.mockResolvedValueOnce({
+        id: 'inv-link',
+        hackathonId: 'h1',
+        inviterId: 'u1',
+        inviteeEmail: null,
+        token: 'tok-1',
+        status: 'pending',
+      });
+
+      const first = await service.createInvitation('u1', 'h1', {});
+      expect(first.token).toBe('tok-1');
+
+      mockPrisma.hackathonInvitation.findFirst.mockResolvedValueOnce(first);
+      const second = await service.createInvitation('u1', 'h1', {});
+      expect(second.id).toBe('inv-link');
+      expect(mockPrisma.hackathonInvitation.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('邮件邀请：规范化邮箱、不能邀请自己、存在站内用户时发送通知', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        title: 'Agent 黑客松',
+        status: HackathonStatus.upcoming,
+        allowInvitations: true,
+      });
+      mockPrisma.user.findUnique
+        .mockResolvedValueOnce({ id: 'u1', name: 'Alice', email: 'alice@example.com' })
+        .mockResolvedValueOnce({ id: 'u1', name: 'Alice', email: 'alice@example.com' })
+        .mockResolvedValueOnce({ id: 'u2', name: 'Bob', email: 'bob@example.com' });
+
+      await expect(
+        service.createInvitation('u1', 'h1', { inviteeEmail: ' ALICE@example.com ' }),
+      ).rejects.toThrow(BadRequestException);
+
+      mockPrisma.hackathonInvitation.findFirst.mockResolvedValue(null);
+      mockPrisma.hackathonInvitation.create.mockResolvedValue({
+        id: 'inv-email',
+        hackathonId: 'h1',
+        inviterId: 'u1',
+        inviteeEmail: 'bob@example.com',
+        inviteeUserId: 'u2',
+        token: 'tok-bob',
+        status: 'pending',
+      });
+
+      const created = await service.createInvitation('u1', 'h1', {
+        inviteeEmail: ' BOB@Example.com ',
+        message: '一起来参加！',
+      });
+
+      expect(created.id).toBe('inv-email');
+      expect(mockNotifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'u2',
+          type: 'hackathon',
+          linkUrl: '/hackathons/h1?invite=tok-bob',
+        }),
+      );
+    });
+
+    it('撤销邀请：仅创建者或管理员可撤销', async () => {
+      service = await buildService();
+      mockPrisma.hackathonInvitation.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        hackathonId: 'h1',
+        inviterId: 'u1',
+        status: 'pending',
+      });
+
+      await expect(
+        service.revokeInvitation('h1', 'inv-1', 'u2', false),
+      ).rejects.toThrow(ForbiddenException);
+
+      mockPrisma.hackathonInvitation.update.mockResolvedValue({
+        id: 'inv-1',
+        status: 'revoked',
+      });
+      const revoked = await service.revokeInvitation('h1', 'inv-1', 'u1', false);
+      expect(revoked.status).toBe('revoked');
+    });
+
+    it('报名成功后自动接受邀请并按活动配置发放积分奖励（遵守人数上限）', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique
+        .mockResolvedValueOnce({
+          id: 'h1',
+          title: 'RAG 黑客松',
+          status: HackathonStatus.upcoming,
+          registrationMode: 'internal',
+          registrationFields: [],
+          registerDeadline: null,
+        })
+        .mockResolvedValueOnce({
+          allowInvitations: true,
+          inviteRewardEnabled: true,
+          inviteRewardPoints: 50,
+          inviteRewardMaxCount: 5,
+        });
+      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue(null);
+      mockPrisma.hackathonRegistration.create.mockResolvedValue({
+        id: 'reg-1',
+        hackathonId: 'h1',
+        userId: 'u2',
+        status: 'registered',
+      });
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'u2',
+        name: 'Bob',
+        email: 'bob@example.com',
+      });
+      mockPrisma.hackathonInvitation.findMany.mockResolvedValue([
+        {
+          id: 'inv-email',
+          hackathonId: 'h1',
+          inviterId: 'u1',
+          inviteeEmail: 'bob@example.com',
+          message: '快来',
+          status: 'pending',
+        },
+        {
+          id: 'inv-link',
+          hackathonId: 'h1',
+          inviterId: 'u3',
+          inviteeEmail: null,
+          message: null,
+          status: 'pending',
+        },
+      ]);
+      mockPrisma.hackathonInvitation.findFirst.mockResolvedValue(null);
+      mockPrisma.hackathonInvitation.count.mockResolvedValueOnce(1).mockResolvedValueOnce(5);
+      mockPrisma.hackathonInvitation.update.mockResolvedValue({ id: 'inv-email', status: 'accepted' });
+      mockPrisma.hackathonInvitation.create.mockResolvedValue({ id: 'inv-link-accepted', status: 'accepted' });
+
+      await service.register('u2', 'h1', {}, 'share-tok');
+
+      expect(mockPrisma.hackathonInvitation.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'inv-email' },
+          data: expect.objectContaining({ status: 'accepted', inviteeUserId: 'u2' }),
+        }),
+      );
+      expect(mockPrisma.hackathonInvitation.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            hackathonId: 'h1',
+            inviterId: 'u3',
+            inviteeUserId: 'u2',
+            status: 'accepted',
+          }),
+        }),
+      );
+      // u1 已奖励 1 < 上限 5，获 50 积分；u3 已达上限 5，不再发放积分
+      expect(mockPoints.award).toHaveBeenCalledTimes(1);
+      expect(mockPoints.award).toHaveBeenCalledWith(
+        'u1',
+        50,
+        '邀请好友报名黑客松「RAG 黑客松」',
+        'hackathon_invite',
+        'inv-email',
+      );
+      expect(mockNotifications.create).toHaveBeenCalledTimes(2);
     });
   });
 });

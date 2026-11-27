@@ -7,7 +7,7 @@ import { UploadsService } from './uploads.service';
 
 const mockPrisma: any = {
   user: { update: jest.fn() },
-  hackathon: { findUnique: jest.fn() },
+  hackathon: { findUnique: jest.fn(), update: jest.fn() },
   hackathonRegistration: { findUnique: jest.fn() },
   teamMember: { findMany: jest.fn() },
 };
@@ -243,5 +243,32 @@ describe('UploadsService', () => {
         key: pkey, name: 'cv.pdf', size: 2048, mimeType: 'application/pdf',
       }),
     ).rejects.toThrow('不匹配');
+  });
+
+  it('hackathon-portrait-banner: admin sign checks hackathon and complete writes back portraitBannerUrl', async () => {
+    const admin = { userId: 'admin-1', role: 'admin' };
+    const pkey = 'hackathons/posters-portrait/admin-1/123-poster.png';
+    mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h-1' });
+    mockStorage.presignUpload.mockResolvedValue({ uploadUrl: 'https://signed/put', key: pkey, expiresIn: 600 });
+
+    const signed = await service.sign(
+      { scope: 'hackathon-portrait-banner', filename: 'poster.png', mimeType: 'image/png', size: 1024, refId: 'h-1' },
+      admin,
+    );
+    expect(signed.scope).toBe('hackathon-portrait-banner');
+    expect(mockStorage.presignUpload.mock.calls[0][0]).toContain('hackathons/posters-portrait/admin-1/');
+
+    mockStorage.headObject.mockResolvedValue({ key: pkey, size: 1024, contentType: 'image/png' });
+    mockPrisma.hackathon.update.mockResolvedValue({ id: 'h-1', portraitBannerUrl: `https://assets.example.test/ai-academy/${pkey}` });
+
+    const completed = await service.complete(
+      { scope: 'hackathon-portrait-banner', key: pkey, refId: 'h-1' },
+      admin,
+    );
+    expect(completed.writtenBack).toBe(true);
+    expect(mockPrisma.hackathon.update).toHaveBeenCalledWith({
+      where: { id: 'h-1' },
+      data: { portraitBannerUrl: `https://assets.example.test/ai-academy/${pkey}` },
+    });
   });
 });

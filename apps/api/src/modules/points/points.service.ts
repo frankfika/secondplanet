@@ -63,7 +63,7 @@ export class PointsService {
     userId: string,
     amount: number,
     reason: string,
-    refType?: 'lesson' | 'practice' | 'badge' | 'enrollment' | null,
+    refType?: 'lesson' | 'practice' | 'badge' | 'enrollment' | 'hackathon_invite' | null,
     refId?: string | null,
     client?: Prisma.TransactionClient,
   ) {
@@ -92,7 +92,14 @@ export class PointsService {
           userId,
           amount,
           reason,
-          refType: (refType as 'lesson' | 'practice' | 'badge' | 'enrollment' | undefined) ?? null,
+          refType:
+            (refType as
+              | 'lesson'
+              | 'practice'
+              | 'badge'
+              | 'enrollment'
+              | 'hackathon_invite'
+              | undefined) ?? null,
           refId: refId ?? null,
         },
       });

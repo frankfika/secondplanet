@@ -88,14 +88,14 @@ const COMMANDS: CommandItem[] = [
   // ---- 仅 admin ----
   { id: 'admin-users', label: '用户管理 (admin)', roles: ['admin'], keywords: ['用户', 'user'], run: (n) => n('/admin/users') },
   { id: 'admin-courses', label: '课程管理 (admin)', roles: ['admin'], keywords: ['课程管理'], run: (n) => n('/admin/courses') },
-  { id: 'admin-degrees', label: '学位管理 (admin)', roles: ['admin'], keywords: ['学位'], run: (n) => n('/admin/degrees') },
+  { id: 'admin-degrees', label: '学习路径管理 (admin)', roles: ['admin'], keywords: ['学习路径', '路径', '学位'], run: (n) => n('/admin/degrees') },
   { id: 'admin-hackathons', label: '黑客松管理 (admin)', roles: ['admin'], keywords: ['黑客松'], run: (n) => n('/admin/hackathons') },
   // v1.9-alpha.2 (batch-9): 跳到批-8 新增的 tab (深链 query 参数)
   { id: 'admin-ai-runtime', label: 'AI 运行开关 (admin)', roles: ['admin'], keywords: ['ai', 'kill switch', '运行开关'], run: (n) => n('/admin/ai?tab=runtime') },
   { id: 'admin-ai-metrics', label: 'AI 指标 (admin)', roles: ['admin'], keywords: ['ai', '指标', 'metrics'], run: (n) => n('/admin/ai?tab=metrics') },
   { id: 'admin-ai-dlq', label: 'AI DLQ (admin)', roles: ['admin'], keywords: ['ai', 'dlq'], run: (n) => n('/admin/ai?tab=dlq') },
   { id: 'admin-badges', label: '徽章管理 (admin)', roles: ['admin'], keywords: ['徽章', 'badge'], run: (n) => n('/admin/badges') },
-  { id: 'admin-cms', label: 'CMS 列表 (admin)', roles: ['admin'], keywords: ['cms'], run: (n) => n('/admin/cms') },
+  { id: 'admin-cms', label: '系统设置 / CMS (admin)', roles: ['admin'], keywords: ['cms', '设置'], run: (n) => n('/admin/settings') },
 ];
 
 /** 把 query 转成命令过滤参数;`>` 前缀去掉并仅匹配命令。 */

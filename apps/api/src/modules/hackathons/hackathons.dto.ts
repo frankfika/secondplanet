@@ -10,6 +10,7 @@ import {
   IsArray,
   ArrayMaxSize,
   IsBoolean,
+  IsEmail,
   IsIn,
   IsObject,
   ValidateNested,
@@ -63,15 +64,25 @@ export class CreateHackathonDto {
   @IsString()
   title: string;
 
+  @ApiPropertyOptional({ description: '一句话亮点标语 (不超过 200 字)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  tagline?: string | null;
+
   @ApiProperty({ description: '黑客松描述' })
   @IsString()
   description: string;
 
-  @ApiPropertyOptional({ description: 'Banner 图片 URL (http/https)' })
+  @ApiPropertyOptional({ description: '活动海报 URL (http/https 或 /images/...)' })
   @IsOptional()
-  // 2026-07-24 P0: @SafeUrl 替换 @IsUrl, 限制 http(s) 防 javascript:/data:/file:
-  @SafeUrl({ optional: true, maxLength: 1000 })
+  @SafeUrl({ optional: true, maxLength: 1000, allowRelative: true })
   bannerUrl?: string;
+
+  @ApiPropertyOptional({ description: '竖版活动海报 URL (http/https 或 /images/...)' })
+  @IsOptional()
+  @SafeUrl({ optional: true, maxLength: 1000, allowRelative: true })
+  portraitBannerUrl?: string | null;
 
   @ApiPropertyOptional({ enum: HackathonStatus, description: '状态' })
   @IsOptional()
@@ -151,6 +162,36 @@ export class CreateHackathonDto {
   @ValidateNested({ each: true })
   @Type(() => HackathonFormFieldDto)
   registrationFields?: HackathonFormFieldDto[];
+
+  @ApiPropertyOptional({ description: '是否开启人员邀请功能' })
+  @IsOptional()
+  @IsBoolean()
+  allowInvitations?: boolean;
+
+  @ApiPropertyOptional({ description: '是否开启邀请奖励' })
+  @IsOptional()
+  @IsBoolean()
+  inviteRewardEnabled?: boolean;
+
+  @ApiPropertyOptional({ description: '每成功邀请 1 人奖励积分' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10000)
+  inviteRewardPoints?: number;
+
+  @ApiPropertyOptional({ description: '邀请奖励说明文案' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  inviteRewardText?: string | null;
+
+  @ApiPropertyOptional({ description: '单人最多可获奖励的邀请人数上限（0 或 null 表示不限）' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  inviteRewardMaxCount?: number | null;
 }
 
 export class UpdateHackathonDto extends PartialType(CreateHackathonDto) {}
@@ -159,6 +200,31 @@ export class RegisterHackathonDto {
   @ApiProperty({ description: '动态报名表答案，以字段 id 为键' })
   @IsObject()
   answers: Record<string, unknown>;
+
+  @ApiPropertyOptional({ description: '邀请令牌（来自好友邀请链接）' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  inviteToken?: string;
+}
+
+export class CreateHackathonInvitationDto {
+  @ApiPropertyOptional({ description: '被邀请人邮箱（为空时生成可分享的专属邀请链接）' })
+  @IsOptional()
+  @IsEmail({}, { message: '请输入有效的邮箱地址' })
+  inviteeEmail?: string;
+
+  @ApiPropertyOptional({ description: '被邀请人称呼' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  inviteeName?: string;
+
+  @ApiPropertyOptional({ description: '邀请附言' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  message?: string;
 }
 
 export class ReviewRegistrationDto {

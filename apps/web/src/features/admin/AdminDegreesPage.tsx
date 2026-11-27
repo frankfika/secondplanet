@@ -145,19 +145,19 @@ export function AdminDegreesPage() {
 
   const createMutation = useApiMutation({
     mutationFn: (payload: any) => api.post('/api/v1/degrees', payload),
-    successMessage: '学位已创建',
+    successMessage: '学习路径已创建',
     invalidateKeys: [['admin-degrees'], ['degrees']],
   });
 
-  // P2-4c: 学位更新 mutation
+  // P2-4c: 路径更新 mutation
   const updateMutation = useApiMutation({
     mutationFn: ({ id, payload }: { id: string; payload: any }) =>
       api.patch(`/api/v1/degrees/${id}`, payload),
-    successMessage: '学位已更新',
+    successMessage: '学习路径已更新',
     invalidateKeys: [['admin-degrees'], ['degrees']],
   });
 
-  // 学位 ↔ 课程 绑定 (覆盖式, 顺序敏感)
+  // 路径 ↔ 课程 绑定 (覆盖式, 顺序敏感)
   const linkCoursesMutation = useApiMutation({
     mutationFn: ({ id, courseIds }: { id: string; courseIds: string[] }) =>
       api.post(`/api/v1/degrees/${id}/courses`, {
@@ -169,7 +169,7 @@ export function AdminDegreesPage() {
 
   const deleteMutation = useApiMutation({
     mutationFn: (id: string) => api.delete(`/api/v1/degrees/${id}`),
-    successMessage: '学位已删除',
+    successMessage: '学习路径已删除',
     invalidateKeys: [['admin-degrees'], ['degrees']],
   });
 
@@ -218,19 +218,17 @@ export function AdminDegreesPage() {
       {/* Header */}
       <div className="flex items-end justify-between flex-wrap gap-4 mb-6">
         <div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-2">
-            / Admin · Degrees
-          </div>
-          <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">学位管理</h2>
+          <div className="text-xs font-semibold text-brand-700 mb-1">Admin · Learning Paths</div>
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">学习路径管理</h2>
         </div>
         <button
           onClick={() => {
             if (isFormOpen) resetForm();
             else setIsCreating(true);
           }}
-          className="inline-flex items-center gap-2 px-5 py-3 bg-neutral-950 text-ink-fg text-xs font-bold uppercase tracking-widest hover:bg-neutral-950/85 transition-colors"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-neutral-900 text-neutral-0 text-xs font-semibold hover:bg-neutral-800 transition-colors"
         >
-          <Plus className="w-4 h-4" /> {isFormOpen ? '取消' : '新增学位'}
+          <Plus className="w-4 h-4" /> {isFormOpen ? '取消' : '新增路径'}
         </button>
       </div>
 
@@ -421,53 +419,53 @@ export function AdminDegreesPage() {
       )}
 
       {/* Degree list */}
-      <div className="border-2 border-neutral-900 dark:border-neutral-800 bg-neutral-0 dark:bg-neutral-100">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 p-4 border-b-2 border-neutral-900 dark:border-neutral-800 text-[10px] font-bold uppercase tracking-widest text-neutral-600">
+      <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 overflow-hidden shadow-sm">
+        <div className="hidden md:grid md:grid-cols-12 gap-4 px-5 py-3.5 border-b border-neutral-200/80 bg-neutral-50 text-xs font-semibold text-neutral-500">
           <div className="col-span-12 md:col-span-1">#</div>
-          <div className="col-span-12 md:col-span-5">Title</div>
-          <div className="col-span-12 md:col-span-2">Type</div>
-          <div className="col-span-12 md:col-span-1">Price</div>
-          <div className="col-span-12 md:col-span-1">Courses</div>
-          <div className="col-span-12 md:col-span-2 text-right">Action</div>
+          <div className="col-span-12 md:col-span-5">路径名称</div>
+          <div className="col-span-12 md:col-span-2">类型</div>
+          <div className="col-span-12 md:col-span-1">价格</div>
+          <div className="col-span-12 md:col-span-1">课程数</div>
+          <div className="col-span-12 md:col-span-2 text-right">操作</div>
         </div>
         {degrees?.map((degree, i) => (
           <div
             key={degree.id}
-            className={`grid grid-cols-1 md:grid-cols-12 gap-4 p-4 items-center text-sm ${
-              i < (degrees?.length ?? 0) - 1 ? 'border-b border-neutral-100' : ''
-            } hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors`}
+            className={`grid grid-cols-1 md:grid-cols-12 gap-4 px-5 py-4 items-center text-sm ${
+              i < (degrees?.length ?? 0) - 1 ? 'border-b border-neutral-200/60' : ''
+            } hover:bg-neutral-50/70 transition-colors`}
           >
-            <div className="col-span-12 md:col-span-1 text-[10px] font-bold text-neutral-400">
+            <div className="col-span-12 md:col-span-1 text-xs font-mono text-neutral-400">
               {String(i + 1).padStart(2, '0')}
             </div>
-            <div className="col-span-12 md:col-span-5 font-bold tracking-tight truncate">{degree.title}</div>
+            <div className="col-span-12 md:col-span-5 font-semibold tracking-tight text-neutral-900 truncate">{degree.title}</div>
             <div className="col-span-12 md:col-span-2 text-xs">
               <span
-                className={`inline-flex px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
+                className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                   degree.costType === 'free'
-                    ? 'bg-neutral-950 text-white'
-                    : 'border border-neutral-900 dark:border-neutral-800'
+                    ? 'bg-brand-50 text-brand-700'
+                    : 'bg-neutral-100 text-neutral-700'
                 }`}
               >
-                {degree.costType}
+                {degree.costType === 'free' ? '免费' : degree.costType === 'charity' ? '公益' : '付费'}
               </span>
             </div>
-            <div className="col-span-12 md:col-span-1 font-bold text-sm">
+            <div className="col-span-12 md:col-span-1 font-semibold text-sm tabular-nums">
               {degree.costType === 'free' ? '—' : `¥${degree.price}`}
             </div>
-            <div className="col-span-12 md:col-span-1 font-bold text-sm">{degree.courses.length}</div>
+            <div className="col-span-12 md:col-span-1 font-semibold text-sm tabular-nums">{degree.courses.length}</div>
             <div className="col-span-12 md:col-span-2 flex items-center justify-end gap-1">
               <button
                 onClick={() => startEdit(degree)}
                 disabled={isFormOpen && editingId === degree.id}
-                className="p-2 hover:bg-neutral-950 hover:text-ink-fg transition-colors disabled:opacity-30"
+                className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors disabled:opacity-30"
                 title="编辑"
               >
                 <Edit2 className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setPendingDelete(degree)}
-                className="p-2 hover:bg-neutral-950 hover:text-ink-fg transition-colors"
+                className="p-2 rounded-lg text-neutral-500 hover:bg-danger-50 hover:text-danger-700 transition-colors"
                 title="删除"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -478,7 +476,7 @@ export function AdminDegreesPage() {
         {(!degrees || degrees.length === 0) && (
           <div className="p-16 text-center">
             <Sparkles className="w-6 h-6 mx-auto mb-3 text-neutral-400" />
-            <p className="text-sm text-neutral-600">暂无学位，点击"新增学位"或使用 AI 智能填充快速创建</p>
+            <p className="text-sm text-neutral-600">暂无学习路径，点击“新增路径”或使用 AI 智能填充快速创建</p>
           </div>
         )}
       </div>
@@ -492,10 +490,10 @@ export function AdminDegreesPage() {
           setPendingDelete(null);
           await deleteMutation.mutateAsync(id);
         }}
-        title="确认删除该学位?"
+        title="确认删除该学习路径?"
         description={
           pendingDelete
-            ? `「${pendingDelete.title}」将彻底删除,关联的 ${pendingDelete.courses.length} 门课程报名将失效。不可恢复。`
+            ? `「${pendingDelete.title}」将彻底删除，关联的 ${pendingDelete.courses.length} 门课程订阅映射将失效，且不可恢复。`
             : ''
         }
         variant="danger"

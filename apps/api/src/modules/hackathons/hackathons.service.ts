@@ -5,12 +5,15 @@ import {
   BadRequestException,
   ConflictException,
   Logger,
+  Optional,
 } from '@nestjs/common';
+import { randomBytes } from 'crypto';
 import { Prisma, RegistrationMode, ReviewStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
 import { NotificationService } from '../notification/notification.service';
 import { UploadsService } from '../uploads/uploads.service';
+import { PointsService } from '../points/points.service';
 import { UPLOAD_SCOPES } from '../uploads/uploads.config';
 import {
   CreateHackathonDto,
@@ -24,6 +27,7 @@ import {
   UploadedFileMetaDto,
   ListRegistrationsDto,
   ReviewRegistrationDto,
+  CreateHackathonInvitationDto,
 } from './hackathons.dto';
 import { HackathonStatus, SubmissionStatus } from '@prisma/client';
 
@@ -36,13 +40,16 @@ export class HackathonsService {
     private readonly auditLog: AuditLogService,
     private readonly notifications: NotificationService,
     private readonly uploads: UploadsService,
+    @Optional() private readonly points?: PointsService,
   ) {}
 
   private baseSelect = {
     id: true,
     title: true,
+    tagline: true,
     description: true,
     bannerUrl: true,
+    portraitBannerUrl: true,
     status: true,
     startDate: true,
     endDate: true,
@@ -58,6 +65,11 @@ export class HackathonsService {
     registrationLabel: true,
     registrationMode: true,
     registrationFields: true,
+    allowInvitations: true,
+    inviteRewardEnabled: true,
+    inviteRewardPoints: true,
+    inviteRewardText: true,
+    inviteRewardMaxCount: true,
     organizerId: true,
     createdAt: true,
     updatedAt: true,
@@ -107,8 +119,7 @@ export class HackathonsService {
 
   /**
    * Keep public status consistent with the event dates even when an organizer
-   * has not manually advanced an event. Judging/finished/cancelled remain
-   * editorial states and are never inferred backwards from dates.
+   * has not manually advanced an event. Legacy judging states map to finished.
    */
   private effectiveStatus(hackathon: {
     status: HackathonStatus;
@@ -117,15 +128,17 @@ export class HackathonsService {
   }, now = new Date()): HackathonStatus {
     if (
       hackathon.status === HackathonStatus.cancelled ||
-      hackathon.status === HackathonStatus.finished ||
-      hackathon.status === HackathonStatus.judging
+      hackathon.status === HackathonStatus.finished
     ) {
       return hackathon.status;
+    }
+    if (hackathon.status === HackathonStatus.judging) {
+      return HackathonStatus.finished;
     }
 
     if (now < hackathon.startDate) return HackathonStatus.upcoming;
     if (now <= hackathon.endDate) return HackathonStatus.active;
-    return HackathonStatus.judging;
+    return HackathonStatus.finished;
   }
 
   async findAll(params: {
@@ -219,6 +232,8 @@ export class HackathonsService {
     const hackathon = await this.prisma.hackathon.create({
       data: {
         ...dto,
+        tagline: dto.tagline?.trim() || null,
+        portraitBannerUrl: dto.portraitBannerUrl?.trim() || null,
         registrationFields: dto.registrationFields as unknown as Prisma.InputJsonValue,
         organizerId,
         minTeamSize: dto.minTeamSize ?? 1,
@@ -257,6 +272,10 @@ export class HackathonsService {
       where: { id },
       data: {
         ...dto,
+        ...(dto.tagline !== undefined ? { tagline: dto.tagline?.trim() || null } : {}),
+        ...(dto.portraitBannerUrl !== undefined
+          ? { portraitBannerUrl: dto.portraitBannerUrl?.trim() || null }
+          : {}),
         registrationFields: dto.registrationFields as unknown as Prisma.InputJsonValue,
       },
       select: {
@@ -298,7 +317,12 @@ export class HackathonsService {
     return { message: 'Hackathon deleted' };
   }
 
-  async register(userId: string, hackathonId: string, answers: Record<string, unknown> = {}) {
+  async register(
+    userId: string,
+    hackathonId: string,
+    answers: Record<string, unknown> = {},
+    inviteToken?: string,
+  ) {
     const hackathon = await this.ensureExists(hackathonId);
 
     if (hackathon.registrationMode === RegistrationMode.external) {
@@ -339,6 +363,7 @@ export class HackathonsService {
     // 幂等: 内容未变直接返回, 避免并发双击/重试覆盖管理员的审核结果,
     // 也不因对象存储故障阻断纯幂等重试。
     if (existing && existing.status !== 'cancelled' && !changed) {
+      await this.acceptMatchingInvitations(userId, hackathonId, hackathon.title, inviteToken);
       return existing;
     }
 
@@ -354,27 +379,34 @@ export class HackathonsService {
         : {}),
       deletedAt: null,
     };
+    let registration;
     if (existing) {
-      return this.prisma.hackathonRegistration.update({
+      registration = await this.prisma.hackathonRegistration.update({
         where: { hackathonId_userId: { hackathonId, userId } },
         data,
       });
+    } else {
+      try {
+        registration = await this.prisma.hackathonRegistration.create({
+          data: { hackathonId, userId, ...data },
+        });
+      } catch (error) {
+        // 并发首次报名撞唯一键: 返回已存在记录而不是 500。
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          const raced = await this.prisma.hackathonRegistration.findUnique({
+            where: { hackathonId_userId: { hackathonId, userId } },
+          });
+          if (raced) {
+            await this.acceptMatchingInvitations(userId, hackathonId, hackathon.title, inviteToken);
+            return raced;
+          }
+        }
+        throw error;
+      }
     }
 
-    try {
-      return await this.prisma.hackathonRegistration.create({
-        data: { hackathonId, userId, ...data },
-      });
-    } catch (error) {
-      // 并发首次报名撞唯一键: 返回已存在记录而不是 500。
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        const raced = await this.prisma.hackathonRegistration.findUnique({
-          where: { hackathonId_userId: { hackathonId, userId } },
-        });
-        if (raced) return raced;
-      }
-      throw error;
-    }
+    await this.acceptMatchingInvitations(userId, hackathonId, hackathon.title, inviteToken);
+    return registration;
   }
 
   async cancelRegistration(userId: string, hackathonId: string) {
@@ -1226,5 +1258,409 @@ export class HackathonsService {
     if (!sponsor) throw new NotFoundException('Sponsor not found');
     await this.prisma.sponsor.delete({ where: { id: sponsorId } });
     return { message: 'Sponsor deleted' };
+  }
+
+  // ==================== 黑客松人员邀请 ====================
+
+  private readonly invitationInclude = {
+    inviter: {
+      select: { id: true, name: true, email: true, avatarUrl: true },
+    },
+    inviteeUser: {
+      select: { id: true, name: true, email: true, avatarUrl: true },
+    },
+  };
+
+  async createInvitation(
+    userId: string,
+    hackathonId: string,
+    dto: CreateHackathonInvitationDto = {},
+  ) {
+    const hackathon = await this.prisma.hackathon.findUnique({
+      where: { id: hackathonId },
+      select: { id: true, title: true, status: true, allowInvitations: true },
+    });
+    if (!hackathon) throw new NotFoundException('黑客松不存在');
+    if (hackathon.status === HackathonStatus.cancelled) {
+      throw new BadRequestException('该黑客松已取消，无法发起邀请');
+    }
+    if (!hackathon.allowInvitations) {
+      throw new ForbiddenException('该黑客松未开启人员邀请功能');
+    }
+
+    const inviter = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, email: true },
+    });
+
+    const inviteeEmail = dto.inviteeEmail?.trim().toLowerCase() || null;
+    const inviteeName = dto.inviteeName?.trim() || null;
+    const message = dto.message?.trim() || null;
+
+    if (!inviteeEmail) {
+      const existingLink = await this.prisma.hackathonInvitation.findFirst({
+        where: {
+          hackathonId,
+          inviterId: userId,
+          inviteeEmail: null,
+          status: 'pending',
+        },
+        include: this.invitationInclude,
+      });
+      if (existingLink) {
+        return existingLink;
+      }
+      return this.prisma.hackathonInvitation.create({
+        data: {
+          hackathonId,
+          inviterId: userId,
+          inviteeEmail: null,
+          inviteeName: null,
+          message,
+          token: randomBytes(16).toString('base64url'),
+          status: 'pending',
+        },
+        include: this.invitationInclude,
+      });
+    }
+
+    if (inviter?.email?.toLowerCase() === inviteeEmail) {
+      throw new BadRequestException('不能邀请自己');
+    }
+
+    const invitee = await this.prisma.user.findUnique({
+      where: { email: inviteeEmail },
+      select: { id: true, name: true, email: true },
+    });
+
+    const existingPending = await this.prisma.hackathonInvitation.findFirst({
+      where: {
+        hackathonId,
+        inviterId: userId,
+        inviteeEmail,
+        status: 'pending',
+      },
+      include: this.invitationInclude,
+    });
+
+    if (existingPending) {
+      return this.prisma.hackathonInvitation.update({
+        where: { id: existingPending.id },
+        data: {
+          inviteeName: inviteeName ?? existingPending.inviteeName,
+          message: message ?? existingPending.message,
+          inviteeUserId: invitee?.id ?? existingPending.inviteeUserId,
+        },
+        include: this.invitationInclude,
+      });
+    }
+
+    const invitation = await this.prisma.hackathonInvitation.create({
+      data: {
+        hackathonId,
+        inviterId: userId,
+        inviteeEmail,
+        inviteeName: inviteeName ?? invitee?.name ?? null,
+        inviteeUserId: invitee?.id ?? null,
+        message,
+        token: randomBytes(16).toString('base64url'),
+        status: 'pending',
+      },
+      include: this.invitationInclude,
+    });
+
+    if (invitee) {
+      try {
+        await this.notifications?.create({
+          userId: invitee.id,
+          type: 'hackathon',
+          title: '收到黑客松邀请',
+          body: `${inviter?.name ?? '好友'} 邀请你参加「${hackathon.title}」${message ? `：${message}` : ''}`,
+          linkUrl: `/hackathons/${hackathon.id}?invite=${invitation.token}`,
+        });
+      } catch (err) {
+        this.logger.warn(`发送黑客松邀请通知失败: ${(err as Error).message}`);
+      }
+    }
+
+    return invitation;
+  }
+
+  async listInvitations(
+    hackathonId: string,
+    userId: string,
+    isAdmin: boolean,
+    scope?: string,
+  ) {
+    await this.ensureExists(hackathonId);
+    return this.prisma.hackathonInvitation.findMany({
+      where: {
+        hackathonId,
+        status: { not: 'revoked' },
+        ...(isAdmin && scope === 'all' ? {} : { inviterId: userId }),
+      },
+      orderBy: { createdAt: 'desc' },
+      include: this.invitationInclude,
+    });
+  }
+
+  async revokeInvitation(
+    hackathonId: string,
+    invitationId: string,
+    userId: string,
+    isAdmin: boolean,
+  ) {
+    const invitation = await this.prisma.hackathonInvitation.findFirst({
+      where: { id: invitationId, hackathonId },
+    });
+    if (!invitation) {
+      throw new NotFoundException('邀请记录不存在');
+    }
+    if (!isAdmin && invitation.inviterId !== userId) {
+      throw new ForbiddenException('无权撤销该邀请');
+    }
+    return this.prisma.hackathonInvitation.update({
+      where: { id: invitationId },
+      data: { status: 'revoked' },
+      include: this.invitationInclude,
+    });
+  }
+
+  async getInvitationByToken(token: string) {
+    const invitation = await this.prisma.hackathonInvitation.findUnique({
+      where: { token },
+      include: {
+        hackathon: {
+          select: {
+            id: true,
+            title: true,
+            tagline: true,
+            status: true,
+            startDate: true,
+            endDate: true,
+            location: true,
+            bannerUrl: true,
+            portraitBannerUrl: true,
+            allowInvitations: true,
+            inviteRewardEnabled: true,
+            inviteRewardPoints: true,
+            inviteRewardText: true,
+          },
+        },
+        inviter: {
+          select: { id: true, name: true, avatarUrl: true },
+        },
+      },
+    });
+    if (!invitation || invitation.status === 'revoked' || !invitation.hackathon.allowInvitations) {
+      throw new NotFoundException('邀请链接无效或已关闭邀请');
+    }
+    return {
+      id: invitation.id,
+      token: invitation.token,
+      status: invitation.status,
+      message: invitation.message,
+      inviteeName: invitation.inviteeName,
+      createdAt: invitation.createdAt,
+      hackathon: invitation.hackathon,
+      inviter: invitation.inviter,
+    };
+  }
+
+  async listMyReceivedInvitations(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true },
+    });
+    if (!user) return [];
+
+    const email = user.email.toLowerCase();
+    return this.prisma.hackathonInvitation.findMany({
+      where: {
+        status: 'pending',
+        inviterId: { not: userId },
+        hackathon: { status: { not: HackathonStatus.cancelled }, allowInvitations: true },
+        OR: [{ inviteeUserId: userId }, { inviteeEmail: email }],
+      },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        hackathon: {
+          select: {
+            id: true,
+            title: true,
+            tagline: true,
+            status: true,
+            startDate: true,
+            endDate: true,
+            location: true,
+            bannerUrl: true,
+            portraitBannerUrl: true,
+          },
+        },
+        inviter: {
+          select: { id: true, name: true, avatarUrl: true },
+        },
+      },
+    });
+  }
+
+  private async acceptMatchingInvitations(
+    userId: string,
+    hackathonId: string,
+    hackathonTitle: string,
+    inviteToken?: string,
+  ) {
+    if (!this.prisma.hackathonInvitation?.findMany || !this.prisma.user?.findUnique) {
+      return;
+    }
+
+    try {
+      const hackathonConfig = await this.prisma.hackathon.findUnique({
+        where: { id: hackathonId },
+        select: {
+          allowInvitations: true,
+          inviteRewardEnabled: true,
+          inviteRewardPoints: true,
+          inviteRewardMaxCount: true,
+        },
+      });
+      if (!hackathonConfig?.allowInvitations) return;
+
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, name: true, email: true },
+      });
+      if (!user) return;
+
+      const userEmail = user.email.toLowerCase();
+      const orClauses: Prisma.HackathonInvitationWhereInput[] = [
+        { inviteeUserId: userId },
+        { inviteeEmail: userEmail },
+      ];
+      if (inviteToken?.trim()) {
+        orClauses.push({ token: inviteToken.trim() });
+      }
+
+      const matches = await this.prisma.hackathonInvitation.findMany({
+        where: {
+          hackathonId,
+          status: 'pending',
+          inviterId: { not: userId },
+          OR: orClauses,
+        },
+      });
+      if (!matches.length) return;
+
+      const acceptedRecordByInviter = new Map<string, string>();
+      const acceptedAt = new Date();
+
+      for (const inv of matches) {
+        if (inv.inviteeEmail !== null) {
+          const updated = await this.prisma.hackathonInvitation.update({
+            where: { id: inv.id },
+            data: {
+              status: 'accepted',
+              acceptedAt,
+              inviteeUserId: userId,
+            },
+          });
+          if (!acceptedRecordByInviter.has(inv.inviterId)) {
+            acceptedRecordByInviter.set(inv.inviterId, updated?.id ?? inv.id);
+          }
+        } else {
+          // 通用分享链接保持可复用，为每位通过链接报名成功的受邀者写入一条已接受记录
+          const existingAccepted = await this.prisma.hackathonInvitation.findFirst({
+            where: {
+              hackathonId,
+              inviterId: inv.inviterId,
+              inviteeUserId: userId,
+              status: 'accepted',
+            },
+          });
+          if (!existingAccepted) {
+            const created = await this.prisma.hackathonInvitation.create({
+              data: {
+                hackathonId,
+                inviterId: inv.inviterId,
+                inviteeEmail: userEmail,
+                inviteeName: user.name,
+                inviteeUserId: userId,
+                token: randomBytes(16).toString('base64url'),
+                message: inv.message,
+                status: 'accepted',
+                acceptedAt,
+              },
+            });
+            if (!acceptedRecordByInviter.has(inv.inviterId)) {
+              acceptedRecordByInviter.set(inv.inviterId, created.id);
+            }
+          }
+        }
+      }
+
+      for (const [inviterId, recordId] of acceptedRecordByInviter.entries()) {
+        let awardedPoints = 0;
+
+        if (hackathonConfig.inviteRewardEnabled && (hackathonConfig.inviteRewardPoints ?? 0) > 0) {
+          try {
+            const alreadyRewarded = await this.prisma.hackathonInvitation.findFirst({
+              where: {
+                hackathonId,
+                inviterId,
+                inviteeUserId: userId,
+                rewardPointsAwarded: { gt: 0 },
+              },
+            });
+            const maxCount = hackathonConfig.inviteRewardMaxCount ?? 0;
+            const rewardedCount =
+              !alreadyRewarded && maxCount > 0 && typeof this.prisma.hackathonInvitation.count === 'function'
+                ? await this.prisma.hackathonInvitation.count({
+                    where: {
+                      hackathonId,
+                      inviterId,
+                      rewardPointsAwarded: { gt: 0 },
+                    },
+                  })
+                : 0;
+
+            if (!alreadyRewarded && (maxCount <= 0 || rewardedCount < maxCount)) {
+              const tx = await this.points?.award(
+                inviterId,
+                hackathonConfig.inviteRewardPoints,
+                `邀请好友报名黑客松「${hackathonTitle}」`,
+                'hackathon_invite',
+                recordId,
+              );
+              if (tx) {
+                awardedPoints = hackathonConfig.inviteRewardPoints;
+                await this.prisma.hackathonInvitation.update({
+                  where: { id: recordId },
+                  data: {
+                    rewardPointsAwarded: hackathonConfig.inviteRewardPoints,
+                    rewardedAt: acceptedAt,
+                  },
+                });
+              }
+            }
+          } catch (err) {
+            this.logger.warn(`发放黑客松邀请奖励积分失败: ${(err as Error).message}`);
+          }
+        }
+
+        try {
+          await this.notifications?.create({
+            userId: inviterId,
+            type: 'hackathon',
+            title: '黑客松邀请已被接受',
+            body: `${user.name} 已通过你的邀请报名「${hackathonTitle}」${awardedPoints > 0 ? `，已为你发放 +${awardedPoints} 积分奖励！` : ''}`,
+            linkUrl: `/hackathons/${hackathonId}`,
+          });
+        } catch (err) {
+          this.logger.warn(`发送邀请接受通知失败: ${(err as Error).message}`);
+        }
+      }
+    } catch (err) {
+      this.logger.warn(`自动确认黑客松邀请失败: ${(err as Error).message}`);
+    }
   }
 }

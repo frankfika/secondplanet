@@ -63,8 +63,8 @@ export function PurchaseModal({
     ? pickPage(pageData, 'success_title_free', 'zh-CN', t('purchase.success_title_free', '报名成功'))
     : pickPage(pageData, 'success_title_paid', 'zh-CN', t('purchase.success_title_paid', '支付成功'));
   const successDesc = type === 'degree'
-    ? pickPage(pageData, 'success_desc_degree', 'zh-CN', t('purchase.success_desc_degree', '已同步开通学位下所有课程,立即开始学习吧'))
-    : pickPage(pageData, 'success_desc_course', 'zh-CN', t('purchase.success_desc_course', '课程已开通,去个人中心开始学习吧'));
+    ? pickPage(pageData, 'success_desc_degree', 'zh-CN', t('purchase.success_desc_degree', '已同步开通该学习路径下所有课程，立即开始学习吧'))
+    : pickPage(pageData, 'success_desc_course', 'zh-CN', t('purchase.success_desc_course', '课程已开通，立即进入学习吧'));
   const goLearn = pickPage(pageData, 'go_learn', 'zh-CN', t('purchase.go_learn', '开始学习'));
 
   const createMutation = useMutation({
@@ -140,13 +140,13 @@ export function PurchaseModal({
 
   const handleGoLearn = () => {
     close();
-    navigate('/profile');
+    navigate(type === 'course' ? `/dashboard/learning/${itemId}` : `/degrees/${itemId}`);
   };
 
   const handleConsult = () => {
     const params = new URLSearchParams({
       topic: `购买咨询：${title}`,
-      description: `${type === 'course' ? '课程' : '学位'}：${title}\n项目 ID：${itemId}\n标价：¥${Number(price).toFixed(2)}`,
+      description: `${type === 'course' ? '课程' : '学习路径'}：${title}\n项目 ID：${itemId}\n标价：¥${Number(price).toFixed(2)}`,
     });
     close();
     navigate(`/enterprise?${params.toString()}#inquiry`);

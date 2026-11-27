@@ -102,11 +102,11 @@ const enumRows: EnumRow[] = [
       enumType: 'hackathon_status',
       enumValue: v,
       locale: 'zh-CN',
-      label: { upcoming: '即将开始', active: '进行中', judging: '评审中', finished: '已结束', cancelled: '已取消' }[v]!,
+      label: { upcoming: '即将开始', active: '进行中', judging: '已结束', finished: '已结束', cancelled: '已取消' }[v]!,
       colorClass: [
         'bg-info-100 text-info-700 dark:text-info-700',
         'bg-success-100 text-success-700 dark:text-success-700',
-        'bg-warning-100 text-warning-700 dark:text-warning-700',
+        'bg-neutral-100 text-neutral-700 dark:text-neutral-700',
         'bg-neutral-100 text-neutral-700 dark:text-neutral-700',
         'bg-danger-100 text-danger-700 dark:text-danger-700',
       ][i],
@@ -116,7 +116,7 @@ const enumRows: EnumRow[] = [
       enumType: 'hackathon_status',
       enumValue: v,
       locale: 'en-US',
-      label: v.charAt(0).toUpperCase() + v.slice(1),
+      label: v === 'judging' ? 'Finished' : v.charAt(0).toUpperCase() + v.slice(1),
       sortOrder: i,
     },
   ]),
@@ -294,7 +294,7 @@ const pageSettings: Array<{
 
   // hackathons
   { page: 'hackathons', key: 'hero.headline', value: { 'zh-CN': '黑客松, 与顶尖 AI 工程师对决' } },
-  { page: 'hackathons', key: 'filter.statuses', value: { statuses: ['全部', '即将开始', '进行中', '评审中', '已结束'] } },
+  { page: 'hackathons', key: 'filter.statuses', value: { statuses: ['全部', '即将开始', '进行中', '已结束'] } },
   { page: 'hackathons', key: 'empty.title', value: { 'zh-CN': '暂无黑客松' } },
 
   // enterprise

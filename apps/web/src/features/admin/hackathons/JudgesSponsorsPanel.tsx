@@ -6,15 +6,6 @@ import { FileUploadButton } from '../../../components/admin/FileUploadButton';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { Field, Panel, actionButtonClass, inputClass } from './ui';
 
-interface Judge {
-  id: string;
-  name: string;
-  title?: string | null;
-  avatarUrl?: string | null;
-  orderIndex: number;
-  role: string;
-}
-
 interface Sponsor {
   id: string;
   name: string;
@@ -25,64 +16,8 @@ interface Sponsor {
 }
 
 const SPONSOR_TIERS = ['platinum', 'gold', 'silver', 'bronze'] as const;
-const JUDGE_ROLES = ['judge', 'advisor', 'host'] as const;
 
-export function JudgesSponsorsPanel({ hackathonId }: { hackathonId: string }) {
-  return <div className="grid xl:grid-cols-2 gap-6"><JudgesPanel hackathonId={hackathonId} /><SponsorsPanel hackathonId={hackathonId} /></div>;
-}
-
-function JudgesPanel({ hackathonId }: { hackathonId: string }) {
-  const emptyJudge = { name: '', title: '', avatarUrl: '', role: 'judge' as (typeof JUDGE_ROLES)[number] };
-  const [newJudge, setNewJudge] = useState(emptyJudge);
-  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
-  const { data: judges } = useQuery({
-    queryKey: ['admin-hackathon-judges', hackathonId],
-    queryFn: async () => (await api.get<Judge[]>(`/api/v1/hackathons/${hackathonId}/judges`)).data ?? [],
-  });
-  const addMutation = useApiMutation({
-    mutationFn: (payload: typeof newJudge & { orderIndex: number }) => api.post(`/api/v1/hackathons/${hackathonId}/judges`, payload),
-    successMessage: '评委已添加',
-    invalidateKeys: [['admin-hackathon-judges', hackathonId]],
-    onSuccess: () => setNewJudge(emptyJudge),
-  });
-  const removeMutation = useApiMutation({
-    mutationFn: (judgeId: string) => api.delete(`/api/v1/hackathons/${hackathonId}/judges/${judgeId}`),
-    successMessage: '评委已删除',
-    invalidateKeys: [['admin-hackathon-judges', hackathonId]],
-  });
-
-  return (
-    <Panel title={`评委 (${judges?.length ?? 0})`}>
-      <ul className="mb-4 space-y-1">{(judges ?? []).map((judge) => <li key={judge.id} className="flex items-center gap-2 px-2 py-2 text-xs border border-neutral-100 dark:border-neutral-800"><span className="font-bold">#{judge.orderIndex + 1}</span><span className="flex-1 truncate">{judge.name}</span><span className="text-[10px] uppercase opacity-70">{judge.role}</span><button type="button" aria-label={`删除评委 ${judge.name}`} onClick={() => setPendingDelete({ id: judge.id, name: judge.name })} className="text-red-600 hover:bg-red-50 px-2 min-w-[32px] min-h-[32px]">×</button></li>)}</ul>
-      <div className="space-y-2">
-        <Field label="姓名" required value={newJudge.name} onChange={(name) => setNewJudge({ ...newJudge, name })} placeholder="如 张三" />
-        <Field label="头衔" value={newJudge.title} onChange={(title) => setNewJudge({ ...newJudge, title })} placeholder="如 AI 科学家" />
-        <FileUploadButton scope="hackathon-judge-avatar" label="上传头像" accept="image/*" existingUrl={newJudge.avatarUrl} onUploaded={(avatarUrl) => setNewJudge((current) => ({ ...current, avatarUrl }))} onClear={() => setNewJudge((current) => ({ ...current, avatarUrl: '' }))} />
-        <div className="flex gap-2"><select aria-label="评委角色" value={newJudge.role} onChange={(event) => setNewJudge({ ...newJudge, role: event.target.value as (typeof JUDGE_ROLES)[number] })} className={inputClass}>{JUDGE_ROLES.map((role) => <option key={role} value={role}>{role}</option>)}</select><button type="button" onClick={() => addMutation.mutate({
-          ...newJudge,
-          orderIndex: judges?.length ?? 0,
-          // 可选 URL 不传空串(服务端把空串视为非法 URL)
-          avatarUrl: newJudge.avatarUrl || undefined,
-          title: newJudge.title || undefined,
-        })} disabled={addMutation.isPending || !newJudge.name.trim()} className={actionButtonClass}>+ 添加</button></div>
-      </div>
-      <ConfirmDialog
-        open={!!pendingDelete}
-        onClose={() => setPendingDelete(null)}
-        onConfirm={async () => {
-          const target = pendingDelete;
-          setPendingDelete(null);
-          if (target) await removeMutation.mutateAsync(target.id);
-        }}
-        title="确认删除该评委？"
-        description={pendingDelete ? `「${pendingDelete.name}」将从该活动的评委名单中移除。` : ''}
-        confirmText="确认删除"
-      />
-    </Panel>
-  );
-}
-
-function SponsorsPanel({ hackathonId }: { hackathonId: string }) {
+export function SponsorsPanel({ hackathonId }: { hackathonId: string }) {
   const emptySponsor = { name: '', websiteUrl: '', logoUrl: '', tier: 'silver' as (typeof SPONSOR_TIERS)[number] };
   const [newSponsor, setNewSponsor] = useState(emptySponsor);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);

@@ -1,4 +1,4 @@
-import { Megaphone, Pin } from 'lucide-react';
+import { Megaphone } from 'lucide-react';
 import type { Announcement } from '@secondplanet/shared-types';
 
 interface AnnouncementListProps {
@@ -8,39 +8,30 @@ interface AnnouncementListProps {
 export function AnnouncementList({ announcements }: AnnouncementListProps) {
   if (!announcements?.length) {
     return (
-      <div className="border-2 border-neutral-900 bg-neutral-0 dark:bg-neutral-100 text-center py-16">
-        <Megaphone className="w-8 h-8 mx-auto mb-3 text-neutral-600" />
-        <p className="text-sm text-neutral-600">暂无公告</p>
+      <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 text-center py-10">
+        <Megaphone className="w-6 h-6 mx-auto mb-2.5 text-neutral-400" />
+        <p className="text-sm text-neutral-500">暂无公告</p>
       </div>
     );
   }
 
   return (
-    <div className="border-t border-l border-neutral-900 dark:border-neutral-700">
+    <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 divide-y divide-neutral-100 overflow-hidden">
       {announcements.map((a) => (
-        <div
-          key={a.id}
-          className={`p-5 border-b border-r border-neutral-900 dark:border-neutral-700 ${
-            a.isPinned ? 'bg-neutral-950 text-white' : 'bg-neutral-0 dark:bg-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-950'
-          } transition-colors`}
-        >
-          <div className="flex items-start justify-between gap-3 mb-2">
-            <h4 className={`text-lg font-bold tracking-tight ${a.isPinned ? 'text-white' : 'text-neutral-900 dark:text-neutral-900'}`}>
-              {a.title}
-            </h4>
+        <article key={a.id} className="p-4">
+          <div className="flex items-start justify-between gap-3">
+            <h4 className="text-sm font-semibold text-neutral-900 leading-snug">{a.title}</h4>
             {a.isPinned && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-white/70 shrink-0">
-                <Pin className="w-3.5 h-3.5" /> Pinned
+              <span className="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 shrink-0">
+                置顶
               </span>
             )}
           </div>
-          <p className={`text-sm whitespace-pre-line leading-relaxed ${a.isPinned ? 'text-white/80' : 'text-neutral-600'}`}>
-            {a.content}
-          </p>
-          <div className={`mt-3 pt-3 border-t text-xs font-bold uppercase tracking-widest ${a.isPinned ? 'border-white/20 text-white/60' : 'border-neutral-100 dark:border-neutral-800 text-neutral-400'}`}>
-            {new Date(a.createdAt).toLocaleString('zh-CN')}
+          <p className="mt-1.5 text-sm text-neutral-600 whitespace-pre-line leading-relaxed">{a.content}</p>
+          <div className="mt-2 text-xs text-neutral-400 tabular-nums">
+            {new Date(a.createdAt).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}
           </div>
-        </div>
+        </article>
       ))}
     </div>
   );

@@ -25,14 +25,12 @@ import {
   CreateSubmissionDto,
   UpdateSubmissionDto,
   CreateAnnouncementDto,
-  CreateJudgeDto,
-  UpdateJudgeDto,
   CreateSponsorDto,
   UpdateSponsorDto,
-  JudgeSubmissionDto,
   RegisterHackathonDto,
   ListRegistrationsDto,
   ReviewRegistrationDto,
+  CreateHackathonInvitationDto,
 } from './hackathons.dto';
 
 @ApiTags('hackathons')
@@ -42,6 +40,10 @@ export class HackathonsController {
 
   private getUserId(req: any): string | undefined {
     return req?.user?.userId;
+  }
+
+  private isAdmin(req: any): boolean {
+    return req?.user?.role === UserRole.admin;
   }
 
   @Get()
@@ -59,6 +61,21 @@ export class HackathonsController {
       search,
       userId: req ? this.getUserId(req) : undefined,
     });
+  }
+
+  @Get('invitations/mine')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '获取当前用户收到的黑客松邀请' })
+  async listMyReceivedInvitations(@Request() req: any) {
+    return this.hackathonsService.listMyReceivedInvitations(this.getUserId(req)!);
+  }
+
+  @Get('invitations/token/:token')
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: '通过邀请令牌查看邀请信息' })
+  async getInvitationByToken(@Param('token') token: string) {
+    return this.hackathonsService.getInvitationByToken(token);
   }
 
   @Get(':id')
@@ -112,7 +129,62 @@ export class HackathonsController {
     @Body() dto: RegisterHackathonDto,
     @Request() req: any,
   ) {
-    return this.hackathonsService.register(this.getUserId(req)!, id, dto.answers);
+    return this.hackathonsService.register(
+      this.getUserId(req)!,
+      id,
+      dto.answers,
+      dto.inviteToken,
+    );
+  }
+
+  @Get(':id/invitations')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '获取黑客松邀请列表' })
+  @ApiParam({ name: 'id', description: '黑客松ID' })
+  async listInvitations(
+    @Param('id') id: string,
+    @Query('scope') scope?: string,
+    @Request() req?: any,
+  ) {
+    return this.hackathonsService.listInvitations(
+      id,
+      this.getUserId(req)!,
+      this.isAdmin(req),
+      scope,
+    );
+  }
+
+  @Post(':id/invitations')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '发起黑客松邀请（生成链接或邮件邀请）' })
+  @ApiParam({ name: 'id', description: '黑客松ID' })
+  async createInvitation(
+    @Param('id') id: string,
+    @Body() dto: CreateHackathonInvitationDto,
+    @Request() req: any,
+  ) {
+    return this.hackathonsService.createInvitation(this.getUserId(req)!, id, dto);
+  }
+
+  @Delete(':id/invitations/:invitationId')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '撤销黑客松邀请' })
+  @ApiParam({ name: 'id', description: '黑客松ID' })
+  @ApiParam({ name: 'invitationId', description: '邀请ID' })
+  async revokeInvitation(
+    @Param('id') id: string,
+    @Param('invitationId') invitationId: string,
+    @Request() req: any,
+  ) {
+    return this.hackathonsService.revokeInvitation(
+      id,
+      invitationId,
+      this.getUserId(req)!,
+      this.isAdmin(req),
+    );
   }
 
   @Post(':id/cancel')
@@ -263,7 +335,7 @@ export class HackathonsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.admin)
   @ApiBearerAuth()
-  @ApiOperation({ summary: '获取所有作品（管理员/评委）' })
+  @ApiOperation({ summary: '获取所有作品（管理员）' })
   @ApiParam({ name: 'id', description: '黑客松ID' })
   async getAllSubmissions(@Param('id') id: string) {
     return this.hackathonsService.getAllSubmissions(id);
@@ -315,68 +387,7 @@ export class HackathonsController {
     return this.hackathonsService.getSubmissionAttachmentUrl(req.user, id, submissionId, index);
   }
 
-  @Post(':id/submissions/:submissionId/judge')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.admin)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '作品评分（管理员/评委）' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  @ApiParam({ name: 'submissionId', description: '作品ID' })
-  async judgeSubmission(
-    @Param('id') id: string,
-    @Param('submissionId') submissionId: string,
-    @Body() dto: JudgeSubmissionDto,
-    @Request() req: any,
-  ) {
-    return this.hackathonsService.judgeSubmission(id, submissionId, dto, this.getUserId(req));
-  }
-
-  // ==================== P1 修复(2026-07-24): Judges CRUD ====================
-
-  @Get(':id/judges')
-  @ApiOperation({ summary: '列出黑客松评委' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  async listJudges(@Param('id') id: string) {
-    return this.hackathonsService.listJudges(id);
-  }
-
-  @Post(':id/judges')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.admin)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '新增评委（管理员）' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  async addJudge(@Param('id') id: string, @Body() body: CreateJudgeDto) {
-    return this.hackathonsService.addJudge(id, body);
-  }
-
-  @Patch(':id/judges/:judgeId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.admin)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '更新评委（管理员）' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  @ApiParam({ name: 'judgeId', description: '评委ID' })
-  async updateJudge(
-    @Param('id') id: string,
-    @Param('judgeId') judgeId: string,
-    @Body() body: UpdateJudgeDto,
-  ) {
-    return this.hackathonsService.updateJudge(id, judgeId, body);
-  }
-
-  @Delete(':id/judges/:judgeId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.admin)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '删除评委（管理员）' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  @ApiParam({ name: 'judgeId', description: '评委ID' })
-  async removeJudge(@Param('id') id: string, @Param('judgeId') judgeId: string) {
-    return this.hackathonsService.removeJudge(id, judgeId);
-  }
-
-  // ==================== P1 修复(2026-07-24): Sponsors CRUD ====================
+  // ==================== Sponsors CRUD ====================
 
   @Get(':id/sponsors')
   @ApiOperation({ summary: '列出黑客松赞助商' })

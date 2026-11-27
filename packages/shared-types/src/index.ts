@@ -326,8 +326,10 @@ export interface UploadedFileMeta {
 export interface Hackathon {
   id: string;
   title: string;
+  tagline?: string | null;
   description: string;
   bannerUrl?: string | null;
+  portraitBannerUrl?: string | null;
   status: HackathonStatus;
   startDate: Date | string;
   endDate: Date | string;
@@ -344,6 +346,11 @@ export interface Hackathon {
   registrationLabel?: string | null;
   registrationMode: RegistrationMode;
   registrationFields?: HackathonFormField[] | null;
+  allowInvitations?: boolean;
+  inviteRewardEnabled?: boolean;
+  inviteRewardPoints?: number;
+  inviteRewardText?: string | null;
+  inviteRewardMaxCount?: number | null;
   createdAt: Date | string;
   updatedAt: Date | string;
 }
@@ -649,8 +656,10 @@ export interface AdminGamificationStats {
 
 export interface CreateHackathonRequest {
   title: string;
+  tagline?: string | null;
   description: string;
   bannerUrl?: string;
+  portraitBannerUrl?: string | null;
   status?: HackathonStatus;
   startDate: Date | string;
   endDate: Date | string;
@@ -666,12 +675,18 @@ export interface CreateHackathonRequest {
   registrationLabel?: string;
   registrationMode?: RegistrationMode;
   registrationFields?: HackathonFormField[];
+  allowInvitations?: boolean;
+  inviteRewardEnabled?: boolean;
+  inviteRewardPoints?: number;
+  inviteRewardText?: string | null;
+  inviteRewardMaxCount?: number | null;
 }
 
 export interface UpdateHackathonRequest extends Partial<CreateHackathonRequest> {}
 
 export interface RegisterHackathonRequest {
   answers: Record<string, unknown>;
+  inviteToken?: string;
 }
 
 export interface ReviewHackathonRegistrationRequest {

@@ -1,113 +1,114 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Rocket, ArrowUpRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import type { HackathonStatus } from '@secondplanet/shared-types';
 import { Seo } from '../../components/Seo';
-import { useAuthStore } from '../../stores/authStore';
 import { hackathonsApi } from '../../lib/hackathonsApi';
-import { HackathonCard } from './HackathonCard';
-import { useEnum, usePageSettings, useI18n, pickPage } from '../../lib/cms';
+import { HackathonPosterTicket } from './HackathonPosterTicket';
+import { useI18n } from '../../lib/cms';
 import { Tabs } from '../../components/ui/Tabs';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { usePagination } from '../../hooks/usePagination';
 
-export function HackathonListPage() {
-  const user = useAuthStore((s) => s.user);
-  const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<HackathonStatus | 'all'>('all');
+type SimpleFilter = 'open' | 'past';
 
+const SIMPLE_TABS: { key: SimpleFilter; label: string }[] = [
+  { key: 'open', label: '正在报名' },
+  { key: 'past', label: '往期活动' },
+];
+
+const STATUS_PRIORITY: Record<HackathonStatus, number> = {
+  active: 0,
+  upcoming: 1,
+  judging: 2,
+  finished: 3,
+  cancelled: 4,
+};
+
+export function HackathonListPage() {
+  const [search, setSearch] = useState('');
+  const [activeTab, setActiveTab] = useState<SimpleFilter>('open');
   const { t } = useI18n();
-  const { data: statusItems = [] } = useEnum('hackathon_status');
-  const TABS: { key: HackathonStatus | 'all'; label: string }[] = [
-    { key: 'all', label: t('hackathon.tab.all', '全部') },
-    ...statusItems.map((item) => ({
-      key: item.value as HackathonStatus,
-      label: item.label,
-    })),
-  ];
 
   const { data: hackathons, isLoading } = useQuery({
-    queryKey: ['hackathons', activeTab, search],
+    queryKey: ['hackathons', search],
     queryFn: async () => {
-      const params: { status?: string; search?: string } = {};
-      if (activeTab !== 'all') params.status = activeTab;
+      const params: { search?: string } = {};
       if (search.trim()) params.search = search.trim();
       return hackathonsApi.getAll(params);
     },
   });
 
-  // P1-4: 客户端分页(每页 24)
-  const pagination = usePagination(hackathons ?? [], { pageSize: 24 });
+  const filteredHackathons = useMemo(() => {
+    const list = (hackathons ?? []).filter((h) => {
+      if (h.status === 'cancelled') return false;
+      if (activeTab === 'open') return h.status === 'active' || h.status === 'upcoming';
+      return h.status === 'judging' || h.status === 'finished';
+    });
+    return [...list].sort(
+      (a, b) => (STATUS_PRIORITY[a.status] ?? 9) - (STATUS_PRIORITY[b.status] ?? 9),
+    );
+  }, [activeTab, hackathons]);
 
-  // 切 tab / 搜索条件变化后回到第 1 页 (hook 内部有越界 clamp, 这里主要是 UX 归位)
+  const openCount = useMemo(
+    () => (hackathons ?? []).filter((h) => h.status === 'active' || h.status === 'upcoming').length,
+    [hackathons],
+  );
+
+  const pagination = usePagination(filteredHackathons, { pageSize: 24 });
+
   useEffect(() => {
     pagination.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, search]);
 
-  // CMS-driven copy
-  const { data: pageData } = usePageSettings('hackathons', [
-    'list.eyebrow', 'list.headline', 'list.sub', 'list.empty_eyebrow', 'list.empty_title',
-  ]);
-  const eyebrow = pickPage(pageData, 'list.eyebrow', 'zh-CN', t('hackathon.eyebrow.list', '/ Hackathons'));
-  const headline = pickPage(pageData, 'list.headline', 'zh-CN', t('hackathon.headline.list', 'BUILD.\nSHIP.\nWIN.'));
-  const sub = pickPage(pageData, 'list.sub', 'zh-CN', t('hackathon.sub.list', '加入开放式创新挑战赛，与社区一起构建 AI 与大模型应用，在限定时间内交付可演示的解决方案。'));
-  const emptyEyebrow = pickPage(pageData, 'list.empty_eyebrow', 'zh-CN', t('hackathon.empty.eyebrow', '/ EMPTY'));
-  const emptyTitle = pickPage(pageData, 'list.empty_title', 'zh-CN', t('hackathon.list.empty_title', '没有找到符合条件的黑客松'));
-  const headlineLines = headline.split('\n');
-
   return (
-    <div className="bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-900">
+    <div className="bg-neutral-50 text-neutral-900 min-h-screen">
       <Seo
-        title={headline.replace(/\n/g, ' ')}
-        description={sub}
+        title="黑客松 — SecondPlanet"
+        description="不用组队，挑一场感兴趣的 AI 黑客松直接拿票开干。"
         path="/hackathons"
       />
-      {/* Hero */}
-      <section className="border-b border-neutral-200 bg-neutral-0 dark:bg-neutral-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neutral-100 mb-4 text-xs font-medium text-neutral-700">
-            <Rocket className="w-3.5 h-3.5 text-brand-700" />
-            <span>{eyebrow}</span>
+
+      <section className="bg-neutral-950 text-ink-fg">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-300 mb-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-brand-300 animate-pulse" aria-hidden="true" />
+              <span>LIVE EVENTS</span>
+            </div>
+            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-ink-fg">黑客松</h1>
+            <p className="mt-1.5 text-sm sm:text-base text-ink-fg/75">
+              限时共创 · 把想法做成可运行作品，不用组队，拿票就开干
+            </p>
           </div>
-          <h1 className="text-3xl md:text-5xl font-bold tracking-tight leading-tight mb-4 text-neutral-900">
-            {headlineLines[0] ?? headline}
-            {headlineLines[1] && (
-              <>
-                <br />{headlineLines[1]}
-              </>
-            )}
-            {headlineLines[2] && (
-              <>
-                <br />
-                <span className="text-brand-700">{headlineLines[2]}</span>
-              </>
-            )}
-          </h1>
-          <p className="text-neutral-600 text-base md:text-lg leading-relaxed max-w-2xl">
-            {sub}
-          </p>
+          {openCount > 0 && (
+            <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-neutral-800 bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-ink-fg tabular-nums">
+              <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" aria-hidden="true" />
+              <span>{openCount} 场正在开放报名</span>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* Toolbar */}
-      <section className="border-b border-neutral-200 bg-neutral-0 dark:bg-neutral-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
-          <Tabs<HackathonStatus | 'all'>
+      <section className="bg-neutral-0 border-b border-neutral-200/80">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <Tabs<SimpleFilter>
             value={activeTab}
             onChange={setActiveTab}
-            ariaLabel="黑客松状态筛选"
-            items={TABS.map((tab) => ({ key: tab.key, label: tab.label }))}
-            className="flex flex-nowrap md:flex-wrap items-center gap-1.5 overflow-x-auto md:overflow-visible scrollbar-hide"
+            ariaLabel="黑客松筛选"
+            items={SIMPLE_TABS}
+            className="flex items-center gap-2"
             itemClassName={(_, active) =>
-              `px-3.5 py-1.5 rounded-full whitespace-nowrap text-xs font-medium transition-colors ${
-                active ? 'bg-neutral-900 text-neutral-0' : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
+              `px-4 py-1.5 rounded-full whitespace-nowrap text-xs font-semibold transition-colors ${
+                active
+                  ? 'bg-neutral-900 text-neutral-0'
+                  : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
               }`
             }
           />
 
-          <div className="flex-1 max-w-md">
+          <div className="flex-1 max-w-sm">
             <SearchInput
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -118,38 +119,30 @@ export function HackathonListPage() {
         </div>
       </section>
 
-      {/* List */}
-      <section className="py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="pt-8 pb-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           {isLoading ? (
-            <div className="py-24 text-center text-neutral-600 font-medium">{t('common.loading', '加载中...')}</div>
+            <div className="py-24 text-center text-neutral-600 text-sm">{t('common.loading', '加载中...')}</div>
           ) : pagination.pageItems.length ? (
             <>
-              <div className="space-y-4">
-                {pagination.pageItems.map((h) => (
-                  <div
-                    key={h.id}
-                    className="rounded-lg border border-neutral-200 bg-neutral-0 overflow-hidden hover:border-brand-300 transition-colors"
-                  >
-                    <HackathonCard
-                      hackathon={h}
-                      isOrganizer={!!user && h.organizerId === user.id}
-                    />
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {pagination.pageItems.map((h, idx) => (
+                  <HackathonPosterTicket key={h.id} hackathon={h} seed={idx} />
                 ))}
               </div>
               {pagination.totalPages > 1 && (
                 <div className="mt-8 pt-5 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200">
                   <div className="text-sm text-neutral-600">
-                    第 <span className="font-mono font-medium text-neutral-900">{pagination.currentPage}</span> / {pagination.totalPages} 页
-                    <span className="ml-2 font-mono">· 共 {pagination.total} 条</span>
+                    第 <span className="font-medium text-neutral-900">{pagination.currentPage}</span> /{' '}
+                    {pagination.totalPages} 页
+                    <span className="ml-2">· 共 {pagination.total} 条</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={pagination.prev}
                       disabled={!pagination.hasPrev}
-                      className="px-3 py-1.5 rounded-md text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       上一页
                     </button>
@@ -157,7 +150,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.next}
                       disabled={!pagination.hasNext}
-                      className="px-3 py-1.5 text-xs font-bold uppercase tracking-widest bg-neutral-50 dark:bg-neutral-100 border border-neutral-900 text-neutral-900 dark:text-neutral-900 hover:bg-neutral-950 hover:text-ink-fg disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus:outline-none focus:ring-2 focus:ring-neutral-900"
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       下一页
                     </button>
@@ -166,17 +159,18 @@ export function HackathonListPage() {
               )}
             </>
           ) : (
-            <div className="py-24 text-center">
-              <div className="text-[10px] font-bold uppercase tracking-[0.3em] text-neutral-600 mb-3">
-                {emptyEyebrow}
-              </div>
-              <p className="text-2xl font-bold tracking-tighter text-neutral-900">{emptyTitle}</p>
-              <Link
-                to="/hackathons"
-                className="inline-flex items-center gap-2 mt-6 text-xs font-bold uppercase tracking-widest text-neutral-900 hover:underline"
+            <div className="py-20 text-center">
+              <p className="text-lg font-semibold text-neutral-900">没有找到符合条件的黑客松</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setActiveTab('open');
+                }}
+                className="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-brand-700 hover:underline"
               >
-                {t('common.clear_filter', '清除筛选')} <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
+                清除筛选 <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
           )}
         </div>

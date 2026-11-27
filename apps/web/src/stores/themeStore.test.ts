@@ -20,53 +20,33 @@ beforeEach(() => {
     configurable: true,
   });
   useThemeStore.setState({ theme: 'light' });
-  document.documentElement.classList.remove('dark');
+  document.documentElement.classList.add('dark');
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('themeStore', () => {
-  it('initThemeFromStorage 默认返回 light (无 localStorage)', () => {
-    const theme = initThemeFromStorage();
-    expect(theme).toBe('light');
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
-  });
-
-  it('initThemeFromStorage 读 localStorage "dark"', () => {
+describe('themeStore — 统一日光亮色模式', () => {
+  it('initThemeFromStorage 无视存储值,固定返回 light 并清掉 .dark 残留', () => {
     storageMock.theme = 'dark';
     const theme = initThemeFromStorage();
-    expect(theme).toBe('dark');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-  });
-
-  it('initThemeFromStorage 读 localStorage "light"', () => {
-    storageMock.theme = 'light';
-    initThemeFromStorage();
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
-  });
-
-  it('toggle 切 light → dark → light', () => {
-    useThemeStore.setState({ theme: 'light' });
-    expect(useThemeStore.getState().theme).toBe('light');
-
-    useThemeStore.getState().toggle();
-    expect(useThemeStore.getState().theme).toBe('dark');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(storageMock.theme).toBe('dark');
-
-    useThemeStore.getState().toggle();
-    expect(useThemeStore.getState().theme).toBe('light');
+    expect(theme).toBe('light');
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(storageMock.theme).toBe('light');
   });
 
-  it('set 直接设', () => {
-    useThemeStore.setState({ theme: 'light' });
+  it('toggle 保持 light,不引入 dark class', () => {
+    useThemeStore.getState().toggle();
+    expect(useThemeStore.getState().theme).toBe('light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+  });
+
+  it('set("dark") 也被归一到 light', () => {
     useThemeStore.getState().set('dark');
-    expect(useThemeStore.getState().theme).toBe('dark');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(storageMock.theme).toBe('dark');
+    expect(useThemeStore.getState().theme).toBe('light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(storageMock.theme).toBe('light');
   });
 });
