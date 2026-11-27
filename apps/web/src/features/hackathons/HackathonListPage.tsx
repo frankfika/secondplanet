@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import type { HackathonStatus } from '@secondplanet/shared-types';
 import { Seo } from '../../components/Seo';
 import { hackathonsApi } from '../../lib/hackathonsApi';
@@ -55,6 +56,16 @@ export function HackathonListPage() {
     [hackathons],
   );
 
+  const featuredLive = useMemo(
+    () =>
+      (hackathons ?? []).find(
+        (h) => (h.status === 'active' || h.status === 'upcoming') && h.tagline?.trim(),
+      ) ??
+      (hackathons ?? []).find((h) => h.status === 'active' || h.status === 'upcoming') ??
+      null,
+    [hackathons],
+  );
+
   const pagination = usePagination(filteredHackathons, { pageSize: 24 });
 
   useEffect(() => {
@@ -71,21 +82,47 @@ export function HackathonListPage() {
       />
 
       <section className="bg-neutral-950 text-ink-fg">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-300 mb-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-300 animate-pulse" aria-hidden="true" />
-              <span>LIVE EVENTS</span>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-300 mb-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-brand-300 animate-pulse" aria-hidden="true" />
+                <span>LIVE EVENTS</span>
+              </div>
+              <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-ink-fg">黑客松</h1>
+              <p className="mt-1.5 text-sm sm:text-base text-ink-fg/75">
+                限时共创 · 把想法做成可运行作品，不用组队，拿票就开干
+              </p>
             </div>
-            <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-ink-fg">黑客松</h1>
-            <p className="mt-1.5 text-sm sm:text-base text-ink-fg/75">
-              限时共创 · 把想法做成可运行作品，不用组队，拿票就开干
-            </p>
+            {openCount > 0 && (
+              <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-neutral-800 bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-ink-fg tabular-nums">
+                <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" aria-hidden="true" />
+                <span>{openCount} 场正在开放报名</span>
+              </div>
+            )}
           </div>
-          {openCount > 0 && (
-            <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-neutral-800 bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-ink-fg tabular-nums">
-              <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" aria-hidden="true" />
-              <span>{openCount} 场正在开放报名</span>
+
+          {featuredLive?.tagline?.trim() && (
+            <div className="mt-5 rounded-2xl border border-neutral-800 border-l-4 border-l-brand-500 bg-neutral-900 px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-700 text-ink-fg px-2 py-0.5 uppercase tracking-wider">
+                    <Sparkles className="w-3 h-3" aria-hidden="true" />
+                    HOT · 主赛场焦点
+                  </span>
+                  <span className="text-ink-fg/75 truncate">{featuredLive.title}</span>
+                </div>
+                <p className="mt-1.5 text-sm sm:text-base font-bold text-ink-fg leading-snug">
+                  「{featuredLive.tagline.trim()}」
+                </p>
+              </div>
+              <Link
+                to={`/hackathons/${featuredLive.id}`}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start sm:self-center rounded-full bg-brand-700 text-ink-fg hover:bg-brand-500 px-4 py-2 text-xs font-semibold transition-colors"
+              >
+                <span>直达主赛场</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
             </div>
           )}
         </div>

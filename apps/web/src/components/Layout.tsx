@@ -7,7 +7,7 @@
  * 新增:
  *   - 右上角:theme toggle 按钮(☀️/🌙) — 切 <html class="dark"> + localStorage('theme')
  *   - 底部:全局 AI 助手 FAB（平板及桌面显示）
- *   - 移动端:5 宫格 bottom tab（首页/课程/学习/AI 助手/我的）
+ *   - 移动端:3 宫格 bottom tab（发现/课程/我的）
  *
  * 响应式:
  *   - < 768px (md-):bottom tab 显示，不重复显示 FAB
@@ -336,7 +336,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* ============================================================
        * 移动端 bottom tab(< 768px 显示)
-       * 5 宫格:首页 / 课程 / 学习 / AI 助手 / 我的
+       * 3 宫格:发现(首页+黑客松) / 课程 / 我的
        * 当前路由高亮 #171717 (brutalist 主色)
        * ============================================================ */}
       <nav

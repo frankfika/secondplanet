@@ -5,7 +5,11 @@ import { ArrowLeft, ArrowUpRight, Gift, Sparkles, UserPlus, X } from 'lucide-rea
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { AnnouncementList } from './AnnouncementList';
 import { HackathonInviteDrawer } from './HackathonInviteDrawer';
-import { isRealCoverImage, resolveHackathonPortraitArtwork } from '../home/WorkspaceCovers';
+import {
+  isRealCoverImage,
+  resolveHackathonArtwork,
+  resolveHackathonPortraitArtwork,
+} from '../home/WorkspaceCovers';
 import type { HackathonWithDetails } from '@secondplanet/shared-types';
 import { useI18n } from '../../lib/cms';
 import { useLocaleDate } from '../../hooks/useLocaleDate';
@@ -40,6 +44,7 @@ export function HackathonDetailPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [posterFallback, setPosterFallback] = useState(false);
   const [posterZoomOpen, setPosterZoomOpen] = useState(false);
+  const [zoomVariant, setZoomVariant] = useState<'portrait' | 'landscape'>('portrait');
   const participationRef = useRef<HTMLDivElement>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const [pendingScrollToParticipation, setPendingScrollToParticipation] = useState(false);
@@ -165,6 +170,8 @@ export function HackathonDetailPage() {
   const posterSrc = !posterFallback && customPortrait
     ? customPortrait
     : resolveHackathonPortraitArtwork(hackathon.title);
+  const customBanner = isRealCoverImage(hackathon.bannerUrl) ? hackathon.bannerUrl.trim() : null;
+  const landscapePosterSrc = customBanner ?? resolveHackathonArtwork(hackathon.title);
 
   const dateRange = `${startDate.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })} – ${endDate.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}`;
   const metaParts = [
@@ -211,9 +218,12 @@ export function HackathonDetailPage() {
           <div className="md:col-span-5 md:col-start-1 md:row-start-1">
             <button
               type="button"
-              onClick={() => setPosterZoomOpen(true)}
+              onClick={() => {
+                setZoomVariant('portrait');
+                setPosterZoomOpen(true);
+              }}
               aria-label={`查看大图海报：${hackathon.title}`}
-              className="group relative block w-full aspect-[3/4] max-h-[420px] rounded-2xl overflow-hidden bg-neutral-100 border border-neutral-200/70 text-left focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+              className="group relative block w-full aspect-[3/4] max-h-[440px] rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-200/70 text-left focus:outline-none focus:ring-2 focus:ring-brand-500/40 shadow-sm"
             >
               <img
                 src={posterSrc}
@@ -223,8 +233,8 @@ export function HackathonDetailPage() {
                 }}
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
               />
-              <span className="absolute right-2.5 bottom-2.5 rounded-full bg-neutral-950/65 text-ink-fg px-2.5 py-0.5 text-[11px] font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                查看大图
+              <span className="absolute right-2.5 bottom-2.5 rounded-full bg-neutral-950/75 text-ink-fg px-3 py-1 text-[11px] font-medium transition-opacity">
+                查看横 / 竖海报
               </span>
             </button>
           </div>
@@ -248,16 +258,21 @@ export function HackathonDetailPage() {
                 </div>
               )}
 
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 leading-tight">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 leading-tight">
                 {hackathon.title}
               </h1>
               {hackathon.tagline?.trim() && (
-                <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-50 text-brand-700 px-3 py-1 text-xs font-medium leading-relaxed">
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  {hackathon.tagline.trim()}
-                </p>
+                <div className="mt-3.5 rounded-2xl bg-neutral-950 text-ink-fg border border-neutral-800 border-l-4 border-l-brand-500 px-4 sm:px-5 py-3.5 shadow-sm">
+                  <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-semibold uppercase tracking-widest text-brand-300 mb-1">
+                    <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>EVENT HOOK · 一句话看点</span>
+                  </div>
+                  <p className="text-base sm:text-lg font-bold text-ink-fg leading-snug">
+                    「{hackathon.tagline.trim()}」
+                  </p>
+                </div>
               )}
-              <p className="mt-2 text-sm text-neutral-500 tabular-nums">{metaParts.join(' · ')}</p>
+              <p className="mt-3 text-sm text-neutral-500 tabular-nums">{metaParts.join(' · ')}</p>
 
               <div className="mt-5">
                 <div className={registered ? 'space-y-3' : 'flex flex-col sm:flex-row sm:items-start gap-2.5'}>
@@ -398,8 +413,35 @@ export function HackathonDetailPage() {
           aria-modal="true"
           aria-label={`${hackathon.title} 活动海报`}
           onClick={() => setPosterZoomOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/80 p-4 sm:p-8 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-neutral-950/85 p-4 sm:p-8 backdrop-blur-sm gap-4"
         >
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="flex items-center gap-2 rounded-full bg-neutral-900/95 border border-neutral-800 p-1 shadow-lg"
+          >
+            <button
+              type="button"
+              onClick={() => setZoomVariant('portrait')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                zoomVariant === 'portrait'
+                  ? 'bg-brand-700 text-ink-fg'
+                  : 'text-ink-fg/75 hover:text-ink-fg'
+              }`}
+            >
+              竖版海报 (3:4)
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoomVariant('landscape')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                zoomVariant === 'landscape'
+                  ? 'bg-brand-700 text-ink-fg'
+                  : 'text-ink-fg/75 hover:text-ink-fg'
+              }`}
+            >
+              横版海报 (16:10)
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => setPosterZoomOpen(false)}
@@ -409,10 +451,10 @@ export function HackathonDetailPage() {
             <X className="w-5 h-5" />
           </button>
           <img
-            src={posterSrc}
+            src={zoomVariant === 'portrait' ? posterSrc : landscapePosterSrc}
             alt={hackathon.title}
             onClick={(event) => event.stopPropagation()}
-            className="max-h-[85vh] max-w-4xl w-full rounded-2xl object-contain shadow-2xl"
+            className="max-h-[78vh] max-w-4xl w-auto rounded-2xl object-contain shadow-2xl"
           />
         </div>
       )}

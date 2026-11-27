@@ -6,7 +6,7 @@
  *   2) 课程列表 + 筛选
  *   3) 登录页可访问
  *   4) ⌘K 搜索弹层可开
- *   5) 暗色主题切换
+ *   5) 固定亮色主题契约(无 dark class / 存储归一 / 无主题开关)
  *   6) 移动端 bottom tab 出现(< md)
  *
  * 此套件只验证前端壳层交互；真实 API 与依赖连通性由 CI 的 api-integration
@@ -149,7 +149,9 @@ test.describe('Smoke', () => {
     await expect(page.locator('#inquiry')).toBeVisible();
   });
 
-  test('⌘K 搜索弹层: 顶部搜索按钮可点', async ({ page }) => {
+  test('⌘K 搜索弹层: 顶部搜索按钮可点', async ({ page, isMobile }) => {
+    // 顶部 ⌘K 按钮桌面端专属(hidden md:flex);移动端各页面自带内联搜索框
+    test.skip(!!isMobile, '⌘K 按钮仅桌面端渲染,移动端使用页面内搜索框');
     // CI 排障: 记录未完成请求。弹层打不开时多半是模块/代理请求被挂起,
     // 失败信息里直接给出 pending 列表,不用再猜网络状态。
     const pending = new Set<string>();
@@ -184,20 +186,14 @@ test.describe('Smoke', () => {
     await expect(page.getByRole('dialog')).not.toBeVisible();
   });
 
-  test('暗色主题切换', async ({ page }) => {
-    // 新首页是自包含工作区,不带全站 header 的主题开关;去课程页操作
+  test('固定亮色主题:无 dark class、存储归一为 light、无主题开关', async ({ page }) => {
+    // 全站已统一为日光亮色模式(themeStore 固定 light,清理 .dark 残留)
     await page.goto('/courses');
-    // 初始是 light
-    // 切到暗色
-    await page.getByLabel(/切换为暗色|切换为亮色/).click();
-    await expect(page.locator('html.dark')).toBeVisible({ timeout: 2_000 });
-    // localStorage 持久化
+    await expect(page.locator('html.dark')).toHaveCount(0);
     const stored = await page.evaluate(() => localStorage.getItem('theme'));
-    expect(stored).toBe('dark');
-    // 切回亮色
-    await page.getByLabel(/切换为暗色|切换为亮色/).click();
-    const finalClass = await page.evaluate(() => document.documentElement.className);
-    expect(finalClass).not.toContain('dark');
+    expect(stored).toBe('light');
+    // 历史主题开关已移除,不应再出现
+    await expect(page.getByLabel(/切换为暗色|切换为亮色|切换明暗主题/)).toHaveCount(0);
   });
 
   test('移动端 bottom tab 出现(< md)', async ({ page, isMobile }) => {
@@ -205,10 +201,10 @@ test.describe('Smoke', () => {
     // 新首页是自包含工作区(自带对话/发现切换),不渲染全站 bottom tab;
     // 非首页仍保留 5 宫格底部导航。
     await page.goto('/courses');
-    // bottom tab 有 5 个图标:Home / BookOpen / GraduationCap / Sparkles / User
-    // 用 Home 文字定位(底部)
-    const homeTab = page.getByRole('link', { name: /首页|^Home/ }).last();
-    await expect(homeTab).toBeVisible();
+    // bottom tab 为 3 宫格:发现 / 课程 / 我的
+    await expect(page.getByRole('link', { name: '发现' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '课程' }).last()).toBeVisible();
+    await expect(page.getByRole('link', { name: '我的' })).toBeVisible();
   });
 
   test('未登录访问受保护路由重定向到 login', async ({ page }) => {
@@ -227,7 +223,9 @@ test.describe('Smoke', () => {
     });
   });
 
-  test('footer 关于我们链接可到达', async ({ page }) => {
+  test('footer 关于我们链接可到达', async ({ page, isMobile }) => {
+    // 移动端只渲染极简版权 footer,完整 footer 列桌面端专属(hidden md:grid)
+    test.skip(!!isMobile, '完整 footer 仅桌面端渲染');
     // 新首页不渲染全站 footer;从课程页进入
     await page.goto('/courses');
     await page.getByRole('link', { name: '关于我们' }).click();

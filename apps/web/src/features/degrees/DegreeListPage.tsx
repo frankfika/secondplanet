@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
@@ -331,110 +331,111 @@ export function DegreeListPage() {
                       </div>
                     ) : (
                       <>
-                        {/* Desktop (lg+): 水平拓扑阶段管线 + 能力终点 */}
-                        <div className="hidden lg:flex lg:items-stretch lg:gap-2 overflow-x-auto pb-1">
+                        {/* Desktop (lg+): 水平拓扑阶段管线（按阶段数自适应等宽，零水平裁切） */}
+                        <div
+                          className={cn(
+                            'hidden lg:grid lg:gap-4',
+                            degree.courses.length <= 2
+                              ? 'lg:grid-cols-2'
+                              : degree.courses.length === 3
+                                ? 'lg:grid-cols-3'
+                                : 'lg:grid-cols-4',
+                          )}
+                        >
                           {degree.courses.map((c, cIdx) => {
                             const courseEnrolled = isDegreeEnrolled || enrolledCourseIds.has(c.id);
+                            const isLast = cIdx === degree.courses.length - 1;
                             return (
-                              <Fragment key={c.id}>
-                                <div className="flex-1 min-w-[190px] flex flex-col">
-                                  {/* 顶部节点与虚线连接轨 */}
-                                  <div className="flex items-center mb-2.5">
-                                    <span
-                                      className={cn(
-                                        'shrink-0 w-7 h-7 rounded-full flex items-center justify-center font-mono text-xs font-bold shadow-sm',
-                                        theme.nodeClass,
-                                      )}
-                                    >
-                                      {String(c.stepNumber ?? cIdx + 1).padStart(2, '0')}
-                                    </span>
-                                    <div className="flex-1 border-t-2 border-dashed border-neutral-300 mx-2" />
-                                  </div>
-
-                                  {/* 阶段课程卡 */}
-                                  <Link
-                                    to={`/courses/${c.id}`}
+                              <div key={c.id} className="min-w-0 flex flex-col">
+                                {/* 顶部节点与虚线连接轨 */}
+                                <div className="flex items-center mb-2.5">
+                                  <span
                                     className={cn(
-                                      'group flex-1 rounded-xl border border-neutral-200/80 bg-neutral-50/70 hover:bg-neutral-0 hover:shadow-sm p-4 flex flex-col justify-between transition-all',
-                                      theme.cardHoverClass,
+                                      'shrink-0 w-7 h-7 rounded-full flex items-center justify-center font-mono text-xs font-bold shadow-sm',
+                                      theme.nodeClass,
                                     )}
                                   >
-                                    <div>
-                                      <div className="flex items-center justify-between gap-2">
-                                        <span
+                                    {String(c.stepNumber ?? cIdx + 1).padStart(2, '0')}
+                                  </span>
+                                  <div className="flex-1 border-t-2 border-dashed border-neutral-300 mx-2" />
+                                  {!isLast && (
+                                    <span
+                                      aria-hidden="true"
+                                      className="shrink-0 w-5 h-5 rounded-full border border-neutral-200 bg-neutral-50 flex items-center justify-center text-neutral-400"
+                                    >
+                                      <ChevronRight className="w-3 h-3" />
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* 阶段课程卡 */}
+                                <Link
+                                  to={`/courses/${c.id}`}
+                                  className={cn(
+                                    'group flex-1 rounded-xl border border-neutral-200/80 bg-neutral-50/70 hover:bg-neutral-0 hover:shadow-sm p-4 flex flex-col justify-between transition-all',
+                                    theme.cardHoverClass,
+                                  )}
+                                >
+                                  <div>
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span
+                                        className={cn(
+                                          'text-[11px] font-mono font-semibold',
+                                          theme.accentTextClass,
+                                        )}
+                                      >
+                                        第 {String(c.stepNumber ?? cIdx + 1).padStart(2, '0')} 阶
+                                      </span>
+                                      {courseEnrolled ? (
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 text-brand-700 px-2 py-0.5 text-[10px] font-semibold">
+                                          <CheckCircle2 className="w-3 h-3" /> 已加入
+                                        </span>
+                                      ) : (
+                                        <ArrowRight
                                           className={cn(
-                                            'text-[11px] font-mono font-semibold',
+                                            'w-3.5 h-3.5 text-neutral-300 group-hover:translate-x-0.5 transition-all',
                                             theme.accentTextClass,
                                           )}
-                                        >
-                                          第 {String(c.stepNumber ?? cIdx + 1).padStart(2, '0')} 阶
-                                        </span>
-                                        {courseEnrolled ? (
-                                          <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 text-brand-700 px-2 py-0.5 text-[10px] font-semibold">
-                                            <CheckCircle2 className="w-3 h-3" /> 已加入
-                                          </span>
-                                        ) : (
-                                          <ArrowRight
-                                            className={cn(
-                                              'w-3.5 h-3.5 text-neutral-300 group-hover:translate-x-0.5 transition-all',
-                                              `group-hover:${theme.accentTextClass}`,
-                                            )}
-                                          />
-                                        )}
-                                      </div>
-                                      <h3 className="mt-2 text-sm font-semibold text-neutral-900 group-hover:text-neutral-950 transition-colors line-clamp-2 leading-snug">
-                                        {c.title}
-                                      </h3>
+                                        />
+                                      )}
                                     </div>
+                                    <h3 className="mt-2 text-sm font-semibold text-neutral-900 group-hover:text-neutral-950 transition-colors line-clamp-2 leading-snug">
+                                      {c.title}
+                                    </h3>
+                                  </div>
 
-                                    <div className="mt-3 pt-2.5 border-t border-neutral-200/60 flex items-center justify-between gap-2 text-xs text-neutral-500 tabular-nums">
-                                      <span>
-                                        {c.lessonCount} 课时 · {c.duration}
-                                      </span>
-                                      <span className="truncate max-w-[84px]">{c.instructor}</span>
-                                    </div>
-                                  </Link>
-                                </div>
-
-                                {/* 阶段间流向箭头 */}
-                                <div className="shrink-0 flex items-center pt-7">
-                                  <span
-                                    aria-hidden="true"
-                                    className="w-6 h-6 rounded-full border border-neutral-200 bg-neutral-50 flex items-center justify-center text-neutral-400"
-                                  >
-                                    <ChevronRight className="w-3.5 h-3.5" />
-                                  </span>
-                                </div>
-                              </Fragment>
+                                  <div className="mt-3 pt-2.5 border-t border-neutral-200/60 flex items-center justify-between gap-2 text-xs text-neutral-500 tabular-nums">
+                                    <span>
+                                      {c.lessonCount} 课时 · {c.duration}
+                                    </span>
+                                    <span className="truncate max-w-[84px]">{c.instructor}</span>
+                                  </div>
+                                </Link>
+                              </div>
                             );
                           })}
+                        </div>
 
-                          {/* 能力终点面板 (Capstone Outcome) */}
-                          <div className="w-56 xl:w-64 shrink-0 flex flex-col">
-                            <div className="flex items-center mb-2.5">
+                        {/* Desktop 能力终点通栏（零溢出、完整展示结业成果） */}
+                        <div className="hidden lg:block mt-4">
+                          <Link
+                            to={`/degrees/${degree.id}`}
+                            className={cn(
+                              'rounded-xl border px-5 py-3.5 flex items-center justify-between gap-4 transition-all hover:shadow-sm',
+                              theme.softBgClass,
+                              theme.borderAccentClass,
+                            )}
+                          >
+                            <div className="flex items-center gap-3.5 min-w-0">
                               <span
                                 className={cn(
-                                  'shrink-0 w-7 h-7 rounded-full flex items-center justify-center shadow-sm',
+                                  'shrink-0 w-8 h-8 rounded-full flex items-center justify-center shadow-sm',
                                   theme.nodeClass,
                                 )}
                               >
-                                <Award className="w-3.5 h-3.5" />
+                                <Award className="w-4 h-4" />
                               </span>
-                              <div className="flex-1 border-t-2 border-dashed border-neutral-300 mx-2" />
-                              <span className="text-[10px] font-mono font-semibold text-neutral-500 uppercase tracking-wider">
-                                GOAL
-                              </span>
-                            </div>
-
-                            <Link
-                              to={`/degrees/${degree.id}`}
-                              className={cn(
-                                'flex-1 rounded-xl border p-4 flex flex-col justify-between transition-all hover:shadow-sm',
-                                theme.softBgClass,
-                                theme.borderAccentClass,
-                              )}
-                            >
-                              <div>
+                              <div className="min-w-0">
                                 <div
                                   className={cn(
                                     'text-[11px] font-mono font-semibold uppercase tracking-wider',
@@ -443,21 +444,20 @@ export function DegreeListPage() {
                                 >
                                   能力终点 · CAPSTONE OUTCOME
                                 </div>
-                                <p className="mt-2 text-xs sm:text-sm font-semibold text-neutral-900 leading-relaxed">
+                                <p className="text-sm font-semibold text-neutral-900 truncate mt-0.5">
                                   {theme.outcome}
                                 </p>
                               </div>
-                              <div
-                                className={cn(
-                                  'mt-3 pt-2.5 border-t border-neutral-200/70 inline-flex items-center gap-1 text-xs font-semibold',
-                                  theme.accentTextClass,
-                                )}
-                              >
-                                <span>查看路径详情</span>
-                                <ArrowRight className="w-3 h-3" />
-                              </div>
-                            </Link>
-                          </div>
+                            </div>
+                            <span
+                              className={cn(
+                                'shrink-0 inline-flex items-center gap-1 text-xs font-semibold',
+                                theme.accentTextClass,
+                              )}
+                            >
+                              查看路径详情 <ArrowRight className="w-3.5 h-3.5" />
+                            </span>
+                          </Link>
                         </div>
 
                         {/* Mobile / Tablet (< lg): 垂直左侧脊柱时间线 */}

@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight, BookOpen, Sparkles } from 'lucide-react';
 import { Seo } from '../../components/Seo';
 import { Card } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -14,6 +14,7 @@ import {
   CourseCoverArt,
   isRealCoverImage,
   resolveHackathonArtwork,
+  resolveHackathonPortraitArtwork,
 } from './WorkspaceCovers';
 import type { HackathonPosterItem } from '../hackathons/HackathonPosterTicket';
 import api from '../../lib/api';
@@ -104,11 +105,13 @@ function HackathonEventStatusPill({ hackathon }: { hackathon: HackathonPosterIte
 function EventPosterImage({
   title,
   bannerUrl,
+  portraitBannerUrl,
   seed = 0,
   className,
 }: {
   title: string;
   bannerUrl?: string | null;
+  portraitBannerUrl?: string | null;
   seed?: number;
   className?: string;
 }) {
@@ -116,20 +119,28 @@ function EventPosterImage({
 
   useEffect(() => {
     setFallback(false);
-  }, [bannerUrl, title]);
+  }, [bannerUrl, portraitBannerUrl, title]);
 
   const customBanner = isRealCoverImage(bannerUrl) ? bannerUrl.trim() : null;
-  const src = !fallback && customBanner ? customBanner : resolveHackathonArtwork(title, seed);
+  const customPortrait = isRealCoverImage(portraitBannerUrl) ? portraitBannerUrl.trim() : null;
+  const landscapeSrc = !fallback && customBanner ? customBanner : resolveHackathonArtwork(title, seed);
+  const portraitSrc =
+    !fallback && customPortrait
+      ? customPortrait
+      : resolveHackathonPortraitArtwork(title, seed);
 
   return (
-    <img
-      src={src}
-      alt={title}
-      onError={() => {
-        if (!fallback && customBanner) setFallback(true);
-      }}
-      className={className}
-    />
+    <picture className="block w-full h-full">
+      <source media="(max-width: 639px)" srcSet={portraitSrc} />
+      <img
+        src={landscapeSrc}
+        alt={title}
+        onError={() => {
+          if (!fallback && (customBanner || customPortrait)) setFallback(true);
+        }}
+        className={className}
+      />
+    </picture>
   );
 }
 
@@ -160,6 +171,7 @@ function SpotlightEventBanner({ hackathon }: { hackathon: HackathonPosterItem })
         <EventPosterImage
           title={hackathon.title}
           bannerUrl={hackathon.bannerUrl}
+          portraitBannerUrl={hackathon.portraitBannerUrl}
           seed={0}
           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
         />
@@ -187,6 +199,12 @@ function SpotlightEventBanner({ hackathon }: { hackathon: HackathonPosterItem })
               {hackathon.title}
             </h3>
           </Link>
+          {hackathon.tagline?.trim() && (
+            <p className="mt-3 rounded-xl border border-brand-500/30 border-l-4 border-l-brand-500 bg-neutral-900 px-4 py-2.5 text-sm sm:text-base font-bold text-ink-fg leading-snug flex items-start gap-2">
+              <Sparkles className="w-4 h-4 text-brand-300 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>「{hackathon.tagline.trim()}」</span>
+            </p>
+          )}
           {hackathon.description && (
             <p className="mt-2.5 text-sm text-ink-fg/75 line-clamp-2 leading-relaxed">
               {hackathon.description}
@@ -202,7 +220,7 @@ function SpotlightEventBanner({ hackathon }: { hackathon: HackathonPosterItem })
               registered
                 ? 'bg-brand-50 text-brand-700 hover:bg-brand-100'
                 : isOpen
-                  ? 'bg-brand-700 text-ink-fg hover:bg-brand-600'
+                  ? 'bg-brand-700 text-ink-fg hover:bg-brand-500'
                   : 'bg-neutral-800 text-ink-fg hover:bg-neutral-700',
             )}
           >
@@ -255,6 +273,7 @@ function SecondaryEventStrip({ hackathon, seed }: { hackathon: HackathonPosterIt
         <EventPosterImage
           title={hackathon.title}
           bannerUrl={hackathon.bannerUrl}
+          portraitBannerUrl={hackathon.portraitBannerUrl}
           seed={seed}
           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
         />
@@ -272,6 +291,12 @@ function SecondaryEventStrip({ hackathon, seed }: { hackathon: HackathonPosterIt
           </h3>
         </Link>
 
+        {hackathon.tagline?.trim() && (
+          <p className="mt-0.5 text-xs font-medium text-brand-700 line-clamp-1">
+            {hackathon.tagline.trim()}
+          </p>
+        )}
+
         <div className="mt-2">
           <Link
             to={ctaHref}
@@ -280,7 +305,7 @@ function SecondaryEventStrip({ hackathon, seed }: { hackathon: HackathonPosterIt
               registered
                 ? 'bg-brand-50 text-brand-700 hover:bg-brand-100'
                 : isOpen
-                  ? 'bg-brand-700 text-ink-fg hover:bg-brand-800'
+                  ? 'bg-brand-700 text-ink-fg hover:bg-brand-900'
                   : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200',
             )}
           >

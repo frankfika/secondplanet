@@ -18,10 +18,8 @@ import {
   MapPin,
   Maximize2,
   Minimize2,
-  Moon,
   Play,
   Sparkles,
-  Sun,
   Trophy,
   User as UserIcon,
   X,
@@ -35,7 +33,6 @@ import { hackathonsApi } from '../../lib/hackathonsApi';
 import { instructorsApi } from '../../lib/instructorsApi';
 import { isDirectVideoUrl, normalizeEmbeddedVideoUrl } from '../../lib/videoUrl';
 import { useAuthStore } from '../../stores/authStore';
-import { useTheme, useThemeStore } from '../../stores/themeStore';
 import { useWebAssistantStore } from '../../stores/webAssistantStore';
 import { buttonClassName } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -1281,8 +1278,6 @@ export function MySpaceCanvasView({
 }) {
   const user = useAuthStore((s) => s.user);
   const authCtx = useContext(AuthContext);
-  const theme = useTheme();
-  const toggleTheme = useThemeStore((s) => s.toggle);
   const [newNote, setNewNote] = useState('');
   const [bookmarks, setBookmarks] = useState<Set<string>>(() => readStoredSet(BOOKMARK_STORAGE_KEY));
   const [likes, setLikes] = useState<Set<string>>(() => readStoredSet(LIKE_STORAGE_KEY));
@@ -1367,16 +1362,6 @@ export function MySpaceCanvasView({
         )}
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="切换明暗主题"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-neutral-100 text-xs font-medium text-neutral-700 hover:text-neutral-900"
-          >
-            {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-            <span>{theme === 'dark' ? '浅色' : '深色'}</span>
-          </button>
-
           {user ? (
             <button
               type="button"
