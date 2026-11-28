@@ -29,6 +29,7 @@ model User {
   providerAccounts     UserProviderAccount[]
   passwordResetTokens  PasswordResetToken[]
   enrollments          Enrollment[]
+  enrollmentGrants     EnrollmentGrant[]
   orders               Order[]
   progressRecords      ProgressRecord[]
   auditLogs            AuditLog[]
@@ -100,6 +101,10 @@ model Certificate {
   @@index([userId, type])
   @@index([refId, type])
   @@index([serialNumber])
+  // P0-2: 同一 (用户, 类型, 关联对象) 最多一张证书。
+  // 撤销语义 = "这张证书被撤销了, 但发证资格已被使用过" —— 唯一约束不带
+  // revokedAt, 因此撤销后无法再为同一 (userId,type,refId) 生成新流水号证书。
+  @@unique([userId, type, refId])
   @@map("certificates")
 }
 
@@ -516,6 +521,9 @@ model Enrollment {
   degreeId   String?          @map("degree_id")
   enrolledAt DateTime         @default(now()) @map("enrolled_at")
   expiresAt  DateTime?        @map("expires_at")
+  // P0-1: 这一列现在是"最强有效授权来源"的派生值(仅供展示/兼容旧查询),
+  // 撤权语义不再依赖它 —— 见 EnrollmentGrant(一个目标可以同时持有
+  // order / degree / direct 多条授权, 退款只撤销对应来源那一条)。
   source     EnrollmentSource @default(direct)
   // 软删：admin 取消报名走 deletedAt (退课 / 批量清账号)
   deletedAt  DateTime?        @map("deleted_at")
@@ -540,6 +548,43 @@ enum EnrollmentSource {
   order
 }
 
+// P0-1: 报名授权来源(P0-1 修复)
+//
+// 报名行(Enrollment)只表达"用户能访问该课程/学位",具体"凭什么能访问"
+// 单独记在这张表里。退款只撤销对应来源的授权记录,不会误伤其它来源:
+//   - order 授权: refId = 订单 id, 退款撤销这一条
+//   - degree 授权: refId = 学位 id, 学位移除课程 / 学位退款撤销这一条
+//   - direct 授权: refId = '' (免费课 / 管理员直接授予), 不可被订单退款撤销
+// 访问权 = 至少一条未撤销授权(revokedAt IS NULL)。
+enum EnrollmentTarget {
+  course
+  degree
+}
+
+model EnrollmentGrant {
+  id         String           @id @default(uuid())
+  userId     String           @map("user_id")
+  // 授权目标: 课程或学位(二选一)
+  targetType EnrollmentTarget @map("target_type")
+  targetId   String           @map("target_id")
+  // 授权来源: order / degree / direct ...
+  source     EnrollmentSource
+  // 来源的稳定标识: 订单 id / 学位 id; direct 为空串
+  refId      String           @default("") @map("ref_id")
+  revokedAt  DateTime?        @map("revoked_at")
+  createdAt  DateTime         @default(now()) @map("created_at")
+  updatedAt  DateTime         @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 索引名显式指定: MySQL 标识符上限 64 字符, Prisma 自动生成的名字(66 字符)会被 MySQL 拒绝
+  @@unique([userId, targetType, targetId, source, refId], map: "eg_user_target_source_ref_key")
+  @@index([userId, targetType, targetId, revokedAt])
+  @@index([source, refId])
+  @@index([userId, revokedAt])
+  @@map("enrollment_grants")
+}
+
 // ==================== 订单与支付 ====================
 model Order {
   id            String         @id @default(uuid())
@@ -550,6 +595,12 @@ model Order {
   amount        Decimal        @db.Decimal(10, 2)
   currency      String         @default("CNY")
   status        OrderStatus    @default(pending)
+  // P1-1: MySQL 没有"部分唯一索引", 用可空唯一列模拟 —— 只有 pending 订单
+  // 写入 pending_key(= user|类型|courseId|degreeId), 订单离开 pending 状态
+  // 时置 NULL(MySQL 唯一索引允许多个 NULL), 因此:
+  //   - 同一用户同一课程/学位同时只允许存在一条未终结(pending)订单
+  //   - 同一用户可以下过任意多条已支付订单
+  pendingKey    String?        @unique @map("pending_key")
   // P2-2: 'wechat' | 'alipay' | 'stripe' (从 String 升级为 enum)
   // 注意: dev DB 历史数据可能含 'mock_alipay' (测试用),需要先 SQL 修正
   paymentMethod PaymentMethod? @map("payment_method")
@@ -1999,14 +2050,4 @@ model I18nMessage {
   @@id([key, locale])
   @@index([category])
   @@map("i18n_messages")
-}
-
-enum I18nMessageCategory {
-  common
-  auth
-  course
-  hackathon
-  degree
-  enterprise
-  admin
 }
