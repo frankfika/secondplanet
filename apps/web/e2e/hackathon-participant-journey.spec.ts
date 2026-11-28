@@ -161,9 +161,14 @@ test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作�
       title: TITLE,
       description: '学员主链路 fixture',
       status: 'active',
-      startDate: inDays(1),
+      // 时间窗口的三条硬约束(后端 validateHackathonDates / register / ensureSubmissionOpen):
+      //   创建:registerDeadline 必须 ≤ startDate
+      //   报名:registerDeadline 不得早于 now
+      //   提交:startDate 不得晚于 now
+      // 三者同时成立会让「报名窗口」与「提交窗口」互斥,所以这里**不设**报名截止 ——
+      // 报名由 status='active' 控制,提交窗口用过去的 startDate 打开。
+      startDate: inDays(-1),
       endDate: inDays(8),
-      registerDeadline: new Date(Date.now() + 6 * 3_600_000).toISOString(),
       submissionDeadline: inDays(7),
       registrationMode: 'internal',
       registrationFields: FORM_FIELDS,
@@ -325,11 +330,12 @@ test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作�
     await gotoStable(page, `/hackathons/${hackathonId}`);
 
     await expect(page.getByText(WORK_TITLE)).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: '提交作品' }).click();
+    // 详情页顶部还有一个「去提交作品」的 CTA,不加 exact 会命中两个元素(strict mode violation)
+    await page.getByRole('button', { name: '提交作品', exact: true }).click();
 
     // 状态迁移: 草稿 → 已提交, 且「提交作品」按钮消失
     await expect(page.getByText('已提交', { exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('button', { name: '提交作品' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '提交作品', exact: true })).toHaveCount(0);
 
     // 评审态(管理员打分)下学员不能再改作品 —— 6 态锁审
     const adminContext = await page.context().browser()!.newContext();
@@ -352,6 +358,6 @@ test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作�
     await gotoStable(page, `/hackathons/${hackathonId}`);
     await expect(page.getByText('评审中', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: '编辑' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '提交作品' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '提交作品', exact: true })).toHaveCount(0);
   });
 });

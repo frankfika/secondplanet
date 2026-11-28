@@ -104,6 +104,11 @@ test.afterAll(async ({ browser }) => {
 });
 
 test.describe('hackathon pages axe gate', () => {
+  // axe-core 要遍历整棵 DOM 并计算对比度,管理端工作台(报名审核列表 + 抽屉 + 表单)
+  // 的 DOM 很大,单个页面的扫描实测可以超过默认的 30 秒 test timeout。
+  // 这是扫描预算不足,不是可访问性问题 —— 给足时间让门禁能真正跑完并判定。
+  test.describe.configure({ timeout: 180_000 });
+
   test('participant pages light + dark', async ({ page }) => {
     await login(page, STUDENT.email, STUDENT.password);
     await page.goto(`/hackathons/${hackathonId}`);

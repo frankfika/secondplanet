@@ -1,6 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+// 这个页面是整个前端里最重的一屏:AI 私教课工作区要在浏览器里下载并执行一整棵
+// 懒加载依赖树(课程列表、追问编辑器、埋点、错误映射…),低配 runner 上
+// 「模块下载 + React 首次挂载」实测可以到 10 秒级,叠加并发负载时更久。
+// 给 test 与断言都留足余量:默认 test timeout 只有 30 秒,断言超时 5 秒,
+// 会把「页面还在正常加载」误判成「页面没渲染出来」。
+test.describe.configure({ timeout: 90_000 });
+
 test('AI Hub accent surface remains readable in dark mode', async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem('aicourse.accessToken', 'e2e-token');
@@ -19,7 +26,7 @@ test('AI Hub accent surface remains readable in dark mode', async ({ page }) => 
 
   await page.goto('/ai-courses');
   const heading = page.getByRole('heading', { name: /把每一个好问题/ });
-  await expect(heading).toBeVisible();
+  await expect(heading).toBeVisible({ timeout: 30_000 });
 
   // themeStore 已统一为固定亮色(不再有主题开关),localStorage=theme=dark 不会自动挂 .dark。
   // 但 tokens.css 的暗色调色板仍然存在(.dark 下 12 阶 neutral/brand 全量重定义),
