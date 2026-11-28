@@ -93,7 +93,7 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
 
         {isLoading ? <p className="text-sm text-neutral-600">加载作品中…</p> : submissions.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-neutral-300 p-8 text-center">
-            <FileCheck2 className="mx-auto mb-3 w-6 h-6 text-brand-700" />
+            <FileCheck2 className="mx-auto mb-3 w-6 h-6 text-brand-900" />
             <p className="text-sm text-neutral-600">还没有作品草稿。</p>
           </div>
         ) : (
@@ -239,7 +239,7 @@ function SubmissionLinks({ submission }: { submission: ParticipantSubmission }) 
   if (!links.length) return null;
   return (
     <div className="mt-4 flex flex-wrap gap-2">
-      {links.map(([label, url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-neutral-0 px-3.5 py-1.5 text-xs font-semibold text-neutral-800 hover:border-brand-500 hover:text-brand-700 transition-colors">{label}<ArrowUpRight className="w-3 h-3" /></a>)}
+      {links.map(([label, url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-neutral-0 px-3.5 py-1.5 text-xs font-semibold text-neutral-800 hover:border-brand-500 hover:text-brand-900 transition-colors">{label}<ArrowUpRight className="w-3 h-3" /></a>)}
     </div>
   );
 }

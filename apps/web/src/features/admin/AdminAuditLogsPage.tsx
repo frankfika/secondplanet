@@ -4,34 +4,70 @@
  * 列表 + 过滤(entity / action / userId)+ 分页
  * 数据源:GET /api/v1/audit-logs
  *
- * 4 tab 切换常见 entity:
+ * 7 tab 切换常见 entity (后端支持大小写不敏感匹配):
  *   - all        (无过滤)
- *   - order      (entity=Order)
- *   - review     (entity=Review)
- *   - course     (entity=Course | Chapter | Lesson)
+ *   - order      (entity=order)
+ *   - review     (entity=review)
+ *   - course     (entity=course)
+ *   - user       (entity=user)
+ *   - degree     (entity=degree)
+ *   - hackathon  (entity=hackathon)
  */
 import { useState, useMemo } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { Search, FileText, ShoppingCart, Star, BookOpen, Loader2 } from 'lucide-react';
+import { Search, FileText, ShoppingCart, Star, BookOpen, Users, GraduationCap, Trophy, Loader2 } from 'lucide-react';
 import { auditLogsApi } from '../../lib/auditLogsApi';
 import { AdminPageHeader, ADMIN_CARD_CLASS } from './components/AdminForm';
 
+type AuditTabId = 'all' | 'order' | 'review' | 'course' | 'user' | 'degree' | 'hackathon';
+
 const TABS: {
-  id: 'all' | 'order' | 'review' | 'course';
+  id: AuditTabId;
   label: string;
   entity?: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
   { id: 'all', label: '全部', icon: FileText },
-  { id: 'order', label: '订单', entity: 'Order', icon: ShoppingCart },
-  { id: 'review', label: '评价', entity: 'Review', icon: Star },
-  { id: 'course', label: '课程', entity: 'Course', icon: BookOpen },
+  { id: 'order', label: '订单', entity: 'order', icon: ShoppingCart },
+  { id: 'review', label: '评价', entity: 'review', icon: Star },
+  { id: 'course', label: '课程', entity: 'course', icon: BookOpen },
+  { id: 'user', label: '用户', entity: 'user', icon: Users },
+  { id: 'degree', label: '学位', entity: 'degree', icon: GraduationCap },
+  { id: 'hackathon', label: '黑客松', entity: 'hackathon', icon: Trophy },
 ];
+
+const ENTITY_LABELS: Record<string, string> = {
+  order: '订单',
+  review: '评价',
+  course: '课程',
+  chapter: '章节',
+  lesson: '课时',
+  resource: '资源',
+  user: '用户',
+  degree: '学位',
+  hackathon: '黑客松',
+  hackathon_registration: '黑客松报名',
+  announcement: '公告',
+  submission: '作品提交',
+  certificate: '证书',
+  enrollment: '报名',
+  notification: '通知',
+  instructor: '讲师',
+  instructor_expertise: '讲师擅长',
+  course_instructor_link: '课程讲师关联',
+  ai_config: 'AI 配置',
+  ai_runtime_control: 'AI 运行控制',
+  enterprise_inquiry: '企业咨询',
+};
+
+function getEntityLabel(entity: string): string {
+  return ENTITY_LABELS[entity.trim().toLowerCase()] ?? entity;
+}
 
 const PAGE_SIZE = 20;
 
 export function AdminAuditLogsPage() {
-  const [tab, setTab] = useState<'all' | 'order' | 'review' | 'course'>('all');
+  const [tab, setTab] = useState<AuditTabId>('all');
   const [userIdFilter, setUserIdFilter] = useState('');
   const [actionFilter, setActionFilter] = useState('');
   const [page, setPage] = useState(1);
@@ -95,7 +131,7 @@ export function AdminAuditLogsPage() {
       {/* Filters */}
       <div className={`${ADMIN_CARD_CLASS} p-4 mb-4 flex flex-col md:flex-row gap-3`}>
         <div className="flex-1 flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50/70 px-3.5 focus-within:border-brand-500 focus-within:bg-neutral-0 focus-within:ring-2 focus-within:ring-brand-500/20 transition-colors">
-          <Search className="w-4 h-4 text-neutral-400 shrink-0" />
+          <Search className="w-4 h-4 text-neutral-500 shrink-0" />
           <input
             type="text"
             value={userIdFilter}
@@ -104,11 +140,11 @@ export function AdminAuditLogsPage() {
               setPage(1);
             }}
             placeholder="按 userId 过滤"
-            className="flex-1 py-2 bg-transparent text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none font-mono"
+            className="flex-1 py-2 bg-transparent text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none font-mono"
           />
         </div>
         <div className="flex-1 flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50/70 px-3.5 focus-within:border-brand-500 focus-within:bg-neutral-0 focus-within:ring-2 focus-within:ring-brand-500/20 transition-colors">
-          <Search className="w-4 h-4 text-neutral-400 shrink-0" />
+          <Search className="w-4 h-4 text-neutral-500 shrink-0" />
           <input
             type="text"
             value={actionFilter}
@@ -117,7 +153,7 @@ export function AdminAuditLogsPage() {
               setPage(1);
             }}
             placeholder="按 action 过滤（如 course.create）"
-            className="flex-1 py-2 bg-transparent text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none font-mono"
+            className="flex-1 py-2 bg-transparent text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none font-mono"
           />
         </div>
       </div>
@@ -133,7 +169,7 @@ export function AdminAuditLogsPage() {
         </div>
         {isLoading ? (
           <div className="p-16 text-center text-sm text-neutral-500 flex flex-col items-center gap-2">
-            <Loader2 className="w-5 h-5 animate-spin text-neutral-400" />
+            <Loader2 className="w-5 h-5 animate-spin text-neutral-500" />
             加载中…
           </div>
         ) : isError ? (
@@ -157,7 +193,7 @@ export function AdminAuditLogsPage() {
                     {log.userId.slice(0, 8)}…
                   </span>
                 ) : (
-                  <span className="text-neutral-400">system</span>
+                  <span className="text-neutral-500">system</span>
                 )}
               </div>
               <div className="col-span-12 md:col-span-2">
@@ -166,7 +202,9 @@ export function AdminAuditLogsPage() {
                 </span>
               </div>
               <div className="col-span-12 md:col-span-2 text-xs">
-                <span className="font-semibold text-neutral-900">{log.entity}</span>
+                <span className="font-semibold text-neutral-900" title={log.entity}>
+                  {getEntityLabel(log.entity)}
+                </span>
                 {log.entityId && (
                   <span className="text-neutral-500 font-mono text-[11px] ml-1">
                     · {log.entityId.slice(0, 6)}…

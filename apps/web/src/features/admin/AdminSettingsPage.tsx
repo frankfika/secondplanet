@@ -39,12 +39,84 @@ import { useApiMutation } from '../../hooks/useApiMutation';
 import type { EnumItem } from '../../lib/cms';
 import api from '../../lib/api';
 import { ADMIN_CARD_CLASS } from './components/AdminForm';
+import {
+  buildCmsCrudPayload,
+  getCmsResourceContract,
+  supportsCmsActiveColumn,
+  supportsCmsOrderColumn,
+} from './adminCmsContracts';
 
 const SETTINGS_INPUT_CLASS =
-  'rounded-xl border border-neutral-200 bg-neutral-50/70 px-3 py-2 text-xs font-mono text-neutral-900 placeholder:text-neutral-400 focus:border-brand-500 focus:bg-neutral-0 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-colors';
+  'rounded-xl border border-neutral-200 bg-neutral-50/70 px-3 py-2 text-xs font-mono text-neutral-900 placeholder:text-neutral-500 focus:border-brand-500 focus:bg-neutral-0 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-colors';
 
 const INLINE_INPUT_CLASS =
-  'rounded-xl border border-neutral-200 bg-neutral-0 px-2.5 py-1.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-colors';
+  'rounded-xl border border-neutral-200 bg-neutral-0 px-2.5 py-1.5 text-xs text-neutral-900 placeholder:text-neutral-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-colors';
+
+// =============================================================
+// 局部类型 —— admin CMS 各 list 接口的行形状
+//
+// 之前这些位置全是裸 any;这里收敛成 unknown + 明确的行类型,
+// 字段随 resource 变的部分一律用 unknown(值由 CMS 决定,前端不假设形状)。
+// =============================================================
+
+/** site_settings / app_settings 一行(key-value) */
+interface SettingRow {
+  key: string;
+  value?: unknown;
+  valueJson?: unknown;
+  description?: string | null;
+}
+
+/** page_settings 一行(按 page + key 分组) */
+interface PageSettingRow {
+  page: string;
+  key: string;
+  value?: unknown;
+  description?: string | null;
+}
+
+/** enum_translations 一行 */
+interface EnumTranslationRow {
+  enumValue?: string;
+  value?: string;
+  label: string;
+  colorClass?: string | null;
+  icon?: string | null;
+  sortOrder?: number;
+}
+
+/** 10 个 list resource 的通用行形状(其余字段随 resource 变) */
+type CrudRow = Record<string, unknown> & {
+  id: string;
+  isActive?: boolean;
+  orderIndex?: number;
+};
+
+/** 后端 list 接口可能直接返数组,也可能包一层 { data: [...] } */
+function unwrapList<T>(data: T[] | { data: T[] } | null | undefined): T[] {
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.data)) return data.data;
+  return [];
+}
+
+/** 从 axios 错误里取后端 message,取不到降级到原始 message */
+function toErrorMessage(error: unknown): string | undefined {
+  if (typeof error === 'object' && error !== null) {
+    const err = error as { message?: unknown; response?: { data?: { message?: unknown } } };
+    const fromResponse = err.response?.data?.message;
+    if (typeof fromResponse === 'string' && fromResponse) return fromResponse;
+    if (typeof err.message === 'string' && err.message) return err.message;
+  }
+  return undefined;
+}
+
+/** 把 CMS 里的 unknown 值转成可放进 <input> 的字符串 / 数字 */
+function toInputValue(value: unknown): string | number {
+  if (typeof value === 'string' || typeof value === 'number') return value;
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'boolean') return String(value);
+  return JSON.stringify(value, null, 2) ?? '';
+}
 
 // =============================================================
 // 13 个 tab 的定义
@@ -93,7 +165,7 @@ const TABS: TabDef[] = [
 function PageHeader({ activeTab, onChange }: { activeTab: TabKey; onChange: (k: TabKey) => void }) {
   return (
     <div className="mb-6">
-      <div className="text-xs font-semibold text-brand-700 mb-1">
+      <div className="text-xs font-semibold text-brand-900 mb-1">
         Admin · Settings
       </div>
       <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">系统设置</h2>
@@ -140,8 +212,8 @@ function GlobalSettingsTab() {
   const { data: siteList, isLoading: siteLoading } = useQuery({
     queryKey: ['cms-admin', 'site-settings-list'],
     queryFn: async () => {
-      const { data } = await api.get<any[]>('/api/v1/admin/cms/site-settings');
-      return Array.isArray(data) ? data : (data as any)?.data ?? [];
+      const { data } = await api.get<SettingRow[] | { data: SettingRow[] }>('/api/v1/admin/cms/site-settings');
+      return unwrapList(data);
     },
     retry: 0,
   });
@@ -149,13 +221,13 @@ function GlobalSettingsTab() {
   const { data: appList, isLoading: appLoading } = useQuery({
     queryKey: ['cms-admin', 'app-settings-list'],
     queryFn: async () => {
-      const { data } = await api.get<any[]>('/api/v1/admin/cms/app-settings');
-      return Array.isArray(data) ? data : (data as any)?.data ?? [];
+      const { data } = await api.get<SettingRow[] | { data: SettingRow[] }>('/api/v1/admin/cms/app-settings');
+      return unwrapList(data);
     },
     retry: 0,
   });
-  const [siteDraft, setSiteDraft] = useState<Record<string, any>>({});
-  const [appDraft, setAppDraft] = useState<Record<string, any>>({});
+  const [siteDraft, setSiteDraft] = useState<Record<string, unknown>>({});
+  const [appDraft, setAppDraft] = useState<Record<string, unknown>>({});
   const [appKeys, setAppKeys] = useState<string[]>([]);
   const [siteKeys, setSiteKeys] = useState<string[]>([]);
   const [newSiteKey, setNewSiteKey] = useState('');
@@ -165,7 +237,7 @@ function GlobalSettingsTab() {
 
   useEffect(() => {
     if (siteList) {
-      const out: Record<string, any> = {};
+      const out: Record<string, unknown> = {};
       const keys: string[] = [];
       for (const row of siteList) {
         out[row.key] = row.value;
@@ -178,7 +250,7 @@ function GlobalSettingsTab() {
 
   useEffect(() => {
     if (appList) {
-      const out: Record<string, any> = {};
+      const out: Record<string, unknown> = {};
       const keys: string[] = [];
       for (const row of appList) {
         out[row.key] = row.valueJson ?? row.value;
@@ -193,14 +265,14 @@ function GlobalSettingsTab() {
 
   // 单条 site_setting 更新 mutation
   const updateSiteKey = useApiMutation({
-    mutationFn: ({ key, value }: { key: string; value: any }) =>
+    mutationFn: ({ key, value }: { key: string; value: unknown }) =>
       api.patch(`/api/v1/admin/cms/site-settings/${encodeURIComponent(key)}`, { valueJson: value }),
     invalidateKeys: [['cms-admin', 'site-settings-list'], ['cms', 'site-settings']],
     successMessage: '已更新 site_setting',
   });
   // 单条 app_setting 更新 mutation
   const updateAppKey = useApiMutation({
-    mutationFn: ({ key, value }: { key: string; value: any }) =>
+    mutationFn: ({ key, value }: { key: string; value: unknown }) =>
       api.patch(`/api/v1/admin/cms/app-settings/${encodeURIComponent(key)}`, { valueJson: value }),
     invalidateKeys: [['cms-admin', 'app-settings-list'], ['cms', 'app-settings']],
     successMessage: '已更新 app_setting',
@@ -225,8 +297,8 @@ function GlobalSettingsTab() {
     setSavingDraft(true);
     try {
       // 已存在的 key → PATCH 更新;新 key → POST 创建
-      const knownSite = new Set((siteList ?? []).map((r: any) => r.key));
-      const knownApp = new Set((appList ?? []).map((r: any) => r.key));
+      const knownSite = new Set((siteList ?? []).map((r) => r.key));
+      const knownApp = new Set((appList ?? []).map((r) => r.key));
       const tasks: Promise<unknown>[] = [];
       for (const [k, v] of Object.entries(siteDraft)) {
         if (knownSite.has(k)) {
@@ -246,8 +318,8 @@ function GlobalSettingsTab() {
       await queryClient.invalidateQueries({ queryKey: ['cms-admin'] });
       await queryClient.invalidateQueries({ queryKey: ['cms'] });
       showToast(`草稿已保存 — site ${siteKeys.length} keys / app ${appKeys.length} keys`, 'success');
-    } catch (e: any) {
-      showToast(`保存失败: ${e?.response?.data?.message ?? e?.message ?? '未知错误'}`, 'error');
+    } catch (e: unknown) {
+      showToast(`保存失败: ${toErrorMessage(e) ?? '未知错误'}`, 'error');
     } finally {
       setSavingDraft(false);
     }
@@ -286,14 +358,14 @@ function GlobalSettingsTab() {
 
   // 单行"立即落库":只对后端已存在的 key 生效(避免新增 key 时绕开"保存草稿"批量)
   const persistSiteRow = (key: string) => {
-    if (!(siteList ?? []).some((r: any) => r.key === key)) {
+    if (!(siteList ?? []).some((r) => r.key === key)) {
       showToast(`新 key "${key}" 需走"保存草稿"批量落库`, 'info');
       return;
     }
     updateSiteKey.mutate({ key, value: siteDraft[key] });
   };
   const persistAppRow = (key: string) => {
-    if (!(appList ?? []).some((r: any) => r.key === key)) {
+    if (!(appList ?? []).some((r) => r.key === key)) {
       showToast(`新 key "${key}" 需走"保存草稿"批量落库`, 'info');
       return;
     }
@@ -379,7 +451,7 @@ function GlobalSettingsTab() {
               </div>
             </div>
             {siteKeys.length === 0 ? (
-              <p className="text-xs text-neutral-400 italic">暂无 site_settings。API 还没返回数据(后端未灌 seed)。</p>
+              <p className="text-xs text-neutral-500 italic">暂无 site_settings。API 还没返回数据(后端未灌 seed)。</p>
             ) : (
               <div className="space-y-3">
                 {siteKeys.map((k) => (
@@ -437,7 +509,7 @@ function GlobalSettingsTab() {
               </div>
             </div>
             {appKeys.length === 0 ? (
-              <p className="text-xs text-neutral-400 italic">暂无 app_settings。API 还没返回数据(后端未灌 seed)。</p>
+              <p className="text-xs text-neutral-500 italic">暂无 app_settings。API 还没返回数据(后端未灌 seed)。</p>
             ) : (
               <div className="space-y-3">
                 {appKeys.map((k) => (
@@ -491,7 +563,7 @@ function GlobalSettingsTab() {
   );
 }
 
-function tryParseJson(raw: string): any {
+function tryParseJson(raw: string): unknown {
   if (raw.trim() === '') return '';
   try {
     return JSON.parse(raw);
@@ -500,7 +572,7 @@ function tryParseJson(raw: string): any {
   }
 }
 
-function stringifyValue(v: any): string {
+function stringifyValue(v: unknown): string {
   if (v === undefined || v === null) return '';
   if (typeof v === 'string') return v;
   return JSON.stringify(v, null, 2);
@@ -520,14 +592,14 @@ function PageSettingsTab() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['cms-admin', 'page-settings-list'],
     queryFn: async () => {
-      const { data } = await api.get<any[]>('/api/v1/admin/cms/page-settings');
-      return Array.isArray(data) ? data : (data as any)?.data ?? [];
+      const { data } = await api.get<PageSettingRow[] | { data: PageSettingRow[] }>('/api/v1/admin/cms/page-settings');
+      return unwrapList(data);
     },
     retry: 0,
   });
 
-  const rows = (data ?? []).filter((row: any) => row.page === page);
-  const availablePages = Array.from(new Set([...PAGES, ...(data ?? []).map((row: any) => row.page)]));
+  const rows = (data ?? []).filter((row) => row.page === page);
+  const availablePages = Array.from(new Set([...PAGES, ...(data ?? []).map((row) => row.page)]));
 
   useEffect(() => {
     const next: Record<string, string> = {};
@@ -568,7 +640,7 @@ function PageSettingsTab() {
       showToast('key 不能包含冒号', 'error');
       return;
     }
-    if (rows.some((row: any) => row.key === key)) {
+    if (rows.some((row) => row.key === key)) {
       showToast(`key "${key}" 已存在`, 'warning');
       return;
     }
@@ -638,7 +710,7 @@ function PageSettingsTab() {
         </div>
       ) : (
         <section className={`${ADMIN_CARD_CLASS} p-5 space-y-3`}>
-          {rows.map((row: any) => (
+          {rows.map((row) => (
             <div key={row.key} className="grid gap-2 md:grid-cols-[220px_1fr_auto_auto] items-start">
               <div className="pt-2 min-w-0">
                 <code className="text-xs font-semibold text-neutral-900 break-all">{row.key}</code>
@@ -709,15 +781,16 @@ function EnumsTab() {
   const { data, isLoading } = useQuery({
     queryKey: ['cms-admin', 'enum-list', filterType, ENUM_LOCALE],
     queryFn: async () => {
-      const { data } = await api.get<any[]>('/api/v1/admin/cms/enum-translations', {
-        params: { type: filterType, locale: ENUM_LOCALE },
-      });
-      return Array.isArray(data) ? data : (data as any)?.data ?? [];
+      const { data } = await api.get<EnumTranslationRow[] | { data: EnumTranslationRow[] }>(
+        '/api/v1/admin/cms/enum-translations',
+        { params: { type: filterType, locale: ENUM_LOCALE } },
+      );
+      return unwrapList(data);
     },
     retry: 0,
   });
   // 转成 EnumItem 形状
-  const items: EnumItem[] = (data ?? []).map((row: any) => ({
+  const items: EnumItem[] = (data ?? []).map((row) => ({
     value: row.enumValue ?? row.value,
     label: row.label,
     colorClass: row.colorClass ?? undefined,
@@ -870,7 +943,7 @@ function EnumsTab() {
             <div className="col-span-1 text-right">操作</div>
           </div>
           {effective.length === 0 ? (
-            <div className="p-8 text-center text-sm text-neutral-400 italic">无数据</div>
+            <div className="p-8 text-center text-sm text-neutral-500 italic">无数据</div>
           ) : (
             <>
               {creating && (
@@ -895,7 +968,7 @@ function EnumsTab() {
                     <input
                       value={newRow.colorClass}
                       onChange={(e) => setNewRow({ ...newRow, colorClass: e.target.value })}
-                      placeholder="bg-brand-100 text-brand-700"
+                      placeholder="bg-brand-100 text-brand-900"
                       className={cn(INLINE_INPUT_CLASS, 'w-full font-mono')}
                     />
                   </div>
@@ -1029,7 +1102,7 @@ function EnumsTab() {
           )}
         </div>
       )}
-      <p className="text-xs text-neutral-400">
+      <p className="text-xs text-neutral-500">
         此处直接展示数据库记录；接口失败会显示真实错误，不会用前端静态数据伪装成功。
       </p>
       <ConfirmDialog
@@ -1060,7 +1133,9 @@ function EnumsTab() {
 //   - POST /api/v1/admin/cms/<resource> 新增
 //   - PATCH /api/v1/admin/cms/<resource>/:id 更新
 //   - DELETE /api/v1/admin/cms/<resource>/:id 删除
-//   - 都有 id + isActive + orderIndex, 其它字段随 resource 变
+//   - 可提交字段按 resource 收敛(见 adminCmsContracts.ts): 后端 DTO 声明什么
+//     就发什么 —— 多数 resource 有 isActive + orderIndex, i18n_messages /
+//     date_format_templates 没有, Update*Dto 还会少几个不可变字段。
 //
 // 通用 ListCrudTab 接 resource 名 + 字段定义,渲染统一 brutalist 表格 + edit form.
 // 简化: Json 字段用 textarea + JSON.parse; boolean 用 checkbox; number 用 input type=number.
@@ -1082,20 +1157,26 @@ interface ListCrudTabProps {
 }
 
 function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListCrudTabProps) {
+  // P1-4: 提交字段按 resource 收敛 —— 后端 DTO 声明什么就发什么,
+  // 多发一个字段(ValidationPipe forbidNonWhitelisted)就是 400。
+  const contract = getCmsResourceContract(resource, fields.map((field) => field.name));
+  const jsonFieldNames = fields.filter((field) => field.type === 'json').map((field) => field.name);
+  const showActiveColumn = supportsCmsActiveColumn(contract);
+  const showOrderColumn = supportsCmsOrderColumn(contract);
   const { data: items, isLoading } = useQuery({
     queryKey: ['cms-admin', 'list', resource],
     queryFn: async () => {
-      const { data } = await api.get<any[]>(`/api/v1/admin/cms/${resource}`);
+      const { data } = await api.get<CrudRow[]>(`/api/v1/admin/cms/${resource}`);
       return data ?? [];
     },
     retry: 0,
   });
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Record<string, any>>({});
+  const [draft, setDraft] = useState<Record<string, unknown>>({});
   const [creating, setCreating] = useState(false);
-  const [newRow, setNewRow] = useState<Record<string, any>>({});
+  const [newRow, setNewRow] = useState<Record<string, unknown>>({});
 
-  const beginEdit = (item: any) => {
+  const beginEdit = (item: CrudRow) => {
     setEditingId(item.id);
     setDraft({ ...item });
   };
@@ -1105,8 +1186,11 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
   };
   const beginCreate = () => {
     setCreating(true);
-    const empty: Record<string, any> = { isActive: true, orderIndex: (items?.length ?? 0) + 1 };
+    const empty: Record<string, unknown> = {};
     fields.forEach((f) => { empty[f.name] = f.type === 'json' ? '' : f.type === 'boolean' ? false : ''; });
+    // isActive / orderIndex 只在表里真有这两列的 resource 上提交
+    if (showActiveColumn) empty.isActive = true;
+    if (showOrderColumn) empty.orderIndex = (items?.length ?? 0) + 1;
     setNewRow(empty);
   };
   const cancelCreate = () => {
@@ -1116,14 +1200,14 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
 
   // P2-3c: 接 useApiMutation,自动 toast / invalidate
   const updateMutation = useApiMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: Record<string, any> }) =>
+    mutationFn: ({ id, payload }: { id: string; payload: Record<string, unknown> }) =>
       api.patch(`/api/v1/admin/cms/${resource}/${id}`, payload),
     successMessage: `${displayName} 已更新`,
     invalidateKeys: [['cms-admin', 'list', resource], ['cms', 'list', resource]],
     onSuccess: () => cancelEdit(),
   });
   const createMutation = useApiMutation({
-    mutationFn: (payload: Record<string, any>) =>
+    mutationFn: (payload: Record<string, unknown>) =>
       api.post(`/api/v1/admin/cms/${resource}`, payload),
     successMessage: `${displayName} 已新增`,
     invalidateKeys: [['cms-admin', 'list', resource], ['cms', 'list', resource]],
@@ -1144,17 +1228,12 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
 
   const saveEdit = () => {
     if (!editingId) return;
-    // DTOs reject immutable/read-only Prisma fields (id, timestamps). Keep the
-    // generic editor aligned with the auth-provider contract as well.
-    const payload = Object.fromEntries([
-      ...fields.filter((field) => field.name !== 'id').map((field) => [field.name, draft[field.name]]),
-      ['isActive', draft.isActive],
-      ['orderIndex', draft.orderIndex],
-    ].filter(([, value]) => value !== undefined));
+    // 只提交该 resource 的 Update*Dto 允许的字段(id / 时间戳等一律不发)。
+    const payload = buildCmsCrudPayload(contract, 'update', draft, jsonFieldNames);
     updateMutation.mutate({ id: editingId, payload });
   };
   const createRow = () => {
-    createMutation.mutate(newRow);
+    createMutation.mutate(buildCmsCrudPayload(contract, 'create', newRow, jsonFieldNames));
   };
   // 删除走 ConfirmDialog(controlled 二次确认)
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -1165,15 +1244,15 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
     setPendingDeleteId(null);
     await deleteMutation.mutateAsync(id);
   };
-  const toggleActive = (item: any) => {
+  const toggleActive = (item: CrudRow) => {
     toggleMutation.mutate({ id: item.id, isActive: !item.isActive });
   };
 
-  const updateDraft = (key: string, val: any) => setDraft((p) => ({ ...p, [key]: val }));
-  const updateNew = (key: string, val: any) => setNewRow((p) => ({ ...p, [key]: val }));
+  const updateDraft = (key: string, val: unknown) => setDraft((p) => ({ ...p, [key]: val }));
+  const updateNew = (key: string, val: unknown) => setNewRow((p) => ({ ...p, [key]: val }));
 
   // 渲染 cell (read mode)
-  const renderReadCell = (item: any, field: FieldDef): string => {
+  const renderReadCell = (item: CrudRow, field: FieldDef): string => {
     const v = item[field.name];
     if (v === null || v === undefined) return '—';
     if (field.type === 'boolean') return v ? '✓' : '✗';
@@ -1221,35 +1300,39 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
                   {fields.map((f) => (
                     <th key={f.name} className="px-4 py-3 text-left font-semibold">{f.label}</th>
                   ))}
-                  <th className="px-4 py-3 text-left font-semibold">排序</th>
-                  <th className="px-4 py-3 text-left font-semibold">启用</th>
+                  {showOrderColumn && <th className="px-4 py-3 text-left font-semibold">排序</th>}
+                  {showActiveColumn && <th className="px-4 py-3 text-left font-semibold">启用</th>}
                   <th className="px-4 py-3 text-right font-semibold">操作</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {creating && (
                   <tr className="bg-neutral-50/80">
-                    <td className="px-4 py-3 font-mono text-neutral-400">新</td>
+                    <td className="px-4 py-3 font-mono text-neutral-500">新</td>
                     {fields.map((f) => (
                       <td key={f.name} className="px-4 py-3">
                         {renderFormField(newRow, f, (v) => updateNew(f.name, v))}
                       </td>
                     ))}
-                    <td className="px-4 py-3">
-                      <input
-                        type="number"
-                        value={newRow.orderIndex ?? 0}
-                        onChange={(e) => updateNew('orderIndex', Number(e.target.value))}
-                        className={cn(INLINE_INPUT_CLASS, 'w-16 font-mono')}
-                      />
-                    </td>
-                    <td className="px-4 py-3">
-                      <input
-                        type="checkbox"
-                        checked={!!newRow.isActive}
-                        onChange={(e) => updateNew('isActive', e.target.checked)}
-                      />
-                    </td>
+                    {showOrderColumn && (
+                      <td className="px-4 py-3">
+                        <input
+                          type="number"
+                          value={newRow.orderIndex === undefined || newRow.orderIndex === null ? 0 : toInputValue(newRow.orderIndex)}
+                          onChange={(e) => updateNew('orderIndex', Number(e.target.value))}
+                          className={cn(INLINE_INPUT_CLASS, 'w-16 font-mono')}
+                        />
+                      </td>
+                    )}
+                    {showActiveColumn && (
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          checked={!!newRow.isActive}
+                          onChange={(e) => updateNew('isActive', e.target.checked)}
+                        />
+                      </td>
+                    )}
                     <td className="px-4 py-3 text-right">
                       <button
                         type="button"
@@ -1267,36 +1350,44 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
                   const isEditing = editingId === item.id;
                   return (
                     <tr key={item.id} className={isEditing ? 'bg-neutral-50/80' : 'hover:bg-neutral-50/70 transition-colors'}>
-                      <td className="px-4 py-3 font-mono text-[11px] text-neutral-500">{item[primaryKey]?.toString().slice(0, 8) ?? item.id.slice(0, 8)}</td>
+                      <td className="px-4 py-3 font-mono text-[11px] text-neutral-500">
+                        {item[primaryKey] === undefined || item[primaryKey] === null
+                          ? item.id.slice(0, 8)
+                          : String(item[primaryKey]).slice(0, 8)}
+                      </td>
                       {fields.map((f) => (
                         <td key={f.name} className="px-4 py-3 text-neutral-800">
                           {isEditing ? renderFormField(draft, f, (v) => updateDraft(f.name, v)) : renderReadCell(item, f)}
                         </td>
                       ))}
-                      <td className="px-4 py-3 font-mono text-neutral-600">
-                        {isEditing ? (
-                          <input
-                            type="number"
-                            value={draft.orderIndex ?? 0}
-                            onChange={(e) => updateDraft('orderIndex', Number(e.target.value))}
-                            className={cn(INLINE_INPUT_CLASS, 'w-16 font-mono')}
-                          />
-                        ) : item.orderIndex}
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={() => toggleActive(item)}
-                          disabled={toggleMutation.isPending}
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
-                            item.isActive !== false
-                              ? 'bg-success-100 text-success-700 hover:bg-success-500/20'
-                              : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200/70'
-                          }`}
-                        >
-                          {item.isActive !== false ? '启用' : '停用'}
-                        </button>
-                      </td>
+                      {showOrderColumn && (
+                        <td className="px-4 py-3 font-mono text-neutral-600">
+                          {isEditing ? (
+                            <input
+                              type="number"
+                              value={draft.orderIndex === undefined || draft.orderIndex === null ? 0 : toInputValue(draft.orderIndex)}
+                              onChange={(e) => updateDraft('orderIndex', Number(e.target.value))}
+                              className={cn(INLINE_INPUT_CLASS, 'w-16 font-mono')}
+                            />
+                          ) : item.orderIndex}
+                        </td>
+                      )}
+                      {showActiveColumn && (
+                        <td className="px-4 py-3">
+                          <button
+                            type="button"
+                            onClick={() => toggleActive(item)}
+                            disabled={toggleMutation.isPending}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition-colors disabled:opacity-50 ${
+                              item.isActive !== false
+                                ? 'bg-success-100 text-success-700 hover:bg-success-500/20'
+                                : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200/70'
+                            }`}
+                          >
+                            {item.isActive !== false ? '启用' : '停用'}
+                          </button>
+                        </td>
+                      )}
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         {isEditing ? (
                           <span className="inline-flex items-center gap-1">
@@ -1339,12 +1430,12 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
   );
 }
 
-function renderFormField(state: Record<string, any>, field: FieldDef, setVal: (v: any) => void) {
+function renderFormField(state: Record<string, unknown>, field: FieldDef, setVal: (v: unknown) => void) {
   const v = state[field.name];
   if (field.type === 'textarea') {
     return (
       <textarea
-        value={v ?? ''}
+        value={toInputValue(v)}
         onChange={(e) => setVal(e.target.value)}
         rows={2}
         className={cn(INLINE_INPUT_CLASS, 'w-full font-mono resize-none min-w-[160px]')}
@@ -1373,7 +1464,7 @@ function renderFormField(state: Record<string, any>, field: FieldDef, setVal: (v
     return (
       <input
         type="number"
-        value={v ?? 0}
+        value={v === undefined || v === null ? 0 : toInputValue(v)}
         onChange={(e) => setVal(Number(e.target.value))}
         className={cn(INLINE_INPUT_CLASS, 'w-24 font-mono')}
       />
@@ -1383,7 +1474,7 @@ function renderFormField(state: Record<string, any>, field: FieldDef, setVal: (v
   return (
     <input
       type="text"
-      value={v ?? ''}
+      value={toInputValue(v)}
       onChange={(e) => setVal(e.target.value)}
       className={cn(INLINE_INPUT_CLASS, 'w-full font-mono min-w-[120px]')}
     />

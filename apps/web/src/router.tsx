@@ -57,6 +57,7 @@ const AdminSettingsPage = lazy(() => import('./features/admin/AdminSettingsPage'
 const AdminAiPage = lazy(() => import('./features/admin/AdminAiPage').then(m => ({ default: m.AdminAiPage })));
 const EnterprisePage = lazy(() => import('./features/enterprise/EnterprisePage').then(m => ({ default: m.EnterprisePage })));
 const NotFoundPage = lazy(() => import('./features/misc/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
+const ForbiddenPage = lazy(() => import('./features/misc/ForbiddenPage').then(m => ({ default: m.ForbiddenPage })));
 const DesignSystemPage = lazy(() => import('./routes/design-system').then(m => ({ default: m.default })));
 const SearchPage = lazy(() => import('./routes/SearchPage').then(m => ({ default: m.SearchPage })));
 const AiCourseHubPage = lazy(() => import('./features/ai-courses/AiCourseHubPage').then(m => ({ default: m.AiCourseHubPage })));
@@ -153,6 +154,8 @@ export const router = createBrowserRouter([
   { path: '/auth/forgot', element: <PublicSuspense><ForgotPasswordPage /></PublicSuspense> },
   { path: '/auth/reset', element: <PublicSuspense><ResetPasswordPage /></PublicSuspense> },
   { path: '/auth/oauth/callback', element: <PublicSuspense><OAuthCallbackPage /></PublicSuspense> },
+  // 403 —— AuthGuard 发现登录用户没有管理员权限时跳转到这里(不再静默回首页)
+  { path: '/403', element: <PublicSuspense><ForbiddenPage /></PublicSuspense> },
   // ===== P1-9 法律页 (公开, footer 链接需要 — 之前缺失直接 404) =====
   { path: '/terms', element: <PublicSuspense><TermsPage /></PublicSuspense> },
   { path: '/privacy', element: <PublicSuspense><PrivacyPage /></PublicSuspense> },

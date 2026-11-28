@@ -89,6 +89,13 @@ export function ErrorShell({
 }
 
 /**
+ * ERROR_PRIMARY_ACTION_CLASS — 错误页主 CTA 的品牌色样式(4 个错误页共用)
+ *
+ * 只抽配色这一段;尺寸/圆角/投影仍按各页版式写在各自 class 里 —— 视觉保持不变。
+ */
+export const ERROR_PRIMARY_ACTION_CLASS = 'bg-brand-700 text-ink-fg hover:bg-brand-900';
+
+/**
  * ActionButton — ErrorShell 用的统一 CTA 按钮 (主/次样式)
  *
  * 比 NotFoundPage 原始手写 `<a>` 多:
@@ -122,7 +129,7 @@ export function ActionButton({
     'transition-colors min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2';
   const styles =
     variant === 'primary'
-      ? 'bg-brand-700 text-ink-fg hover:bg-brand-900 shadow-sm'
+      ? `${ERROR_PRIMARY_ACTION_CLASS} shadow-sm`
       : 'border border-neutral-300 bg-neutral-0 text-neutral-900 hover:bg-neutral-100';
 
   return (

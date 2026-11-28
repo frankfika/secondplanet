@@ -989,7 +989,7 @@ function CourseRagMessage({
   );
 }
 
-export function AiAssistant({
+function AiAssistant({
   courseId,
   courseTitle,
   currentLessonId,
@@ -1251,7 +1251,7 @@ export function AiAssistant({
 // =============================================================
 // 主页面
 // =============================================================
-export function PlatformAssistantDrawer({
+function PlatformAssistantDrawer({
   open,
   onClose,
   courseId,

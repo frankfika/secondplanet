@@ -88,7 +88,7 @@ export function BindingsPage() {
       <svg className="w-5 h-5 shrink-0 text-warning-700 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
       <div className="flex-1">
         <h3 className="font-semibold text-sm text-warning-700">首次登录, 请先修改默认密码</h3>
-        <p className="mt-1 text-xs text-neutral-700">为了账号安全, 管理员分配的初始密码必须在首次登录后立即修改。完成修改后您将自动跳转到您的学习中心。</p>
+        <p className="mt-1 text-xs text-neutral-700">为了账号安全，管理员分配的初始密码必须在首次登录后立即修改。完成修改后当前会话将退出，并跳转至登录页（/auth/login），请使用新密码重新登录。</p>
       </div>
     </div>
   ) : null;
@@ -211,12 +211,6 @@ export function BindingsPage() {
           <h1 className="mt-3 text-2xl md:text-3xl font-bold tracking-tight text-neutral-900">
             {bindingsH1}
           </h1>
-          <p className="mt-2 text-sm text-neutral-600">
-            {t('auth.bindings.path', '设置页路径:')}
-            <code className="px-1.5 py-0.5 rounded-md bg-neutral-100 font-mono text-xs mx-1">
-              /dashboard/settings/bindings
-            </code>
-          </p>
         </header>
 
         {user && (
@@ -229,7 +223,7 @@ export function BindingsPage() {
                 <h2 className="font-semibold text-neutral-900">修改登录密码</h2>
                 <p className="text-xs text-neutral-600 mt-1">
                   {passwordChangeRequired
-                    ? '当前使用的是临时密码，完成修改后才能继续使用账号。'
+                    ? '当前使用的是临时密码，修改成功后将退出登录，请使用新密码重新登录。'
                     : '修改后会吊销所有设备的刷新会话，需要重新登录。'}
                 </p>
               </div>

@@ -96,7 +96,8 @@ interface UserDetail extends UserSummary {
   }>;
   pointTransactions: Array<{
     id: string;
-    delta: number;
+    amount?: number;
+    delta?: number;
     reason: string;
     createdAt: string;
   }>;
@@ -122,7 +123,7 @@ const ROLE_META: Record<string, { label: string; color: string; icon: typeof Shi
   },
   admin: {
     label: '管理员',
-    color: 'bg-brand-50 text-brand-700',
+    color: 'bg-brand-50 text-brand-900',
     icon: ShieldCheck,
   },
 };
@@ -192,8 +193,25 @@ export function AdminUsersPage() {
         'success',
       );
       queryClient.invalidateQueries({ queryKey: ['admin-user-detail', selectedUserId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-user-activity', selectedUserId] });
     },
     onError: (err: any) => showToast(err?.response?.data?.message ?? t('admin.users.toast.grant_failed', '授权失败'), 'error'),
+  });
+
+  // 开通学位
+  const grantDegreeMutation = useMutation({
+    mutationFn: (degreeIds: string[]) =>
+      api.post(`/api/v1/users/${selectedUserId}/grant-degree`, { degreeIds }),
+    onSuccess: (res) => {
+      showToast(
+        t('admin.users.toast.grant_degree_success', '已开通 {count} 个学位').replace('{count}', String(res.data.granted)),
+        'success',
+      );
+      queryClient.invalidateQueries({ queryKey: ['admin-user-detail', selectedUserId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-user-activity', selectedUserId] });
+    },
+    onError: (err: any) =>
+      showToast(err?.response?.data?.message ?? t('admin.users.toast.grant_degree_failed', '开通学位失败'), 'error'),
   });
 
   // 重置密码
@@ -257,7 +275,7 @@ export function AdminUsersPage() {
             </select>
             <div className="relative flex-1 sm:w-64">
               <label htmlFor="admin-user-search" className="sr-only">搜索用户</label>
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 pointer-events-none" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" />
               <input
                 id="admin-user-search"
                 type="text"
@@ -310,7 +328,7 @@ export function AdminUsersPage() {
                   user.deletedAt && 'opacity-60',
                 )}
               >
-                <div className="col-span-12 md:col-span-1 text-xs font-medium text-neutral-400 tabular-nums">
+                <div className="col-span-12 md:col-span-1 text-xs font-medium text-neutral-500 tabular-nums">
                   {String(i + 1).padStart(2, '0')}
                 </div>
                 <div className="col-span-12 md:col-span-4 flex items-center gap-3 min-w-0">
@@ -325,7 +343,7 @@ export function AdminUsersPage() {
                   )}
                 </div>
                 <div className="col-span-12 md:col-span-4 text-xs text-neutral-600 truncate flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                  <Mail className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
                   <span className="truncate">{user.email}</span>
                 </div>
                 <div className="col-span-12 md:col-span-2">
@@ -377,12 +395,14 @@ export function AdminUsersPage() {
             showToast={showToast}
             onChangeRole={(r) => roleMutation.mutate(r)}
             onGrantCourses={(ids) => grantMutation.mutate(ids)}
+            onGrantDegrees={(ids) => grantDegreeMutation.mutate(ids)}
             onResetPassword={() => resetPwdMutation.mutate()}
             onDisable={() => setConfirmDelete(true)}
             onRestore={() => restoreMutation.mutate()}
             isUpdating={
               roleMutation.isPending ||
               grantMutation.isPending ||
+              grantDegreeMutation.isPending ||
               resetPwdMutation.isPending ||
               disableMutation.isPending ||
               restoreMutation.isPending
@@ -414,6 +434,7 @@ function UserDetailContent({
   showToast,
   onChangeRole,
   onGrantCourses,
+  onGrantDegrees,
   onResetPassword,
   onDisable,
   onRestore,
@@ -423,6 +444,7 @@ function UserDetailContent({
   showToast: (msg: string, variant?: 'success' | 'error' | 'info' | 'warning', durationMs?: number) => void;
   onChangeRole: (r: string) => void;
   onGrantCourses: (ids: string[]) => void;
+  onGrantDegrees: (ids: string[]) => void;
   onResetPassword: () => void;
   onDisable: () => void;
   onRestore: () => void;
@@ -430,12 +452,25 @@ function UserDetailContent({
 }) {
   const [courseInput, setCourseInput] = useState('');
   const [showGrant, setShowGrant] = useState(false);
+  const [showGrantDegree, setShowGrantDegree] = useState(false);
+  const [selectedDegreeId, setSelectedDegreeId] = useState('');
   const { getColor: getOrderStatusColor } = useEnum('order_status');
   const { t } = useI18n();
   const { formatDate, formatDateTime, formatNumber } = useLocaleDate();
   const activityQuery = useQuery({
     queryKey: ['admin-user-activity', detail.id],
     queryFn: () => auditLogsApi.list({ relatedUserId: detail.id, limit: 10 }),
+  });
+  const degreesQuery = useQuery({
+    queryKey: ['admin-published-degrees'],
+    queryFn: async () => {
+      const { data } = await api.get<Array<{ id: string; title: string; status?: string }>>('/api/v1/degrees', {
+        params: { status: 'published' },
+      });
+      return (Array.isArray(data) ? data : []).filter((d) => !d.status || d.status === 'published');
+    },
+    enabled: showGrantDegree,
+    staleTime: 60_000,
   });
 
   const roleMeta = ROLE_META[detail.role] ?? ROLE_META.student;
@@ -567,7 +602,7 @@ function UserDetailContent({
                             isDone
                               ? 'bg-success-100 text-success-700'
                               : pct > 0
-                                ? 'bg-brand-50 text-brand-700'
+                                ? 'bg-brand-50 text-brand-900'
                                 : 'bg-neutral-100 text-neutral-500',
                           )}
                         >
@@ -671,32 +706,35 @@ function UserDetailContent({
           </p>
         ) : (
           <ul className="space-y-1.5 mt-3 text-xs">
-            {detail.pointTransactions.slice(0, 10).map((p) => (
-              <li
-                key={p.id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-neutral-50/80 border border-neutral-200/60 py-2 px-3"
-              >
-                <span className="truncate text-neutral-700">{p.reason}</span>
-                <span
-                  className={cn(
-                    'font-semibold tabular-nums',
-                    p.delta >= 0 ? 'text-success-700' : 'text-danger-700',
-                  )}
+            {detail.pointTransactions.slice(0, 10).map((p) => {
+              const amount = p.amount ?? p.delta ?? 0;
+              return (
+                <li
+                  key={p.id}
+                  className="flex items-center justify-between gap-2 rounded-xl bg-neutral-50/80 border border-neutral-200/60 py-2 px-3"
                 >
-                  {p.delta >= 0 ? '+' : ''}
-                  {p.delta}
-                </span>
-              </li>
-            ))}
+                  <span className="truncate text-neutral-700">{p.reason}</span>
+                  <span
+                    className={cn(
+                      'font-semibold tabular-nums',
+                      amount >= 0 ? 'text-success-700' : 'text-danger-700',
+                    )}
+                  >
+                    {amount >= 0 ? '+' : ''}
+                    {amount}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
 
-      {/* 6) 授权课程操作 */}
-      <section className="p-5">
-        <SectionTitle icon={RefreshCw} title={t('admin.users.section.grant', '授权课程')} />
-        {!showGrant ? (
-          <div className="mt-3">
+      {/* 6) 授权课程与开通学位 */}
+      <section className="p-5 space-y-4">
+        <SectionTitle icon={RefreshCw} title={t('admin.users.section.grant', '授权课程与学位')} />
+        <div className="flex flex-wrap gap-2">
+          {!showGrant && (
             <AdminButton
               size="sm"
               variant="secondary"
@@ -705,9 +743,20 @@ function UserDetailContent({
             >
               <I18nText k="admin.users.action.grant_new" default="授权新课程" />
             </AdminButton>
-          </div>
-        ) : (
-          <div className="mt-3 space-y-3">
+          )}
+          {!showGrantDegree && (
+            <AdminButton
+              size="sm"
+              variant="secondary"
+              disabled={isUpdating || isDisabled}
+              onClick={() => setShowGrantDegree(true)}
+            >
+              <I18nText k="admin.users.action.grant_degree" default="开通学位" />
+            </AdminButton>
+          )}
+        </div>
+        {showGrant && (
+          <div className="space-y-3 rounded-xl border border-neutral-200/80 bg-neutral-50/60 p-3.5">
             <AdminField
               label={t('admin.users.field.course_ids', '课程 ID(逗号分隔)')}
               value={courseInput}
@@ -741,6 +790,72 @@ function UserDetailContent({
                 onClick={() => {
                   setShowGrant(false);
                   setCourseInput('');
+                }}
+              >
+                <I18nText k="common.cancel" default="取消" />
+              </AdminButton>
+            </div>
+          </div>
+        )}
+        {showGrantDegree && (
+          <div className="space-y-3 rounded-xl border border-neutral-200/80 bg-neutral-50/60 p-3.5">
+            <div>
+              <label htmlFor="admin-grant-degree-select" className="block text-xs font-medium text-neutral-700 mb-1.5">
+                {t('admin.users.field.degree_id', '选择已发布学位')}
+              </label>
+              {degreesQuery.isLoading ? (
+                <p className="text-xs text-neutral-500 py-1.5">加载学位列表…</p>
+              ) : degreesQuery.isError ? (
+                <button
+                  type="button"
+                  onClick={() => degreesQuery.refetch()}
+                  className="text-xs font-semibold text-danger-700 underline py-1"
+                >
+                  学位列表加载失败，点击重试
+                </button>
+              ) : (degreesQuery.data ?? []).length === 0 ? (
+                <p className="text-xs text-neutral-500 py-1.5">暂无已发布学位</p>
+              ) : (
+                <select
+                  id="admin-grant-degree-select"
+                  aria-label="选择已发布学位"
+                  value={selectedDegreeId}
+                  onChange={(e) => setSelectedDegreeId(e.target.value)}
+                  disabled={isUpdating || isDisabled}
+                  className={ADMIN_INPUT_CLASS}
+                >
+                  <option value="">请选择学位…</option>
+                  {(degreesQuery.data ?? []).map((degree) => (
+                    <option key={degree.id} value={degree.id}>
+                      {degree.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <div className="flex gap-2">
+              <AdminButton
+                size="sm"
+                variant="primary"
+                disabled={isUpdating || isDisabled || !selectedDegreeId}
+                onClick={() => {
+                  if (!selectedDegreeId) {
+                    showToast(t('admin.users.toast.empty_degree_id', '请选择要开通的学位'), 'warning');
+                    return;
+                  }
+                  onGrantDegrees([selectedDegreeId]);
+                  setSelectedDegreeId('');
+                  setShowGrantDegree(false);
+                }}
+              >
+                <I18nText k="admin.users.action.confirm_grant_degree" default="确认开通" />
+              </AdminButton>
+              <AdminButton
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setShowGrantDegree(false);
+                  setSelectedDegreeId('');
                 }}
               >
                 <I18nText k="common.cancel" default="取消" />
@@ -790,7 +905,7 @@ function UserDetailContent({
 function SectionTitle({ icon: Icon, title }: { icon: typeof UserIcon; title: string }) {
   return (
     <h3 className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
-      <Icon className="w-4 h-4 text-brand-700" />
+      <Icon className="w-4 h-4 text-brand-900" />
       {title}
     </h3>
   );

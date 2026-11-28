@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, Gift, Link2, Save, Send, Settings2, Trash2, UserPlus } from 'lucide-react';
 import { hackathonsApi } from '../../../lib/hackathonsApi';
 import { useToast } from '../../../components/auth/Toast';
-import { actionButtonClass } from './ui';
+import { ADMIN_ACTION_BUTTON_CLASS } from '../components/AdminForm';
 
 interface InvitationsPanelProps {
   hackathonId: string;
@@ -145,7 +145,7 @@ export function InvitationsPanel({
       <div className="rounded-xl border border-neutral-200 bg-neutral-0 p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
-            <Settings2 className="w-4 h-4 text-brand-700" />
+            <Settings2 className="w-4 h-4 text-brand-900" />
             <span>本场活动邀请与奖励规则</span>
           </div>
           <button
@@ -165,7 +165,7 @@ export function InvitationsPanel({
               type="checkbox"
               checked={allowInvitations}
               onChange={(e) => setAllowInvitations(e.target.checked)}
-              className="w-4 h-4 rounded border-neutral-300 text-brand-700 focus:ring-brand-500"
+              className="w-4 h-4 rounded border-neutral-300 text-brand-900 focus:ring-brand-500"
             />
             <span>开启人员邀请功能（允许选手生成链接、专属海报并按邮箱邀请）</span>
           </label>
@@ -176,10 +176,10 @@ export function InvitationsPanel({
                 type="checkbox"
                 checked={inviteRewardEnabled}
                 onChange={(e) => setInviteRewardEnabled(e.target.checked)}
-                className="w-4 h-4 rounded border-neutral-300 text-brand-700 focus:ring-brand-500"
+                className="w-4 h-4 rounded border-neutral-300 text-brand-900 focus:ring-brand-500"
               />
               <span className="inline-flex items-center gap-1">
-                <Gift className="w-3.5 h-3.5 text-brand-700" />
+                <Gift className="w-3.5 h-3.5 text-brand-900" />
                 开启邀请激励奖励
               </span>
             </label>
@@ -235,7 +235,7 @@ export function InvitationsPanel({
         <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
-              <UserPlus className="w-4 h-4 text-brand-700" />
+              <UserPlus className="w-4 h-4 text-brand-900" />
               <span>邀请参与者加入{hackathonTitle ? `「${hackathonTitle}」` : ''}</span>
             </div>
             <button
@@ -284,7 +284,7 @@ export function InvitationsPanel({
               />
             </label>
             <div className="md:col-span-2">
-              <button type="submit" disabled={createMutation.isPending} className={actionButtonClass}>
+              <button type="submit" disabled={createMutation.isPending} className={ADMIN_ACTION_BUTTON_CLASS}>
                 <Send className="w-3.5 h-3.5" />
                 <span>发送邀请</span>
               </button>
@@ -342,7 +342,7 @@ export function InvitationsPanel({
                         <span
                           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                             isAccepted
-                              ? 'bg-brand-50 text-brand-700'
+                              ? 'bg-brand-50 text-brand-900'
                               : 'bg-neutral-100 text-neutral-700'
                           }`}
                         >
@@ -351,11 +351,11 @@ export function InvitationsPanel({
                       </td>
                       <td className="px-4 py-3 text-xs tabular-nums">
                         {(inv.rewardPointsAwarded ?? 0) > 0 ? (
-                          <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-700 px-2.5 py-0.5 text-[11px] font-semibold">
+                          <span className="inline-flex items-center rounded-full bg-brand-50 text-brand-900 px-2.5 py-0.5 text-[11px] font-semibold">
                             +{inv.rewardPointsAwarded} 积分
                           </span>
                         ) : (
-                          <span className="text-neutral-400">—</span>
+                          <span className="text-neutral-500">—</span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-xs text-neutral-500 tabular-nums">
@@ -370,7 +370,7 @@ export function InvitationsPanel({
                             className="p-1.5 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
                           >
                             {copiedId === inv.id ? (
-                              <Check className="w-3.5 h-3.5 text-brand-700" />
+                              <Check className="w-3.5 h-3.5 text-brand-900" />
                             ) : (
                               <Copy className="w-3.5 h-3.5" />
                             )}

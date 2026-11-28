@@ -17,6 +17,11 @@ import { RegisterPage } from './RegisterPage';
 
 const signIn = vi.fn();
 const apiPost = vi.fn().mockResolvedValue({ data: {} });
+const mockUseAiCourseCapability = vi.fn();
+
+vi.mock('../ai-courses/aiCourseCapability', () => ({
+  useAiCourseCapability: () => mockUseAiCourseCapability(),
+}));
 
 vi.mock('../../lib/cms', () => ({
   useSiteSettings: () => ({ data: undefined }),
@@ -26,7 +31,6 @@ vi.mock('../../lib/cms', () => ({
   useI18n: () => ({ t: (_k: string, fb: string) => fb }),
   pickPage: (_d: unknown, _k: string, _l: string, fb: string) => fb,
   pickSite: (_d: unknown, _k: string, _l: string, fb: string) => fb,
-  createT: () => (_k: string, fb: string) => fb,
   pickLocalized: (v: string) => v,
   safeNavPath: (p: string) => p,
 }));
@@ -64,14 +68,17 @@ function makeAuthValue(partial: Partial<AuthContextValue> = {}): AuthContextValu
   };
 }
 
-function renderRegister(auth: AuthContextValue) {
+function renderRegister(
+  auth: AuthContextValue,
+  initialEntries: string[] = ['/auth/register'],
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(
     <HelmetProvider>
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={['/auth/register']}>
+        <MemoryRouter initialEntries={initialEntries}>
           <ToastProvider>
             <AuthContext.Provider value={auth}>
               <RegisterPage />
@@ -98,6 +105,12 @@ beforeEach(() => {
   signIn.mockReset();
   apiPost.mockReset();
   apiPost.mockResolvedValue({ data: {} });
+  mockUseAiCourseCapability.mockReset();
+  mockUseAiCourseCapability.mockReturnValue({
+    data: { enabled: true },
+    isPending: false,
+    isError: false,
+  });
   signIn.mockResolvedValue({ user: { id: 'u1', email: 'a@b.com', name: '张三', role: 'student', passwordResetRequired: false }, accessToken: 'tok' });
 });
 
@@ -147,7 +160,12 @@ describe('RegisterPage', () => {
     expect(apiPost).not.toHaveBeenCalled();
   });
 
-  it('提交成功 → POST /auth/register + signIn(local) + 跳转 onboarding', async () => {
+  it('提交成功且 aiCoursesEnabled = true → POST /auth/register + signIn(local) + 跳转 onboarding', async () => {
+    mockUseAiCourseCapability.mockReturnValue({
+      data: { enabled: true },
+      isPending: false,
+      isError: false,
+    });
     renderRegister(makeAuthValue());
     fillAndSubmit();
 
@@ -165,6 +183,34 @@ describe('RegisterPage', () => {
     // C-07 方案 A: 注册成功 → 落地 onboarding 引导页,由 CreateAiCoursePage
     // 判定是否已有 LearningProject 来跳过 onboarding 直接落 dashboard。
     expect(mockNavigate).toHaveBeenCalledWith('/ai-courses/new?onboarding=1', { replace: true });
+  });
+
+  it('提交成功且 aiCoursesEnabled = false → 跳转学习中心 /dashboard', async () => {
+    mockUseAiCourseCapability.mockReturnValue({
+      data: { enabled: false },
+      isPending: false,
+      isError: false,
+    });
+    renderRegister(makeAuthValue());
+    fillAndSubmit();
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/dashboard', { replace: true });
+    });
+  });
+
+  it('带有 ?from=/courses/c1 来路时 → 优先返回原页面', async () => {
+    mockUseAiCourseCapability.mockReturnValue({
+      data: { enabled: true },
+      isPending: false,
+      isError: false,
+    });
+    renderRegister(makeAuthValue(), ['/auth/register?from=%2Fcourses%2Fc1']);
+    fillAndSubmit();
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/courses/c1', { replace: true });
+    });
   });
 
   it('注册接口失败 → 展示后端错误 message toast', async () => {

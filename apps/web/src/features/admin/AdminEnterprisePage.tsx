@@ -98,11 +98,11 @@ export function AdminEnterprisePage() {
               className="grid grid-cols-1 md:grid-cols-12 gap-4 px-5 py-4 items-center text-sm cursor-pointer"
               onClick={() => setExpanded(expanded === inq.id ? null : inq.id)}
             >
-              <div className="col-span-12 md:col-span-1 text-xs font-medium text-neutral-400 tabular-nums">
+              <div className="col-span-12 md:col-span-1 text-xs font-medium text-neutral-500 tabular-nums">
                 {String(i + 1).padStart(2, '0')}
               </div>
               <div className="col-span-12 md:col-span-3 font-semibold text-neutral-900 truncate flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-brand-700 shrink-0" />
+                <Building2 className="w-4 h-4 text-brand-900 shrink-0" />
                 <span className="truncate">{inq.company}</span>
               </div>
               <div className="col-span-12 md:col-span-2 text-xs min-w-0">
@@ -157,14 +157,14 @@ export function AdminEnterprisePage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-neutral-500 w-16 text-xs font-medium">邮箱</span>
-                        <a href={`mailto:${inq.email}`} className="font-medium text-brand-700 hover:underline flex items-center gap-1">
+                        <a href={`mailto:${inq.email}`} className="font-medium text-brand-900 hover:underline flex items-center gap-1">
                           <Mail className="w-3.5 h-3.5" /> {inq.email}
                         </a>
                       </div>
                       {inq.phone && (
                         <div className="flex items-center gap-2">
                           <span className="text-neutral-500 w-16 text-xs font-medium">电话</span>
-                          <a href={`tel:${inq.phone}`} className="font-medium text-brand-700 hover:underline flex items-center gap-1">
+                          <a href={`tel:${inq.phone}`} className="font-medium text-brand-900 hover:underline flex items-center gap-1">
                             <Phone className="w-3.5 h-3.5" /> {inq.phone}
                           </a>
                         </div>
@@ -194,7 +194,7 @@ export function AdminEnterprisePage() {
                     )}
                   </div>
                 </div>
-                <div className="mt-4 pt-3.5 border-t border-neutral-200/70 text-xs text-neutral-400 tabular-nums">
+                <div className="mt-4 pt-3.5 border-t border-neutral-200/70 text-xs text-neutral-500 tabular-nums">
                   提交时间 · {new Date(inq.createdAt).toLocaleString('zh-CN')}
                 </div>
               </div>

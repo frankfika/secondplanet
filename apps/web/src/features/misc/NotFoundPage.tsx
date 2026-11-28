@@ -19,7 +19,7 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Home, ArrowLeft, Search } from 'lucide-react';
-import { ErrorShell, ActionButton } from './ErrorShell';
+import { ErrorShell, ActionButton, ERROR_PRIMARY_ACTION_CLASS } from './ErrorShell';
 import { I18nText } from '../../components/I18nText';
 import { useList } from '../../lib/cms';
 
@@ -115,7 +115,7 @@ export function NotFoundPage() {
               />
               <button
                 type="submit"
-                className="px-5 py-2 rounded-full bg-brand-700 text-ink-fg text-sm font-semibold hover:bg-brand-900 transition-colors"
+                className={`px-5 py-2 rounded-full text-sm font-semibold transition-colors ${ERROR_PRIMARY_ACTION_CLASS}`}
               >
                 <I18nText k="error.404.search.cta" default="Search" />
               </button>

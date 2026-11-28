@@ -17,6 +17,7 @@ import {
   Bot,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { MobileBlocked } from '../../components/MobileBlocked';
 
 interface NavItem {
   path: string;
@@ -42,9 +43,12 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 text-neutral-900">
+    <>
+      {/* < md 视口:后台是复杂工具,给出「请用桌面访问」拦截页而不是残缺布局 */}
+      <MobileBlocked />
+      <div className="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 text-neutral-900">
       <div className="mb-6">
-        <div className="text-xs font-semibold text-brand-700 mb-1">Admin Console</div>
+        <div className="text-xs font-semibold text-brand-900 mb-1">Admin Console</div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">管理后台</h1>
       </div>
 
@@ -101,6 +105,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         </aside>
         <div className="flex-1 min-w-0 w-full">{children}</div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

@@ -161,7 +161,7 @@ export function AdminDashboardPage() {
             <h3 className="text-sm font-semibold text-neutral-900">待办事项</h3>
             <Link
               to="/admin/enterprise"
-              className="text-xs font-semibold text-brand-700 hover:text-brand-900 transition-colors"
+              className="text-xs font-semibold text-brand-900 hover:text-brand-900 transition-colors"
             >
               查看企业咨询 →
             </Link>
@@ -212,7 +212,7 @@ export function AdminDashboardPage() {
         <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 shadow-sm p-5 sm:p-6 flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-semibold text-neutral-900">系统状态</h3>
-            <ScrollText className="w-4 h-4 text-neutral-400" />
+            <ScrollText className="w-4 h-4 text-neutral-500" />
           </div>
           {data && (
             <div className="space-y-3 text-sm flex-1">
@@ -251,7 +251,7 @@ export function AdminDashboardPage() {
                 <span>审计日志:</span>
                 <Link
                   to="/admin/audit"
-                  className="font-semibold text-brand-700 hover:text-brand-900 transition-colors"
+                  className="font-semibold text-brand-900 hover:text-brand-900 transition-colors"
                 >
                   查看 →
                 </Link>

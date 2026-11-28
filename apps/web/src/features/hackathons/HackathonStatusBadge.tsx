@@ -3,11 +3,11 @@ import { useEnum } from '../../lib/cms';
 
 // 按赛事阶段赋予清晰的语义色，避免全站单调同色
 const STYLE: Record<HackathonStatus, { cls: string; dot: string }> = {
-  active: { cls: 'bg-brand-50 text-brand-700', dot: 'bg-brand-500' },
+  active: { cls: 'bg-brand-50 text-brand-900', dot: 'bg-brand-500' },
   upcoming: { cls: 'bg-info-100 text-info-700', dot: 'bg-info-500' },
   judging: { cls: 'bg-neutral-100 text-neutral-600', dot: 'bg-neutral-400' },
   finished: { cls: 'bg-neutral-100 text-neutral-600', dot: 'bg-neutral-400' },
-  cancelled: { cls: 'bg-neutral-100 text-neutral-400', dot: 'bg-neutral-300' },
+  cancelled: { cls: 'bg-neutral-100 text-neutral-500', dot: 'bg-neutral-300' },
 };
 
 const FALLBACK_LABEL: Record<HackathonStatus, string> = {

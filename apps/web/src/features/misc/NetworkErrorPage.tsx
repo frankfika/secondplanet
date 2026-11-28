@@ -24,7 +24,7 @@
  *   </ErrorBoundary>
  */
 import { useEffect, useState } from 'react';
-import { ErrorShell, ActionButton } from './ErrorShell';
+import { ErrorShell, ActionButton, ERROR_PRIMARY_ACTION_CLASS } from './ErrorShell';
 import { I18nText } from '../../components/I18nText';
 import { RefreshCw, Home, WifiOff, Wifi, CheckCircle2 } from 'lucide-react';
 
@@ -91,7 +91,7 @@ export function NetworkErrorPage({ onRetry }: NetworkErrorPageProps) {
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-brand-700 text-ink-fg px-6 py-3 font-semibold text-sm hover:bg-brand-900 transition-colors min-h-[44px] shadow-sm"
+            className={`inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 font-semibold text-sm transition-colors min-h-[44px] shadow-sm ${ERROR_PRIMARY_ACTION_CLASS}`}
           >
             <span className="flex items-center gap-2">
               <RefreshCw className="w-4 h-4" aria-hidden="true" />

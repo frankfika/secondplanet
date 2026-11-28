@@ -74,4 +74,39 @@ describe('AdminSettingsPage CMS contracts', () => {
       );
     });
   });
+
+  it('i18n 文案保存只提交 value / category(不发 isActive / orderIndex / key / locale)', async () => {
+    mockedApi.get.mockImplementation(async (url: string) => {
+      if (url.endsWith('/i18n/messages')) {
+        return {
+          data: [
+            {
+              id: 'error.403.title:zh-CN',
+              key: 'error.403.title',
+              locale: 'zh-CN',
+              value: '旧文案',
+              category: 'common',
+            },
+          ],
+        };
+      }
+      return { data: [] };
+    });
+    mockedApi.patch.mockResolvedValue({ data: {} });
+
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: /i18n 通用文案/ }));
+    fireEvent.click(await screen.findByTitle('编辑'));
+    const valueInput = await screen.findByDisplayValue('旧文案');
+    fireEvent.change(valueInput, { target: { value: '新文案' } });
+    fireEvent.click(screen.getByTitle('保存'));
+
+    await waitFor(() => {
+      expect(mockedApi.patch).toHaveBeenCalledWith(
+        '/api/v1/admin/cms/i18n/messages/error.403.title:zh-CN',
+        { value: '新文案', category: 'common' },
+      );
+    });
+  });
 });

@@ -17,9 +17,40 @@ import type {
   ReviewHackathonRegistrationRequest,
   HackathonRegistrationList,
   ReviewStatus,
+  SubmissionStatus,
 } from '@secondplanet/shared-types';
 
 const PREFIX = '/api/v1/hackathons';
+
+/** 黑客松评委(judges 表) —— 评审权限按 userId 关联登录账号 */
+export interface HackathonJudge {
+  id: string;
+  hackathonId: string;
+  userId?: string | null;
+  name: string;
+  title?: string | null;
+  avatarUrl?: string | null;
+  bio?: string | null;
+  orderIndex: number;
+  role: string;
+}
+
+export interface CreateJudgeRequest {
+  name: string;
+  /** 评委登录账号 userId —— 填了才能以该账号身份评审作品 */
+  userId?: string;
+  title?: string;
+  avatarUrl?: string;
+  bio?: string;
+  orderIndex?: number;
+  role?: 'judge' | 'advisor' | 'host';
+}
+
+export interface JudgeSubmissionRequest {
+  score: number;
+  feedback?: string;
+  status?: SubmissionStatus;
+}
 
 export interface HackathonInvitationItem {
   id: string;
@@ -213,6 +244,44 @@ export const hackathonsApi = {
     index: number,
   ): Promise<{ downloadUrl: string }> => {
     const { data } = await api.get(`${PREFIX}/${id}/submissions/${submissionId}/attachments/${index}`);
+    return data;
+  },
+
+  // ===== 评审链路(P1-3 / P1-4): 评委名单 + 作品评审 =====
+
+  listJudges: async (id: string): Promise<HackathonJudge[]> => {
+    const { data } = await api.get(`${PREFIX}/${id}/judges`);
+    return data;
+  },
+
+  createJudge: async (id: string, payload: CreateJudgeRequest): Promise<HackathonJudge> => {
+    const { data } = await api.post(`${PREFIX}/${id}/judges`, payload);
+    return data;
+  },
+
+  updateJudge: async (
+    id: string,
+    judgeId: string,
+    payload: Partial<CreateJudgeRequest>,
+  ): Promise<HackathonJudge> => {
+    const { data } = await api.patch(`${PREFIX}/${id}/judges/${judgeId}`, payload);
+    return data;
+  },
+
+  removeJudge: async (id: string, judgeId: string): Promise<{ message: string }> => {
+    const { data } = await api.delete(`${PREFIX}/${id}/judges/${judgeId}`);
+    return data;
+  },
+
+  judgeSubmission: async (
+    id: string,
+    submissionId: string,
+    payload: JudgeSubmissionRequest,
+  ): Promise<Submission> => {
+    const { data } = await api.post(
+      `${PREFIX}/${id}/submissions/${submissionId}/judge`,
+      payload,
+    );
     return data;
   },
 

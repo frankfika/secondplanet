@@ -96,17 +96,17 @@ test.describe('hackathon pages axe gate', () => {
     await login(page, STUDENT.email, STUDENT.password);
     await page.goto(`/hackathons/${hackathonId}`);
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible({ timeout: 15_000 });
+    // 参与者界面现在直接落在详情页(报名 / 提交作品 / 组队 / 公告 section)。
+    // 早期的「我的参赛」tab 属于已下线的 CanvasDetailViews 卡片式设计,不再存在,
+    // 之前这条用例在 detail-light 就因对比度告警中断,participant 那半边门禁实际一直没跑到。
     await axe(page, 'detail-light');
-    await page.getByRole('tab', { name: '我的参赛' }).click();
-    await expect(page.getByRole('heading', { name: '我的报名' })).toBeVisible();
-    await axe(page, 'participant-hub-light');
     // 直接挂 dark class, 保证暗色门禁真的在暗色下跑
     await page.evaluate(() => {
       document.documentElement.classList.add('dark');
       localStorage.setItem('theme', 'dark');
     });
     await page.waitForTimeout(400);
-    await axe(page, 'participant-hub-dark');
+    await axe(page, 'detail-dark');
   });
 
   test('admin hackathon workspaces', async ({ page, isMobile }) => {

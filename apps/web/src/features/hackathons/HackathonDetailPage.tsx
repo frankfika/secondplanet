@@ -18,6 +18,7 @@ import { QueryErrorState } from '../../components/QueryErrorState';
 import { useAuthStore } from '../../stores/authStore';
 import { RegistrationFlow } from './RegistrationFlow';
 import { SubmissionSection } from './SubmissionSection';
+import { TeamSection } from './TeamSection';
 import { isActiveRegistration, isApproved, participantApi } from './participantApi';
 
 function parsePrizeDescriptions(raw?: string | null): { title?: string; body: string }[] {
@@ -49,6 +50,8 @@ export function HackathonDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [pendingScrollToParticipation, setPendingScrollToParticipation] = useState(false);
   const inviteToken = searchParams.get('invite')?.trim() || '';
+  /** 邀请链接带的队伍 id:队友点开后直接看到「加入该队伍」 */
+  const joinTeamId = searchParams.get('joinTeam')?.trim() || '';
 
   const { data: hackathon, isLoading, isError, error, refetch } = useQuery<HackathonWithDetails>({
     queryKey: ['hackathon', id],
@@ -145,7 +148,7 @@ export function HackathonDetailPage() {
     return (
       <div className="text-center py-32">
         <p className="text-2xl font-bold tracking-tight">{t('hackathon.not_found', '黑客松不存在')}</p>
-        <Link to="/hackathons" className="mt-4 inline-flex items-center gap-1.5 text-sm text-brand-700 hover:underline">
+        <Link to="/hackathons" className="mt-4 inline-flex items-center gap-1.5 text-sm text-brand-900 hover:underline">
           返回黑客松列表
         </Link>
       </div>
@@ -244,7 +247,7 @@ export function HackathonDetailPage() {
             <div>
               {invitePreview && invitePreview.hackathon?.id === hackathon.id && (
                 <div className="mb-4 rounded-2xl border border-brand-300/80 bg-brand-50/80 px-4 py-3 flex items-start gap-2.5">
-                  <UserPlus className="w-4 h-4 text-brand-700 shrink-0 mt-0.5" />
+                  <UserPlus className="w-4 h-4 text-brand-900 shrink-0 mt-0.5" />
                   <div className="min-w-0 text-sm">
                     <p className="font-medium text-neutral-900">
                       {invitePreview.inviter.name} 邀请你参加这场黑客松
@@ -306,7 +309,7 @@ export function HackathonDetailPage() {
                       onClick={() => setInviteOpen(true)}
                       className={
                         hackathon.inviteRewardEnabled
-                          ? 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-brand-300 bg-brand-50/80 px-5 text-sm font-semibold text-brand-700 hover:bg-brand-100/70 transition-colors'
+                          ? 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-brand-300 bg-brand-50/80 px-5 text-sm font-semibold text-brand-900 hover:bg-brand-100/70 transition-colors'
                           : 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-neutral-300 bg-neutral-0 px-5 text-sm font-medium text-neutral-900 hover:bg-neutral-50 transition-colors'
                       }
                     >
@@ -321,7 +324,7 @@ export function HackathonDetailPage() {
                 </div>
 
                 {!registered && registrationOpenNow && deadline && (
-                  <p className="mt-2 text-xs text-neutral-400 text-center sm:text-left tabular-nums">
+                  <p className="mt-2 text-xs text-neutral-500 text-center sm:text-left tabular-nums">
                     报名截止 {formatDateTime(deadline, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </p>
                 )}
@@ -329,7 +332,12 @@ export function HackathonDetailPage() {
             </div>
 
             {user && registered && approved && (
-              <div id="participation" ref={participationRef} className="scroll-mt-24">
+              <div id="participation" ref={participationRef} className="scroll-mt-24 space-y-6">
+                <TeamSection
+                  hackathonId={hackathon.id}
+                  maxTeamSize={hackathon.maxTeamSize}
+                  joinTeamId={joinTeamId || undefined}
+                />
                 <SubmissionSection
                   hackathonId={hackathon.id}
                   deadline={hackathon.submissionDeadline || hackathon.endDate}
@@ -349,7 +357,7 @@ export function HackathonDetailPage() {
                 <section>
                   <h2 className="text-base font-semibold text-neutral-900 mb-2">规则与交付</h2>
                   {rulesItems.length > 0 && (
-                    <ol className="space-y-1.5 text-sm text-neutral-600 leading-relaxed list-decimal pl-5 marker:text-neutral-400">
+                    <ol className="space-y-1.5 text-sm text-neutral-600 leading-relaxed list-decimal pl-5 marker:text-neutral-500">
                       {rulesItems.map((rule, i) => (
                         <li key={`${rule}-${i}`}>{rule}</li>
                       ))}

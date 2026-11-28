@@ -220,7 +220,7 @@ export function AdminAiPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <strong className="text-sm font-semibold text-neutral-900">{PRESETS[row.provider as keyof typeof PRESETS]?.label ?? row.provider}</strong>
                       {row.isActive && (
-                        <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-[11px] font-semibold text-brand-700">
+                        <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-[11px] font-semibold text-brand-900">
                           Active
                         </span>
                       )}
@@ -285,7 +285,7 @@ export function AdminAiPage() {
         saveMutation.mutate();
       }} className={`${ADMIN_CARD_CLASS} p-6`}>
         <div className="flex items-center gap-2 mb-5">
-          <KeyRound className="h-4 w-4 text-brand-700" />
+          <KeyRound className="h-4 w-4 text-brand-900" />
           <h3 className="text-base font-semibold text-neutral-900">{editingProvider ? `编辑 ${editingProvider}` : '新增 AI 配置'}</h3>
         </div>
 
@@ -320,7 +320,7 @@ export function AdminAiPage() {
           </label>
           <label className="block md:col-span-2">
             <span className="mb-1.5 block text-xs font-medium text-neutral-700">
-              API Key {editingProvider && <span className="text-neutral-400 font-normal">（留空保留原 Key）</span>}
+              API Key {editingProvider && <span className="text-neutral-500 font-normal">（留空保留原 Key）</span>}
             </span>
             <input type="password" value={form.apiKey} onChange={(event) => setForm({ ...form, apiKey: event.target.value })}
               placeholder="sk-..." autoComplete="new-password" className={cn(ADMIN_INPUT_CLASS, 'font-mono')} />
@@ -549,7 +549,7 @@ function RuntimeControlTab({
         </button>
       </section>
 
-      <p className="text-xs text-neutral-400">
+      <p className="text-xs text-neutral-500">
         最后修改时间: {new Date(query.data.updatedAt).toLocaleString()}
       </p>
     </div>
@@ -679,7 +679,7 @@ function MetricsTab() {
             </div>
           </section>
 
-          <p className="text-xs text-neutral-400">采样时间: {new Date(data.sampledAt).toLocaleString()}</p>
+          <p className="text-xs text-neutral-500">采样时间: {new Date(data.sampledAt).toLocaleString()}</p>
         </div>
       )}
     </div>

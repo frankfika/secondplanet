@@ -5,7 +5,13 @@ import { adminHackathonsApi, pageItems, type AdminRegistration, type Registratio
 import { Drawer } from '../../../components/ui/Drawer';
 import { useApiMutation } from '../../../hooks/useApiMutation';
 import { useToast } from '../../../components/auth/Toast';
-import { Panel, actionButtonClass, dangerButtonClass, inputClass, outlineButtonClass } from './ui';
+import {
+  AdminPanel,
+  ADMIN_ACTION_BUTTON_CLASS,
+  ADMIN_DANGER_BUTTON_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_OUTLINE_BUTTON_CLASS,
+} from '../components/AdminForm';
 
 const REVIEW_OPTIONS = [
   { value: 'approved', label: '已通过', action: '通过报名' },
@@ -35,21 +41,21 @@ export function RegistrationsPanel({ hackathonId }: { hackathonId: string }) {
   });
 
   return (
-    <Panel title={`报名审核 (${data?.length ?? 0})`}>
+    <AdminPanel title={`报名审核 (${data?.length ?? 0})`}>
       <div className="flex flex-col lg:flex-row gap-3 mb-5">
-        <select aria-label="审核状态筛选" value={status} onChange={(event) => setStatus(event.target.value)} className={`${inputClass} lg:max-w-48`}>
+        <select aria-label="审核状态筛选" value={status} onChange={(event) => setStatus(event.target.value)} className={`${ADMIN_INPUT_CLASS} lg:max-w-48`}>
           <option value="">全部状态</option>
           <option value="pending">待审核</option>
           {REVIEW_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
         <form className="flex flex-1 gap-2" onSubmit={(event) => { event.preventDefault(); setSearch(searchInput.trim()); }}>
-          <input aria-label="搜索报名人" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="搜索姓名、邮箱或报名昵称" className={inputClass} />
-          <button type="submit" className={outlineButtonClass}><Search className="w-4 h-4" /> 搜索</button>
+          <input aria-label="搜索报名人" value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="搜索姓名、邮箱或报名昵称" className={ADMIN_INPUT_CLASS} />
+          <button type="submit" className={ADMIN_OUTLINE_BUTTON_CLASS}><Search className="w-4 h-4" /> 搜索</button>
         </form>
       </div>
 
       {isLoading ? <div className="py-12 text-center text-sm text-neutral-500">加载报名中...</div> : isError ? (
-        <div className="py-12 text-center"><p className="text-sm text-danger-700 mb-3">报名加载失败</p><button type="button" className={outlineButtonClass} onClick={() => refetch()}>重试</button></div>
+        <div className="py-12 text-center"><p className="text-sm text-danger-700 mb-3">报名加载失败</p><button type="button" className={ADMIN_OUTLINE_BUTTON_CLASS} onClick={() => refetch()}>重试</button></div>
       ) : data?.length ? (
         <div className="overflow-x-auto rounded-xl border border-neutral-200/80 bg-neutral-0">
           <div className="min-w-[680px] grid grid-cols-12 gap-3 px-4 py-3 bg-neutral-50 border-b border-neutral-200/80 text-xs font-semibold text-neutral-500">
@@ -70,7 +76,7 @@ export function RegistrationsPanel({ hackathonId }: { hackathonId: string }) {
         </div>}
 
       {selected && <RegistrationDrawer key={selected.id} hackathonId={hackathonId} registration={selected} onClose={() => setSelected(null)} onUpdated={setSelected} />}
-    </Panel>
+    </AdminPanel>
   );
 }
 
@@ -148,18 +154,18 @@ function RegistrationDrawer({ hackathonId, registration, onClose, onUpdated }: {
           <h5 className="text-xs font-semibold text-neutral-500 mb-3">提交时表单快照</h5>
           {answers.length ? <dl className="space-y-3">{answers.map(([id, value]) => {
             const field = fields.find((item) => item.id === id);
-            return <div key={id} className="border-b border-neutral-100 pb-3"><dt className="text-xs font-medium text-neutral-600 mb-1">{field?.label || id}{field?.required && <span className="text-danger-700"> *</span>}</dt><dd className="text-sm text-neutral-900 whitespace-pre-wrap break-words">{field?.type === 'file' && isUploadedFile(value) ? <button type="button" disabled={downloading === id} onClick={() => download(id)} className={outlineButtonClass}><Download className="w-4 h-4" />{value.name}</button> : formatAnswer(value)}</dd></div>;
+            return <div key={id} className="border-b border-neutral-100 pb-3"><dt className="text-xs font-medium text-neutral-600 mb-1">{field?.label || id}{field?.required && <span className="text-danger-700"> *</span>}</dt><dd className="text-sm text-neutral-900 whitespace-pre-wrap break-words">{field?.type === 'file' && isUploadedFile(value) ? <button type="button" disabled={downloading === id} onClick={() => download(id)} className={ADMIN_OUTLINE_BUTTON_CLASS}><Download className="w-4 h-4" />{value.name}</button> : formatAnswer(value)}</dd></div>;
           })}</dl> : <p className="text-sm text-neutral-500">无自定义答案</p>}
         </section>
         <section className="border-t border-neutral-200/80 pt-5">
-          <label className="block text-xs font-medium text-neutral-700 mb-2">审核备注<textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} placeholder="仅用于审核记录" className={`${inputClass} mt-2 font-normal`} /></label>
+          <label className="block text-xs font-medium text-neutral-700 mb-2">审核备注<textarea value={note} onChange={(event) => setNote(event.target.value)} rows={4} placeholder="仅用于审核记录" className={`${ADMIN_INPUT_CLASS} mt-2 font-normal`} /></label>
           <div className="grid sm:grid-cols-3 gap-2 mt-3">{REVIEW_OPTIONS.map((option) => (
             <button
               key={option.value}
               type="button"
               disabled={reviewMutation.isPending || option.value === registration.reviewStatus}
               onClick={() => review(option.value)}
-              className={option.value === 'rejected' ? dangerButtonClass : option.value === 'approved' ? actionButtonClass : outlineButtonClass}
+              className={option.value === 'rejected' ? ADMIN_DANGER_BUTTON_CLASS : option.value === 'approved' ? ADMIN_ACTION_BUTTON_CLASS : ADMIN_OUTLINE_BUTTON_CLASS}
             >
               {option.value === registration.reviewStatus ? `当前：${STATUS_LABELS[option.value]}` : option.action}
             </button>

@@ -166,7 +166,7 @@ test.describe('全前端页面健康检查', () => {
   test('学员不能越权进入管理后台', async ({ page }) => {
     await login(page, studentEmail, studentPassword);
     await page.goto('/admin/dashboard');
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/403$/);
   });
 
   test('管理员全部页面可达', async ({ page, isMobile }) => {
@@ -178,7 +178,9 @@ test.describe('全前端页面健康检查', () => {
 
     for (const path of adminPages.slice(1)) {
       await test.step(path, async () => {
-        await page.locator(`a[href="${path}"]`).first().click();
+        // AdminLayout 里 DOM 顺序在侧栏之前的是 md:hidden 的移动横滑导航,
+        // 桌面视口下不可见 —— 必须用 :visible 过滤,否则 .first() 命中隐藏元素点击超时。
+        await page.locator(`a[href="${path}"]:visible`).first().click();
         await expect(page).toHaveURL(new RegExp(`${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[?#]|$)`));
         await assertCurrentPageHealthy(page, path);
       });

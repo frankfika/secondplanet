@@ -189,7 +189,7 @@ function RegistrationStatus({
     <div className="rounded-2xl bg-brand-50/80 border border-brand-100 px-4 py-3.5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-semibold text-sm text-neutral-900">
-          <CheckCircle2 className="w-4 h-4 text-brand-700 shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-brand-900 shrink-0" />
           <span>{approved ? '已拿到入场票' : `已报名 · ${label}`}</span>
         </div>
 
@@ -209,7 +209,7 @@ function RegistrationStatus({
               <button
                 type="button"
                 onClick={onCancelRegistration}
-                className="text-neutral-500 hover:text-neutral-900 underline underline-offset-4 transition-colors"
+                className="text-neutral-500 dark:text-neutral-600 hover:text-neutral-900 underline underline-offset-4 transition-colors"
               >
                 取消
               </button>
@@ -541,7 +541,7 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
                   />
                   <span className="truncate">{option}</span>
                 </span>
-                {isChecked && <Check className="w-3.5 h-3.5 text-brand-700 shrink-0" />}
+                {isChecked && <Check className="w-3.5 h-3.5 text-brand-900 shrink-0" />}
               </label>
             );
           })}
@@ -574,7 +574,7 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
                   'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs transition-colors',
                   active
                     ? 'border-brand-500 bg-brand-900 text-ink-fg font-semibold shadow-sm'
-                    : 'border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-brand-300 hover:text-brand-700',
+                    : 'border-neutral-200 bg-neutral-0 text-neutral-700 hover:border-brand-300 hover:text-brand-900',
                 )}
               >
                 {active && <Check className="w-3 h-3" />}
@@ -618,7 +618,7 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
             onChange={(event) => onChange(event.target.value)}
           />
           {field.maxLength && (
-            <div className="mt-1 flex justify-end text-[11px] tabular-nums text-neutral-400">
+            <div className="mt-1 flex justify-end text-[11px] tabular-nums text-neutral-500">
               {textVal.length} / {field.maxLength}
             </div>
           )}

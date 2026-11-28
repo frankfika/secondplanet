@@ -157,13 +157,13 @@ export function HackathonInviteDrawer({
           <div className="rounded-2xl border border-brand-300/60 bg-brand-50/85 p-4 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
-                <Gift className="w-4 h-4 text-brand-700 shrink-0" />
+                <Gift className="w-4 h-4 text-brand-900 shrink-0" />
                 <span>
                   {rewardPoints > 0 ? `邀请好友报名 · 每人奖励 +${rewardPoints} 积分` : '邀请有奖活动'}
                 </span>
               </div>
               {rewardMaxCount > 0 && (
-                <span className="rounded-full bg-neutral-0 px-2.5 py-0.5 text-[11px] font-medium text-brand-700">
+                <span className="rounded-full bg-neutral-0 px-2.5 py-0.5 text-[11px] font-medium text-brand-900">
                   单人上限 {rewardMaxCount} 人
                 </span>
               )}
@@ -234,7 +234,7 @@ export function HackathonInviteDrawer({
             {/* 专属邀请链接 */}
             <section className="rounded-2xl border border-neutral-200/80 bg-neutral-50 p-4 space-y-3">
               <div className="flex items-center gap-2">
-                <Link2 className="w-4 h-4 text-brand-700 shrink-0" />
+                <Link2 className="w-4 h-4 text-brand-900 shrink-0" />
                 <h3 className="text-sm font-semibold text-neutral-900">
                   {user ? '你的专属邀请链接' : '分享活动链接'}
                 </h3>
@@ -277,7 +277,7 @@ export function HackathonInviteDrawer({
                 <div className="pt-1">
                   <Link
                     to={loginHref}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-900 hover:underline"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>登录后生成专属邀请海报与追踪链接</span>
@@ -290,7 +290,7 @@ export function HackathonInviteDrawer({
             {user && (
               <section className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-brand-700 shrink-0" />
+                  <Mail className="w-4 h-4 text-brand-900 shrink-0" />
                   <h3 className="text-sm font-semibold text-neutral-900">按邮箱邀请好友</h3>
                 </div>
                 <form onSubmit={handleSendEmail} className="space-y-3">
@@ -303,7 +303,7 @@ export function HackathonInviteDrawer({
                         value={inviteeEmail}
                         onChange={(e) => setInviteeEmail(e.target.value)}
                         placeholder="friend@example.com"
-                        className="w-full h-10 rounded-xl border border-neutral-200 bg-neutral-0 px-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                        className="w-full h-10 rounded-xl border border-neutral-200 bg-neutral-0 px-3 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
                       />
                     </label>
                     <label className="block space-y-1">
@@ -314,7 +314,7 @@ export function HackathonInviteDrawer({
                         value={inviteeName}
                         onChange={(e) => setInviteeName(e.target.value)}
                         placeholder="例如：张三"
-                        className="w-full h-10 rounded-xl border border-neutral-200 bg-neutral-0 px-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+                        className="w-full h-10 rounded-xl border border-neutral-200 bg-neutral-0 px-3 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
                       />
                     </label>
                   </div>
@@ -326,7 +326,7 @@ export function HackathonInviteDrawer({
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="一起做个有趣的作品吧！"
-                      className="w-full rounded-xl border border-neutral-200 bg-neutral-0 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 resize-none"
+                      className="w-full rounded-xl border border-neutral-200 bg-neutral-0 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 resize-none"
                     />
                   </label>
                   <button
@@ -378,7 +378,7 @@ export function HackathonInviteDrawer({
                               <span
                                 className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium shrink-0 ${
                                   isAccepted
-                                    ? 'bg-brand-50 text-brand-700'
+                                    ? 'bg-brand-50 text-brand-900'
                                     : 'bg-neutral-100 text-neutral-600'
                                 }`}
                               >
@@ -404,7 +404,7 @@ export function HackathonInviteDrawer({
                                   className="p-2 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
                                 >
                                   {copiedKey === item.id ? (
-                                    <Check className="w-3.5 h-3.5 text-brand-700" />
+                                    <Check className="w-3.5 h-3.5 text-brand-900" />
                                   ) : (
                                     <Copy className="w-3.5 h-3.5" />
                                   )}

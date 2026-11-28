@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test';
 
 test('AI Hub accent surface remains readable in dark mode', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('theme', 'dark');
     sessionStorage.setItem('aicourse.accessToken', 'e2e-token');
   });
   await page.route('**/api/v1/users/me', (route) => route.fulfill({ json: {
@@ -21,6 +20,13 @@ test('AI Hub accent surface remains readable in dark mode', async ({ page }) => 
   await page.goto('/ai-courses');
   const heading = page.getByRole('heading', { name: /把每一个好问题/ });
   await expect(heading).toBeVisible();
+
+  // themeStore 已统一为固定亮色(不再有主题开关),localStorage=theme=dark 不会自动挂 .dark。
+  // 但 tokens.css 的暗色调色板仍然存在(.dark 下 12 阶 neutral/brand 全量重定义),
+  // 这道门禁守的是那套暗色 token 的对比度,所以这里显式挂 class 后再扫。
+  await page.evaluate(() => {
+    document.documentElement.classList.add('dark');
+  });
   await expect(page.locator('html')).toHaveClass(/dark/);
 
   const results = await new AxeBuilder({ page }).include('main section:first-of-type').withRules(['color-contrast']).analyze();

@@ -8,10 +8,37 @@ export type AdminButtonVariant = 'primary' | 'secondary' | 'danger';
 export type AdminButtonSize = 'sm' | 'md';
 
 export const ADMIN_INPUT_CLASS =
-  'w-full rounded-xl border border-neutral-200 bg-neutral-50/70 px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-brand-500 focus:bg-neutral-0 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+  'w-full rounded-xl border border-neutral-200 bg-neutral-50/70 px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-brand-500 focus:bg-neutral-0 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 export const ADMIN_CARD_CLASS =
   'rounded-2xl border border-neutral-200/80 bg-neutral-0 shadow-sm';
+
+/**
+ * 按钮配色变体(唯一事实源)
+ *
+ * AdminButton 的 variant 与紧凑版 ADMIN_*_BUTTON_CLASS 共用同一份配色,
+ * 避免同一个按钮在两处各写一遍配色导致漂移。
+ */
+const ADMIN_BUTTON_VARIANT_CLASS = {
+  primary: 'bg-neutral-900 text-neutral-0 hover:bg-neutral-800',
+  secondary:
+    'border border-neutral-200 bg-neutral-0 text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 hover:border-neutral-300',
+  danger:
+    'border border-danger-500/30 bg-danger-100 text-danger-700 hover:bg-danger-500 hover:text-ink-fg',
+} as const;
+
+/**
+ * 紧凑按钮底座(px-4 py-2 text-xs)
+ *
+ * 与 AdminButton 的 md 尺寸(px-5 py-2.5 text-xs sm:text-sm)刻意不同 ——
+ * 后台黑客松面板一直是紧凑规格,不要混用。
+ */
+const ADMIN_COMPACT_BUTTON_BASE =
+  'inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+
+export const ADMIN_ACTION_BUTTON_CLASS = `${ADMIN_COMPACT_BUTTON_BASE} ${ADMIN_BUTTON_VARIANT_CLASS.primary}`;
+export const ADMIN_OUTLINE_BUTTON_CLASS = `${ADMIN_COMPACT_BUTTON_BASE} ${ADMIN_BUTTON_VARIANT_CLASS.secondary}`;
+export const ADMIN_DANGER_BUTTON_CLASS = `${ADMIN_COMPACT_BUTTON_BASE} ${ADMIN_BUTTON_VARIANT_CLASS.danger}`;
 
 // =============================================================
 // AdminPageHeader — 统一后台页头（对齐 AdminLayout / AdminDegreesPage）
@@ -33,7 +60,7 @@ export function AdminPageHeader({
     <div className={cn('flex items-end justify-between flex-wrap gap-4 mb-6', className)}>
       <div className="min-w-0">
         {eyebrow && (
-          <div className="text-xs font-semibold text-brand-700 mb-1">{eyebrow}</div>
+          <div className="text-xs font-semibold text-brand-900 mb-1">{eyebrow}</div>
         )}
         <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
           {title}
@@ -62,6 +89,9 @@ export function AdminField({
   disabled,
   placeholder,
   rows,
+  min,
+  max,
+  step,
 }: {
   label: string;
   value: string;
@@ -72,6 +102,9 @@ export function AdminField({
   disabled?: boolean;
   placeholder?: string;
   rows?: number;
+  min?: number;
+  max?: number;
+  step?: number;
 }) {
   const id = useId();
   return (
@@ -81,7 +114,11 @@ export function AdminField({
         className="text-xs font-medium text-neutral-700 mb-1.5 flex items-center gap-1"
       >
         {label}
-        {required && <span className="text-danger-700">*</span>}
+        {required && (
+          <span aria-hidden="true" className="text-danger-700">
+            *
+          </span>
+        )}
       </label>
       {multiline ? (
         <textarea
@@ -103,6 +140,9 @@ export function AdminField({
           required={required}
           disabled={disabled}
           placeholder={placeholder}
+          min={min}
+          max={max}
+          step={step}
           className={ADMIN_INPUT_CLASS}
         />
       )}
@@ -136,7 +176,11 @@ export function AdminSelect({
         className="text-xs font-medium text-neutral-700 mb-1.5 flex items-center gap-1"
       >
         {label}
-        {required && <span className="text-danger-700">*</span>}
+        {required && (
+          <span aria-hidden="true" className="text-danger-700">
+            *
+          </span>
+        )}
       </label>
       <select
         id={id}
@@ -179,13 +223,7 @@ export function AdminButton({
   const base =
     'inline-flex items-center justify-center gap-1.5 rounded-full font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap';
   const sizeCls = size === 'sm' ? 'px-3.5 py-1.5 text-xs' : 'px-5 py-2.5 text-xs sm:text-sm';
-  const variantCls = {
-    primary: 'bg-neutral-900 text-neutral-0 hover:bg-neutral-800',
-    secondary:
-      'border border-neutral-200 bg-neutral-0 text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 hover:border-neutral-300',
-    danger:
-      'border border-danger-500/30 bg-danger-100 text-danger-700 hover:bg-danger-500 hover:text-ink-fg',
-  }[variant];
+  const variantCls = ADMIN_BUTTON_VARIANT_CLASS[variant];
   return (
     <button
       type={type}
@@ -206,5 +244,30 @@ export function AdminLabel({ children }: { children: ReactNode }) {
     <label className="text-xs font-medium text-neutral-700 mb-1.5 block">
       {children}
     </label>
+  );
+}
+
+// =============================================================
+// AdminPanel — 后台内容面板(标题 + 右上角操作 + 内容)
+// =============================================================
+export function AdminPanel({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <section className={cn(ADMIN_CARD_CLASS, 'p-5 md:p-6')}>
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <h3 className="text-sm sm:text-base font-semibold tracking-tight text-neutral-900">
+          {title}
+        </h3>
+        {action}
+      </div>
+      {children}
+    </section>
   );
 }

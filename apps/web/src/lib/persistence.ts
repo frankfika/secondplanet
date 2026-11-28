@@ -17,7 +17,7 @@
  * 安全降级到 memory 语义(返回 null / no-op, 不抛错)。
  */
 
-export type PersistenceLevel = 'memory' | 'session' | 'local';
+type PersistenceLevel = 'memory' | 'session' | 'local';
 
 function safeGet(storage: Storage | null, key: string): string | null {
   if (!storage) return null;
@@ -52,7 +52,7 @@ function pickStorage(level: PersistenceLevel): Storage | null {
 /**
  * 从指定 level 读 string. 失败/降级时返回 fallback.
  */
-export function readPersisted(
+function readPersisted(
   key: string,
   level: PersistenceLevel,
   fallback: string | null = null,
@@ -65,7 +65,7 @@ export function readPersisted(
 /**
  * 写 string 到指定 level. value === null 时清除. 失败/降级时静默 no-op.
  */
-export function writePersisted(
+function writePersisted(
   key: string,
   value: string | null,
   level: PersistenceLevel,
@@ -81,9 +81,4 @@ export function writePersisted(
 export const sessionPersist = {
   read: (key: string) => readPersisted(key, 'session'),
   write: (key: string, value: string | null) => writePersisted(key, value, 'session'),
-};
-
-export const localPersist = {
-  read: (key: string) => readPersisted(key, 'local'),
-  write: (key: string, value: string | null) => writePersisted(key, value, 'local'),
 };

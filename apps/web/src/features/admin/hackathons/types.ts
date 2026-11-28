@@ -1,4 +1,4 @@
-import type { Hackathon, Submission, UploadedFileMeta } from '@secondplanet/shared-types';
+import type { Hackathon, UploadedFileMeta } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../../lib/hackathonsApi';
 
 export type RegistrationMode = 'internal' | 'external';
@@ -40,11 +40,6 @@ export interface AdminRegistration {
   attachments?: RegistrationAttachment[];
   registeredAt: Date | string;
 }
-
-export type AdminSubmission = Submission & {
-  team?: { id: string; name: string } | null;
-  user?: { name?: string | null; email?: string | null } | null;
-};
 
 type Page<T> = T[] | { items?: T[]; data?: T[]; registrations?: T[]; submissions?: T[] };
 

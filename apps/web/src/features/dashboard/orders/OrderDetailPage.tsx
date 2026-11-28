@@ -54,6 +54,9 @@ export function OrderDetailPage() {
     onSuccess: () => {
       showToast('支付成功', 'success');
       queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['enrollments'] });
+      queryClient.invalidateQueries({ queryKey: ['course'] });
+      queryClient.invalidateQueries({ queryKey: ['degree'] });
     },
     onError: (err: Error) => showToast(err.message || '支付失败', 'error'),
   });
@@ -69,9 +72,14 @@ export function OrderDetailPage() {
 
   const refundMutation = useMutation({
     mutationFn: (orderId: string) => ordersApi.refund(orderId),
-    onSuccess: () => {
+    onSuccess: (data) => {
       // 退款是同步生效的: 权限立即收回, 相关缓存一并失效
-      showToast('退款已完成, 学习权限已收回', 'success');
+      const refundAmount = (data as { refundAmount?: number } | undefined)?.refundAmount;
+      const msg =
+        typeof refundAmount === 'number'
+          ? `退款已完成（退款金额 ¥${refundAmount.toFixed(2)}）, 学习权限已收回`
+          : '退款已完成, 学习权限已收回';
+      showToast(msg, 'success');
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['enrollments'] });
       queryClient.invalidateQueries({ queryKey: ['course'] });
@@ -136,6 +144,13 @@ export function OrderDetailPage() {
   const statusMeta = getOrderStatusMeta(order.status);
   const statusLabel = getLabel(order.status) || statusMeta.label;
   const statusClass = getColor(order.status) || statusMeta.chipClass;
+  const supportPath = (kind: 'payment' | 'refund') => {
+    const params = new URLSearchParams({
+      topic: kind === 'payment' ? '订单付款协助' : '订单退款申请',
+      description: `订单 ID：${order.id}\n当前状态：${order.status}`,
+    });
+    return `/enterprise?${params.toString()}#inquiry`;
+  };
 
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900">
@@ -195,14 +210,24 @@ export function OrderDetailPage() {
               <div className="mt-6 pt-6 border-t border-neutral-200/80 flex flex-wrap gap-2">
                 {order.status === 'pending' && (
                   <>
-                    <button
-                      onClick={() => payMutation.mutate(order.id)}
-                      disabled={!PAYMENT_OPERATIONS_AVAILABLE || payMutation.isPending}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 text-sm font-medium transition-colors shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      <CreditCard className="w-4 h-4" />
-                      {PAYMENT_OPERATIONS_AVAILABLE ? '立即支付' : '支付未开放'}
-                    </button>
+                    {PAYMENT_OPERATIONS_AVAILABLE ? (
+                      <button
+                        onClick={() => payMutation.mutate(order.id)}
+                        disabled={payMutation.isPending}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 text-sm font-medium transition-colors shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <CreditCard className="w-4 h-4" />
+                        立即支付
+                      </button>
+                    ) : (
+                      <Link
+                        to={supportPath('payment')}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 text-ink-fg rounded-full hover:bg-brand-900 text-sm font-medium transition-colors shadow-sm"
+                      >
+                        <CreditCard className="w-4 h-4" />
+                        付款协助
+                      </Link>
+                    )}
                     <button
                       onClick={() => setConfirmAction('cancel')}
                       disabled={cancelMutation.isPending}
@@ -214,14 +239,24 @@ export function OrderDetailPage() {
                   </>
                 )}
                 {order.status === 'paid' && (
-                  <button
-                    onClick={() => setConfirmAction('refund')}
-                    disabled={!PAYMENT_OPERATIONS_AVAILABLE || refundMutation.isPending}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-info-100 text-info-700 rounded-full hover:bg-info-500/20 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <Undo2 className="w-4 h-4" />
-                    {PAYMENT_OPERATIONS_AVAILABLE ? '申请退款' : '在线退款未开放'}
-                  </button>
+                  PAYMENT_OPERATIONS_AVAILABLE ? (
+                    <button
+                      onClick={() => setConfirmAction('refund')}
+                      disabled={refundMutation.isPending}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-info-100 text-info-700 rounded-full hover:bg-info-500/20 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <Undo2 className="w-4 h-4" />
+                      申请退款
+                    </button>
+                  ) : (
+                    <Link
+                      to={supportPath('refund')}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-info-100 text-info-700 rounded-full hover:bg-info-500/20 text-sm font-medium transition-colors"
+                    >
+                      <Undo2 className="w-4 h-4" />
+                      退款协助
+                    </Link>
+                  )
                 )}
                 {order.status === 'refunded' && (
                   <p className="text-sm text-neutral-600">
@@ -234,14 +269,19 @@ export function OrderDetailPage() {
                   </p>
                 )}
                 {order.status === 'failed' && (
-                  <button
-                    onClick={() => payMutation.mutate(order.id)}
-                    disabled={!PAYMENT_OPERATIONS_AVAILABLE || payMutation.isPending}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-danger-100 text-danger-700 rounded-full hover:bg-danger-500/20 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <CreditCard className="w-4 h-4" />
-                    {PAYMENT_OPERATIONS_AVAILABLE ? '重试支付' : '支付未开放'}
-                  </button>
+                  PAYMENT_OPERATIONS_AVAILABLE ? (
+                    <p className="text-sm text-danger-700">
+                      支付失败，请重新下单或联系平台协助处理
+                    </p>
+                  ) : (
+                    <Link
+                      to={supportPath('payment')}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 bg-danger-100 text-danger-700 rounded-full hover:bg-danger-500/20 text-sm font-medium transition-colors"
+                    >
+                      <CreditCard className="w-4 h-4" />
+                      付款协助
+                    </Link>
+                  )
                 )}
               </div>
             </Card>
