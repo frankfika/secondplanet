@@ -13,7 +13,14 @@
  *   ③ 卡片从「提交成果并标记完成」变成「查看已提交成果 ↗」, 链接指向学员提交的地址;
  *   ④ 有完成反馈(积分/徽章庆祝, 或至少一句完成提示) —— 激励闭环不中断。
  *
- * 清理: 删掉本用例创建的实践项目(外键 Cascade 会带走 practice_completions),
+ * 定位策略: 一律收窄到「本文件自己建的那个实践项目卡片」(`article` + 标题文本)。
+ * 课程里还有别的实践项目, 用全局定位器会点到别人的卡上 —— 上一次失败就是这么来的:
+ * ① 庆祝弹层会同时列「完成奖励 +10 积分」和若干「解锁徽章「xxx」」, 原来的
+ *    `getByText(/完成奖励|解锁徽章/)` 匹配到 4 个元素, 触发 Playwright 严格模式报错;
+ * ② 第二个用例原本永远跳过 —— 它没点「开始实践」, 所以永远找不到可提交的表单,
+ *    等于这条断言从来没被执行过。现在给两个用例各建一个 fixture 项目。
+ *
+ * 清理: 删掉本文件创建的两个实践项目(外键 Cascade 会带走 practice_completions),
  * 被选中的课程本身不动。
  */
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
@@ -27,13 +34,18 @@ const STUDENT = {
   password: process.env.E2E_STUDENT_PASSWORD ?? '123456',
 };
 
-const PROJECT_TITLE = `成果提交回归 ${Date.now()}`;
+const RUN_ID = Date.now();
+const PROJECT_TITLE = `成果提交回归 ${RUN_ID}`;
+// 标题里刻意避开「成果链接」四个字 —— 表单的 aria-label 是「<项目标题> 成果提交」,
+// 标题若含「成果链接」, getByLabel(/成果链接/) 会连表单本身一起匹配上。
+const PROJECT_TITLE_INVALID = `非法地址校验回归 ${RUN_ID}`;
 const SUBMISSION_URL = 'https://github.com/secondplanet/e2e-practice-submission';
 const NOTES = '用 Playwright 提交的成果说明: 已跑通端到端流程';
 
 let courseId = '';
 let courseTitle = '';
 let projectId = '';
+let invalidProjectId = '';
 
 async function gotoStable(page: Page, path: string) {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -108,28 +120,37 @@ test.describe.serial('课程实践项目: 提交成果', () => {
     courseId = course!.id;
     courseTitle = course!.title;
 
-    const createRes = await apiFetch(adminContext, adminToken, 'POST', '/api/v1/practices', {
-      courseId,
-      title: PROJECT_TITLE,
-      description: '成果提交回归用的实践项目',
-      projectUrl: 'https://github.com/secondplanet/e2e-practice',
-      difficulty: 'beginner',
-      estimatedTime: 30,
-      projectType: 'repository',
-    });
-    expect(createRes.ok(), `创建实践项目失败: ${await createRes.text()}`).toBeTruthy();
-    projectId = ((await createRes.json()) as { id: string }).id;
+    const createPractice = async (title: string) => {
+      const res = await apiFetch(adminContext, adminToken, 'POST', '/api/v1/practices', {
+        courseId,
+        title,
+        description: '成果提交回归用的实践项目',
+        projectUrl: 'https://github.com/secondplanet/e2e-practice',
+        difficulty: 'beginner',
+        estimatedTime: 30,
+        projectType: 'repository',
+      });
+      expect(res.ok(), `创建实践项目失败: ${await res.text()}`).toBeTruthy();
+      return ((await res.json()) as { id: string }).id;
+    };
+
+    // 两个用例各一个 fixture —— 第一个用例会把项目提交完成, 第二个用例需要自己的「未开始」项目
+    projectId = await createPractice(PROJECT_TITLE);
+    invalidProjectId = await createPractice(PROJECT_TITLE_INVALID);
 
     await adminContext.close();
   });
 
   test.afterAll(async ({ browser }) => {
     test.setTimeout(60_000);
-    if (!projectId) return;
+    if (!projectId && !invalidProjectId) return;
     const adminContext = await browser.newContext();
     const adminToken = await cachedToken(adminContext, ADMIN.email, ADMIN.password);
-    const res = await apiFetch(adminContext, adminToken, 'DELETE', `/api/v1/practices/${projectId}`);
-    expect(res.ok(), `删除 fixture 实践项目失败: ${await res.text()}`).toBeTruthy();
+    for (const id of [projectId, invalidProjectId]) {
+      if (!id) continue;
+      const res = await apiFetch(adminContext, adminToken, 'DELETE', `/api/v1/practices/${id}`);
+      expect(res.ok(), `删除 fixture 实践项目失败: ${await res.text()}`).toBeTruthy();
+    }
     await adminContext.close();
   });
 
@@ -140,31 +161,38 @@ test.describe.serial('课程实践项目: 提交成果', () => {
     await gotoStable(page, `/courses/${courseId}`);
     await expect(page.getByRole('heading', { name: courseTitle }).first()).toBeVisible({ timeout: 20_000 });
     await page.getByRole('tab', { name: /实践项目/ }).click();
-    await expect(page.getByText(PROJECT_TITLE)).toBeVisible({ timeout: 20_000 });
+
+    // 收窄到本用例自己的项目卡片
+    const card = page.locator('article').filter({ hasText: PROJECT_TITLE });
+    await expect(card.getByRole('heading', { name: PROJECT_TITLE })).toBeVisible({ timeout: 20_000 });
 
     // 开始实践 → 出现成果提交表单
-    await page.getByRole('button', { name: '开始实践' }).first().click();
-    await expect(page.getByRole('button', { name: '提交成果并标记完成' })).toBeVisible({ timeout: 20_000 });
+    await card.getByRole('button', { name: '开始实践' }).click();
+    await expect(card.getByRole('button', { name: '提交成果并标记完成' })).toBeVisible({ timeout: 20_000 });
 
     // 抓真实请求体 —— 直接断言「成果没被前端丢掉」
     const completeRequest = page.waitForRequest(
       (req) => req.method() === 'POST' && req.url().includes(`/api/v1/practices/${projectId}/complete`),
     );
 
-    await page.getByLabel(/成果链接/).fill(SUBMISSION_URL);
-    await page.getByLabel(/成果说明/).fill(NOTES);
-    await page.getByRole('button', { name: '提交成果并标记完成' }).click();
+    await card.getByRole('textbox', { name: /成果链接/ }).fill(SUBMISSION_URL);
+    await card.getByRole('textbox', { name: /成果说明/ }).fill(NOTES);
+    await card.getByRole('button', { name: '提交成果并标记完成' }).click();
 
     const request = await completeRequest;
     const payload = JSON.parse(request.postData() ?? '{}') as { submissionUrl?: string; notes?: string };
     expect(payload.submissionUrl, '成果链接必须真的发到后端').toBe(SUBMISSION_URL);
     expect(payload.notes, '成果说明必须真的发到后端').toBe(NOTES);
 
-    // 完成反馈(积分/徽章庆祝, 或至少一句完成提示)
-    await expect(page.getByText(/实践项目已标记完成|完成奖励|解锁徽章/)).toBeVisible({ timeout: 20_000 });
+    // 完成反馈(积分/徽章庆祝, 或至少一句完成提示)。
+    // 庆祝弹层会同时列「完成奖励 +10 积分」和若干「解锁徽章「xxx」」——
+    // 那是**多个**元素, 所以这里取首个: 断言的语义是「至少有一条完成反馈」。
+    await expect(
+      page.getByText(/实践项目已标记完成|完成奖励|解锁徽章/).first(),
+    ).toBeVisible({ timeout: 20_000 });
 
     // 卡片切换成「查看已提交成果」, 链接指向学员提交的地址
-    const link = page.getByRole('link', { name: /查看已提交成果/ });
+    const link = card.getByRole('link', { name: /查看已提交成果/ });
     await expect(link).toBeVisible({ timeout: 20_000 });
     await expect(link).toHaveAttribute('href', SUBMISSION_URL);
 
@@ -189,26 +217,26 @@ test.describe.serial('课程实践项目: 提交成果', () => {
 
     let requestSent = false;
     page.on('request', (req) => {
-      if (req.method() === 'POST' && req.url().includes(`/api/v1/practices/${projectId}/complete`)) {
+      if (req.method() === 'POST' && req.url().includes(`/api/v1/practices/${invalidProjectId}/complete`)) {
         requestSent = true;
       }
     });
 
     await gotoStable(page, `/courses/${courseId}`);
     await page.getByRole('tab', { name: /实践项目/ }).click();
-    await expect(page.getByText(PROJECT_TITLE)).toBeVisible({ timeout: 20_000 });
 
-    // 第一个实践项目可能已经完成(上一条用例提交过) —— 那就换第二个可提交的项目
-    const submitButtons = page.getByRole('button', { name: '提交成果并标记完成' });
-    if ((await submitButtons.count()) === 0) {
-      // 本用例只覆盖一个项目的流程, 没有可提交表单就跳过断言(不制造假绿)
-      test.skip(true, '本课程没有处于「进行中」的实践项目可提交');
-    }
-    await submitButtons.first().click();
-    await page.getByLabel(/成果链接/).fill('not-a-url');
-    await page.getByRole('button', { name: '提交成果并标记完成' }).click();
+    // 本用例有自己独立的 fixture 项目, 所以一定有「未开始」状态可提交 ——
+    // 不再依赖上一个用例跑没跑, 也不需要再 skip。
+    const card = page.locator('article').filter({ hasText: PROJECT_TITLE_INVALID });
+    await expect(card.getByRole('heading', { name: PROJECT_TITLE_INVALID })).toBeVisible({ timeout: 20_000 });
 
-    await expect(page.getByRole('alert')).toContainText('链接');
+    await card.getByRole('button', { name: '开始实践' }).click();
+    await expect(card.getByRole('button', { name: '提交成果并标记完成' })).toBeVisible({ timeout: 20_000 });
+
+    await card.getByRole('textbox', { name: /成果链接/ }).fill('not-a-url');
+    await card.getByRole('button', { name: '提交成果并标记完成' }).click();
+
+    await expect(card.getByRole('alert')).toContainText('链接');
     expect(requestSent, '非法链接不应发出完成请求').toBe(false);
   });
 });
