@@ -106,6 +106,7 @@
 ## 8. 边界与当前限制
 
 - **SAML 默认关闭，需企业 IdP 配置**：provider id 为 `sso.saml`、类型 `sso`。`AUTH_SSO_SAML_ENTRY_POINT` / `ISSUER` / `CERT` / `CALLBACK_URL` 四项缺任一项，该 provider 不会被装载（`apps/api/src/modules/auth/config/auth.config.ts` 的 `sso.saml` loader），登录页也就不会出现 SAML 按钮。四项齐全时：`GET /auth/sso.saml/start` 生成 AuthnRequest（`RelayState` 承载签名 state），IdP 以 HTTP-POST binding 回调 `POST /auth/sso/saml/acs`，ACS 校验断言后签发一次性票据（Redis，2 分钟、只能用一次）并 302 回前端的 `/auth/sso/saml/complete`，由前端在**同站**兑换会话 —— 跨站跳回带不动生产 `SameSite=Strict` 的 Refresh Cookie，所以必须拆成两段。ACS 是跨站表单提交，CSRF 由 `RelayState` 的签名 state 承担（`Origin/Referer` 检查只挂在 admin 控制器上，对 ACS 不适用）。
+- **一次性票据的兑换是原子的**：用 Redis `GETDEL`（6.2+，CI 与生产都跑 Redis 7）一次完成「取值 + 删除」，而不是 `GET` 再 `DEL`。后者不是原子的，两个并发请求可能都在对方删除之前读到同一张票据，票据就会被兑换两次。实现见 `apps/api/src/modules/auth/saml-ticket.service.ts`，行为由 `saml-ticket.service.spec.ts` 钉住（其中一条专门断言兑换只发 `GETDEL`、不发 `GET`+`DEL`）。
 - provider 目录同时受 CMS `AuthProvider.isActive` 门控，后台关掉一个入口，登录页按钮同步消失（`apps/api/src/modules/auth/auth.service.ts:255`）。
 - OAuth / SSO 创建的账号 `passwordHash` 为空串，不走自助重置（`apps/api/src/modules/auth/auth.service.ts:147`）。
 - 按邮箱合并第三方身份只在 provider 声明邮箱已验证时放行（`apps/api/src/modules/auth/auth.service.ts:122`）；GitHub 私有邮箱会导致登录失败。

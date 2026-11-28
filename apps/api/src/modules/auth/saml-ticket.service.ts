@@ -43,7 +43,7 @@ export class SamlTicketService {
     const ticket = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random()
       .toString(36)
       .slice(2)}`;
-    await this.redis.client.set(
+    await this.redis.getClient().set(
       `${TICKET_PREFIX}${ticket}`,
       JSON.stringify(payload),
       'EX',
@@ -52,13 +52,20 @@ export class SamlTicketService {
     return ticket;
   }
 
-  /** 兑换票据 —— 一次性:无论兑换成功与否都立即删除 */
+  /**
+   * 兑换票据 —— 一次性。
+   *
+   * 用 Redis 的 `GETDEL`(6.2+)而不是 `GET` 再 `DEL`:后者不是原子的,
+   * 两个并发请求可能都在对方删除之前读到同一张票据,票据就会被兑换两次。
+   * CI 与生产都跑 Redis 7,`GETDEL` 一定可用。
+   *
+   * 无论兑换成功与否都立即删除(不存在则视为已用尽)。
+   */
   async redeem(ticket: string): Promise<SamlTicketPayload | null> {
     if (!ticket || ticket.length > 200) return null;
     const key = `${TICKET_PREFIX}${ticket}`;
-    const raw = await this.redis.client.get(key);
+    const raw = await this.redis.getClient().getdel(key);
     if (!raw) return null;
-    await this.redis.client.del(key);
     try {
       const parsed = JSON.parse(raw) as SamlTicketPayload;
       if (!parsed.accessToken || !parsed.refreshToken || !parsed.userId) return null;
