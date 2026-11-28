@@ -27,8 +27,8 @@
 | --- | --- | --- | --- | --- |
 | **邮箱注册** | 访客→学员 | 邮箱 + 密码 + 昵称注册 | 密码 12–128 位，必须包含大写字母 + 小写字母 + 数字 + 特殊符号 | `/auth/register` · `POST /api/v1/auth/register` |
 | **邮箱登录** | 学员 | 邮箱密码登录 | Access Token 15 分钟 / Refresh Token 7 天(httpOnly Cookie) | `/auth/login` · `POST /api/v1/auth/login` |
-| **OAuth 登录** | 学员 | Google / GitHub 第三方登录 | 由 `AUTH_PROVIDERS` 配置，email + OAuth 可组合（SAML 尚不可用，见下一行） | `/auth/oauth/callback` · `/api/v1/auth/:providerId/{start,callback}` |
-| **SAML 单点登录** | 学员(企业) | 对接 IdP | **尚未完整交付，当前不可登录**：provider id 是 `sso.saml`，没有 SP 发起（SP-initiated）的 start 端点，`GET /auth/sso.saml/start` 恒返回 400，登录页 provider 列表也会把 SAML 过滤掉 | 暂不可用 |
+| **OAuth 登录** | 学员 | Google / GitHub 第三方登录 | 由 `AUTH_PROVIDERS` 配置，email + OAuth 可组合（SAML 已交付但默认关闭，见下一行） | `/auth/oauth/callback` · `/api/v1/auth/:providerId/{start,callback}` |
+| **SAML 单点登录** | 学员(企业) | 对接 IdP | **已交付，默认关闭**：`AUTH_SSO_SAML_*` 四项（entry point / issuer / cert / callback URL）缺任一项则 provider 根本不装载；配齐后 `GET /auth/sso.saml/start` 返回 IdP 授权地址，IdP 把断言 POST 到 `POST /api/v1/auth/sso/saml/acs` | `/auth/sso/saml/complete` · `/api/v1/auth/sso/saml/{acs,complete}` |
 | **JWT 自动续期** | 学员 | Access 过期前端自动用 Refresh 续 | refresh rotation，防重放 | 前端拦截器自动 |
 | **登出** | 学员 | 清内存 token + 销毁 refresh session | 多设备踢下线处理 | `/api/v1/auth/logout` |
 | **找回 / 重置密码** | 学员 | 邮箱发重置链接 | 链接 30 分钟有效 | `/auth/forgot` · `/auth/reset` |

@@ -108,7 +108,7 @@ SecondPlanet 支持 **邮箱 + 密码** 和 **第三方登录** 两种方式。
 #### 第三方登录 (OAuth)
 
 - 由后端环境变量 `AUTH_PROVIDERS` 驱动，当前支持 **`oauth.google`（Google）** 与 **`oauth.github`（GitHub）**，可与邮箱密码自由组合（未在环境变量开启的 provider 不会出现在登录页）。
-- **SAML 单点登录现状**：`sso.saml` 尚未完整交付，登录页 provider 列表会过滤掉它，`GET /api/v1/auth/sso.saml/start` 恒返回 400，当前不能作为浏览器登录方式使用。
+- **SAML 单点登录（企业）**：需要管理员配置企业 IdP 后才可用 —— 需同时提供 `AUTH_SSO_SAML_ENTRY_POINT`（IdP 登录地址）、`AUTH_SSO_SAML_ISSUER`（本平台 issuer）、`AUTH_SSO_SAML_CERT`（IdP 签名证书）、`AUTH_SSO_SAML_CALLBACK_URL`（本平台的断言回调地址 `https://<站点域名>/api/v1/auth/sso/saml/acs`），并把 `sso.saml` 加入 `AUTH_PROVIDERS`。四项缺任意一项时该入口不会出现在登录页。配置完成后登录页会出现「Enterprise SSO (SAML)」按钮，点击后跳转到企业 IdP，认证通过后自动回到本平台并完成登录。
 
 ### 3.2 账号绑定与密码管理
 

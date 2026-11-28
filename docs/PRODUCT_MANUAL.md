@@ -46,7 +46,7 @@
 | `F-04` | 忘记密码与邮件重置 | 游客 | `/auth/forgot` · `/auth/reset` | 先查 `/auth/password-reset/capability`，邮件服务未配置时降级提示联系管理员；重置成功撤销全部历史 Refresh Token | 已上线 |
 | `F-05` | 强制首次改密与重登 | 受重置用户 | `/dashboard/settings/bindings?change-password=required` | 管理员重置密码置位 `passwordResetRequired` 后，`AuthGuard` 全站拦截放行至改密页；改密后吊销全部会话并自动登出跳 `/auth/login` 重新登录 | 已上线 |
 | `F-06` | 个人主页、成就展示与通知中心 | 已登录用户 | `/profile` · `/dashboard/notifications` | 展示在学课程、已报名黑客松、收到邀请、52 周学习热力图、积分与徽章（正确区分 `admin`/`instructor`/`student` 与 `waitlisted` 审核态）；通知中心支持 4 页签筛选与单条/批量已读 | 已上线 |
-| `F-07` | SAML 2.0 SSO 企业单点登录 | 企业用户 | `/api/v1/auth/sso.saml` | Provider 已注册但缺少 `createAuthorizationUrl`，`start` 恒返 `400`，登录按钮默认过滤不展示 | **未完整交付** |
+| `F-07` | SAML 2.0 SSO 企业单点登录 | 企业用户 | `/api/v1/auth/sso.saml/start` · `/api/v1/auth/sso/saml/acs` · `/auth/sso/saml/complete` | 用 `@node-saml/node-saml` 校验 IdP 签名断言（`wantAssertionsSigned` + `wantAuthnResponseSigned`）。`start` 生成 AuthnRequest，并把签名 state 放进 `RelayState`；IdP 以 HTTP-POST binding 回调 ACS，ACS 校验断言与 state 后签发**一次性票据**（Redis，2 分钟、只能用一次）并 302 回前端 `/auth/sso/saml/complete`，前端在**同站**兑换会话 —— 跨站跳回带不动生产 `SameSite=Strict` 的 Refresh Cookie，所以必须拆成两段。CSRF 由 `RelayState` 的签名 state 承担（ACS 是跨站表单提交，Origin/Referer 检查对它不适用）。`AUTH_SSO_SAML_ENTRY_POINT` / `ISSUER` / `CERT` / `CALLBACK_URL` 四项缺任一项则该 provider 根本不装载，登录页不出现该入口 | 已上线（默认关闭，需配置 IdP） |
 
 ### 3.2 公开目录、检索与课程详情（`F-08` – `F-12`）
 

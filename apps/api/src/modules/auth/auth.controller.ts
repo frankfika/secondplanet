@@ -1,7 +1,8 @@
-import { Controller, Post, Body, Req, Res, Get, Delete, HttpCode, HttpStatus, Param, BadRequestException, UseGuards } from '@nestjs/common';
+import { Controller, Post, Body, Req, Res, Get, Delete, HttpCode, HttpStatus, Param, BadRequestException, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
+import { SamlTicketService } from './saml-ticket.service';
 import {
   LoginDto,
   OAuthCallbackDto,
@@ -27,6 +28,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly passwordResetService: PasswordResetService,
+    private readonly samlTickets: SamlTicketService,
   ) {}
 
   // ============ 新端点：列出可用 provider ============
@@ -74,13 +76,85 @@ export class AuthController {
   }
 
   @Get(':providerId/start')
-  start(@Param('providerId') providerId: string) {
+  async start(@Param('providerId') providerId: string) {
     return this.authService.createAuthorization(providerId);
+  }
+
+  /**
+   * SAML 2.0 Assertion Consumer Service (ACS)
+   *
+   * 企业 IdP 以 HTTP-POST binding 把断言 POST 回来(`SAMLResponse` + `RelayState`)。
+   * 这是**跨站**的浏览器表单提交,所以:
+   *   - 不能直接把凭据放在跳转 URL 里(会进浏览器历史 / Referer);
+   *   - 也不能指望 Refresh Cookie 跟着走(生产是 SameSite=Strict)。
+   *
+   * 所以这里只签发一个一次性票据,然后 302 回前端的完成页,由前端用票据在
+   * **同站** XHR 里换回正常的会话。票据本身不是凭据:一次性、2 分钟过期。
+   *
+   * CSRF 防护靠 `RelayState` —— 它是 `GET /auth/sso.saml/start` 时签出来的
+   * state token(带 providerId 与 nonce、10 分钟过期),由 IdP 原样回传。
+   */
+  @Post('sso/saml/acs')
+  @Throttle({ short: { limit: 5, ttl: 1000 }, medium: { limit: 30, ttl: 60000 } })
+  async samlAssertionConsumerService(
+    @Body() body: { SAMLResponse?: string; RelayState?: string },
+    @Res() res: Response,
+  ): Promise<void> {
+    const webBase = this.publicUrl();
+    const samlResponse = body?.SAMLResponse;
+    const relayState = body?.RelayState;
+
+    if (!samlResponse) {
+      res.redirect(`${webBase}/auth/login?sso=missing_response`);
+      return;
+    }
+
+    try {
+      const result = await this.authService.authenticate('sso.saml', {
+        samlResponse,
+        state: relayState,
+      });
+      const ticket = await this.samlTickets.issue({
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        userId: result.user.id,
+      });
+      res.redirect(`${webBase}/auth/sso/saml/complete?ticket=${encodeURIComponent(ticket)}`);
+    } catch {
+      // 不把断言校验的细节带到前端 —— 只给一个失败标记
+      res.redirect(`${webBase}/auth/login?sso=failed`);
+    }
+  }
+
+  /**
+   * 用一次性票据换回正常会话(同站 XHR)。
+   *
+   * 这一步在同站发生,所以 Refresh Cookie 能正常种下并被后续请求携带。
+   */
+  @Post('sso/saml/complete')
+  @Throttle({ short: { limit: 5, ttl: 1000 }, medium: { limit: 30, ttl: 60000 } })
+  async samlComplete(
+    @Body() body: { ticket?: string },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const payload = await this.samlTickets.redeem(body?.ticket ?? '');
+    if (!payload) {
+      throw new UnauthorizedException('Invalid or expired SSO ticket');
+    }
+    const user = await this.authService.getUserForSession(payload.userId);
+    this.setRefreshCookie(res, payload.refreshToken);
+    return { accessToken: payload.accessToken, user };
+  }
+
+  /** 前端站点地址 —— 生产用 PUBLIC_URL,本地回落到 CORS_ORIGIN */
+  private publicUrl(): string {
+    const base = process.env.PUBLIC_URL ?? process.env.CORS_ORIGIN ?? '';
+    return base.replace(/\/+$/, '');
   }
 
   @Get(':providerId/link/start')
   @UseGuards(JwtAuthGuard)
-  startLink(
+  async startLink(
     @Param('providerId') providerId: string,
     @Req() req: Request & { user: { userId: string } },
   ) {

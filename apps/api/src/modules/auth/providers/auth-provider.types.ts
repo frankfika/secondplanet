@@ -75,6 +75,12 @@ export abstract class AuthProvider {
    */
   describe?(): { id: AuthProviderId; label: string; iconUrl?: string; type: AuthProviderType };
 
-  /** OAuth providers can expose a browser authorization URL. */
-  createAuthorizationUrl?(state: string): string;
+  /**
+   * Browser authorization URL for providers that can start a browser login flow.
+   *
+   * OAuth providers build the URL synchronously. SAML builds it asynchronously
+   * because generating an AuthnRequest involves async crypto work — hence the
+   * `string | Promise<string>` return type. Callers must await the result.
+   */
+  createAuthorizationUrl?(state: string): string | Promise<string>;
 }
