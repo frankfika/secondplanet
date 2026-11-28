@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Request, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AiConfigService, UpdateAiConfigDto } from './ai-config.service';
 import { AiModelGatewayService } from '../ai-model-gateway/ai-model-gateway.service';
@@ -30,6 +31,7 @@ export class AiUserConfigController {
     return { ok: true };
   }
 
+  @Throttle({ short: { limit: 1, ttl: 3000 }, medium: { limit: 10, ttl: 60000 } })
   @Post('providers/:provider/verify')
   verify(
     @Request() req: { user: { userId: string } },

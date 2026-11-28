@@ -24,6 +24,7 @@ import {
   CreateUserDto,
   ChangePasswordDto,
 } from './users.dto';
+import { parseLimit, parsePage } from '../../common/pagination';
 
 @ApiTags('users')
 @ApiBearerAuth()
@@ -57,8 +58,8 @@ export class UsersController {
     return this.usersService.findAll({
       role,
       search,
-      page: parseInt(page, 10),
-      limit: parseInt(limit, 10),
+      page: parsePage(page, 1),
+      limit: parseLimit(limit, 20),
       status: ['active', 'disabled', 'all'].includes(status) ? status : 'active',
     });
   }

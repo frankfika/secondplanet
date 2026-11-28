@@ -1,15 +1,12 @@
+import type { ExplanationStyle, LearningDepth, LearningGoalType, LearningLanguage } from './ai-personal-course-schema';
 export type AiPersonalCourseLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
-export type LearningGoalType = 'quick_understanding' | 'systematic' | 'project' | 'exam';
-export type ExplanationStyle = 'balanced' | 'simple' | 'technical' | 'practical';
-export type LearningDepth = 'introductory' | 'standard' | 'deep';
 export type LearningProjectStatus = 'planning' | 'plan_ready' | 'generating_first_lesson' | 'ready' | 'learning' | 'completed' | 'failed' | 'archived';
 export type AiGenerationJobType = 'course_plan' | 'lesson_content' | 'lesson_variant' | 'assessment_generate' | 'assessment_grade';
-export type AiGenerationJobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
 export interface LearningPreferences {
     explanationStyle?: ExplanationStyle;
     depth?: LearningDepth;
     goalType?: LearningGoalType;
-    language?: 'zh-CN' | 'en';
+    language?: LearningLanguage;
     includeMath?: boolean;
     includeCode?: boolean;
 }
@@ -17,7 +14,7 @@ export interface NormalizedLearningPreferences {
     explanationStyle: ExplanationStyle;
     depth: LearningDepth;
     goalType: LearningGoalType;
-    language: 'zh-CN' | 'en';
+    language: LearningLanguage;
     includeMath: boolean;
     includeCode: boolean;
 }

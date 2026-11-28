@@ -3,6 +3,7 @@ import {
   IsBoolean,
   IsDateString,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -13,56 +14,48 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { CourseLevel } from '@prisma/client';
+import {
+  DEFAULT_LEARNING_PREFERENCES,
+  LEARNING_DEPTHS,
+  LEARNING_EXPLANATION_STYLES,
+  LEARNING_GOAL_TYPES,
+  LEARNING_LANGUAGES,
+  type ExplanationStyle,
+  type LearningDepth,
+  type LearningGoalType,
+  type LearningLanguage,
+} from '@secondplanet/shared-types';
+import { DEFAULT_COMPACT_PAGE_SIZE, MAX_PAGE_SIZE } from '../../common/pagination';
 
-export enum LearningGoalTypeDto {
-  quick_understanding = 'quick_understanding',
-  systematic = 'systematic',
-  project = 'project',
-  exam = 'exam',
-}
-
-export enum ExplanationStyleDto {
-  balanced = 'balanced',
-  simple = 'simple',
-  technical = 'technical',
-  practical = 'practical',
-}
-
-export enum LearningDepthDto {
-  introductory = 'introductory',
-  standard = 'standard',
-  deep = 'deep',
-}
-
-export enum LearningLanguageDto {
-  zhCN = 'zh-CN',
-  en = 'en',
-}
-
+/**
+ * preferences 的枚举与缺省值来自 @secondplanet/shared-types 的 zod schema
+ * (唯一事实源), 这里不再各抄一份 enum —— 之前 class-validator / zod / service
+ * 各写一份, 值恰好一致但改一处即漂移。
+ */
 export class LearningPreferencesDto {
   @IsOptional()
-  @IsEnum(ExplanationStyleDto)
-  explanationStyle?: ExplanationStyleDto;
+  @IsIn(LEARNING_EXPLANATION_STYLES)
+  explanationStyle?: ExplanationStyle = DEFAULT_LEARNING_PREFERENCES.explanationStyle;
 
   @IsOptional()
-  @IsEnum(LearningDepthDto)
-  depth?: LearningDepthDto;
+  @IsIn(LEARNING_DEPTHS)
+  depth?: LearningDepth = DEFAULT_LEARNING_PREFERENCES.depth;
 
   @IsOptional()
-  @IsEnum(LearningGoalTypeDto)
-  goalType?: LearningGoalTypeDto;
+  @IsIn(LEARNING_GOAL_TYPES)
+  goalType?: LearningGoalType = DEFAULT_LEARNING_PREFERENCES.goalType;
 
   @IsOptional()
-  @IsEnum(LearningLanguageDto)
-  language?: LearningLanguageDto;
-
-  @IsOptional()
-  @IsBoolean()
-  includeMath?: boolean;
+  @IsIn(LEARNING_LANGUAGES)
+  language?: LearningLanguage = DEFAULT_LEARNING_PREFERENCES.language;
 
   @IsOptional()
   @IsBoolean()
-  includeCode?: boolean;
+  includeMath?: boolean = DEFAULT_LEARNING_PREFERENCES.includeMath;
+
+  @IsOptional()
+  @IsBoolean()
+  includeCode?: boolean = DEFAULT_LEARNING_PREFERENCES.includeCode;
 }
 
 export class CreateLearningProjectDto {
@@ -72,8 +65,8 @@ export class CreateLearningProjectDto {
   question!: string;
 
   @IsOptional()
-  @IsEnum(LearningGoalTypeDto)
-  goalType?: LearningGoalTypeDto;
+  @IsIn(LEARNING_GOAL_TYPES)
+  goalType?: LearningGoalType;
 
   @IsOptional()
   @IsEnum(CourseLevel)
@@ -101,8 +94,8 @@ export class ListLearningProjectsDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(50)
-  limit = 20;
+  @Max(MAX_PAGE_SIZE)
+  limit = DEFAULT_COMPACT_PAGE_SIZE;
 
   @IsOptional()
   @Transform(({ value }) => {

@@ -74,6 +74,8 @@ export class ChaptersController {
     @Body() dto: { title: string; description?: string; orderIndex?: number },
   ) {
     if (!dto.title) throw new BadRequestException('title is required');
+    const course = await this.prisma.course.findUnique({ where: { id: courseId }, select: { id: true } });
+    if (!course) throw new NotFoundException('Course not found');
     // 自动 orderIndex:现有最大 + 1
     let orderIndex = dto.orderIndex;
     if (orderIndex === undefined) {

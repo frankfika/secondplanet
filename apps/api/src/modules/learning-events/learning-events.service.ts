@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { BatchCreateLearningEventDto, CreateLearningEventDto } from './learning-events.dto';
 import { UserRole } from '@prisma/client';
 import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
+import { DEFAULT_PAGE_SIZE, parseLimit } from '../../common/pagination';
 
 @Injectable()
 export class LearningEventsService {
@@ -53,12 +54,12 @@ export class LearningEventsService {
   /**
    * 我的最近学习事件(分页)
    */
-  async listMine(userId: string, limit = 50) {
+  async listMine(userId: string, limit = DEFAULT_PAGE_SIZE) {
     return this.prisma.learningEvent.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
       // P1-7: max 100 (从 200 收紧)
-      take: Math.min(limit, 100),
+      take: parseLimit(limit, DEFAULT_PAGE_SIZE),
     });
   }
 
@@ -83,13 +84,13 @@ export class LearningEventsService {
   /**
    * 课时级事件(教师 / admin 用)
    */
-  async listByLesson(userId: string, role: UserRole, lessonId: string, limit = 50) {
+  async listByLesson(userId: string, role: UserRole, lessonId: string, limit = DEFAULT_PAGE_SIZE) {
     await this.assertLessonAccess(userId, lessonId, role, false);
     return this.prisma.learningEvent.findMany({
       where: { lessonId },
       orderBy: { createdAt: 'desc' },
       // P1-7: max 100 (从 200 收紧)
-      take: Math.min(limit, 100),
+      take: parseLimit(limit, DEFAULT_PAGE_SIZE),
     });
   }
 

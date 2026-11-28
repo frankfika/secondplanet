@@ -93,8 +93,11 @@ export class PracticesController {
   @ApiBearerAuth()
   @ApiOperation({ summary: '获取用户的实践进度' })
   @ApiQuery({ name: 'courseId', required: false, description: '可选：按课程筛选' })
-  async getUserProgress(@Request() req: any, @Query('courseId') courseId?: string) {
-    return this.practicesService.getUserProgress(req.user.userId, courseId);
+  async getUserProgress(
+    @Request() req: { user: { userId: string; role?: UserRole } },
+    @Query('courseId') courseId?: string,
+  ) {
+    return this.practicesService.getUserProgress(req.user.userId, courseId, req.user.role);
   }
 
   @Post(':id/start')

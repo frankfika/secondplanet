@@ -37,6 +37,7 @@ import { HealthModule } from './modules/health/health.module';
 import { NotesModule } from './modules/notes/notes.module';
 import { RedisModule } from './common/redis/redis.module';
 import { RedisService } from './common/redis/redis.service';
+import { EnrollmentGrantsModule } from './common/enrollment-grants/enrollment-grants.module';
 import { AiProviderModule } from './common/ai-provider/ai-provider.module';
 import { validateAiPersonalCourseEnv } from './config/ai-personal-courses.config';
 import { AiJobsModule } from './modules/ai-jobs/ai-jobs.module';
@@ -57,6 +58,7 @@ import { AiOperationsModule } from './modules/ai-operations/ai-operations.module
     }),
     RedisModule,
     ContentSafetyModule,
+    EnrollmentGrantsModule,
     // Global read/navigation budget must accommodate an SPA's parallel queries
     // and users sharing one corporate/NAT address. Sensitive write endpoints
     // (login, password reset, reviews, AI, imports, uploads) define tighter

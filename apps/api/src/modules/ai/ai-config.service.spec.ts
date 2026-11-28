@@ -1,7 +1,18 @@
 import { BadRequestException } from '@nestjs/common';
-import { AiConfigService, assertSafeAiBaseUrl } from './ai-config.service';
+import { validate } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
+import { AiConfigService, UpdateAiConfigDto, assertSafeAiBaseUrl } from './ai-config.service';
 
 describe('assertSafeAiBaseUrl', () => {
+  const origNodeEnv = process.env.NODE_ENV;
+  const origAllowLocalOllama = process.env.ALLOW_LOCAL_OLLAMA;
+
+  afterEach(() => {
+    process.env.NODE_ENV = origNodeEnv;
+    if (origAllowLocalOllama === undefined) delete process.env.ALLOW_LOCAL_OLLAMA;
+    else process.env.ALLOW_LOCAL_OLLAMA = origAllowLocalOllama;
+  });
+
   it('rejects non-HTTPS cloud endpoints', async () => {
     await expect(assertSafeAiBaseUrl('openai', 'http://example.com/v1')).rejects.toBeInstanceOf(BadRequestException);
   });
@@ -11,8 +22,47 @@ describe('assertSafeAiBaseUrl', () => {
     await expect(assertSafeAiBaseUrl('openai-compatible', 'https://169.254.169.254/latest')).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('allows the explicitly supported local Ollama endpoint', async () => {
+  it('rejects local Ollama by default when ALLOW_LOCAL_OLLAMA is not enabled', async () => {
+    process.env.NODE_ENV = 'development';
+    delete process.env.ALLOW_LOCAL_OLLAMA;
+
+    await expect(assertSafeAiBaseUrl('ollama', 'http://localhost:11434')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(assertSafeAiBaseUrl('ollama', 'https://127.0.0.1:11434')).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('allows local Ollama only in non-production when ALLOW_LOCAL_OLLAMA=true', async () => {
+    process.env.NODE_ENV = 'development';
+    process.env.ALLOW_LOCAL_OLLAMA = 'true';
+
     await expect(assertSafeAiBaseUrl('ollama', 'http://localhost:11434')).resolves.toBe('http://localhost:11434');
+  });
+
+  it('rejects local Ollama in production even if ALLOW_LOCAL_OLLAMA=true', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.ALLOW_LOCAL_OLLAMA = 'true';
+
+    await expect(assertSafeAiBaseUrl('ollama', 'http://localhost:11434')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(assertSafeAiBaseUrl('ollama', 'https://localhost:11434')).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe('UpdateAiConfigDto validation', () => {
+  it('validates required provider/model and field types', async () => {
+    const valid = plainToInstance(UpdateAiConfigDto, {
+      provider: 'openai',
+      model: 'gpt-4o',
+      baseUrl: 'https://api.openai.com/v1',
+      isActive: true,
+    });
+    expect(await validate(valid)).toHaveLength(0);
+
+    const invalid = plainToInstance(UpdateAiConfigDto, {
+      provider: '',
+      model: 123,
+      isActive: 'yes',
+    });
+    const errors = await validate(invalid);
+    expect(errors.length).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -156,6 +206,19 @@ describe('AiConfigService user provider configuration', () => {
       baseUrl: 'https://api.minimaxi.com/anthropic',
       isActive: true,
     })).rejects.toThrow('API Key 至少需要 8 个字符');
+    expect(prisma.userAiProviderConfig.upsert).not.toHaveBeenCalled();
+  });
+
+  it('rejects upsertForUser when encryption master key is not ready', async () => {
+    crypto.checkReady.mockReturnValueOnce('missing AI_KEY_SECRET');
+
+    await expect(service.upsertForUser('user-1', {
+      provider: 'openai',
+      apiKey: 'sk-12345678',
+      model: 'gpt-4o',
+      baseUrl: 'https://api.openai.com/v1',
+      isActive: true,
+    })).rejects.toThrow('AI key 加密未就绪');
     expect(prisma.userAiProviderConfig.upsert).not.toHaveBeenCalled();
   });
 });

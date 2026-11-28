@@ -79,6 +79,7 @@ describe('EnterpriseService', () => {
       expect(result).toEqual(inquiries);
       expect(mockPrisma.enterpriseInquiry.findMany).toHaveBeenCalledWith({
         orderBy: { createdAt: 'desc' },
+        take: 200,
       });
     });
   });

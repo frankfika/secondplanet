@@ -54,6 +54,28 @@ describe('LearningHomeService', () => {
     }));
   });
 
+  // P2: 课时被隐藏/删除后已完成记录仍可能留着, 进度不能超过 100%
+  it('clamps the platform course progress to 100 when stale progress records exceed the visible lessons', async () => {
+    prisma.learningProject.findMany.mockResolvedValue([]);
+    prisma.enrollment.findMany.mockResolvedValue([{
+      id: 'enrollment-1',
+      enrolledAt: new Date('2026-08-20T12:00:00Z'),
+      course: {
+        id: 'course-1',
+        title: '平台课程',
+        chapters: [{ lessons: [{ id: 'lesson-1' }] }],
+        progressRecords: [
+          { lessonId: 'lesson-1', status: 'completed', updatedAt: new Date('2026-08-21T12:00:00Z') },
+          { lessonId: 'hidden-lesson', status: 'completed', updatedAt: new Date('2026-08-21T12:00:00Z') },
+        ],
+      },
+    }]);
+
+    const result = await service.getHome('user-1');
+
+    expect(result.items[0]?.progress).toBe(100);
+  });
+
   it('routes unfinished planning projects back to their plan', async () => {
     prisma.learningProject.findMany.mockResolvedValue([{
       id: 'project-plan',

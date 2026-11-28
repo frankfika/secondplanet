@@ -4,12 +4,14 @@ import { AuditLogService } from '../audit/audit-log.service';
 import { CreateDegreeDto, UpdateDegreeDto, LinkCoursesDto } from './degrees.dto';
 import { CourseStatus } from '@prisma/client';
 import { PUBLIC_COURSE_WHERE } from '../../common/course-access/course-access-policy.service';
+import { EnrollmentGrantsService } from '../../common/enrollment-grants/enrollment-grants.service';
 
 @Injectable()
 export class DegreesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLog: AuditLogService,
+    private readonly enrollmentGrants: EnrollmentGrantsService,
   ) {}
 
   private degreeInclude = (publicCoursesOnly: boolean) => ({
@@ -19,7 +21,14 @@ export class DegreesService {
         course: {
           include: {
             chapters: {
-              select: { id: true, lessons: { select: { id: true } } },
+              where: { deletedAt: null },
+              select: {
+                id: true,
+                lessons: {
+                  where: { deletedAt: null, isHidden: false },
+                  select: { id: true },
+                },
+              },
               orderBy: { orderIndex: 'asc' as const },
             },
             // 仅计数用: 不选 userId(防泄露学员 ID), 过滤已退/退款报名
@@ -193,6 +202,22 @@ export class DegreesService {
   }
 
   async delete(id: string) {
+    const existing = await this.prisma.nanoDegree.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!existing) throw new NotFoundException('Degree not found');
+
+    const [enrollments, orders] = await Promise.all([
+      this.prisma.enrollment.count({ where: { degreeId: id, deletedAt: null } }),
+      this.prisma.order.count({ where: { degreeId: id, deletedAt: null } }),
+    ]);
+    if (enrollments > 0 || orders > 0) {
+      throw new BadRequestException(
+        '该学位已有报名或订单记录, 不能删除; 请改为归档(archived)',
+      );
+    }
+
     await this.prisma.nanoDegree.delete({ where: { id } });
 
     await this.auditLog.log({
@@ -205,7 +230,16 @@ export class DegreesService {
   }
 
   async linkCourses(id: string, dto: LinkCoursesDto) {
-    const uniqueCourseIds = [...new Set(dto.courses.map((course) => course.courseId))];
+    const degree = await this.prisma.nanoDegree.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!degree) throw new NotFoundException('Degree not found');
+
+    const dedupedCourses = [
+      ...new Map(dto.courses.map((course) => [course.courseId, course])).values(),
+    ];
+    const uniqueCourseIds = dedupedCourses.map((course) => course.courseId);
     const publicCourseCount = await this.prisma.course.count({
       where: { id: { in: uniqueCourseIds }, ...PUBLIC_COURSE_WHERE },
     });
@@ -225,26 +259,49 @@ export class DegreesService {
 
       await tx.degreeCourse.deleteMany({ where: { degreeId: id } });
       await tx.degreeCourse.createMany({
-        data: dto.courses.map((c) => ({
+        data: dedupedCourses.map((c) => ({
           degreeId: id,
           courseId: c.courseId,
           orderIndex: c.orderIndex,
         })),
       });
 
-      // 课程被移出学位后, 撤销该学位授予的课程报名(直接购买的不受影响)
-      // ponytail: degree 来源的课程报名记录无 degreeId 维度, 用户若通过多个学位
-      // 获得同一课程, 任一学位移除该课会整体失去访问; 需 schema 加来源维度才能精确
+      // 课程被移出学位后, 只撤销"通过这个学位获得该课程"的授权。
+      // P1-4: 旧实现按 courseId 一刀切软删报名行, 会误伤通过 paid 订单或
+      // 其它学位获得同一课程的用户; 现在撤权精确到 (来源=degree, 学位=本学位),
+      // 再按授权账本重算该用户这门课的访问权。
       if (removedIds.length) {
-        await tx.enrollment.updateMany({
+        const affected = await tx.enrollmentGrant.findMany({
           where: {
-            courseId: { in: removedIds },
             source: 'degree',
-            deletedAt: null,
+            refId: id,
+            targetType: 'course',
+            targetId: { in: removedIds },
+            revokedAt: null,
           },
-          data: { deletedAt: new Date() },
+          select: { userId: true, targetId: true },
         });
+        await this.enrollmentGrants.revoke(tx, {
+          source: 'degree',
+          refId: id,
+          targetType: 'course',
+          targetIds: removedIds,
+        });
+        for (const grant of affected) {
+          await this.enrollmentGrants.syncEnrollment(tx, {
+            userId: grant.userId,
+            targetType: 'course',
+            targetId: grant.targetId,
+          });
+        }
       }
+    });
+
+    await this.auditLog.log({
+      action: 'DEGREE_LINK_COURSES',
+      entity: 'degree',
+      entityId: id,
+      details: { courseIds: uniqueCourseIds },
     });
 
     return this.prisma.nanoDegree.findUnique({

@@ -151,6 +151,17 @@ async function main() {
             source: 'direct',
           },
         });
+        // P0-1: 报名授权来源账本 —— 免费直授记为 direct 授权,
+        // 订单退款只撤订单那条授权, 不会把这里的访问权一起收走。
+        await prisma.enrollmentGrant.create({
+          data: {
+            userId: student.id,
+            targetType: 'course',
+            targetId: course.id,
+            source: 'direct',
+            refId: '',
+          },
+        });
         addedEnrollments++;
       }
     }

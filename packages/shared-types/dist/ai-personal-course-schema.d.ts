@@ -1,4 +1,30 @@
 import { z } from 'zod';
+/**
+ * 学习偏好 (preferences) 的**唯一事实源**。
+ *
+ * 之前这个概念散在 3 处 (API class-validator DTO / zod schema / service 硬编码默认值),
+ * 值恰好一致但改一处即漂移。现在:
+ *   - 枚举取值 + 默认值只在这里定义一次
+ *   - API 的 class-validator DTO 复用 LEARNING_* 常量 + DEFAULT_LEARNING_PREFERENCES
+ *   - API 的 service 用 DEFAULT_LEARNING_PREFERENCES 兜底, 不再硬编码第三份
+ */
+export declare const LEARNING_EXPLANATION_STYLES: readonly ["balanced", "simple", "technical", "practical"];
+export declare const LEARNING_DEPTHS: readonly ["introductory", "standard", "deep"];
+export declare const LEARNING_GOAL_TYPES: readonly ["quick_understanding", "systematic", "project", "exam"];
+export declare const LEARNING_LANGUAGES: readonly ["zh-CN", "en"];
+/** preferences 缺省值 (与下面 zod schema 的 .default() 同源) */
+export declare const DEFAULT_LEARNING_PREFERENCES: {
+    readonly explanationStyle: "balanced";
+    readonly depth: "standard";
+    readonly goalType: "systematic";
+    readonly language: "zh-CN";
+    readonly includeMath: true;
+    readonly includeCode: true;
+};
+export type ExplanationStyle = (typeof LEARNING_EXPLANATION_STYLES)[number];
+export type LearningDepth = (typeof LEARNING_DEPTHS)[number];
+export type LearningGoalType = (typeof LEARNING_GOAL_TYPES)[number];
+export type LearningLanguage = (typeof LEARNING_LANGUAGES)[number];
 export declare const LearningPreferencesSchema: z.ZodObject<{
     explanationStyle: z.ZodDefault<z.ZodEnum<["balanced", "simple", "technical", "practical"]>>;
     depth: z.ZodDefault<z.ZodEnum<["introductory", "standard", "deep"]>>;

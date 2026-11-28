@@ -12,7 +12,7 @@
  *        @SafeUrl({ protocols: ['https'] }) url: string    // 只允许 https
  */
 import { applyDecorators } from '@nestjs/common';
-import { IsOptional, IsString, IsUrl, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 
 // 默认允许的 protocol 列表
 const DEFAULT_PROTOCOLS = ['http', 'https'] as const;
@@ -61,16 +61,3 @@ export function SafeUrl(
   return applyDecorators(...decorators);
 }
 
-// 显式 @IsUrl 带 protocols — 用于已有 class-validator 体系的地方
-export function IsHttpUrl(options: { optional?: boolean; maxLength?: number; protocols?: readonly string[] } = {}) {
-  const { optional = false, maxLength = 500, protocols = DEFAULT_PROTOCOLS } = options;
-  return applyDecorators(
-    optional ? IsOptional() : IsString(),
-    MaxLength(maxLength),
-    IsUrl({
-      protocols: [...protocols],
-      require_protocol: true,
-      require_valid_protocol: true,
-    }),
-  );
-}

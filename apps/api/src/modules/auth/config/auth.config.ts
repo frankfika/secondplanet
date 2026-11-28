@@ -109,7 +109,3 @@ export function loadAuthConfig(): AuthConfig {
   return { enabledProviders: enabled, providers };
 }
 
-/** provider id 是否启用（运行期检查用） */
-export function isProviderEnabled(config: AuthConfig, providerId: string): boolean {
-  return config.enabledProviders.includes(providerId);
-}

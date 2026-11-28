@@ -1,12 +1,41 @@
 import { z } from 'zod';
 
+/**
+ * 学习偏好 (preferences) 的**唯一事实源**。
+ *
+ * 之前这个概念散在 3 处 (API class-validator DTO / zod schema / service 硬编码默认值),
+ * 值恰好一致但改一处即漂移。现在:
+ *   - 枚举取值 + 默认值只在这里定义一次
+ *   - API 的 class-validator DTO 复用 LEARNING_* 常量 + DEFAULT_LEARNING_PREFERENCES
+ *   - API 的 service 用 DEFAULT_LEARNING_PREFERENCES 兜底, 不再硬编码第三份
+ */
+export const LEARNING_EXPLANATION_STYLES = ['balanced', 'simple', 'technical', 'practical'] as const;
+export const LEARNING_DEPTHS = ['introductory', 'standard', 'deep'] as const;
+export const LEARNING_GOAL_TYPES = ['quick_understanding', 'systematic', 'project', 'exam'] as const;
+export const LEARNING_LANGUAGES = ['zh-CN', 'en'] as const;
+
+/** preferences 缺省值 (与下面 zod schema 的 .default() 同源) */
+export const DEFAULT_LEARNING_PREFERENCES = {
+  explanationStyle: 'balanced',
+  depth: 'standard',
+  goalType: 'systematic',
+  language: 'zh-CN',
+  includeMath: true,
+  includeCode: true,
+} as const;
+
+export type ExplanationStyle = (typeof LEARNING_EXPLANATION_STYLES)[number];
+export type LearningDepth = (typeof LEARNING_DEPTHS)[number];
+export type LearningGoalType = (typeof LEARNING_GOAL_TYPES)[number];
+export type LearningLanguage = (typeof LEARNING_LANGUAGES)[number];
+
 export const LearningPreferencesSchema = z.object({
-  explanationStyle: z.enum(['balanced', 'simple', 'technical', 'practical']).default('balanced'),
-  depth: z.enum(['introductory', 'standard', 'deep']).default('standard'),
-  goalType: z.enum(['quick_understanding', 'systematic', 'project', 'exam']).default('systematic'),
-  language: z.enum(['zh-CN', 'en']).default('zh-CN'),
-  includeMath: z.boolean().default(true),
-  includeCode: z.boolean().default(true),
+  explanationStyle: z.enum(LEARNING_EXPLANATION_STYLES).default(DEFAULT_LEARNING_PREFERENCES.explanationStyle),
+  depth: z.enum(LEARNING_DEPTHS).default(DEFAULT_LEARNING_PREFERENCES.depth),
+  goalType: z.enum(LEARNING_GOAL_TYPES).default(DEFAULT_LEARNING_PREFERENCES.goalType),
+  language: z.enum(LEARNING_LANGUAGES).default(DEFAULT_LEARNING_PREFERENCES.language),
+  includeMath: z.boolean().default(DEFAULT_LEARNING_PREFERENCES.includeMath),
+  includeCode: z.boolean().default(DEFAULT_LEARNING_PREFERENCES.includeCode),
 });
 
 const CoursePlanConceptSchema = z.object({

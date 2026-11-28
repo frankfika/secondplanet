@@ -6,6 +6,7 @@ import { AiJobRunnerService } from './ai-job-runner.service';
 import { AiJobProcessingError } from './ai-job-processor';
 import { AiWorkerHeartbeatService } from './ai-worker-heartbeat.service';
 import { randomUUID } from 'crypto';
+import { AI_JOB_QUEUE_PREFIX_FALLBACK } from './ai-job-queue.constants';
 
 @Injectable()
 export class AiJobWorkerRuntimeService
@@ -26,7 +27,7 @@ export class AiJobWorkerRuntimeService
       this.config.get<boolean>('AI_JOB_WORKER_ENABLED') !== true ||
       this.config.get<boolean>('AI_PERSONAL_COURSES_ENABLED') !== true
     ) return;
-    const prefix = this.config.get<string>('AI_JOB_QUEUE_PREFIX') ?? 'aicourse';
+    const prefix = this.config.get<string>('AI_JOB_QUEUE_PREFIX') ?? AI_JOB_QUEUE_PREFIX_FALLBACK;
     const connection = () => ({
       host: this.config.get<string>('REDIS_HOST') ?? 'localhost',
       port: Number(this.config.get<string>('REDIS_PORT')) || 6379,

@@ -154,7 +154,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.authService.logout(req.cookies?.['refresh_token']);
-    res.clearCookie('refresh_token', { path: '/api/v1/auth' });
+    res.clearCookie('refresh_token', this.refreshCookieOptions());
     return { message: 'Logged out' };
   }
 
@@ -168,8 +168,22 @@ export class AuthController {
    *
    * 返回结构跟 /auth/login 一致（access + refresh + user）
    */
-  // P1-7: 通用 provider 入口 — 5/sec 30/min 跟 login 对齐 (OAuth callback 也是登录动作)
-  @Throttle({ short: { limit: 5, ttl: 1000 }, medium: { limit: 30, ttl: 60000 } })
+  // P1-7: 通用 provider 入口 — 5/sec 30/min 跟 login 对齐, email_password register 模式收紧到 5/min
+  @Throttle({
+    short: { limit: 5, ttl: 1000 },
+    medium: {
+      limit: (context) => {
+        const req = context.switchToHttp().getRequest<{
+          params?: { providerId?: string };
+          body?: { mode?: string };
+        }>();
+        return req.params?.providerId === 'email_password' && req.body?.mode === 'register'
+          ? 5
+          : 30;
+      },
+      ttl: 60000,
+    },
+  })
   @Post(':providerId')
   @HttpCode(HttpStatus.OK)
   async authenticate(
@@ -198,7 +212,7 @@ export class AuthController {
     return { accessToken: result.accessToken, user: result.user };
   }
 
-  private setRefreshCookie(res: Response, refreshToken: string) {
+  private refreshCookieOptions() {
     // Security:
     //  - httpOnly: 防止 JS 读
     //  - secure: 生产强制 https
@@ -211,11 +225,17 @@ export class AuthController {
     //    /api/v1/admin/*) 不走此 path, 也不依赖此 cookie, 攻击者拿不到
     //    accessToken 即没法发起有效 CSRF 写操作.
     // P0 2026-07-23 安全加固: 之前全环境都用 'lax', prod 改 'strict'.
-    res.cookie('refresh_token', refreshToken, {
+    return {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+      sameSite: (process.env.NODE_ENV === 'production' ? 'strict' : 'lax') as 'strict' | 'lax',
       path: '/api/v1/auth',
+    };
+  }
+
+  private setRefreshCookie(res: Response, refreshToken: string) {
+    res.cookie('refresh_token', refreshToken, {
+      ...this.refreshCookieOptions(),
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
   }

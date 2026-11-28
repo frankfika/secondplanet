@@ -15,6 +15,7 @@
  *     admin UI 期望纯 JSON, 主动拒绝避免歧义)
  */
 import { BadRequestException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 
 export const MAX_JSON_SIZE_BYTES = 64 * 1024;
 export const MAX_JSON_DEPTH = 10;
@@ -63,4 +64,18 @@ export function assertJsonSize(value: unknown): void {
       `JSON value too large: ${size} bytes (max ${MAX_JSON_SIZE_BYTES})`,
     );
   }
+}
+
+/**
+ * JSON 值 → Prisma Json 输入。
+ *
+ * 用在**必填** Json 列 (app_settings.value_json / site_settings.value /
+ * page_settings.value): validateJsonValue 已经保证是合法 JSON 值, 但 required
+ * Json 列不接受 null/undefined → 直接 400, 而不是让 Prisma 报 500。
+ */
+export function toPrismaJsonInput(value: unknown, fieldName = 'value'): Prisma.InputJsonValue {
+  if (value === null || value === undefined) {
+    throw new BadRequestException(`${fieldName} must not be null`);
+  }
+  return value as Prisma.InputJsonValue;
 }

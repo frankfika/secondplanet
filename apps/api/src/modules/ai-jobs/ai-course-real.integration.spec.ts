@@ -19,12 +19,16 @@ import { resolve } from 'node:path';
 import IORedis from 'ioredis';
 import { ProjectAccessPolicyService } from '../../common/project-access/project-access-policy.service';
 import { AiBudgetService } from '../ai-budget/ai-budget.service';
+import { EnrollmentGrantsService } from '../../common/enrollment-grants/enrollment-grants.service';
 import { LearningProjectsService } from '../learning-projects/learning-projects.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiJobDispatcherService } from './ai-job-dispatcher.service';
 import { AiJobProviderBoundaryService } from './ai-job-provider-boundary.service';
 import { AiJobQueue, AiJobQueuePayload } from './ai-job-queue';
-import { AiJobProcessorContext, NoopAiJobLifecycleHooks } from './ai-job-processor';
+import { AiJobLifecycleHooks, AiJobProcessorContext } from './ai-job-processor';
+
+/** 测试替身 (只在本 spec 用, 生产代码不需要) */
+class NoopAiJobLifecycleHooks extends AiJobLifecycleHooks {}
 import { AiJobRunnerService } from './ai-job-runner.service';
 import { RedisAiJobSemaphore } from './ai-job-semaphore';
 import { BullMqAiJobQueue } from './bullmq-ai-job-queue.service';
@@ -265,6 +269,7 @@ realDescribe('AI course real MySQL/Redis recovery evidence', () => {
       new AiBudgetService(prisma, config),
       config,
       { assertAllowed: jest.fn().mockResolvedValue(undefined) } as never,
+      new EnrollmentGrantsService(prisma as never),
     );
     const principal = { userId: user.id, role: UserRole.student };
     const results = await Promise.allSettled([

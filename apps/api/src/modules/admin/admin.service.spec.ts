@@ -102,7 +102,23 @@ describe('AdminService', () => {
       courses: 15,
       activeEnrollments: 20,
       completedEnrollments: 5,
-      completionRate: 20, // 5 / (20 + 5) * 100 = 20
+      completionRate: 25, // 5 / 20 * 100 = 25
+    });
+    expect(mockPrisma.course.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          _count: { select: { enrollments: { where: { deletedAt: null } } } },
+        }),
+      }),
+    );
+    expect(mockPrisma.enrollment.count).toHaveBeenCalledWith({
+      where: {
+        deletedAt: null,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }],
+      },
+    });
+    expect(mockPrisma.certificate.count).toHaveBeenCalledWith({
+      where: { revokedAt: null, type: 'course' },
     });
 
     expect(r.todos).toEqual({
@@ -153,5 +169,15 @@ describe('AdminService', () => {
     const r = await service.getStats();
     expect(r.kpis[0].deltaTone).toBe('up');
     expect(r.kpis[0].delta).toBe('+0.0%');
+  });
+
+  it('completionRate 超过 100% 时 clamp 到 100', async () => {
+    mockPrisma.enrollment.count.mockReset();
+    mockPrisma.certificate.count.mockReset();
+    mockPrisma.enrollment.count.mockResolvedValueOnce(4);
+    mockPrisma.certificate.count.mockResolvedValueOnce(8);
+
+    const r = await service.getStats();
+    expect(r.totals.completionRate).toBe(100);
   });
 });

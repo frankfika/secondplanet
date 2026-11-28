@@ -14,6 +14,7 @@ import {
   CourseAccessPolicyService,
   PUBLIC_COURSE_WHERE,
 } from '../../common/course-access/course-access-policy.service';
+import { EnrollmentGrantsService } from '../../common/enrollment-grants/enrollment-grants.service';
 
 @Injectable()
 export class OrdersService {
@@ -23,6 +24,7 @@ export class OrdersService {
     private readonly notificationService: NotificationService,
     private readonly progressService: ProgressService,
     private readonly courseAccess: CourseAccessPolicyService,
+    private readonly enrollmentGrants: EnrollmentGrantsService,
   ) {}
 
   /**
@@ -88,16 +90,27 @@ export class OrdersService {
       if (this.isEnrollmentActive(existing)) throw new ConflictException('Already enrolled');
 
       if (costType === CostType.free || costType === CostType.charity) {
-        // 免费/公益课程直接注册
-        const enrollment = await this.prisma.enrollment.upsert({
-          where: { userId_courseId: { userId, courseId: dto.courseId } },
-          update: {
-            deletedAt: null,
-            expiresAt: null,
-            enrolledAt: new Date(),
+        // 免费/公益课程直接注册: 报名行与授权账本同事务写入, 避免"有报名行
+        // 没有授权"或反之的半成品状态(P0-1)。
+        const courseId = dto.courseId;
+        const enrollment = await this.prisma.$transaction(async (tx) => {
+          const created = await tx.enrollment.upsert({
+            where: { userId_courseId: { userId, courseId } },
+            update: {
+              deletedAt: null,
+              expiresAt: null,
+              enrolledAt: new Date(),
+              source: 'direct',
+            },
+            create: { userId, courseId, source: 'direct' },
+          });
+          await this.enrollmentGrants.grant(tx, {
+            userId,
+            targetType: 'course',
+            targetId: courseId,
             source: 'direct',
-          },
-          create: { userId, courseId: dto.courseId, source: 'direct' },
+          });
+          return created;
         });
         await this.auditLog.log({
           userId,
@@ -125,18 +138,30 @@ export class OrdersService {
       if (this.isEnrollmentActive(existing)) throw new ConflictException('Already enrolled');
 
       if (costType === CostType.free || costType === CostType.charity) {
-        const enrollment = await this.prisma.enrollment.upsert({
-          where: { userId_degreeId: { userId, degreeId: dto.degreeId } },
-          update: {
-            deletedAt: null,
-            expiresAt: null,
-            enrolledAt: new Date(),
+        // P1-5: 学位报名 + 旗下课程报名 + 授权账本必须在同一事务里原子完成,
+        // 否则中途异常会留下"有学位报名、少课程报名"的半成品。
+        const degreeId = dto.degreeId;
+        const enrollment = await this.prisma.$transaction(async (tx) => {
+          const created = await tx.enrollment.upsert({
+            where: { userId_degreeId: { userId, degreeId } },
+            update: {
+              deletedAt: null,
+              expiresAt: null,
+              enrolledAt: new Date(),
+              source: 'direct',
+            },
+            create: { userId, degreeId, source: 'direct' },
+          });
+          await this.enrollmentGrants.grant(tx, {
+            userId,
+            targetType: 'degree',
+            targetId: degreeId,
             source: 'direct',
-          },
-          create: { userId, degreeId: dto.degreeId, source: 'direct' },
+          });
+          // 报名学位同步报名底下所有课程
+          await this.enrollAllDegreeCoursesTx(tx, userId, degreeId);
+          return created;
         });
-        // 报名学位同步报名底下所有课程
-        await this.enrollAllDegreeCourses(userId, dto.degreeId);
         await this.auditLog.log({
           userId,
           action: 'order.create.free_enroll',
@@ -144,6 +169,8 @@ export class OrdersService {
           entityId: enrollment.id,
           details: { type: 'degree', degreeId: dto.degreeId },
         });
+        // 发证必须在事务提交之后: 事务内读不到未提交的报名行, 半成品状态下
+        // 可能算出错误的完成度。
         await this.progressService.issueDegreeCertificateIfCompleted(userId, dto.degreeId);
         return { enrolled: true, enrollment };
       }
@@ -155,7 +182,14 @@ export class OrdersService {
 
     // 复用未支付订单: 同一用户对同一内容只保留一条 pending 订单,
     // 否则关弹窗重开会再建一张, 两张都可支付导致重复扣款。
-    // ponytail: 并发双击仍可能各建一张(先查后建无锁), 需 DB 层部分唯一索引兜底
+    // P1-1: 并发双击靠 DB 层兜底 —— orders.pending_key 是可空唯一列,
+    // 只有 pending 订单占用这个键(离开 pending 即置 NULL), 因此
+    // "同一用户同一课程/学位同时只允许存在一条未终结订单",
+    // 但同一用户可以下过任意多条已支付订单。
+    const orderInclude = {
+      course: { select: { id: true, title: true, thumbnail: true } },
+      degree: { select: { id: true, title: true, thumbnail: true } },
+    };
     const reusable = await this.prisma.order.findFirst({
       where: {
         userId,
@@ -165,29 +199,45 @@ export class OrdersService {
         status: OrderStatus.pending,
       },
       orderBy: { createdAt: 'desc' },
-      include: {
-        course: { select: { id: true, title: true, thumbnail: true } },
-        degree: { select: { id: true, title: true, thumbnail: true } },
-      },
+      include: orderInclude,
     });
     if (reusable) return { enrolled: false, order: reusable };
 
-    const order = await this.prisma.order.create({
-      data: {
-        userId,
-        type: dto.type,
-        courseId: dto.courseId,
-        degreeId: dto.degreeId,
-        amount,
-        currency: 'CNY',
-        paymentMethod: dto.paymentMethod ?? null,
-        status: OrderStatus.pending,
-      },
-      include: {
-        course: { select: { id: true, title: true, thumbnail: true } },
-        degree: { select: { id: true, title: true, thumbnail: true } },
-      },
-    });
+    let order;
+    try {
+      order = await this.prisma.order.create({
+        data: {
+          userId,
+          type: dto.type,
+          courseId: dto.courseId,
+          degreeId: dto.degreeId,
+          amount,
+          currency: 'CNY',
+          paymentMethod: dto.paymentMethod ?? null,
+          status: OrderStatus.pending,
+          pendingKey: this.pendingKey(userId, dto.type, dto.courseId, dto.degreeId),
+        },
+        include: orderInclude,
+      });
+    } catch (error) {
+      // 并发下单撞 pending_key 唯一索引: 返回先落库的那条未终结订单,
+      // 而不是让用户看到 500 / 拿到两张可支付订单。
+      if (this.isUniqueViolation(error)) {
+        const raced = await this.prisma.order.findFirst({
+          where: {
+            userId,
+            type: dto.type,
+            courseId: dto.courseId ?? null,
+            degreeId: dto.degreeId ?? null,
+            status: OrderStatus.pending,
+          },
+          orderBy: { createdAt: 'desc' },
+          include: orderInclude,
+        });
+        if (raced) return { enrolled: false, order: raced };
+      }
+      throw error;
+    }
 
     await this.auditLog.log({
       userId,
@@ -217,7 +267,8 @@ export class OrdersService {
     // and atomic (updateMany with status guard + transaction).
     const existing = await this.prisma.order.findUnique({ where: { id: orderId } });
     if (!existing) throw new NotFoundException('Order not found');
-    if (existing.userId !== userId) throw new BadRequestException('Not your order');
+    // 他人订单统一按 404 处理(与 findOrderById / refundOrder 一致), 避免枚举订单是否存在
+    if (existing.userId !== userId) throw new NotFoundException('Order not found');
     if (existing.status === OrderStatus.paid) {
       throw new ConflictException('Order already paid');
     }
@@ -235,6 +286,8 @@ export class OrdersService {
         data: {
           status: OrderStatus.paid,
           paidAt: new Date(),
+          // 离开 pending → 释放 pending_key(可空唯一列), 允许后续再下单
+          pendingKey: null,
           // Prisma 只允许真实支付渠道枚举；mock 体现在 transactionId，
           // 不能写入一个 schema 不接受的 "mock" paymentMethod。
           paymentMethod: paymentMethod ?? existing.paymentMethod ?? PaymentMethod.alipay,
@@ -246,11 +299,12 @@ export class OrdersService {
       }
 
       if (existing.type === OrderType.course && existing.courseId) {
+        const courseId = existing.courseId;
         await tx.enrollment.upsert({
           where: {
             userId_courseId: {
               userId,
-              courseId: existing.courseId,
+              courseId,
             },
           },
           update: {
@@ -259,15 +313,24 @@ export class OrdersService {
             enrolledAt: new Date(),
             source: 'order',
           },
-          create: { userId, courseId: existing.courseId, source: 'order' },
+          create: { userId, courseId, source: 'order' },
+        });
+        // P0-1: 记录"这笔订单授予了课程访问权", 退款时只撤销这一条
+        await this.enrollmentGrants.grant(tx, {
+          userId,
+          targetType: 'course',
+          targetId: courseId,
+          source: 'order',
+          refId: orderId,
         });
       } else if (existing.type === OrderType.degree && existing.degreeId) {
-        await this.assertDegreeCoursesPublic(tx, existing.degreeId);
+        const degreeId = existing.degreeId;
+        await this.assertDegreeCoursesPublic(tx, degreeId);
         await tx.enrollment.upsert({
           where: {
             userId_degreeId: {
               userId,
-              degreeId: existing.degreeId,
+              degreeId,
             },
           },
           update: {
@@ -276,9 +339,16 @@ export class OrdersService {
             enrolledAt: new Date(),
             source: 'order',
           },
-          create: { userId, degreeId: existing.degreeId, source: 'order' },
+          create: { userId, degreeId, source: 'order' },
         });
-        await this.enrollAllDegreeCoursesTx(tx, userId, existing.degreeId);
+        await this.enrollmentGrants.grant(tx, {
+          userId,
+          targetType: 'degree',
+          targetId: degreeId,
+          source: 'order',
+          refId: orderId,
+        });
+        await this.enrollAllDegreeCoursesTx(tx, userId, degreeId);
       }
 
       return tx.order.findUnique({ where: { id: orderId } });
@@ -315,13 +385,15 @@ export class OrdersService {
   async cancel(userId: string, orderId: string) {
     const order = await this.prisma.order.findUnique({ where: { id: orderId } });
     if (!order) throw new NotFoundException('Order not found');
-    if (order.userId !== userId) throw new BadRequestException('Not your order');
+    // 他人订单统一按 404 处理(与 findOrderById / refundOrder 一致)
+    if (order.userId !== userId) throw new NotFoundException('Order not found');
     if (order.status === OrderStatus.paid) {
       throw new BadRequestException('Paid order cannot be cancelled');
     }
     const updated = await this.prisma.order.update({
       where: { id: orderId },
-      data: { status: OrderStatus.expired },
+      // 离开 pending → 释放 pending_key, 用户可以重新下单
+      data: { status: OrderStatus.expired, pendingKey: null },
     });
     await this.auditLog.log({
       userId,
@@ -356,51 +428,94 @@ export class OrdersService {
       throw new BadRequestException('Only paid orders can be refunded');
     }
 
-    // 1) 校验规则
-    const check = await this.checkRefundEligibility(userId, order);
-    if (!check.allowed) {
-      throw new BadRequestException(check.reason);
-    }
-
-    // 2) 计算退款金额(可能扣 5% 手续费)
     const fullAmount = Number(order.amount);
-    const refundAmount = check.feeRate ? fullAmount * (1 - check.feeRate) : fullAmount;
+    let feeRate = 0;
+    let refundAmount = fullAmount;
 
-    // 3) 原子更新订单状态并撤销该订单授予的访问权。
+    // 原子更新订单状态并撤销"这笔订单授予的访问权"。
+    // P0-1: 撤权依据从可被覆盖的 enrollment.source 换成授权账本
+    // (enrollment_grants) —— 退款只撤销本订单对应的那条授权, 用户通过别的
+    // 来源(学位 / 免费直授 / 其它已支付订单)拿到的访问权不受影响。
     const updated = await this.prisma.$transaction(async (tx) => {
+      // 1) 校验规则(放进事务内: 并发补一条完成记录不能让"已开始"的订单
+      //    按"未开始"全退)
+      const check = await this.checkRefundEligibility(tx, userId, order);
+      if (!check.allowed) {
+        throw new BadRequestException(check.reason);
+      }
+      // 2) 计算退款金额(可能扣 5% 手续费)
+      feeRate = check.feeRate ?? 0;
+      refundAmount = feeRate ? fullAmount * (1 - feeRate) : fullAmount;
+
       // 原子状态守卫: 仅 paid 可转 refunded。并发第二次退款会在此 updateMany 命中 0 行
       // 而被拒, 避免一条已付订单被重复走完退款路径。
       const claim = await tx.order.updateMany({
         where: { id: orderId, status: OrderStatus.paid },
-        data: { status: OrderStatus.refunded },
+        data: { status: OrderStatus.refunded, pendingKey: null },
       });
       if (claim.count === 0) {
         throw new BadRequestException('订单状态已变化, 无法再次退款');
       }
       const result = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
-      const revokedAt = new Date();
+
       if (order.type === OrderType.course && order.courseId) {
-        await tx.enrollment.updateMany({
-          where: { userId, courseId: order.courseId, source: 'order', deletedAt: null },
-          data: { deletedAt: revokedAt },
+        const courseId = order.courseId;
+        // 只撤销"这笔订单"授予的课程授权
+        await this.enrollmentGrants.revoke(tx, {
+          userId,
+          source: 'order',
+          refId: orderId,
+          targetType: 'course',
+          targetIds: [courseId],
+        });
+        // 授权账本里还有别的有效来源(如学位带出) → 课程访问权保留;
+        // 一条都不剩 → 收回这门课的访问权。
+        await this.enrollmentGrants.syncEnrollment(tx, {
+          userId,
+          targetType: 'course',
+          targetId: courseId,
         });
       } else if (order.type === OrderType.degree && order.degreeId) {
-        await tx.enrollment.updateMany({
-          where: { userId, degreeId: order.degreeId, source: 'order', deletedAt: null },
-          data: { deletedAt: revokedAt },
+        const degreeId = order.degreeId;
+        await this.enrollmentGrants.revoke(tx, {
+          userId,
+          source: 'order',
+          refId: orderId,
+          targetType: 'degree',
+          targetIds: [degreeId],
         });
-        const links = await tx.degreeCourse.findMany({
-          where: { degreeId: order.degreeId },
-          select: { courseId: true },
+        // 学位本身若已无有效授权, 连带撤销该学位带出的课程授权;
+        // 若学位授权仍然有效(例如管理员另行授予), 课程访问权不动。
+        const degreeStillGranted = await this.enrollmentGrants.hasActive(tx, {
+          userId,
+          targetType: 'degree',
+          targetId: degreeId,
         });
-        await tx.enrollment.updateMany({
-          where: {
+        if (!degreeStillGranted) {
+          const links = await tx.degreeCourse.findMany({
+            where: { degreeId },
+            select: { courseId: true },
+          });
+          const courseIds = links.map((link) => link.courseId);
+          await this.enrollmentGrants.revoke(tx, {
             userId,
-            courseId: { in: links.map((link) => link.courseId) },
             source: 'degree',
-            deletedAt: null,
-          },
-          data: { deletedAt: revokedAt },
+            refId: degreeId,
+            targetType: 'course',
+            targetIds: courseIds,
+          });
+          for (const courseId of courseIds) {
+            await this.enrollmentGrants.syncEnrollment(tx, {
+              userId,
+              targetType: 'course',
+              targetId: courseId,
+            });
+          }
+        }
+        await this.enrollmentGrants.syncEnrollment(tx, {
+          userId,
+          targetType: 'degree',
+          targetId: degreeId,
         });
       }
       return result;
@@ -412,7 +527,7 @@ export class OrdersService {
       entityId: orderId,
       details: {
         reason: 'user_request',
-        feeRate: check.feeRate,
+        feeRate,
         refundAmount,
         originalAmount: fullAmount,
       },
@@ -434,6 +549,7 @@ export class OrdersService {
    *   - { allowed: false, reason: string }     不允许
    */
   private async checkRefundEligibility(
+    client: Pick<PrismaService, 'progressRecord' | 'lesson' | 'degreeCourse'>,
     userId: string,
     order: { type: OrderType; courseId: string | null; degreeId: string | null; paidAt: Date | null },
   ): Promise<{ allowed: true; feeRate?: number } | { allowed: false; reason: string }> {
@@ -447,15 +563,22 @@ export class OrdersService {
       }
       // 计算课程进度
       const [completed, total] = await Promise.all([
-        this.prisma.progressRecord.count({
+        client.progressRecord.count({
           where: {
             userId,
             courseId: order.courseId,
             status: 'completed',
           },
         }),
-        this.prisma.lesson.count({
-          where: { chapter: { courseId: order.courseId } },
+        // 分母口径与证书分母(progress.service.ts)一致: 只算可见课时
+        // (章节未删 + 课时未删 + 未隐藏), 否则同一进度在退款页与证书页
+        // 会得出两个结论。
+        client.lesson.count({
+          where: {
+            chapter: { courseId: order.courseId, deletedAt: null },
+            deletedAt: null,
+            isHidden: false,
+          },
         }),
       ]);
 
@@ -480,7 +603,7 @@ export class OrdersService {
         return { allowed: false, reason: '订单缺少学位 ID' };
       }
       // 规则 4: 所有关联课程都未开始
-      const links = await this.prisma.degreeCourse.findMany({
+      const links = await client.degreeCourse.findMany({
         where: { degreeId: order.degreeId },
         select: { courseId: true },
       });
@@ -488,7 +611,7 @@ export class OrdersService {
       if (courseIds.length === 0) {
         return { allowed: true, feeRate: 0 }; // 没关联课程,容许退
       }
-      const startedCount = await this.prisma.progressRecord.count({
+      const startedCount = await client.progressRecord.count({
         where: {
           userId,
           courseId: { in: courseIds },
@@ -507,27 +630,9 @@ export class OrdersService {
     return { allowed: false, reason: '不支持的订单类型' };
   }
 
-  private async enrollAllDegreeCourses(userId: string, degreeId: string) {
-    const links = await this.prisma.degreeCourse.findMany({
-      where: { degreeId, course: PUBLIC_COURSE_WHERE },
-      select: { courseId: true },
-    });
-    for (const link of links) {
-      await this.prisma.enrollment.upsert({
-        where: {
-          userId_courseId: { userId, courseId: link.courseId },
-        },
-        update: {
-          deletedAt: null,
-          expiresAt: null,
-          enrolledAt: new Date(),
-          source: 'degree',
-        },
-        create: { userId, courseId: link.courseId, source: 'degree' },
-      });
-    }
-  }
-
+  /**
+   * 报名学位同步报名旗下所有课程(事务版 enrollAllDegreeCoursesTx)。
+   */
   // Transaction-bound variant of enrollAllDegreeCourses for atomic pay flow.
   private async enrollAllDegreeCoursesTx(
     tx: Parameters<Parameters<PrismaService['$transaction']>[0]>[0],
@@ -539,17 +644,19 @@ export class OrdersService {
       select: { courseId: true },
     });
     for (const link of links) {
-      await tx.enrollment.upsert({
-        where: {
-          userId_courseId: { userId, courseId: link.courseId },
-        },
-        update: {
-          deletedAt: null,
-          expiresAt: null,
-          enrolledAt: new Date(),
-          source: 'degree',
-        },
-        create: { userId, courseId: link.courseId, source: 'degree' },
+      const courseId = link.courseId;
+      // 先写授权再落报名行: 报名行的 source 是"最强有效授权来源"的派生值
+      await this.enrollmentGrants.grant(tx, {
+        userId,
+        targetType: 'course',
+        targetId: courseId,
+        source: 'degree',
+        refId: degreeId,
+      });
+      await this.enrollmentGrants.syncEnrollment(tx, {
+        userId,
+        targetType: 'course',
+        targetId: courseId,
       });
     }
   }
@@ -575,5 +682,27 @@ export class OrdersService {
     return !!enrollment
       && enrollment.deletedAt == null
       && (enrollment.expiresAt == null || enrollment.expiresAt > new Date());
+  }
+
+  /**
+   * P1-1: pending 订单占用的唯一键。
+   * MySQL 没有"部分唯一索引", 用可空唯一列模拟 —— 只有 pending 订单写这个键,
+   * 订单离开 pending 状态即置 NULL(唯一索引允许多个 NULL)。
+   */
+  private pendingKey(
+    userId: string,
+    type: OrderType,
+    courseId?: string | null,
+    degreeId?: string | null,
+  ) {
+    return `${userId}|${type}|${courseId ?? ''}|${degreeId ?? ''}`;
+  }
+
+  private isUniqueViolation(error: unknown): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      (error as { code?: unknown }).code === 'P2002'
+    );
   }
 }

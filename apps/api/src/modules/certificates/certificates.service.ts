@@ -22,6 +22,8 @@ import { IssueCertificateDto } from './certificates.dto';
  *  serial number 格式: OCSG-{YEAR}-{TYPE}-{4位序号}
  *  - 序号是按 type + 年份的全局递增(用 max(seq) + 1, 同事务内串行化)
  *  - 全表 unique,失败抛 ConflictException
+ *  - (userId, type, refId) 也唯一(P0-2): 并发签发只会有一张有效证书;
+ *    撤销只作废这一张, 不会因为重复完成课时再生成一张新流水号证书(P0-3)
  */
 @Injectable()
 export class CertificatesService {
@@ -136,8 +138,13 @@ export class CertificatesService {
    * 业务侧触发签发。course / degree 完成后、hackathon 评审后调用。
    * serial 格式: OCSG-{YEAR}-{TYPE_UPPER}-{0001..N} (按 type + year 顺序递增)
    *
-   * 返回已签发的 certificate。若该 user + ref + type 已有有效证书,直接返回(幂等)。
-   * 已撤销证书只保留审计含义，不得阻止用户在重新满足条件后获得新证书。
+   * 幂等语义(P0-2 / P0-3):
+   *   - 数据库层有 (userId, type, refId) 唯一约束, 同一 (用户, 类型, 关联对象)
+   *     最多一张证书, 并发签发由唯一冲突兜底, 不会发出第二张。
+   *   - 撤销语义 = "这张证书被撤销了, 但这个 (userId,type,refId) 的发证资格
+   *     已经被使用过": 撤销后再次触发签发只返回那条已撤销的证书, 不会再生成
+   *     一个新流水号的证书(否则管理员撤销对公开验证页就失效了)。
+   *   - 课程尚未完成时不会走到这里, 因此不影响正常签发。
    */
   async issueCertificate(input: IssueCertificateDto) {
     if (input.type === 'course') {
@@ -152,20 +159,22 @@ export class CertificatesService {
     if (input.type === 'degree' && await this.degreeContainsPrivateCourse(input.refId)) {
       throw new BadRequestException('Degrees containing private courses do not issue certificates');
     }
-    // 幂等: 同一 user + type + refId 不重复发
-    const existing = await this.prisma.certificate.findFirst({
+    // 幂等: 同一 user + type + refId 只有一条证书(含已撤销的那条)
+    const existing = await this.prisma.certificate.findUnique({
       where: {
-        userId: input.userId,
-        type: input.type,
-        refId: input.refId,
-        revokedAt: null,
+        userId_type_refId: {
+          userId: input.userId,
+          type: input.type,
+          refId: input.refId,
+        },
       },
     });
     if (existing) return existing;
 
-    // 签发本身自带重试: 并发完成时 generateSerialNumber 可能算出同号撞
-    // serialNumber @unique (P2002), 这里自动重取流水号重试, 上层 (completeLesson)
-    // 不需要也不应该感知。
+    // 签发本身自带重试:
+    //   - 撞 (userId,type,refId) 唯一约束 → 并发重复签发, 返回既有证书
+    //   - 撞 serialNumber @unique (P2002)      → 重新取流水号再试
+    // 上层 (completeLesson) 不需要也不应该感知。
     const MAX_ISSUE_ATTEMPTS = 3;
     for (let attempt = 1; attempt <= MAX_ISSUE_ATTEMPTS; attempt++) {
       try {
@@ -200,7 +209,20 @@ export class CertificatesService {
 
         return cert;
       } catch (e: any) {
-        if (e?.code === 'P2002' && attempt < MAX_ISSUE_ATTEMPTS) continue;
+        if (e?.code === 'P2002') {
+          // 并发签发: 另一条请求已经占了这个 (userId,type,refId) 位置
+          const raced = await this.prisma.certificate.findUnique({
+            where: {
+              userId_type_refId: {
+                userId: input.userId,
+                type: input.type,
+                refId: input.refId,
+              },
+            },
+          });
+          if (raced) return raced;
+          if (attempt < MAX_ISSUE_ATTEMPTS) continue; // 流水号撞号 → 换号重试
+        }
         throw e;
       }
     }

@@ -23,12 +23,6 @@ export class CmsEnumService {
     });
   }
 
-  getEnumTranslation(enumType: string, enumValue: string, locale: string) {
-    return this.prisma.enumTranslation.findUnique({
-      where: { enumType_enumValue_locale: { enumType, enumValue, locale } },
-    });
-  }
-
   createEnumTranslation(data: {
     enumType: string;
     enumValue: string;
@@ -67,12 +61,6 @@ export class CmsEnumService {
         ...(scope ? { scope: scope as DateFormatTemplateScope } : {}),
         ...(locale ? { locale } : {}),
       },
-    });
-  }
-
-  getDateFormatTemplate(scope: string, locale: string) {
-    return this.prisma.dateFormatTemplate.findUnique({
-      where: { scope_locale: { scope: scope as DateFormatTemplateScope, locale } },
     });
   }
 

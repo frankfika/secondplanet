@@ -6,6 +6,7 @@ import { AuditLogService } from '../audit/audit-log.service';
 import { NotificationService } from '../notification/notification.service';
 import { ProgressService } from '../progress/progress.service';
 import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
+import { EnrollmentGrantsService } from '../../common/enrollment-grants/enrollment-grants.service';
 import { OrderType, OrderStatus, CostType } from '@prisma/client';
 
 // Mock PrismaService
@@ -21,6 +22,13 @@ const mockPrisma: any = {
     create: jest.fn(),
     upsert: jest.fn(),
     updateMany: jest.fn(),
+  },
+  // P0-1: 报名授权来源账本
+  enrollmentGrant: {
+    upsert: jest.fn(),
+    updateMany: jest.fn(),
+    findMany: jest.fn(),
+    count: jest.fn(),
   },
   order: {
     findUnique: jest.fn(),
@@ -76,6 +84,10 @@ describe('OrdersService', () => {
     mockPrisma.enrollment.create.mockReset();
     mockPrisma.enrollment.upsert.mockReset();
     mockPrisma.enrollment.updateMany.mockReset();
+    mockPrisma.enrollmentGrant.upsert.mockReset();
+    mockPrisma.enrollmentGrant.updateMany.mockReset().mockResolvedValue({ count: 1 });
+    mockPrisma.enrollmentGrant.findMany.mockReset().mockResolvedValue([]);
+    mockPrisma.enrollmentGrant.count.mockReset().mockResolvedValue(0);
     mockPrisma.degreeCourse.findMany.mockReset();
     mockPrisma.degreeCourse.count.mockReset().mockResolvedValue(0);
     mockPrisma.progressRecord.count.mockReset();
@@ -92,6 +104,10 @@ describe('OrdersService', () => {
         { provide: NotificationService, useValue: mockNotificationService },
         { provide: ProgressService, useValue: mockProgressService },
         { provide: CourseAccessPolicyService, useValue: mockCourseAccess },
+        {
+          provide: EnrollmentGrantsService,
+          useValue: new EnrollmentGrantsService(mockPrisma),
+        },
       ],
     }).compile();
 
@@ -319,10 +335,10 @@ describe('OrdersService', () => {
       await expect(service.mockPay('u1', 'invalid')).rejects.toThrow(NotFoundException);
     });
 
-    it('should throw BadRequestException if not owner', async () => {
+    it('should throw NotFoundException if not owner (anti-enumeration)', async () => {
       mockPrisma.order.findUnique.mockResolvedValue({ id: 'o1', userId: 'other-user', status: OrderStatus.pending });
 
-      await expect(service.mockPay('u1', 'o1')).rejects.toThrow(BadRequestException);
+      await expect(service.mockPay('u1', 'o1')).rejects.toThrow(NotFoundException);
     });
 
     it('should throw ConflictException if already paid', async () => {
@@ -380,11 +396,27 @@ describe('OrdersService', () => {
       mockPrisma.lesson.count.mockResolvedValueOnce(10); // total
       mockPrisma.order.updateMany.mockResolvedValue({ count: 1 });
       mockPrisma.order.findUniqueOrThrow.mockResolvedValue({ id: 'o1', status: OrderStatus.refunded });
+      // P0-1: 授权账本里只剩这条订单的授权 → 撤销后收回访问权
+      mockPrisma.enrollmentGrant.findMany.mockResolvedValue([]);
+      mockPrisma.enrollmentGrant.count.mockResolvedValue(1);
 
       const result = await service.refundOrder('u1', 'o1');
       expect(result.status).toBe(OrderStatus.refunded);
+      // 只撤销本订单对应的那条授权
+      expect(mockPrisma.enrollmentGrant.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            userId: 'u1',
+            source: 'order',
+            refId: 'o1',
+            targetType: 'course',
+            targetId: { in: ['c1'] },
+          }),
+        }),
+      );
+      // 没有任何有效授权 → 软删报名行(收回访问权)
       expect(mockPrisma.enrollment.updateMany).toHaveBeenCalledWith({
-        where: { userId: 'u1', courseId: 'c1', source: 'order', deletedAt: null },
+        where: { userId: 'u1', courseId: 'c1', deletedAt: null },
         data: { deletedAt: expect.any(Date) },
       });
       expect(mockNotificationService.create).toHaveBeenCalledWith(
@@ -523,6 +555,230 @@ describe('OrdersService', () => {
     it('should throw NotFoundException if not owner (anti-enumeration)', async () => {
       mockPrisma.order.findUnique.mockResolvedValue({ id: 'o1', userId: 'other' });
       await expect(service.findOrderById('u1', 'o1')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ==================================================================
+  // P0-1 退款撤权按"授权来源"精确撤销, 不再依赖会被覆盖的 enrollment.source
+  // ==================================================================
+  describe('refundOrder — 撤权依据改为授权账本 (P0-1)', () => {
+    it('退课程订单时其它来源(学位带出)的授权仍在 → 保留课程访问权', async () => {
+      mockPrisma.order.findUnique.mockResolvedValue({
+        id: 'o1',
+        userId: 'u1',
+        type: OrderType.course,
+        courseId: 'c1',
+        degreeId: null,
+        amount: 199,
+        paidAt: new Date(),
+        status: OrderStatus.paid,
+      });
+      mockPrisma.progressRecord.count.mockResolvedValueOnce(0);
+      mockPrisma.lesson.count.mockResolvedValueOnce(10);
+      mockPrisma.order.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.order.findUniqueOrThrow.mockResolvedValue({ id: 'o1', status: OrderStatus.refunded });
+      // 授权账本里还有一条学位来源的有效授权
+      mockPrisma.enrollmentGrant.findMany.mockResolvedValue([{ source: 'degree' }]);
+
+      await service.refundOrder('u1', 'o1');
+
+      // 订单授权被撤销
+      expect(mockPrisma.enrollmentGrant.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ source: 'order', refId: 'o1' }),
+        }),
+      );
+      // 但访问权没有被误收(报名行保留)
+      expect(mockPrisma.enrollment.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.enrollment.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId_courseId: { userId: 'u1', courseId: 'c1' } },
+        }),
+      );
+    });
+
+    it('退学位订单时不会连带撤销仍处于 paid 状态的课程访问权', async () => {
+      mockPrisma.order.findUnique.mockResolvedValue({
+        id: 'o2',
+        userId: 'u1',
+        type: OrderType.degree,
+        courseId: null,
+        degreeId: 'd1',
+        amount: 999,
+        paidAt: new Date(),
+        status: OrderStatus.paid,
+      });
+      mockPrisma.degreeCourse.findMany.mockResolvedValue([{ courseId: 'c1' }]);
+      mockPrisma.progressRecord.count.mockResolvedValueOnce(0);
+      mockPrisma.order.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.order.findUniqueOrThrow.mockResolvedValue({ id: 'o2', status: OrderStatus.refunded });
+      // 学位本身已无有效授权(计数 0), 但课程 c1 还有一条 paid 订单授权
+      mockPrisma.enrollmentGrant.count.mockResolvedValue(0);
+      mockPrisma.enrollmentGrant.findMany.mockResolvedValue([{ source: 'order' }]);
+
+      await service.refundOrder('u1', 'o2');
+
+      // 学位带出的课程授权被撤销
+      expect(mockPrisma.enrollmentGrant.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            source: 'degree',
+            refId: 'd1',
+            targetType: 'course',
+            targetId: { in: ['c1'] },
+          }),
+        }),
+      );
+      // c1 的付费访问权没有被收回
+      expect(mockPrisma.enrollment.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.enrollment.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId_courseId: { userId: 'u1', courseId: 'c1' } },
+        }),
+      );
+    });
+  });
+
+  // ==================================================================
+  // P1-1 并发下单: DB 层"未终结订单唯一"兜底
+  // ==================================================================
+  describe('createOrder — 并发下单 (P1-1)', () => {
+    it('撞 pending_key 唯一索引时返回既有未终结订单, 不产生第二张订单', async () => {
+      mockPrisma.course.findUnique.mockResolvedValue({
+        id: 'c1',
+        costType: CostType.paid,
+        price: 199,
+      });
+      mockPrisma.enrollment.findUnique.mockResolvedValue(null);
+      mockPrisma.order.findFirst
+        .mockResolvedValueOnce(null) // 复用检查: 没有可复用的 pending 订单
+        .mockResolvedValueOnce({ id: 'o-existing', status: OrderStatus.pending }); // 并发竞速后回查
+      mockPrisma.order.create.mockRejectedValue({ code: 'P2002' });
+
+      const result = await service.createOrder('u1', {
+        type: OrderType.course,
+        courseId: 'c1',
+      });
+
+      expect(result).toMatchObject({ enrolled: false, order: { id: 'o-existing' } });
+      // pending 订单占用唯一键, 离开 pending 即释放
+      expect(mockPrisma.order.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ pendingKey: 'u1|course|c1|' }),
+        }),
+      );
+    });
+
+    it('创建订单时写入 pending_key(同一用户同一内容只允许一条未终结订单)', async () => {
+      mockPrisma.course.findUnique.mockResolvedValue({
+        id: 'c1',
+        costType: CostType.paid,
+        price: 199,
+      });
+      mockPrisma.enrollment.findUnique.mockResolvedValue(null);
+      mockPrisma.order.findFirst.mockResolvedValue(null);
+      mockPrisma.order.create.mockResolvedValue({ id: 'o1', amount: 199, status: OrderStatus.pending });
+
+      await service.createOrder('u1', { type: OrderType.course, courseId: 'c1' });
+
+      expect(mockPrisma.order.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ pendingKey: 'u1|course|c1|' }),
+        }),
+      );
+    });
+  });
+
+  // ==================================================================
+  // P1-5 免费学位报名: 事务内原子完成, 发证在事务提交之后
+  // ==================================================================
+  describe('createOrder — 免费学位原子报名 (P1-5)', () => {
+    it('报名行 + 课程报名 + 授权账本同事务完成, 证书在事务提交后签发', async () => {
+      mockPrisma.nanoDegree.findUnique.mockResolvedValue({
+        id: 'd1',
+        costType: CostType.free,
+        price: 0,
+      });
+      mockPrisma.enrollment.findUnique.mockResolvedValue(null);
+      mockPrisma.enrollment.upsert.mockResolvedValue({ id: 'degree-enrollment' });
+      mockPrisma.degreeCourse.findMany.mockResolvedValue([{ courseId: 'c1' }]);
+
+      const calls: string[] = [];
+      mockPrisma.$transaction.mockImplementationOnce(async (cb: (tx: any) => any) => {
+        calls.push('tx:start');
+        const result = await cb(mockPrisma);
+        calls.push('tx:end');
+        return result;
+      });
+      mockProgressService.issueDegreeCertificateIfCompleted.mockImplementationOnce(async () => {
+        calls.push('cert');
+        return null;
+      });
+
+      await service.createOrder('u1', { type: OrderType.degree, degreeId: 'd1' });
+
+      expect(calls).toEqual(['tx:start', 'tx:end', 'cert']);
+      // 学位授权 + 学位带出的课程授权都写入授权账本
+      expect(mockPrisma.enrollmentGrant.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({
+            userId: 'u1',
+            targetType: 'degree',
+            targetId: 'd1',
+            source: 'direct',
+          }),
+        }),
+      );
+      expect(mockPrisma.enrollmentGrant.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({
+            userId: 'u1',
+            targetType: 'course',
+            targetId: 'c1',
+            source: 'degree',
+            refId: 'd1',
+          }),
+        }),
+      );
+    });
+  });
+
+  // ==================================================================
+  // P2 他人订单语义统一为 404 / 退款进度分母口径对齐证书分母
+  // ==================================================================
+  describe('他人订单与退款口径 (P2)', () => {
+    it('cancel 他人订单返回 404(不泄漏订单是否存在)', async () => {
+      mockPrisma.order.findUnique.mockResolvedValue({ id: 'o1', userId: 'other', status: OrderStatus.pending });
+
+      await expect(service.cancel('u1', 'o1')).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.order.update).not.toHaveBeenCalled();
+    });
+
+    it('退款进度分母只算可见课时(与证书分母口径一致)', async () => {
+      mockPrisma.order.findUnique.mockResolvedValue({
+        id: 'o1',
+        userId: 'u1',
+        type: OrderType.course,
+        courseId: 'c1',
+        degreeId: null,
+        amount: 199,
+        paidAt: new Date(),
+        status: OrderStatus.paid,
+      });
+      mockPrisma.progressRecord.count.mockResolvedValueOnce(0);
+      mockPrisma.lesson.count.mockResolvedValueOnce(10);
+      mockPrisma.order.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.order.findUniqueOrThrow.mockResolvedValue({ id: 'o1', status: OrderStatus.refunded });
+
+      await service.refundOrder('u1', 'o1');
+
+      expect(mockPrisma.lesson.count).toHaveBeenCalledWith({
+        where: {
+          chapter: { courseId: 'c1', deletedAt: null },
+          deletedAt: null,
+          isHidden: false,
+        },
+      });
     });
   });
 });

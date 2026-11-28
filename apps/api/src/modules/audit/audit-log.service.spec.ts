@@ -148,6 +148,30 @@ describe('AuditLogService', () => {
         expect.objectContaining({ take: 100 }),
       );
     });
+
+    it('NaN 或非正数的 page/limit 安全回退默认值', async () => {
+      mockPrisma.auditLog.findMany.mockResolvedValueOnce([]);
+      mockPrisma.auditLog.count.mockResolvedValueOnce(0);
+
+      const r = await service.list({ page: Number.NaN, limit: -5 });
+      expect(r.page).toBe(1);
+      expect(r.limit).toBe(20);
+      expect(mockPrisma.auditLog.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ skip: 0, take: 20 }),
+      );
+    });
+
+    it('entity 过滤支持大小写变体匹配', async () => {
+      mockPrisma.auditLog.findMany.mockResolvedValueOnce([]);
+      mockPrisma.auditLog.count.mockResolvedValueOnce(0);
+
+      await service.list({ entity: 'course' });
+      expect(mockPrisma.auditLog.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { entity: { in: ['course', 'Course'] } },
+        }),
+      );
+    });
   });
 
   // P0 2026-07-23: PII 脱敏 — ipAddress 末段置 0, userAgent 简化

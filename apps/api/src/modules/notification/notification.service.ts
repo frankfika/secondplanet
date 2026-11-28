@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { NOTIFICATION_TYPES, type NotificationType } from '@secondplanet/shared-types';
 import { PrismaService } from '../prisma/prisma.service';
+import { DEFAULT_COMPACT_PAGE_SIZE, MAX_PAGE_SIZE } from '../../common/pagination';
 
 /**
  * NotificationService — P1-7 通知中心
@@ -17,14 +19,12 @@ import { PrismaService } from '../prisma/prisma.service';
  *   - comment:      评论 @ 提及 / 讲师回复
  *   - hackathon:    黑客松截止提醒 / 评审结果
  *   - order:        订单支付成功 / 退款
+ *
+ * 通知类型的**唯一事实源**在 @secondplanet/shared-types (NOTIFICATION_TYPES),
+ * 与 prisma/schema.prisma 的 NotificationKind enum 一一对应; 本文件不再自留一份。
  */
-export const NOTIFICATION_TYPES = [
-  'announcement',
-  'comment',
-  'hackathon',
-  'order',
-] as const;
-export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+export { NOTIFICATION_TYPES };
+export type { NotificationType };
 
 export interface CreateNotificationInput {
   userId: string;
@@ -69,7 +69,7 @@ export class NotificationService {
    */
   async list(userId: string, q: ListNotificationsQuery = {}) {
     const page = Math.max(1, Number(q.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(q.limit) || 20));
+    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, Number(q.limit) || DEFAULT_COMPACT_PAGE_SIZE));
     const unreadOnly = !!q.unreadOnly;
 
     const where: {
@@ -186,8 +186,8 @@ export class NotificationService {
    */
   async create(input: CreateNotificationInput): Promise<{ id: string }> {
     // 防御:非法 type 兜底(后续扩 enum 可去)
-    const safeType: 'announcement' | 'comment' | 'hackathon' | 'order' = (NOTIFICATION_TYPES as readonly string[]).includes(input.type)
-      ? (input.type as 'announcement' | 'comment' | 'hackathon' | 'order')
+    const safeType: NotificationType = (NOTIFICATION_TYPES as readonly string[]).includes(input.type)
+      ? (input.type as NotificationType)
       : 'announcement';
 
     const n = await this.prisma.notification.create({

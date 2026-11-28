@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { NotificationService, NOTIFICATION_TYPES } from './notification.service';
+import { NOTIFICATION_TYPES } from '@secondplanet/shared-types';
+import { NotificationService, NOTIFICATION_TYPES as NOTIFICATION_TYPES_FROM_SERVICE } from './notification.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Mock PrismaService. notification.service uses:
@@ -363,6 +364,11 @@ describe('NotificationService', () => {
       expect([...NOTIFICATION_TYPES].sort()).toEqual(
         ['announcement', 'comment', 'hackathon', 'order'].sort(),
       );
+    });
+
+    it('通知类型只有一份定义 (service 只是 shared-types 的再导出)', () => {
+      // 任务 2: 通知类型收敛到 @secondplanet/shared-types, API 不再自留一份
+      expect(NOTIFICATION_TYPES_FROM_SERVICE).toBe(NOTIFICATION_TYPES);
     });
   });
 

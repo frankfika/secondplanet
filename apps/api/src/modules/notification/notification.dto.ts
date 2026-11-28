@@ -1,6 +1,6 @@
 import { IsOptional, IsInt, Min, Max, IsBoolean, IsString, IsIn } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
-import { NOTIFICATION_TYPES } from './notification.service';
+import { NOTIFICATION_TYPES } from '@secondplanet/shared-types';
 
 /**
  * 通知列表查询 DTO。

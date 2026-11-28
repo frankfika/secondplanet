@@ -13,6 +13,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { UserRole } from '@prisma/client';
 import { AuditLogService } from './audit-log.service';
+import { parseLimit, parsePage } from '../../common/pagination';
 
 @ApiTags('audit-logs')
 @ApiBearerAuth()
@@ -37,8 +38,8 @@ export class AuditLogController {
       entity,
       action,
       relatedUserId,
-      page: parseInt(page, 10),
-      limit: parseInt(limit, 10),
+      page: parsePage(page, 1),
+      limit: parseLimit(limit, 20),
     });
   }
 }

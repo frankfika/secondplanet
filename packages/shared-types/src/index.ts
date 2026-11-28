@@ -9,6 +9,22 @@ export {
   type EditableCoursePlan,
 } from './ai-personal-course-schema';
 
+// 学习偏好枚举 + 缺省值 —— 唯一事实源 (API DTO / service 都从这里取)
+export {
+  LEARNING_EXPLANATION_STYLES,
+  LEARNING_DEPTHS,
+  LEARNING_GOAL_TYPES,
+  LEARNING_LANGUAGES,
+  DEFAULT_LEARNING_PREFERENCES,
+  type ExplanationStyle,
+  type LearningDepth,
+  type LearningGoalType,
+  type LearningLanguage,
+} from './ai-personal-course-schema';
+
+// 通知类型 —— 唯一事实源 (API 与 web 共用)
+export { NOTIFICATION_TYPES, type NotificationType } from './notifications';
+
 export type CostType = 'free' | 'paid' | 'charity';
 
 export type CourseLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
@@ -53,16 +69,11 @@ export type ProjectType =
 export type CompletionStatus = 'in_progress' | 'completed' | 'skipped';
 
 // P2-2: 6 个新 enum (CertificateType 已在 P1-8 处定义)
-// 通知类型
-export type NotificationType = 'announcement' | 'comment' | 'hackathon' | 'order';
+// 通知类型 —— 已收敛到 ./notifications (NOTIFICATION_TYPES + NotificationType)
 // AI 聊天角色
 export type ChatMessageRole = 'user' | 'assistant' | 'system';
 // 学习事件类型
 export type LearningEventType = 'play' | 'pause' | 'seek' | 'complete' | 'replay' | 'skip' | 'note';
-// 积分流水关联类型
-export type PointRefType = 'lesson' | 'practice' | 'badge' | 'enrollment';
-// i18n 分类
-export type I18nMessageCategory = 'common' | 'auth' | 'course' | 'hackathon' | 'degree' | 'enterprise' | 'admin';
 
 export type BadgeCriteriaType =
   | 'course_completed'
@@ -82,13 +93,6 @@ export type BadgeCriteriaType =
  * 旧版 criteriaType + criteriaValue 仍兼容(criteriaJson 优先)。
  */
 export type BadgeCriteriaOp = 'and' | 'or' | 'not';
-
-export interface BadgeCriteriaLeaf {
-  type: BadgeCriteriaType;
-  value?: number;
-  // P1 修复(2026-07-24): 叶子节点可附 courseId (course_specific 用)
-  courseId?: string;
-}
 
 export interface BadgeCriteriaRule {
   op?: BadgeCriteriaOp;
@@ -240,27 +244,11 @@ export interface CreateOrderRequest {
   paymentMethod?: string;
 }
 
-/** Mock 支付请求 */
-export interface MockPayRequest {
-  paymentMethod?: string;
-}
-
-/** 退款请求 (P1-8 新增) */
-export interface RefundOrderRequest {
-  reason?: string;
-}
-
 /** 创建订单响应（免费品会直接注册并返回 enrollment） */
 export interface CreateOrderResponse {
   enrolled: boolean;
   enrollment?: Enrollment;
   order?: OrderWithItems;
-}
-
-export interface DegreeCourse {
-  degreeId: string;
-  courseId: string;
-  orderIndex: number;
 }
 
 export interface Enrollment {
@@ -428,18 +416,6 @@ export interface Announcement {
   createdAt: Date | string;
 }
 
-export interface AuditLog {
-  id: string;
-  userId?: string | null;
-  action: string;
-  entity: string;
-  entityId?: string | null;
-  details?: string | null;
-  ipAddress?: string | null;
-  userAgent?: string | null;
-  createdAt: Date | string;
-}
-
 // ==================== 实践项目 ====================
 
 export interface PracticeProject {
@@ -474,24 +450,9 @@ export interface PracticeCompletion {
 
 // ==================== API Request/Response DTOs ====================
 
-export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
 export interface LoginResponse {
   user: User;
   accessToken: string;
-}
-
-export interface RegisterRequest {
-  email: string;
-  password: string;
-  name: string;
-}
-
-export interface RefreshTokenRequest {
-  refreshToken: string;
 }
 
 export interface CreateCourseRequest {
@@ -508,8 +469,6 @@ export interface CreateCourseRequest {
   status?: CourseStatus;
 }
 
-export interface UpdateCourseRequest extends Partial<CreateCourseRequest> {}
-
 export interface CreateDegreeRequest {
   title: string;
   description: string;
@@ -520,8 +479,6 @@ export interface CreateDegreeRequest {
   thumbnail?: string;
   status?: CourseStatus;
 }
-
-export interface UpdateDegreeRequest extends Partial<CreateDegreeRequest> {}
 
 export interface CreatePracticeProjectRequest {
   courseId: string;
@@ -540,10 +497,6 @@ export interface CreatePracticeProjectRequest {
 }
 
 export interface UpdatePracticeProjectRequest extends Partial<CreatePracticeProjectRequest> {}
-
-export interface StartPracticeRequest {
-  projectId: string;
-}
 
 export interface CompletePracticeRequest {
   submissionUrl?: string;
@@ -568,14 +521,6 @@ export interface Badge {
   orderIndex: number;
   createdAt: Date | string;
   updatedAt: Date | string;
-}
-
-export interface UserBadge {
-  id: string;
-  userId: string;
-  badgeId: string;
-  unlockedAt: Date | string;
-  badge?: Badge;
 }
 
 /** 徽章 + 当前用户解锁状态与进度（用于徽章墙展示） */
@@ -725,12 +670,6 @@ export interface CreateAnnouncementRequest {
   isPinned?: boolean;
 }
 
-export interface JudgeSubmissionRequest {
-  score: number;
-  feedback?: string;
-  status?: SubmissionStatus;
-}
-
 export interface HackathonListItem extends Hackathon {
   _count?: {
     registrations?: number;
@@ -760,13 +699,6 @@ export interface ApiResponse<T = any> {
   data?: T;
   message?: string;
   error?: string;
-}
-
-export interface PaginatedResponse<T> {
-  data: T[];
-  total: number;
-  page: number;
-  limit: number;
 }
 
 // ==================== P1-8 证书 ====================

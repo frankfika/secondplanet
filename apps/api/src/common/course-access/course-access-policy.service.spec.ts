@@ -12,13 +12,17 @@ import {
   CourseAccessSubject,
   PUBLIC_COURSE_WHERE,
 } from './course-access-policy.service';
+import { EnrollmentGrantsService } from '../enrollment-grants/enrollment-grants.service';
 
 describe('CourseAccessPolicyService', () => {
-  const prisma = {
+  const prisma: any = {
     enrollment: { findFirst: jest.fn(), upsert: jest.fn() },
+    enrollmentGrant: { upsert: jest.fn() },
   };
+  prisma.$transaction = jest.fn(async (cb: (tx: any) => any) => cb(prisma));
   const service = new CourseAccessPolicyService(
     prisma as unknown as PrismaService,
+    new EnrollmentGrantsService(prisma as unknown as PrismaService),
   );
   const personalCourse: CourseAccessSubject = {
     id: 'personal-1',

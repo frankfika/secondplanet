@@ -32,15 +32,6 @@ export class AiJobProcessingError extends Error {
   }
 }
 
-export class UnsupportedAiJobProcessor extends AiJobProcessor {
-  async process(): Promise<AiJobProcessingResult> {
-    throw new AiJobProcessingError(
-      'PROCESSOR_NOT_CONFIGURED',
-      false,
-      'No AI content processor is configured',
-    );
-  }
-}
 
 export abstract class AiJobLifecycleHooks {
   async acquireAttempt(_job: AiGenerationJob, _attemptId: string): Promise<void> {}
@@ -54,5 +45,3 @@ export abstract class AiJobLifecycleHooks {
   ): Promise<void> {}
   async cancelled(_job: AiGenerationJob): Promise<void> {}
 }
-
-export class NoopAiJobLifecycleHooks extends AiJobLifecycleHooks {}

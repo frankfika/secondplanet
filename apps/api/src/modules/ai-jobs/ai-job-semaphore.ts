@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RedisService } from '../../common/redis/redis.service';
+import { AI_JOB_QUEUE_PREFIX_FALLBACK } from './ai-job-queue.constants';
 
 export abstract class AiJobSemaphore {
   abstract acquire(userId: string, holderId: string): Promise<boolean>;
@@ -46,33 +47,11 @@ export class RedisAiJobSemaphore extends AiJobSemaphore {
   }
 
   private key(userId: string): string {
-    const prefix = this.config.get<string>('AI_JOB_QUEUE_PREFIX') || 'aicourse';
+    const prefix = this.config.get<string>('AI_JOB_QUEUE_PREFIX') || AI_JOB_QUEUE_PREFIX_FALLBACK;
     return `${prefix}:ai-job:user-semaphore:${userId}`;
   }
 
   private numberConfig(key: string, fallback: number): number {
     return Number(this.config.get<number>(key)) || fallback;
-  }
-}
-
-export class InMemoryAiJobSemaphore extends AiJobSemaphore {
-  private readonly holders = new Map<string, Set<string>>();
-
-  constructor(private readonly limit = 2) {
-    super();
-  }
-
-  async acquire(userId: string, holderId: string): Promise<boolean> {
-    const holders = this.holders.get(userId) ?? new Set<string>();
-    if (!holders.has(holderId) && holders.size >= this.limit) return false;
-    holders.add(holderId);
-    this.holders.set(userId, holders);
-    return true;
-  }
-
-  async release(userId: string, holderId: string): Promise<void> {
-    const holders = this.holders.get(userId);
-    holders?.delete(holderId);
-    if (holders?.size === 0) this.holders.delete(userId);
   }
 }

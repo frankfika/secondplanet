@@ -53,12 +53,13 @@ export class EmailPasswordProvider extends AuthProvider {
   }
 
   private async handleRegister(
-    email: string,
+    rawEmail: string,
     password: string,
     extras: { name: string },
   ): Promise<AuthIdentity> {
+    const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
     if (
-      typeof email !== 'string' ||
+      !email ||
       !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ||
       typeof extras.name !== 'string' ||
       !extras.name.trim() ||
@@ -103,10 +104,11 @@ export class EmailPasswordProvider extends AuthProvider {
     };
   }
 
-  private async handleLogin(email: string, password: string): Promise<AuthIdentity> {
-    if (typeof email !== 'string' || typeof password !== 'string') {
+  private async handleLogin(rawEmail: string, password: string): Promise<AuthIdentity> {
+    if (typeof rawEmail !== 'string' || typeof password !== 'string') {
       throw new UnauthorizedException('Invalid credentials');
     }
+    const email = rawEmail.trim().toLowerCase();
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.deletedAt) {
       throw new UnauthorizedException('Invalid credentials');

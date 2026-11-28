@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { BadgesService } from '../badges/badges.service';
 import { CostType } from '@prisma/client';
 import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
+import { EnrollmentGrantsService } from '../../common/enrollment-grants/enrollment-grants.service';
 
 // Mock PrismaService. enrollments.service only uses:
 //   - course.findUnique
@@ -18,7 +19,11 @@ const mockPrisma: any = {
     findMany: jest.fn(),
     upsert: jest.fn(),
   },
+  enrollmentGrant: {
+    upsert: jest.fn(),
+  },
 };
+mockPrisma.$transaction = jest.fn(async (cb: (tx: any) => any) => cb(mockPrisma));
 
 const mockBadgesService: any = {
   checkAndAward: jest.fn().mockResolvedValue(undefined),
@@ -44,6 +49,10 @@ describe('EnrollmentsService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: BadgesService, useValue: mockBadgesService },
         { provide: CourseAccessPolicyService, useValue: mockCourseAccess },
+        {
+          provide: EnrollmentGrantsService,
+          useValue: new EnrollmentGrantsService(mockPrisma),
+        },
       ],
     }).compile();
 

@@ -1,7 +1,5 @@
 import { PointsService, calculateLevel, levelThreshold } from './points.service';
 
-type AnyFn = (...args: never[]) => unknown;
-
 describe('PointsService (积分 / 等级)', () => {
   describe('calculateLevel（曲线递增等级）', () => {
     it('0 分为 Lv.1', () => expect(calculateLevel(0)).toBe(1));

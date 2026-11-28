@@ -84,7 +84,11 @@ export class AdminService {
         select: {
           id: true,
           title: true,
-          _count: { select: { enrollments: true } },
+          _count: {
+            select: {
+              enrollments: { where: { deletedAt: null } },
+            },
+          },
         },
         orderBy: { enrollments: { _count: 'desc' } },
         take: 10,
@@ -99,12 +103,17 @@ export class AdminService {
       this.prisma.course.count(),
       // 11) 用户总数
       this.prisma.user.count(),
-      // 12) 进行中的报名(未完成)
+      // 12) 进行中的有效报名
       this.prisma.enrollment.count({
-        where: { expiresAt: null },
+        where: {
+          deletedAt: null,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
       }),
-      // 13) 已完成(有证书) 报名
-      this.prisma.certificate.count(),
+      // 13) 已完成(未撤销课程证书) 报名
+      this.prisma.certificate.count({
+        where: { revokedAt: null, type: 'course' },
+      }),
       // 14) 企业咨询 pending
       this.prisma.enterpriseInquiry.count({
         where: { status: 'pending' },
@@ -168,7 +177,7 @@ export class AdminService {
         completedEnrollments,
         completionRate:
           totalActiveEnrollments > 0
-            ? (completedEnrollments / (totalActiveEnrollments + completedEnrollments)) * 100
+            ? Math.min(100, (completedEnrollments / totalActiveEnrollments) * 100)
             : 0,
       },
       todos: {

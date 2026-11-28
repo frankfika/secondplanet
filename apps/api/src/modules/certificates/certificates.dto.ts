@@ -1,7 +1,6 @@
 import { IsEnum, IsOptional, IsString, IsDateString } from 'class-validator';
 import { CertificateType as PrismaCertificateType } from '@prisma/client';
 
-export const CERTIFICATE_TYPES = ['course', 'degree', 'hackathon'] as const;
 export type CertificateType = PrismaCertificateType;
 
 /**

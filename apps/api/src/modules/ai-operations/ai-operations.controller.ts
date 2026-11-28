@@ -8,6 +8,7 @@ import { AiOperationsAlertService } from './ai-operations-alert.service';
 import { AiOperationsService } from './ai-operations.service';
 import { AiRuntimeControlService } from './ai-runtime-control.service';
 import { UpdatePersonalCoursesRuntimeDto, UpdatePlatformBudgetRuntimeDto } from './ai-runtime-control.dto';
+import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '../../common/pagination';
 
 interface AdminRequest { user: { userId: string; role: UserRole }; ip?: string }
 
@@ -37,10 +38,10 @@ export class AiOperationsController {
   @ApiQuery({ name: 'cursor', required: false, type: String })
   @ApiResponse({ status: 200, description: '仅返回任务元数据和错误码，不返回输入/输出内容' })
   dlq(
-    @Query('limit', new ParseIntPipe({ optional: true })) limit = 50,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit = DEFAULT_PAGE_SIZE,
     @Query('cursor') cursor?: string,
   ) {
-    return this.operations.listDlq(Math.min(100, Math.max(1, limit)), cursor);
+    return this.operations.listDlq(Math.min(MAX_PAGE_SIZE, Math.max(1, limit)), cursor);
   }
 
   @Post('dlq/:jobId/replay')

@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RedisService } from '../../common/redis/redis.service';
+import { AI_JOB_QUEUE_PREFIX_FALLBACK } from './ai-job-queue.constants';
 
 export interface AiWorkerHealth {
   status: 'ok' | 'degraded' | 'disabled';
@@ -11,6 +12,7 @@ export interface AiWorkerHealth {
 }
 @Injectable()
 export class AiWorkerHeartbeatService {
+  private readonly logger = new Logger(AiWorkerHeartbeatService.name);
   private timer?: NodeJS.Timeout;
   private workerId?: string;
 
@@ -24,7 +26,13 @@ export class AiWorkerHeartbeatService {
     this.workerId = workerId;
     await this.write();
     this.timer = setInterval(
-      () => void this.write().catch(() => undefined),
+      // 心跳写失败不能静默: worker 掉线时运维面板要能看到 (P2-6 2026-11-27)
+      () => void this.write().catch((error: unknown) => {
+        this.logger.error(
+          `ai worker heartbeat write failed (worker=${this.workerId ?? 'unknown'})`,
+          error instanceof Error ? error.stack : String(error),
+        );
+      }),
       this.intervalMs,
     );
     this.timer.unref();
@@ -111,7 +119,7 @@ export class AiWorkerHeartbeatService {
   }
 
   private get key(): string {
-    const prefix = this.config.get<string>('AI_JOB_QUEUE_PREFIX') ?? 'aicourse';
+    const prefix = this.config.get<string>('AI_JOB_QUEUE_PREFIX') ?? AI_JOB_QUEUE_PREFIX_FALLBACK;
     return `${prefix}:ai-worker:heartbeat`;
   }
 

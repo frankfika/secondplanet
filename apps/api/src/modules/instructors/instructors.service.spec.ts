@@ -45,6 +45,15 @@ const mockPrisma: any = {
     findUnique: jest.fn(),
     update: jest.fn(),
   },
+  enrollment: {
+    count: jest.fn(),
+  },
+  certificate: {
+    count: jest.fn(),
+  },
+  review: {
+    aggregate: jest.fn(),
+  },
   auditLog: {
     create: jest.fn(),
   },
@@ -501,6 +510,110 @@ describe('InstructorsService', () => {
           }),
         }),
       );
+    });
+
+    it('publishedOnly=true 时剥离 contactEmail 和 notes PII', async () => {
+      mockPrisma.instructor.findMany.mockResolvedValueOnce([
+        {
+          id: 'i1',
+          slug: 'sky',
+          name: 'Sky',
+          contactEmail: 'sky@private.local',
+          notes: 'internal vip notes',
+        },
+      ]);
+      mockPrisma.instructor.count.mockResolvedValueOnce(1);
+
+      const res = await service.findAll({ page: 1, limit: 10 }, { publishedOnly: true });
+
+      expect(res.items[0]).not.toHaveProperty('contactEmail');
+      expect(res.items[0]).not.toHaveProperty('notes');
+      expect(res.items[0]).toMatchObject({ id: 'i1', slug: 'sky', name: 'Sky' });
+    });
+
+    it('publishedOnly=false (admin) 时保留 contactEmail 和 notes', async () => {
+      mockPrisma.instructor.findMany.mockResolvedValueOnce([
+        {
+          id: 'i1',
+          slug: 'sky',
+          name: 'Sky',
+          contactEmail: 'sky@private.local',
+          notes: 'internal vip notes',
+        },
+      ]);
+      mockPrisma.instructor.count.mockResolvedValueOnce(1);
+
+      const res = await service.findAll({ page: 1, limit: 10 });
+
+      expect(res.items[0]).toMatchObject({
+        contactEmail: 'sky@private.local',
+        notes: 'internal vip notes',
+      });
+    });
+  });
+
+  describe('findBySlug', () => {
+    it('publishedOnly=true 时剥离 contactEmail 和 notes PII', async () => {
+      mockPrisma.instructor.findFirst.mockResolvedValueOnce({
+        id: 'i1',
+        slug: 'sky',
+        name: 'Sky',
+        contactEmail: 'sky@private.local',
+        notes: 'internal notes',
+      });
+
+      const res = await service.findBySlug('sky', { publishedOnly: true });
+
+      expect(res).not.toHaveProperty('contactEmail');
+      expect(res).not.toHaveProperty('notes');
+      expect(res).toMatchObject({ id: 'i1', slug: 'sky', name: 'Sky' });
+    });
+  });
+
+  describe('getStats', () => {
+    it('未发布或不存在的讲师 → NotFoundException', async () => {
+      mockPrisma.instructor.findFirst.mockResolvedValueOnce(null);
+
+      await expect(service.getStats('draft-i1')).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.instructor.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'draft-i1', publishedAt: { not: null } },
+        }),
+      );
+    });
+
+    it('仅统计公开课程和未退课报名，且 completionRate <= 1', async () => {
+      mockPrisma.instructor.findFirst.mockResolvedValueOnce({ id: 'i1', name: 'Sky' });
+      mockPrisma.courseInstructorLink.findMany.mockResolvedValueOnce([{ courseId: 'c1' }]);
+      mockPrisma.enrollment.count.mockResolvedValueOnce(4);
+      // 模拟历史/异常证书数多于有效报名数，验证 clamp 到 1
+      mockPrisma.certificate.count.mockResolvedValueOnce(6);
+      mockPrisma.review.aggregate.mockResolvedValueOnce({
+        _avg: { rating: 4.84 },
+        _count: { _all: 5 },
+      });
+
+      const stats = await service.getStats('i1');
+
+      expect(mockPrisma.courseInstructorLink.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            instructorId: 'i1',
+            course: { is: expect.objectContaining({ status: 'published', visibility: 'public' }) },
+          }),
+        }),
+      );
+      expect(mockPrisma.enrollment.count).toHaveBeenCalledWith({
+        where: { courseId: { in: ['c1'] }, deletedAt: null },
+      });
+      expect(mockPrisma.certificate.count).toHaveBeenCalledWith({
+        where: { type: 'course', refId: { in: ['c1'] }, revokedAt: null },
+      });
+      expect(stats.completionRate).toBeLessThanOrEqual(1);
+      expect(stats.completionRate).toBe(1);
+      expect(stats.studentCount).toBe(4);
+      expect(stats.averageRating).toBe(4.8);
+      expect(stats.reviewCount).toBe(5);
     });
   });
 
