@@ -42,7 +42,12 @@ export function HackathonInviteDrawer({
     if (!open) setTab('link');
   }, [open]);
 
-  const { data: invitations = [], isLoading } = useQuery({
+  const {
+    data: invitations = [],
+    isLoading,
+    isError: isListError,
+    refetch: refetchInvitations,
+  } = useQuery({
     queryKey: ['hackathon-invitations', hackathon.id],
     queryFn: () => hackathonsApi.listInvitations(hackathon.id, 'mine'),
     enabled: open && !!user && !!hackathon.id && !!hackathon.allowInvitations,
@@ -62,6 +67,18 @@ export function HackathonInviteDrawer({
       queryClient.invalidateQueries({ queryKey: ['hackathon-invitations', hackathon.id] });
     },
   });
+  const {
+    mutate: ensureShareLink,
+    reset: resetShareLink,
+    isPending: isCreatingLink,
+    isError: isCreateLinkError,
+  } = ensureLinkMutation;
+
+  useEffect(() => {
+    if (!open) {
+      resetShareLink();
+    }
+  }, [open, resetShareLink]);
 
   useEffect(() => {
     if (
@@ -69,13 +86,25 @@ export function HackathonInviteDrawer({
       !user ||
       !hackathon.allowInvitations ||
       isLoading ||
+      isListError ||
       existingLinkInvite ||
-      ensureLinkMutation.isPending
+      isCreatingLink ||
+      isCreateLinkError
     ) {
       return;
     }
-    ensureLinkMutation.mutate();
-  }, [open, user, hackathon.allowInvitations, isLoading, existingLinkInvite, ensureLinkMutation]);
+    ensureShareLink();
+  }, [
+    open,
+    user,
+    hackathon.allowInvitations,
+    isLoading,
+    isListError,
+    existingLinkInvite,
+    isCreatingLink,
+    isCreateLinkError,
+    ensureShareLink,
+  ]);
 
   const emailInviteMutation = useMutation({
     mutationFn: (payload: { inviteeEmail: string; inviteeName?: string; message?: string }) =>
@@ -251,7 +280,7 @@ export function HackathonInviteDrawer({
                   type="text"
                   readOnly
                   aria-label="邀请链接"
-                  value={ensureLinkMutation.isPending && !existingLinkInvite ? '正在生成邀请链接…' : shareUrl}
+                  value={isCreatingLink && !existingLinkInvite ? '正在生成邀请链接…' : shareUrl}
                   onFocus={(e) => e.currentTarget.select()}
                   className="flex-1 min-w-0 h-10 rounded-xl border border-neutral-200 bg-neutral-0 px-3 text-xs font-mono text-neutral-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
                 />
@@ -273,6 +302,21 @@ export function HackathonInviteDrawer({
                   )}
                 </button>
               </div>
+              {user && isCreateLinkError && !existingLinkInvite && (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-danger-500/30 bg-danger-100/70 px-3 py-2 text-xs text-danger-700">
+                  <span>专属邀请链接生成失败，当前暂显示活动基础链接。</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetShareLink();
+                      ensureShareLink();
+                    }}
+                    className="shrink-0 font-semibold underline underline-offset-2 hover:text-neutral-900"
+                  >
+                    重试生成
+                  </button>
+                </div>
+              )}
               {!user && (
                 <div className="pt-1">
                   <Link
@@ -354,6 +398,17 @@ export function HackathonInviteDrawer({
                 </div>
                 {isLoading ? (
                   <p className="text-xs text-neutral-500 py-3">加载邀请记录…</p>
+                ) : isListError ? (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-danger-500/30 bg-danger-100/70 px-3.5 py-2.5 text-xs text-danger-700">
+                    <span>邀请记录加载失败，请稍后重试。</span>
+                    <button
+                      type="button"
+                      onClick={() => refetchInvitations()}
+                      className="shrink-0 font-semibold underline underline-offset-2 hover:text-neutral-900"
+                    >
+                      重试
+                    </button>
+                  </div>
                 ) : sentEmailInvitations.length === 0 ? (
                   <p className="text-xs text-neutral-500 py-3">
                     暂无记录，发送邮件邀请、复制链接或生成专属海报分享给好友即可开始。

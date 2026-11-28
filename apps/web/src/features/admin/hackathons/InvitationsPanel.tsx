@@ -56,7 +56,12 @@ export function InvitationsPanel({
   const [message, setMessage] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const { data: invitations = [], isLoading } = useQuery({
+  const {
+    data: invitations = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-hackathon-invitations', hackathonId],
     queryFn: () => hackathonsApi.listInvitations(hackathonId, 'all'),
     enabled: !!hackathonId,
@@ -301,6 +306,17 @@ export function InvitationsPanel({
         </div>
         {isLoading ? (
           <div className="py-8 text-center text-sm text-neutral-500">加载中...</div>
+        ) : isError ? (
+          <div className="rounded-xl border border-danger-500/30 bg-danger-100/70 px-4 py-6 text-center space-y-2">
+            <p className="text-sm text-danger-700">邀请记录加载失败</p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="inline-flex items-center rounded-full border border-neutral-300 bg-neutral-0 px-3.5 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50 transition-colors"
+            >
+              重试
+            </button>
+          </div>
         ) : invitations.length === 0 ? (
           <div className="rounded-xl border border-dashed border-neutral-200 py-10 text-center text-sm text-neutral-500">
             暂无人员邀请记录
