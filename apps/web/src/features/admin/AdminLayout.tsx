@@ -52,30 +52,11 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">管理后台</h1>
       </div>
 
-      {/* 移动端横滑导航胶囊 */}
-      <nav
-        aria-label="管理后台导航"
-        className="md:hidden mb-6 -mx-4 px-4 flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1"
-      >
-        {navItems.map(({ path, label, icon: Icon }) => {
-          const active = location.pathname.startsWith(path);
-          return (
-            <Link
-              key={path}
-              to={path}
-              className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors',
-                active
-                  ? 'bg-neutral-900 text-neutral-0 font-semibold'
-                  : 'border border-neutral-200 bg-neutral-0 text-neutral-600 hover:text-neutral-900',
-              )}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{label}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      {/* P2-2: 这里原来有一段 `md:hidden` 的移动端横滑导航胶囊, 但它嵌在下面
+          `hidden md:block` 的容器里 —— 父容器在 < md 直接 display:none,
+          子元素再写 `md:hidden` 也永远看不见, 属于永不显示的死代码。
+          已删除。移动端按手册 F-52 的既定设计由 <MobileBlocked /> 拦截页接管,
+          不在这里另造一套移动端后台导航。 */}
 
       <div className="flex flex-col md:flex-row gap-6 items-start">
         <aside className="hidden md:block w-56 shrink-0">

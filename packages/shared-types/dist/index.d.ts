@@ -6,6 +6,10 @@ export type CostType = 'free' | 'paid' | 'charity';
 export type CourseLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
 export type UserRole = 'admin' | 'student' | 'instructor';
 export type CourseStatus = 'draft' | 'published' | 'archived';
+export type CourseType = 'own' | 'partner' | 'public' | 'third_party';
+export type CourseOrigin = 'platform' | 'ai_personal';
+export type CourseVisibility = 'public' | 'private' | 'unlisted';
+export type CourseInstructorRole = 'instructor' | 'mentor';
 export type ResourceType = 'pdf' | 'code' | 'link' | 'video' | 'audio';
 export type OrderStatus = 'pending' | 'paid' | 'failed' | 'expired' | 'refunded';
 export type OrderType = 'course' | 'degree';
@@ -49,13 +53,51 @@ export interface User {
     updatedAt: Date | string;
     lastLoginAt?: Date | string | null;
 }
+/**
+ * 讲师 / 导师多对多关联
+ * (prisma/schema.prisma `model CourseInstructorLink`;
+ *  API include 见 apps/api/src/modules/courses/courses.service.ts:39-63,111)
+ */
+export interface CourseInstructorLink {
+    id: string;
+    courseId: string;
+    instructorId: string;
+    role: CourseInstructorRole;
+    isPrimary: boolean;
+    /** 同 role 内的展示顺序 */
+    orderIndex: number;
+    createdAt: Date | string;
+    /** 讲师展示对象 —— API 以 courseLinks 为权威数据源 */
+    instructor?: {
+        id: string;
+        slug: string;
+        name: string;
+        nameEn?: string | null;
+        title?: string | null;
+        headline?: string | null;
+        avatarUrl?: string | null;
+        company?: string | null;
+        publishedAt?: string | null;
+    };
+}
 export interface Course {
     id: string;
     title: string;
     description: string;
     learningPoints: string;
-    instructor: string;
-    instructorId?: string | null;
+    /**
+     * 讲师展示名 —— 兼容旧字符串列;API 优先用 courseLinks 的主讲师名覆盖
+     * (apps/api/src/modules/courses/courses.service.ts:186)
+     */
+    instructor?: string | null;
+    /**
+     * 讲师 / 导师多对多关联 —— 权威数据源。
+     * 旧的死字段 `instructorId` 已于 2026-07-24 移除
+     * (prisma/schema.prisma `model Course` 注释: 「讲师/导师多对多 (替代死字段 instructorId)」)
+     */
+    courseLinks?: CourseInstructorLink[];
+    /** 讲师 ID 列表 (从 courseLinks 派生) */
+    instructorIds?: string[];
     level: CourseLevel;
     duration: string;
     thumbnail: string;
@@ -63,6 +105,15 @@ export interface Course {
     costType: CostType;
     price: number;
     status: CourseStatus;
+    courseType: CourseType;
+    visibility: CourseVisibility;
+    origin: CourseOrigin;
+    categoryId?: string | null;
+    industryId?: string | null;
+    externalUrl?: string | null;
+    sourceVideoUrl?: string | null;
+    sourcePlatform?: string | null;
+    ownerUserId?: string | null;
     createdAt: Date | string;
     updatedAt: Date | string;
 }
@@ -269,6 +320,10 @@ export interface HackathonRegistration {
     reviewNote?: string | null;
     reviewedAt?: Date | string | null;
     reviewedById?: string | null;
+    /**
+     * 报名人 —— 只有后台报名列表接口会带 (apps/api/src/modules/hackathons/hackathons.service.ts:564);
+     * 「我的报名」接口不 include user (同文件 :517-522), 因此这里必须可选
+     */
     user?: {
         id: string;
         name: string;
@@ -280,7 +335,11 @@ export interface Team {
     hackathonId: string;
     name: string;
     slogan?: string | null;
-    captainId: string;
+    /**
+     * 队伍队长。匿名访问 GET /hackathons/:id/teams 时不返回成员明细,
+     * 此时为 null —— 该端点公开可达,匿名分支刻意不下发成员信息。
+     */
+    captainId: string | null;
     createdAt: Date | string;
 }
 export interface TeamMember {
@@ -297,6 +356,10 @@ export interface Judge {
     title?: string | null;
     avatarUrl?: string | null;
     bio?: string | null;
+    /** 同角色内的展示顺序 (prisma/schema.prisma `model Judge`) */
+    orderIndex: number;
+    /** 角色: judge | advisor | host (prisma/schema.prisma `model Judge`) */
+    role: string;
 }
 export interface Submission {
     id: string;
@@ -638,7 +701,13 @@ export interface Certificate {
     updatedAt: Date | string;
     /** P1-8: 后端附带的 holderName (避免前端 join) */
     holderName?: string | null;
-    /** P1-8: 后端附带的 valid 字段 (false = 已撤销) */
+    /**
+     * 有效性标记 (false = 已撤销)。
+     * 仅公开详情接口 `GET /api/v1/certificates/:id` 返回
+     * (apps/api/src/modules/certificates/certificates.service.ts:90);
+     * 我的证书列表 `GET /api/v1/certificates` 不返回该字段 (同文件 :67-70),
+     * 所以必须可选 —— 列表页只能用 `revokedAt` 自行判断撤销态。
+     */
     valid?: boolean;
 }
 export interface VerifyCertificateResult {

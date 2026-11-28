@@ -93,8 +93,8 @@
 | POST | `/api/v1/orders/:id/pay` | 登录 | 模拟支付 —— **生产未开启**，返回 503 |
 | POST | `/api/v1/orders/:id/cancel` | 本人 | 取消未支付订单 |
 | POST | `/api/v1/orders/:id/refund` | 本人 | 模拟退款 —— **生产未开启**，返回 503 |
-| POST | `/api/v1/users/:id/grant-course` | admin | 人工开通课程访问权 |
-| POST | `/api/v1/users/:id/grant-degree` | admin | 人工开通学位访问权 |
+| POST | `/api/v1/users/:id/grant-course` | admin | 人工开通课程访问权（`courseIds` 需 UUID v4 格式，`apps/api/src/modules/users/users.dto.ts:69-74`） |
+| POST | `/api/v1/users/:id/grant-degree` | admin | 人工开通学位访问权（`degreeIds` 需 UUID v4 格式，`apps/api/src/modules/users/users.dto.ts:76-81`） |
 | POST | `/api/v1/enterprise/inquiries` | 公开（3 次/分钟） | 企业咨询表单，购买咨询的真实落点 |
 
 ## 7. 数据模型

@@ -8,6 +8,8 @@
 
 后台是黑客松唯一的编排台面。八步链路里建赛、配置报名表、审核报名、评委名单、收作品、作品评审与 `winner` 自动发证均已在后台 7 页签工作区接通；目前仍缺失「后台组队管理面板」「后台公告发布面板」「公开获奖榜单」。
 
+> **访问前提（桌面端）**：整个 `/admin/*` 由 `AdminLayout` 包裹，**视口宽度 < 768px（`< md`）时只渲染 `MobileBlocked` 拦截页**（标题「请用桌面访问」+「复制当前链接到桌面浏览器」按钮），后台内容被 `hidden md:block` 隐藏（`apps/web/src/features/admin/AdminLayout.tsx:48-49`、`apps/web/src/components/MobileBlocked.tsx:48-72`）。在手机 / 小平板上按本文档找不到入口是**设计如此**，请用桌面浏览器访问。
+
 | 阶段 | 界面入口 | 后端动作 | 可用性 |
 | --- | --- | --- | --- |
 | 1. 建赛 | `/admin/hackathons` → 基础信息 | `POST /api/v1/hackathons` | 可用 |
@@ -109,7 +111,7 @@
 
 **背后发生**：判为 `winner` 时自动给作品负责人与 `teamId` 关联的全体队员各签一张「黑客松证书」，对已持有未撤销证书的成员跳过重复通知（`hackathons.service.ts:1005-1062`）。
 
-**失败/降级态**：由于前台 `SubmissionSection` 未传 `teamId`，网页端提交的作品在发证时只有提交人本人能拿证、队友不会自动获证。
+**失败/降级态**：网页端提交的作品会自动带上 `teamId`（详情页不传该字段，由 `SubmissionSection` 回查 `GET /api/v1/hackathons/:id/teams` 找到本人所在队伍后写入新建草稿的 payload，`apps/web/src/features/hackathons/SubmissionSection.tsx:36-49,122,232`），因此队友同样能自动获证。**前提**：队伍成员关系要能查到 —— 若参赛者尚未建队 / 入队，或用了绕过前端直接调 `POST /api/v1/hackathons/:id/submissions` 的方式且未自带 `teamId`，则只有提交人本人能拿证。
 
 ## 断点与缺口
 

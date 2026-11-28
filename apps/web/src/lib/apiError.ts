@@ -18,11 +18,20 @@ import type { AxiosError } from 'axios';
 type MaybeErrorPayload = { message?: string | string[] } | undefined;
 
 /**
+ * axios / fetch 的通用英文错误串。
+ *
+ * 这些串对用户毫无意义(生产环境里最常见的是「Request failed with status code 503」),
+ * 命中时必须回落到调用方给的中文兜底文案, 而不是把英文原样弹给用户。
+ */
+const GENERIC_CLIENT_ERROR_MESSAGE =
+  /^(Request failed with status code \d+|Network Error|timeout of \d+ms exceeded|ECONNABORTED|ERR_NETWORK|ECONNREFUSED|ECONNRESET|ETIMEDOUT|socket hang up|Load failed|The Internet connection appears to be offline\.)$/i;
+
+/**
  * 从 Axios 错误 / ApiError / 普通 Error 中提取面向用户的中文错误文案。
  *
  * 优先级:
  *   1. err.response.data.message (string | string[])
- *   2. err.message
+ *   2. err.message (排除 axios/fetch 的通用英文串)
  *   3. fallbackMessage
  *
  * 之前在 useApiMutation / LoginPage / RegisterPage / BindingsPage 等 5+ 处
@@ -42,7 +51,13 @@ export function extractErrorMessage(
       return message;
     }
   }
-  if (err instanceof Error && err.message) return err.message;
+  if (
+    err instanceof Error &&
+    err.message &&
+    !GENERIC_CLIENT_ERROR_MESSAGE.test(err.message.trim())
+  ) {
+    return err.message;
+  }
   return fallbackMessage;
 }
 

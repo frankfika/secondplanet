@@ -45,6 +45,7 @@ import api from '../../lib/api';
 import { certificatesApi } from '../../lib/certificatesApi';
 import type { Certificate } from '@secondplanet/shared-types';
 import { progressApi } from '../../lib/progressApi';
+import { announceCompletion } from '../../lib/progressCelebration';
 import { createEventBuffer, learningEventsApi } from '../../lib/learningEventsApi';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -1387,6 +1388,10 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
     onSuccess: async (data, lessonId) => {
       queryClient.invalidateQueries({ queryKey: ['dashboard-progress'] });
       queryClient.invalidateQueries({ queryKey: ['my-progress'] });
+      // P1-5: 积分 / 徽章的余额页也要跟着刷新, 否则用户点完完成去「我的积分」
+      // 看到的还是旧数字。
+      queryClient.invalidateQueries({ queryKey: ['points', 'me'] });
+      queryClient.invalidateQueries({ queryKey: ['badges', 'me'] });
       // v1.4.1: 立刻上报 complete 事件(走 immediate 单条,不等 30s flush)
       // positionSec 由 VideoCenter 在切课时或刷新时上报,这里只标 complete
       learningEventsApi
@@ -1397,6 +1402,11 @@ export function PlatformLearningContainer({ courseId: routeCourseId, lessonId: r
         .catch(() => {
           /* noop */
         });
+      // P1-5: 完成瞬间给出积分 / 徽章的即时反馈。
+      // 后端 complete 响应带 pointsAwarded + newlyUnlockedBadges, 此前前端一个地方
+      // 都没读 —— 学员点完「标记完成」屏幕上零变化, 积分和徽章是「静默入账」的。
+      announceCompletion(data, showToast, { durationMs: 5000 });
+
       // v1.9-alpha.2 (batch-7 A-04 + C-05): 课程刚完成 → 弹祝贺卡片。
       // 模板化文案, 不走 LLM; 证书数量 + 相似课推荐从现成 API 拼。
       if (data.courseJustCompleted) {

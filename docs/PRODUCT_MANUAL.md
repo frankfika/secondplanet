@@ -71,8 +71,8 @@
 | `F-15` | 课程笔记与视频时间锚点跳转 | 学员 | 学习工作台「笔记」页签 | 支持关联视频秒数 `positionSec` 记笔记，点击时间戳按钮直接 seek 定位播放进度 | 已上线 |
 | `F-16` | 完课登记与积分奖励 | 学员 | 学习工作台「标记完成」/ 90% 自动触发 | 首次完成公开课课时奖励 **10 积分**；AI 私有课仅更新项目进度，不发放平台积分；`getLearningStats` 单次查询计算连续学习天数 | 已上线（信任制完课） |
 | `F-17` | 简单规则与组合规则徽章自动解锁 | 学员 | 完课/报名/实践后自动触发 | 支持单条件简单徽章（`current >= target`）与 AND/OR/NOT 嵌套 JSON 规则徽章；解锁后自动奖励对应徽章积分并去重防重领 | 已上线 |
-| `F-18` | 课程实践项目提交 | 学员 | 学习工作台「实践」页签 | 公开课程绑定的 `isActive` 实践任务支持提交 GitHub/在线演示/说明与进度查询（`take: 200`）；仅限已获课程授权学员访问 | 已上线 |
-| `F-19` | 结课证书唯一签发与公开核验 | 学员 / 游客 | `/dashboard/certificates` · `/dashboard/certificates/:id` · `/verify/:serial` | 100% 完成可见未删课时后在事务内签发（`@@unique([userId, type, refId])` 防并发重发）；撤销证书永久占位不可再生；列表下载 `.svg`，详情打印 PDF，`/verify/:serial` 免登录验真 | 已上线 |
+| `F-18` | 课程实践项目提交 | 学员 | `/courses/:id`「实践项目」页签 | 公开课程绑定的 `isActive` 实践任务支持提交 GitHub/在线演示/说明与进度查询（`take: 200`）；仅限已获课程授权学员访问。**入口在课程详情页，不在学习工作台** —— 学习工作台只有「目录 / 学习 / 导师」三个页签（`apps/web/src/features/dashboard/PlatformLearningContainer.tsx:1555`），实践项目页签见 `apps/web/src/features/courses/CourseDetailPage.tsx:557` | 已上线 |
+| `F-19` | 结课证书唯一签发与公开核验 | 学员 / 游客 | `/dashboard/certificates` · `/dashboard/certificates/:id` · `/verify/:serial` | 100% 完成可见未删课时后签发 —— **实现不在事务内**，靠 `@@unique([userId, type, refId])` 唯一键 + 撞 `P2002` 时回查既有证书 / 重取流水号重试兜底（`apps/api/src/modules/certificates/certificates.service.ts:162-230`）；撤销证书永久占位不可再生；列表下载 `.svg`，详情打印 PDF，`/verify/:serial` 免登录验真 | 已上线 |
 
 ### 3.4 微学位与授权账本（`F-20` – `F-23`）
 
@@ -93,7 +93,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `F-24` | 赛事列表与详情展示（站内/外链双模式） | 游客 / 学员 | `/hackathons` · `/hackathons/:id` | 「正在报名」「往期活动」双标签页，隐藏 `cancelled` 赛事；列表失败展示 `QueryErrorState` 重试；外链模式直达外部报名 URL | 已上线 |
 | `F-25` | 7 类字段自定义报名表与私有附件 | 参赛者 | `/hackathons/:id?register=1` | 支持单行/多行文本、单选、多选、数字、URL 与私有文件上传；草稿本地暂存，未登录自动引导回跳；`judging`/`finished`/`cancelled` 状态禁止报名与预签附件 | 已上线 |
-| `F-26` | 报名审核、取消退赛与重报重置 | 管理员 / 参赛者 | `/admin/hackathons/:id` · `/hackathons/:id` | 管理员执行 `approved`/`waitlisted`/`rejected` 审核并附评语与审计；退赛在事务内校验若所在队伍已提交作品则拦截，否则清理队员/顺延队长；取消后重报自动重置审核状态 | 已上线 |
+| `F-26` | 报名审核、取消退赛与重报重置 | 管理员 / 参赛者 | `/admin/hackathons/:id` · `/hackathons/:id` | 管理员执行 `approved`/`waitlisted`/`rejected` 审核并附评语与审计；退赛在事务内校验若所在队伍已提交作品则拦截，否则清理队员/顺延队长；取消后重报自动重置审核状态。**删除守卫**：活动只要存在任何报名记录（含已取消）、队伍或作品，`DELETE /api/v1/hackathons/:id` 即被拒绝（400），需下架请改为取消活动（`cancelled`）—— `apps/api/src/modules/hackathons/hackathons.service.ts:314-333` | 已上线 |
 | `F-27` | 邀请码、邮箱邀约与防劫持 | 参赛者 / 管理员 | `/hackathons/:id?invite=<token>` | 开启 `allowInvitations` 后可生成分享码或发送定向邮箱邀请；非管理员响应剥离 `inviteeUser` 防账号枚举；按 `token` 接受邀约强制匹配定向邮箱；可选发邀请积分 | 已上线 |
 | `F-28` | 自由组队与队员管理 | 已批准参赛者 | `/hackathons/:id` 组队区 | 已批准报名者可创建队伍、加入队伍、退出队伍，受后台 `maxTeamSize` 人数上限约束，展示队员真实姓名 | 已上线 |
 | `F-29` | 作品提交、`teamId` 自动关联与 6 态锁审 | 已批准参赛者 | `/hackathons/:id` 作品区 | 提交 DTO 严格限制仅 `draft`/`submitted`（禁止自封 `winner`）；所属队伍 `teamId` 自动透传；展示 6 种评审状态徽章，进入 `under_review`/`shortlisted`/`winner`/`rejected` 后前端隐藏编辑、后端锁死修改 | 已上线 |

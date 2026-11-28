@@ -8,6 +8,8 @@
 
 内容管理的台面分散在 4 个后台页面 + 1 个 CMS 页：课程、学位、讲师三个是业务实体页，分类/白标等是 CMS 配置。`/admin/settings` 的 13 个 tab 是文案层白标的唯一入口。
 
+> **访问前提（桌面端）**：整个 `/admin/*` 由 `AdminLayout` 包裹，**视口宽度 < 768px（`< md`）时只渲染 `MobileBlocked` 拦截页**（标题「请用桌面访问」+「复制当前链接到桌面浏览器」按钮），后台内容被 `hidden md:block` 隐藏（`apps/web/src/features/admin/AdminLayout.tsx:48-49`、`apps/web/src/components/MobileBlocked.tsx:48-72`）。在手机 / 小平板上按本文档找不到入口是**设计如此**，请用桌面浏览器访问。
+
 | 阶段 | 界面入口 | 后端动作 | 承载页面 |
 | --- | --- | --- | --- |
 | 1. 课程主体 | `/admin/courses` → 基本信息 | `POST/PATCH /api/v1/courses` | AdminCoursesPage |

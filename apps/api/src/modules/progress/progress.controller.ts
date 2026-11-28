@@ -7,6 +7,7 @@ import {
   Request,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { ProgressService } from './progress.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { UserRole } from '@prisma/client';
@@ -50,6 +51,9 @@ export class ProgressController {
 
   @Post('lessons/:lessonId/complete')
   @UseGuards(JwtAuthGuard)
+  // 高频可刷写入口:标记完成会写进度并触发积分/徽章结算,必须具名限流,
+  // 不能只靠全局兜底(medium 600/分钟)。
+  @Throttle({ short: { limit: 2, ttl: 1000 }, medium: { limit: 20, ttl: 60000 } })
   @ApiBearerAuth()
   @ApiOperation({ summary: '标记课时完成' })
   @ApiParam({ name: 'lessonId', description: '课时ID' })

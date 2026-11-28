@@ -16,7 +16,7 @@
 | 4. 标记完成 | 中栏底部「标记完成」（`apps/web/src/features/dashboard/PlatformLearningContainer.tsx:919`） | `POST /api/v1/progress/lessons/:id/complete`（`apps/api/src/modules/progress/progress.service.ts:86`） |
 | 5. AI 助教 | 右栏输入框（`apps/web/src/features/dashboard/PlatformLearningContainer.tsx:1236`） | 会话 + 流式回答，RAG 引用 `[[src:TYPE:ID:TITLE:URL]]`（`apps/api/src/modules/chat/chat.service.ts:24`） |
 | 6. 发证 | 完成响应里带 `certificate`（`apps/api/src/modules/progress/progress.service.ts:216`） | `issueCertificate`（`apps/api/src/modules/certificates/certificates.service.ts:149`） |
-| 7. 证书与验证 | `/dashboard/certificates`（`apps/web/src/router.tsx:174`） | `GET /api/v1/certificates/me`；公开页 `/verify/:serial`（`apps/web/src/router.tsx:177`） |
+| 7. 证书与验证 | `/dashboard/certificates`（`apps/web/src/router.tsx:174`） | `GET /api/v1/certificates`（**没有 `/certificates/me` 子路由** —— 我的证书列表就是根路由 `GET /api/v1/certificates`，带 `JwtAuthGuard`，`apps/api/src/modules/certificates/certificates.controller.ts:36-45`；前端调用见 `apps/web/src/lib/certificatesApi.ts:17`）；公开页 `/verify/:serial`（`apps/web/src/router.tsx:177`） |
 
 ## 1. 学习首页：从哪儿接着学
 
@@ -38,7 +38,7 @@
 
 **用户看到什么**：大纲顶部「共 N 个模块 · X / Y 课时已完成」（`apps/web/src/features/dashboard/PlatformLearningContainer.tsx:211`）；已完成课时带绿勾「已完成」（`apps/web/src/features/dashboard/PlatformLearningContainer.tsx:802`）。
 
-**背后发生**：进度来自 `GET /api/v1/progress/me`（`apps/web/src/features/dashboard/PlatformLearningContainer.tsx:1320`）；播放事件每 5 秒 push、30 秒批量 flush 到 `/api/v1/learning-events/batch`（`apps/web/src/features/dashboard/PlatformLearningContainer.tsx:586`）。
+**背后发生**：进度来自 `GET /api/v1/progress/me`（`apps/web/src/features/dashboard/PlatformLearningContainer.tsx:1320`）；播放事件每 5 秒 push、30 秒批量 flush 到 `/api/v1/learning-events/batch`（`apps/web/src/features/dashboard/PlatformLearningContainer.tsx:586`）。**免费 / 公益课还有一条隐式开通路径**：进入学习时 `courseAccess.assertCanLearn` 发现课是 free / charity，就在一个事务里 upsert 报名行（`source: 'direct'`）并写一条 `direct` 授权 —— 学员即使没点过「立即报名」也能直接进工作台（`apps/api/src/common/course-access/course-access-policy.service.ts:88-117`）。
 
 **失败/降级态**：课时被隐藏或章节已删 → 完成接口 404 `Lesson not found`（`apps/api/src/modules/progress/progress.service.ts:115`）；无访问权 → 详情接口 404。
 

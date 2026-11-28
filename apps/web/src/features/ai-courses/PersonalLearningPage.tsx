@@ -14,6 +14,8 @@ import { ProjectTutorPanel } from './ProjectTutorPanel';
 import { LearningWorkspace } from '../dashboard/components/LearningWorkspace';
 import { useLessonActivity } from './hooks/useLessonActivity';
 import { progressApi } from '../../lib/progressApi';
+import { announceCompletion } from '../../lib/progressCelebration';
+import { useToast } from '../../components/auth/Toast';
 import { learningHomeKeys } from './queryKeys';
 import { trackAiCourseEvent } from './trackAiCourseEvent';
 import { mapAiCourseError } from './aiCourseErrors';
@@ -44,6 +46,7 @@ export function PersonalLearningPage() {
   const { projectId, lessonId } = useParams<{ projectId: string; lessonId?: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { showToast } = useToast();
   const project = useQuery({ queryKey: aiCourseKeys.detail(projectId ?? ''), queryFn: () => aiCoursesApi.getProject(projectId!), enabled: Boolean(projectId) });
   const visibleLessons = project.data?.chapters.flatMap((chapter) => chapter.lessons.filter((lesson) => !lesson.isHidden && !lesson.deletedAt)) ?? [];
   const selected = visibleLessons.find((lesson) => lesson.id === lessonId);
@@ -95,6 +98,10 @@ export function PersonalLearningPage() {
       trackAiCourseEvent({ lessonId, eventType: 'personal_next_step_clicked', metadata: { projectId, action: next ? 'complete_and_continue' : 'complete_course' } });
       await queryClient.invalidateQueries({ queryKey: aiCourseKeys.detail(projectId!) });
       await queryClient.invalidateQueries({ queryKey: learningHomeKeys.all });
+      // P1-5: 完成瞬间给出积分 / 徽章反馈(AI 自建课也走同一套 complete 接口)。
+      announceCompletion(result, showToast, { durationMs: 5000 });
+      queryClient.invalidateQueries({ queryKey: ['points', 'me'] });
+      queryClient.invalidateQueries({ queryKey: ['badges', 'me'] });
       if (result.courseProgress.isCompleted) setCourseCompleted(true);
       if (next) {
         try {

@@ -48,7 +48,7 @@ export const participantApi = {
   getMyRegistration: async (id: string) =>
     (await hackathonsApi.getMyRegistration(id)) as ParticipantRegistration | null,
 
-  getTeams: async (id: string) => (await hackathonsApi.getTeams(id)) as ParticipantTeam[],
+  getTeams: async (id: string): Promise<ParticipantTeam[]> => hackathonsApi.getTeams(id),
 
   getMySubmissions: async (id: string) =>
     (await hackathonsApi.getMySubmissions(id)) as ParticipantSubmission[],

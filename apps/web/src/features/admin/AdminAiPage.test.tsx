@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '../../components/auth/Toast';
 import api from '../../lib/api';
@@ -28,9 +29,12 @@ function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  // P2-1: AdminAiPage 现在用 useSearchParams 读/写 ?tab= → 需要 Router 上下文
   return render(
     <QueryClientProvider client={queryClient}>
-      <ToastProvider><AdminAiPage /></ToastProvider>
+      <MemoryRouter initialEntries={['/admin/ai']}>
+        <ToastProvider><AdminAiPage /></ToastProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

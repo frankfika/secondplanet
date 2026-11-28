@@ -123,3 +123,57 @@ describe('OrderDetailPage', () => {
     expect(await screen.findByText('退款已完成（退款金额 ¥190.00）, 学习权限已收回')).toBeInTheDocument();
   });
 });
+
+/**
+ * P2-4: 订单的错误提示之前直接用 err.message ——
+ * 生产环境会弹「Request failed with status code 503」这种英文串。
+ * 现在统一走 extractErrorMessage(err, 中文兜底)。
+ */
+describe('OrderDetailPage 错误文案 (P2-4)', () => {
+  it('支付失败 → 展示后端返回的中文 message', async () => {
+    mockGet.mockResolvedValue(baseOrder);
+    mockPay.mockRejectedValue({ response: { status: 400, data: { message: '订单状态不允许支付' } } });
+    renderOrderDetail(true);
+
+    fireEvent.click(await screen.findByRole('button', { name: '立即支付' }));
+
+    expect(await screen.findByText('订单状态不允许支付')).toBeInTheDocument();
+    expect(screen.queryByText(/Request failed with status code/)).toBeNull();
+  });
+
+  it('取消失败 → 展示后端返回的中文 message', async () => {
+    mockGet.mockResolvedValue(baseOrder);
+    mockCancel.mockRejectedValue({ response: { status: 409, data: { message: '订单已开始支付，无法取消' } } });
+    renderOrderDetail(true);
+
+    fireEvent.click(await screen.findByRole('button', { name: /取消订单/ }));
+    fireEvent.click(await screen.findByRole('button', { name: '确认取消' }));
+
+    expect(await screen.findByText('订单已开始支付，无法取消')).toBeInTheDocument();
+  });
+
+  it('退款失败 → 展示后端返回的中文 message', async () => {
+    mockGet.mockResolvedValue({ ...baseOrder, status: 'paid' });
+    mockRefund.mockRejectedValue({ response: { status: 500, data: { message: '退款通道异常' } } });
+    renderOrderDetail(true);
+
+    fireEvent.click(await screen.findByRole('button', { name: '申请退款' }));
+    fireEvent.click(await screen.findByRole('button', { name: '确认退款' }));
+
+    expect(await screen.findByText('退款通道异常')).toBeInTheDocument();
+  });
+
+  it('后端只给了状态码没给 message(503) → 走中文兜底, 不弹英文 axios 串', async () => {
+    mockGet.mockResolvedValue(baseOrder);
+    mockPay.mockRejectedValue({
+      response: { status: 503, data: {} },
+      message: 'Request failed with status code 503',
+    });
+    renderOrderDetail(true);
+
+    fireEvent.click(await screen.findByRole('button', { name: '立即支付' }));
+
+    expect(await screen.findByText('支付失败，请稍后重试')).toBeInTheDocument();
+    expect(screen.queryByText(/Request failed with status code/)).toBeNull();
+  });
+});

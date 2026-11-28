@@ -4,7 +4,10 @@ import { ForbiddenException } from '@nestjs/common';
 import { HackathonsController } from './hackathons.controller';
 import { HackathonsService } from './hackathons.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { SubmissionStatus } from '@prisma/client';
+import { OptionalJwtAuthGuard } from '../../common/guards/optional-jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { ROLES_KEY } from '../../common/decorators/roles.decorator';
+import { SubmissionStatus, UserRole } from '@prisma/client';
 
 /**
  * P1-3: 黑客松评审链路此前只有 service 没有 controller 路由,
@@ -137,17 +140,44 @@ describe('HackathonsController — 评委名单路由 (P1-4)', () => {
     }
   });
 
-  it('该活动的评委(judges.userId 命中)可以管理评委名单', async () => {
+  it('该活动的评委(judges.userId 命中)只保留只读权限: 可 list, 不可增删改', async () => {
     (service.listJudges as jest.Mock).mockResolvedValue([
       { id: 'j1', name: '评委 A', userId: 'judge-1' },
     ]);
-    (service.addJudge as jest.Mock).mockResolvedValue({ id: 'j2', name: '评委 B' });
 
     const judgeReq = { user: { userId: 'judge-1', role: 'instructor' } };
+    // 只读: 评委仍可查看名单
     await expect(controller.listJudges('h1', judgeReq)).resolves.toHaveLength(1);
+
+    // P0-01: 写操作收窄为 admin-only —— 评委不能再把任意账号绑成评委
     await expect(
       controller.addJudge('h1', { name: '评委 B' } as never, judgeReq),
-    ).resolves.toEqual({ id: 'j2', name: '评委 B' });
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      controller.updateJudge('h1', 'j1', { name: '评委 B' } as never, judgeReq),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(controller.removeJudge('h1', 'j1', judgeReq)).rejects.toThrow(ForbiddenException);
+
+    expect(service.addJudge).not.toHaveBeenCalled();
+    expect(service.updateJudge).not.toHaveBeenCalled();
+    expect(service.removeJudge).not.toHaveBeenCalled();
+  });
+
+  // P0-01: 路由层同样把写接口锁到 admin (RolesGuard + @Roles(admin))
+  it('评委名单的写接口挂在 RolesGuard 且要求 admin 角色', () => {
+    for (const method of ['addJudge', 'updateJudge', 'removeJudge'] as const) {
+      const handler = HackathonsController.prototype[method];
+      const guards = Reflect.getMetadata('__guards__', handler);
+      expect(guards).toContain(RolesGuard);
+      expect(Reflect.getMetadata(ROLES_KEY, handler)).toEqual([UserRole.admin]);
+    }
+    // 只读接口保持"admin 或该活动评委"
+    const listGuards = Reflect.getMetadata(
+      '__guards__',
+      HackathonsController.prototype.listJudges,
+    );
+    expect(listGuards).toContain(JwtAuthGuard);
+    expect(listGuards).not.toContain(RolesGuard);
   });
 
   it('既不是 admin 也不是该活动评委时抛 Forbidden(不吞异常)', async () => {
@@ -166,5 +196,80 @@ describe('HackathonsController — 评委名单路由 (P1-4)', () => {
     ).rejects.toThrow(ForbiddenException);
 
     expect(service.addJudge).not.toHaveBeenCalled();
+  });
+});
+
+// ==========================================================================
+// P2-01: 高频可刷写入口的具名限流器
+// ==========================================================================
+describe('HackathonsController — 限流器 (P2-01)', () => {
+  it('报名 / 创建作品 两个写入口挂了 short+medium 具名限流', () => {
+    const cases: Array<[string, number, number]> = [
+      ['register', 2, 1000],
+      ['createSubmission', 2, 1000],
+    ];
+    for (const [method, limit, ttl] of cases) {
+      const handler = (HackathonsController.prototype as never as Record<string, object>)[method];
+      expect(Reflect.getMetadata('THROTTLER:LIMITshort', handler)).toBe(limit);
+      expect(Reflect.getMetadata('THROTTLER:TTLshort', handler)).toBe(ttl);
+      expect(Reflect.getMetadata('THROTTLER:LIMITmedium', handler)).toBe(20);
+      expect(Reflect.getMetadata('THROTTLER:TTLmedium', handler)).toBe(60000);
+    }
+  });
+});
+
+// ==========================================================================
+// P2-03: 队伍列表按请求者身份收窄
+// ==========================================================================
+describe('HackathonsController — 队伍列表 (P2-03)', () => {
+  const service = {
+    getTeams: jest.fn(),
+  } as unknown as HackathonsService;
+
+  let controller: HackathonsController;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [HackathonsController],
+      providers: [
+        { provide: HackathonsService, useValue: service },
+        { provide: Reflector, useValue: new Reflector() },
+      ],
+    }).compile();
+    controller = module.get<HackathonsController>(HackathonsController);
+  });
+
+  it('匿名访问时把 undefined 身份传给 service(触发最小字段分支)', async () => {
+    (service.getTeams as jest.Mock).mockResolvedValue([
+      {
+        id: 't1',
+        hackathonId: 'h1',
+        name: '队伍 A',
+        slogan: null,
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        memberCount: 3,
+        captainId: null,
+        members: [],
+      },
+    ]);
+
+    await expect(controller.getTeams('h1', undefined)).resolves.toHaveLength(1);
+    expect(service.getTeams).toHaveBeenCalledWith('h1', undefined);
+  });
+
+  it('已登录访问时把 userId 传给 service(返回成员明细)', async () => {
+    (service.getTeams as jest.Mock).mockResolvedValue([
+      { id: 't1', name: '队伍 A', memberCount: 1, captainId: 'u1', members: [{ id: 'tm-1' }] },
+    ]);
+
+    await controller.getTeams('h1', { user: { userId: 'u1' } });
+    expect(service.getTeams).toHaveBeenCalledWith('h1', 'u1');
+  });
+
+  it('队伍列表仍然公开可达(挂的是 OptionalJwtAuthGuard, 不是 JwtAuthGuard)', () => {
+    const guards = Reflect.getMetadata('__guards__', HackathonsController.prototype.getTeams);
+    expect(guards).toContain(OptionalJwtAuthGuard);
+    expect(guards).not.toContain(JwtAuthGuard);
   });
 });

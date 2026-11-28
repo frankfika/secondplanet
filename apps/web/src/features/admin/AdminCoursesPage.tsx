@@ -19,7 +19,7 @@
  * v1.3.0 起:资源管理从「课程级 P2 占位 tab」迁到「课时面板内」,因为 Resource model 是 lesson 级。
  * v1.4.0 起 (2026-08-04): 新增 instructors tab (讲师体系 e35d526 全链路)
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -89,6 +89,9 @@ function CourseListView({
   const [isImporting, setIsImporting] = useState(false);
   const [importUrl, setImportUrl] = useState('');
   const [batchUrls, setBatchUrls] = useState('');
+  // P2-3 a11y: 导入区两个原生控件的可访问名(label 关联, 不改视觉)
+  const importUrlId = useId();
+  const batchUrlsId = useId();
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -274,7 +277,11 @@ function CourseListView({
             系统会自动抓取标题、封面、作者，并通过 AI 生成描述、学习要点、难度和标签，作为草稿保存，需审核后发布。
           </p>
           <div className="flex flex-col md:flex-row gap-2">
+            <label htmlFor={importUrlId} className="sr-only">
+              课程导入链接
+            </label>
             <input
+              id={importUrlId}
               type="url"
               value={importUrl}
               onChange={(e) => setImportUrl(e.target.value)}
@@ -311,7 +318,11 @@ function CourseListView({
             <h4 className="text-sm font-semibold text-neutral-900 mb-2">
               批量导入（一次最多 20 条）
             </h4>
+            <label htmlFor={batchUrlsId} className="sr-only">
+              批量导入链接（每行一条）
+            </label>
             <textarea
+              id={batchUrlsId}
               value={batchUrls}
               onChange={(e) => setBatchUrls(e.target.value)}
               placeholder={'https://www.youtube.com/watch?v=...\nhttps://www.bilibili.com/video/BV...\n（每行一条 URL）'}
@@ -380,8 +391,11 @@ function CourseListView({
               onChange={(v) => setForm({ ...form, title: v })}
             />
             <div>
-              <AdminLabel>{t('admin.courses.field.instructor', '主讲讲师')}</AdminLabel>
+              <AdminLabel htmlFor="admin-course-instructor-select">
+                {t('admin.courses.field.instructor', '主讲讲师')}
+              </AdminLabel>
               <select
+                id="admin-course-instructor-select"
                 required
                 value={form.instructorId}
                 onChange={(e) => setForm({ ...form, instructorId: e.target.value })}
@@ -869,6 +883,8 @@ function DegreeMembershipSection({ courseId }: { courseId: string }) {
   const { courseQuery } = useCourseEdit(courseId);
   const [degreeSearch, setDegreeSearch] = useState('');
   const [pendingAdd, setPendingAdd] = useState<string | null>(null);
+  // P2-3 a11y: 学位搜索框的可访问名
+  const degreeSearchId = useId();
 
   const linkedDegrees = courseQuery.data?.degreeCourses ?? [];
 
@@ -960,7 +976,11 @@ function DegreeMembershipSection({ courseId }: { courseId: string }) {
       )}
 
       <div>
+        <label htmlFor={degreeSearchId} className="sr-only">
+          搜索学位
+        </label>
         <input
+          id={degreeSearchId}
           type="text"
           value={degreeSearch}
           onChange={(e) => setDegreeSearch(e.target.value)}
@@ -1014,6 +1034,8 @@ function ChaptersTab({ courseId }: { courseId: string }) {
   const [activeLesson, setActiveLesson] = useState<{ chapterId: string; lesson: ChapterLesson } | null>(null);
   const [newChapterTitle, setNewChapterTitle] = useState('');
   const [mobileChaptersOpen, setMobileChaptersOpen] = useState(false);
+  // P2-3 a11y: 新模块标题输入框的可访问名
+  const newChapterTitleId = useId();
 
   const chapters = chaptersQuery.data ?? [];
 
@@ -1073,7 +1095,11 @@ function ChaptersTab({ courseId }: { courseId: string }) {
         <div className="p-3.5 border-b border-neutral-200/80">
           <h3 className="text-sm font-semibold text-neutral-900 mb-2.5">课程模块</h3>
           <div className="flex items-center gap-1.5">
+            <label htmlFor={newChapterTitleId} className="sr-only">
+              新模块标题
+            </label>
             <input
+              id={newChapterTitleId}
               value={newChapterTitle}
               onChange={(e) => setNewChapterTitle(e.target.value)}
               placeholder="新模块标题"
@@ -1208,6 +1234,8 @@ function ChaptersTab({ courseId }: { courseId: string }) {
 function NewLessonRow({ chapterId: _chapterId, onAdd }: { chapterId: string; onAdd: (title: string) => void }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
+  // P2-3 a11y: 每个章节一行, 用 useId 保证 id 不重复
+  const titleId = useId();
   if (!open) {
     return (
       <button
@@ -1221,7 +1249,11 @@ function NewLessonRow({ chapterId: _chapterId, onAdd }: { chapterId: string; onA
   }
   return (
     <div className="flex items-center gap-1 p-1">
+      <label htmlFor={titleId} className="sr-only">
+        新课时标题
+      </label>
       <input
+        id={titleId}
         autoFocus
         value={title}
         onChange={(e) => setTitle(e.target.value)}
@@ -1274,6 +1306,10 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
     url: '',
     type: 'pdf',
   });
+  // P2-3 a11y: 附加资源表单的三个控件(每个课时一份, 用 useId 保证 id 不重复)
+  const resourceTitleId = useId();
+  const resourceTypeId = useId();
+  const resourceUrlId = useId();
 
   useEffect(() => {
     setTitle(lesson.title);
@@ -1404,14 +1440,22 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
         {addingResource && (
           <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 mb-3 space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              <label htmlFor={resourceTitleId} className="sr-only">
+                资源标题
+              </label>
               <input
+                id={resourceTitleId}
                 autoFocus
                 value={newResource.title}
                 onChange={(e) => setNewResource({ ...newResource, title: e.target.value })}
                 placeholder="资源标题"
                 className={ADMIN_INPUT_CLASS}
               />
+              <label htmlFor={resourceTypeId} className="sr-only">
+                资源类型
+              </label>
               <select
+                id={resourceTypeId}
                 value={newResource.type}
                 onChange={(e) => setNewResource({ ...newResource, type: e.target.value as ResourceType })}
                 className={ADMIN_INPUT_CLASS}
@@ -1422,7 +1466,11 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
                 <option value="video">视频</option>
                 <option value="audio">音频</option>
               </select>
+              <label htmlFor={resourceUrlId} className="sr-only">
+                资源链接
+              </label>
               <input
+                id={resourceUrlId}
                 value={newResource.url}
                 onChange={(e) => setNewResource({ ...newResource, url: e.target.value })}
                 placeholder="https://..."

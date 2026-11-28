@@ -25,6 +25,7 @@ import { PageHeader } from '../../../components/ui/PageHeader';
 import { LazyImage } from '../../../components/ui/LazyImage';
 import { QueryErrorState } from '../../../components/QueryErrorState';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { extractErrorMessage } from '../../../lib/apiError';
 import type { OrderType } from '@secondplanet/shared-types';
 import { cn } from '../../../lib/cn';
 import { useEnum } from '../../../lib/cms';
@@ -58,7 +59,7 @@ export function OrderDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['course'] });
       queryClient.invalidateQueries({ queryKey: ['degree'] });
     },
-    onError: (err: Error) => showToast(err.message || '支付失败', 'error'),
+    onError: (err: unknown) => showToast(extractErrorMessage(err, '支付失败，请稍后重试'), 'error'),
   });
 
   const cancelMutation = useMutation({
@@ -67,7 +68,7 @@ export function OrderDetailPage() {
       showToast('订单已取消', 'success');
       queryClient.invalidateQueries({ queryKey: ['orders'] });
     },
-    onError: (err: Error) => showToast(err.message || '取消失败', 'error'),
+    onError: (err: unknown) => showToast(extractErrorMessage(err, '取消失败，请稍后重试'), 'error'),
   });
 
   const refundMutation = useMutation({
@@ -85,7 +86,7 @@ export function OrderDetailPage() {
       queryClient.invalidateQueries({ queryKey: ['course'] });
       queryClient.invalidateQueries({ queryKey: ['degree'] });
     },
-    onError: (err: Error) => showToast(err.message || '退款失败', 'error'),
+    onError: (err: unknown) => showToast(extractErrorMessage(err, '退款失败，请稍后重试'), 'error'),
   });
 
   // 资金相关不可逆操作: 二次确认(ConfirmDialog 自带防双击)

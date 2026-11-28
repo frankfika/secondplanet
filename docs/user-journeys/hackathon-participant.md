@@ -71,7 +71,7 @@
 
 **用户目标**：把作品交上去并确认已被接收。
 
-**操作步骤**：1) 审核通过后详情页 `#participation` 下方同时出现「我的作品」section（`HackathonDetailPage.tsx` 已自动传入当前用户所属队伍的 `teamId`）；2) 点「新建草稿」，填作品标题、介绍、演示/仓库/视频三个链接，上传私有附件（`apps/web/src/features/hackathons/SubmissionSection.tsx`）；3) 点「保存草稿」；4) 在作品卡片上点「提交作品」。
+**操作步骤**：1) 审核通过后详情页 `#participation` 下方同时出现「我的作品」section（`HackathonDetailPage.tsx:341-344` 渲染 `<SubmissionSection>` 时**并不传** `teamId`；`SubmissionSection` 自己回查 `GET /api/v1/hackathons/:id/teams` 找到本人所在队伍后，把 `teamId` 写进新建草稿的 payload —— `apps/web/src/features/hackathons/SubmissionSection.tsx:36-49,122,232`）；2) 点「新建草稿」，填作品标题、介绍、演示/仓库/视频三个链接，上传私有附件（`apps/web/src/features/hackathons/SubmissionSection.tsx`）；3) 点「保存草稿」；4) 在作品卡片上点「提交作品」。
 
 **用户看到什么**：标题和介绍带红色星号，缺一个报「请填写作品标题」「请填写作品介绍」并聚焦。卡片左上角完整展示 6 种状态徽章（草稿 / 已提交 / 评审中 / 已获奖 / 未入选等）；进入 `under_review` / `winner` / `rejected` 后前端自动隐藏/锁定编辑与提交按钮。附件行可「下载附件」。
 
@@ -87,7 +87,7 @@
 
 **用户看到什么**：详情页在提交区之下只有「活动说明」「规则与交付」「公告」「奖项说明」四块（`HackathonDetailPage.tsx:348-404`）。「奖项说明」是组织者事先写好的奖品描述，不是最终获奖名单。
 
-**背后发生**：判为 `winner` 时后端给作品负责人和 `teamId` 关联的全体队员各签一张「黑客松证书」并发通知，对已持有效证书成员跳过重复通知（`hackathons.service.ts:1005-1062`）。`HackathonDetailPage` 已向 `SubmissionSection` 自动透传当前用户所在队伍 `teamId`，网页端提交的团队作品判为 `winner` 时，全体队员均可自动获得证书。
+**背后发生**：判为 `winner` 时后端给作品负责人和 `teamId` 关联的全体队员各签一张「黑客松证书」并发通知，对已持有效证书成员跳过重复通知（`hackathons.service.ts:1005-1062`）。网页端提交的作品会自动带上所属队伍 `teamId`（详情页不传，由 `SubmissionSection` 回查 `GET /api/v1/hackathons/:id/teams` 得到本人队伍后写入 payload，`apps/web/src/features/hackathons/SubmissionSection.tsx:36-49,122,232`），所以团队作品判为 `winner` 时全体队员均可自动获得证书。
 
 **失败/降级态**：详情页看不到公开榜单，参赛者需去通知中心或 `/dashboard/certificates` 查看个人获奖结果，或依赖组织者在公告中公布名单。
 
@@ -101,7 +101,7 @@
 | 列表只有 2 个 tab | 信息架构 | `apps/web/src/features/hackathons/HackathonListPage.tsx:17-20,45-49` | `upcoming` 与 `active` 混在「正在报名」里，无「评审中」独立筛选 |
 | 审核结论可能收不到 | 降级吞错 | `apps/api/src/modules/hackathons/hackathons.service.ts:618-623` | 通知发送失败只写日志，学员不知审核结果 |
 
-> **近期收口**：详情页已挂回 `TeamSection` 组队区、补齐 `HackathonInviteDrawer` 邀请流与定向邮箱防抢领、`HackathonListPage` 补充 `QueryErrorState` 错误重试、`cancelRegistration` 增加已提交作品锁定与自动退队，并已解决 `SubmissionSection` 自动透传 `teamId`、6 态评审状态徽章展示及审后前端编辑锁（与服务端状态锁对齐）。
+> **近期收口**：详情页已挂回 `TeamSection` 组队区、补齐 `HackathonInviteDrawer` 邀请流与定向邮箱防抢领、`HackathonListPage` 补充 `QueryErrorState` 错误重试、`cancelRegistration` 增加已提交作品锁定与自动退队，并已解决作品自动带 `teamId`（由 `SubmissionSection` 回查队伍后写入 payload）、6 态评审状态徽章展示及审后前端编辑锁（与服务端状态锁对齐）。
 
 ## 相关文档
 

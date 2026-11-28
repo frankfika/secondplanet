@@ -37,7 +37,7 @@
 
 **用户看到什么**：成功步有绿勾图标，标题「报名成功」，两个按钮「稍后」与「开始学习」（`apps/web/src/features/degrees/PurchaseModal.tsx:295`）。
 
-**背后发生**：报名行与授权账本在同一事务内 upsert，避免报名行与授权不一致的半成品（`apps/api/src/modules/orders/orders.service.ts:93`）。学位免费报名是「学位报名 + 旗下课程报名 + 授权」同事务（`apps/api/src/modules/orders/orders.service.ts:144`）。首次免费报名会触发徽章检查（fire-and-forget，失败不回滚，`apps/api/src/modules/enrollments/enrollments.service.ts:83`）。
+**背后发生**：报名行与授权账本在同一事务内 upsert，避免报名行与授权不一致的半成品（`apps/api/src/modules/orders/orders.service.ts:93`）。学位免费报名是「学位报名 + 旗下课程报名 + 授权」同事务（`apps/api/src/modules/orders/orders.service.ts:144`）。首次免费报名会触发徽章检查（fire-and-forget，失败不回滚，`apps/api/src/modules/enrollments/enrollments.service.ts:83`）。**免费 / 公益课还有第二条开通路径**：学员不点「立即报名」而直接进学习工作台时，`courseAccess.assertCanLearn` 会在同一个事务里 upsert 报名行（`source: 'direct'`）并写一条 `direct` 授权（`apps/api/src/common/course-access/course-access-policy.service.ts:88-117`）—— 隐式报名同样落库，只是不经过订单接口。
 
 **失败/降级态**：重复报名 → 409 `Already enrolled`（`apps/api/src/modules/orders/orders.service.ts:90`）；订单创建失败 → 弹窗内红色提示「操作失败，请稍后重试」（`apps/web/src/features/degrees/PurchaseModal.tsx:271`），状态退回 `confirm` 步（`apps/web/src/features/degrees/PurchaseModal.tsx:137`）。
 
@@ -51,7 +51,9 @@
 
 **背后发生**：咨询接口公开但限流 `short: 1/10s`、`medium: 3/分钟`（`apps/api/src/modules/enterprise/enterprise.controller.ts:24`）。管理员直授记为 `source='direct'` 的授权，后续订单退款只撤订单那条，不会把管理员给的访问权收走（`apps/api/src/modules/users/users.service.ts:371,408`）。
 
-**失败/降级态**：咨询提交失败 toast 显示服务端 message，兜底「提交失败，请稍后再试」（`apps/web/src/features/enterprise/EnterprisePage.tsx:231`）；超限流返回 429。
+**失败/降级态**：咨询提交失败 toast 显示服务端 message，兜底「提交失败,请稍后再试」（`apps/web/src/features/enterprise/EnterprisePage.tsx:231`）；超限流返回 429。管理员在「授权新课程」/「开通学位」里填的 ID **必须是 UUID v4 格式的课程 / 学位 ID** —— `grant-course` 的 `courseIds` 与 `grant-degree` 的 `degreeIds` 都走 `@IsUUID('4', { each: true })` 校验（`apps/api/src/modules/users/users.dto.ts:69-81`），格式不对返回 400。
+
+> **访问前提（桌面端）**：管理员在 `/admin/users` 开通时，视口宽度 < 768px（`< md`）会被 `AdminLayout` 的 `MobileBlocked` 拦截页挡住（标题「请用桌面访问」），后台内容被 `hidden md:block` 隐藏（`apps/web/src/features/admin/AdminLayout.tsx:48-49`、`apps/web/src/components/MobileBlocked.tsx:48-72`）—— 手机上找不到「授权新课程 / 开通学位」入口是设计如此。
 
 ## 3. 订单列表：待支付 / 已支付 / 已取消 / 已退款
 

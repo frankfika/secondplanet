@@ -18,6 +18,7 @@ import {
   ArrowUpRight,
   Award,
   Star,
+  CircleAlert,
   CheckCircle2 as CheckIcon,
   Clock3,
   MessageSquare,
@@ -35,6 +36,9 @@ import { Tabs, TabPanel } from '../../components/ui/Tabs';
 import { CourseCoverArt } from '../home/WorkspaceCovers';
 import { parseCourseTags, parseStringList } from '../../lib/courseTags';
 import { isDirectVideoUrl, normalizeEmbeddedVideoUrl } from '../../lib/videoUrl';
+import { extractErrorMessage } from '../../lib/apiError';
+import { buildCompletionCelebration, type CompletionReward } from '../../lib/progressCelebration';
+import { PracticeSubmissionForm } from './PracticeSubmissionForm';
 import type { PracticeCompletion, PracticeProject } from '@secondplanet/shared-types';
 
 interface CourseInstructorLink {
@@ -102,7 +106,8 @@ interface Resource {
 
 interface Toast {
   id: number;
-  type: 'points' | 'badge';
+  /** points = 积分奖励 / badge = 徽章解锁 / success = 通用成功提示 / error = 失败提示 */
+  type: 'points' | 'badge' | 'success' | 'error';
   message: string;
 }
 
@@ -150,6 +155,27 @@ export function CourseDetailPage() {
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [purchaseOpen, setPurchaseOpen] = useState(false);
+
+  // 页面内 toast(积分 / 徽章 / 成功提示)。3 秒后自动消失。
+  const pushToast = (type: Toast['type'], message: string) => {
+    const toastId = Date.now() + Math.floor(Math.random() * 1000);
+    setToasts((prev) => [...prev, { id: toastId, type, message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== toastId));
+    }, 3000);
+  };
+
+  // P1-5: 完成课时 / 实践项目后的积分与徽章庆祝提示。
+  const celebrate = (result: CompletionReward | null | undefined, fallbackMessage?: string) => {
+    const messages = buildCompletionCelebration(result);
+    if (messages.length === 0) {
+      if (fallbackMessage) pushToast('success', fallbackMessage);
+      return;
+    }
+    for (const message of messages) {
+      pushToast(message.includes('徽章') ? 'badge' : 'points', message);
+    }
+  };
 
   const { data: course, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['course', id],
@@ -210,10 +236,23 @@ export function CourseDetailPage() {
   });
 
   const completePracticeMutation = useMutation({
-    mutationFn: (projectId: string) => practicesApi.completeProject(projectId, {}),
-    onSuccess: () => {
+    // P1-3: 之前固定传空对象 —— 学员的成果链接/说明被整个丢掉。
+    // 契约 CompletePracticeRequest 本来就有 submissionUrl / notes, 现在真传上去。
+    mutationFn: (input: { projectId: string; submissionUrl?: string; notes?: string }) =>
+      practicesApi.completeProject(input.projectId, {
+        ...(input.submissionUrl ? { submissionUrl: input.submissionUrl } : {}),
+        ...(input.notes ? { notes: input.notes } : {}),
+      }),
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['practices', 'progress', id] });
-      queryClient.invalidateQueries({ queryKey: ['my-badges'] });
+      queryClient.invalidateQueries({ queryKey: ['badges', 'me'] });
+      queryClient.invalidateQueries({ queryKey: ['points', 'me'] });
+      // P1-5: 实践项目完成接口目前不返回积分/徽章(后端是 fire-and-forget 发奖),
+      // 所以按「有就用、没有就退回一句完成提示」处理 —— 后端补上字段这里自动生效。
+      celebrate(result as CompletionReward, '实践项目已标记完成');
+    },
+    onError: (err: unknown) => {
+      pushToast('error', extractErrorMessage(err, '提交成果失败，请稍后重试'));
     },
   });
 
@@ -228,27 +267,12 @@ export function CourseDetailPage() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['my-progress'] });
       queryClient.invalidateQueries({ queryKey: ['course-progress', id] });
-      queryClient.invalidateQueries({ queryKey: ['my-points'] });
-      queryClient.invalidateQueries({ queryKey: ['my-badges'] });
+      queryClient.invalidateQueries({ queryKey: ['points', 'me'] });
+      queryClient.invalidateQueries({ queryKey: ['badges', 'me'] });
       queryClient.invalidateQueries({ queryKey: ['enrollments', 'me'] });
 
-      const newToasts: Toast[] = [];
-      if (data.pointsAwarded > 0) {
-        newToasts.push({ id: Date.now(), type: 'points', message: `+${data.pointsAwarded} 积分` });
-      }
-      data.newlyUnlockedBadges.forEach((badge, idx) => {
-        newToasts.push({
-          id: Date.now() + idx + 1,
-          type: 'badge',
-          message: `解锁徽章「${badge.name}」`,
-        });
-      });
-      if (newToasts.length > 0) {
-        setToasts((prev) => [...prev, ...newToasts]);
-        setTimeout(() => {
-          setToasts((prev) => prev.filter((t) => !newToasts.find((nt) => nt.id === t.id)));
-        }, 3000);
-      }
+      // P1-5: 积分 / 徽章庆祝提示(文案统一走 progressCelebration)
+      celebrate(data);
     },
   });
 
@@ -1047,15 +1071,31 @@ export function CourseDetailPage() {
                             >
                               打开项目 ↗
                             </a>
-                            {!completed && (
-                              <button
-                                type="button"
-                                onClick={() => completePracticeMutation.mutate(project.id)}
-                                disabled={completePracticeMutation.isPending}
-                                className="inline-flex h-9 items-center rounded-full bg-neutral-900 text-neutral-0 px-4 text-xs font-semibold hover:bg-neutral-800 transition-colors disabled:opacity-50"
-                              >
-                                标记完成
-                              </button>
+                            {completed ? (
+                              completion?.submissionUrl ? (
+                                <a
+                                  href={completion.submissionUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex h-9 items-center rounded-full border border-brand-300 bg-brand-50 text-brand-900 px-4 text-xs font-medium hover:bg-brand-100 transition-colors"
+                                >
+                                  查看已提交成果 ↗
+                                </a>
+                              ) : null
+                            ) : (
+                              /* P1-3: 成果提交表单(链接 + 说明)—— 契约里一直有这两个字段,
+                                 之前前端从不用, 学员无处交作业。 */
+                              <div className="w-full basis-full pt-1">
+                                <PracticeSubmissionForm
+                                  projectTitle={project.title}
+                                  defaultUrl={completion?.submissionUrl ?? ''}
+                                  defaultNotes={completion?.notes ?? ''}
+                                  submitting={completePracticeMutation.isPending}
+                                  onSubmit={(payload) =>
+                                    completePracticeMutation.mutate({ projectId: project.id, ...payload })
+                                  }
+                                />
+                              </div>
                             )}
                           </>
                         )}
@@ -1091,11 +1131,23 @@ export function CourseDetailPage() {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`flex items-center gap-2 px-4 py-3 rounded-xl border border-neutral-200 shadow-lg animate-in fade-in slide-in-from-right duration-300 ${
-              toast.type === 'points' ? 'bg-neutral-900 text-neutral-0' : 'bg-neutral-0 text-neutral-900'
+            className={`flex items-center gap-2 px-4 py-3 rounded-xl border shadow-lg animate-in fade-in slide-in-from-right duration-300 ${
+              toast.type === 'points'
+                ? 'bg-neutral-900 text-neutral-0 border-neutral-900'
+                : toast.type === 'error'
+                  ? 'bg-danger-100 text-danger-700 border-danger-500/30'
+                  : 'bg-neutral-0 text-neutral-900 border-neutral-200'
             }`}
           >
-            {toast.type === 'points' ? <Star className="w-4 h-4" /> : <Award className="w-4 h-4" />}
+            {toast.type === 'points' ? (
+              <Star className="w-4 h-4" />
+            ) : toast.type === 'badge' ? (
+              <Award className="w-4 h-4" />
+            ) : toast.type === 'error' ? (
+              <CircleAlert className="w-4 h-4" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4" />
+            )}
             <span className="text-sm font-semibold tracking-tight">{toast.message}</span>
           </div>
         ))}

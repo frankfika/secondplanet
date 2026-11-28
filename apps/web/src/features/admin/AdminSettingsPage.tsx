@@ -10,7 +10,7 @@
  *   - 9 个 ListCrudTab saveEdit / createRow / removeRow / toggleActive 改 useApiMutation
  *   - ListCrudTab 删除用 ConfirmDialog 二次确认
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Settings as SettingsIcon,
@@ -51,6 +51,14 @@ const SETTINGS_INPUT_CLASS =
 
 const INLINE_INPUT_CLASS =
   'rounded-xl border border-neutral-200 bg-neutral-0 px-2.5 py-1.5 text-xs text-neutral-900 placeholder:text-neutral-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-colors';
+
+/**
+ * P2-3 a11y: 把任意业务 key 变成能安全放进 HTML id 的片段
+ * (key 里可能有空格 / 中文 / 点号)。
+ */
+function idSafe(raw: string): string {
+  return String(raw).replace(/[^A-Za-z0-9_-]+/g, '-');
+}
 
 // =============================================================
 // 局部类型 —— admin CMS 各 list 接口的行形状
@@ -228,6 +236,9 @@ function GlobalSettingsTab() {
   });
   const [siteDraft, setSiteDraft] = useState<Record<string, unknown>>({});
   const [appDraft, setAppDraft] = useState<Record<string, unknown>>({});
+  // P2-3 a11y: 「新增 key」输入框的可访问名
+  const newSiteKeyId = useId();
+  const newAppKeyId = useId();
   const [appKeys, setAppKeys] = useState<string[]>([]);
   const [siteKeys, setSiteKeys] = useState<string[]>([]);
   const [newSiteKey, setNewSiteKey] = useState('');
@@ -433,7 +444,11 @@ function GlobalSettingsTab() {
             <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
               <h4 className="text-sm font-semibold text-neutral-900">站点设置 (Site Settings)</h4>
               <div className="flex items-center gap-2">
+                <label htmlFor={newSiteKeyId} className="sr-only">
+                  新增站点设置 key
+                </label>
                 <input
+                  id={newSiteKeyId}
                   value={newSiteKey}
                   onChange={(e) => setNewSiteKey(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addSiteKey())}
@@ -457,7 +472,11 @@ function GlobalSettingsTab() {
                 {siteKeys.map((k) => (
                   <div key={k} className="grid grid-cols-1 md:grid-cols-[200px_1fr_auto_auto] gap-2 items-start">
                     <code className="text-xs font-mono font-semibold text-neutral-900 break-all pt-2">{k}</code>
+                    <label htmlFor={`admin-settings-site-value-${idSafe(k)}`} className="sr-only">
+                      站点设置值：{k}
+                    </label>
                     <textarea
+                      id={`admin-settings-site-value-${idSafe(k)}`}
                       value={stringifyValue(siteDraft[k])}
                       onChange={(e) => updateSiteValue(k, e.target.value)}
                       rows={2}
@@ -491,7 +510,11 @@ function GlobalSettingsTab() {
             <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
               <h4 className="text-sm font-semibold text-neutral-900">应用设置 (App Settings)</h4>
               <div className="flex items-center gap-2">
+                <label htmlFor={newAppKeyId} className="sr-only">
+                  新增应用设置 key
+                </label>
                 <input
+                  id={newAppKeyId}
                   value={newAppKey}
                   onChange={(e) => setNewAppKey(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addAppKey())}
@@ -515,7 +538,11 @@ function GlobalSettingsTab() {
                 {appKeys.map((k) => (
                   <div key={k} className="grid grid-cols-1 md:grid-cols-[200px_1fr_auto_auto] gap-2 items-start">
                     <code className="text-xs font-mono font-semibold text-neutral-900 break-all pt-2">{k}</code>
+                    <label htmlFor={`admin-settings-app-value-${idSafe(k)}`} className="sr-only">
+                      应用设置值：{k}
+                    </label>
                     <textarea
+                      id={`admin-settings-app-value-${idSafe(k)}`}
                       value={stringifyValue(appDraft[k])}
                       onChange={(e) => updateAppValue(k, e.target.value)}
                       rows={2}
@@ -589,6 +616,10 @@ function PageSettingsTab() {
   const [newKey, setNewKey] = useState('');
   const [newValue, setNewValue] = useState('');
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  // P2-3 a11y: 页面下拉 / 新增表单 / 行内编辑的可访问名
+  const pageSelectId = useId();
+  const newKeyId = useId();
+  const newValueId = useId();
   const { data, isLoading, isError } = useQuery({
     queryKey: ['cms-admin', 'page-settings-list'],
     queryFn: async () => {
@@ -663,7 +694,11 @@ function PageSettingsTab() {
             按 page 路由分组,key 形如 <code className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-neutral-700">home.hero.headline</code>
           </p>
         </div>
+        <label htmlFor={pageSelectId} className="sr-only">
+          选择页面
+        </label>
         <select
+          id={pageSelectId}
           value={page}
           onChange={(e) => setPage(e.target.value)}
           className="rounded-xl border border-neutral-200 bg-neutral-50/70 px-3.5 py-2 text-xs font-semibold text-neutral-900 focus:border-brand-500 focus:bg-neutral-0 focus:outline-none focus:ring-2 focus:ring-brand-500/20 transition-colors"
@@ -675,14 +710,22 @@ function PageSettingsTab() {
       </div>
       <section className={`${ADMIN_CARD_CLASS} p-5 space-y-4`}>
         <div className="grid gap-2 md:grid-cols-[220px_1fr_auto] items-start">
+          <label htmlFor={newKeyId} className="sr-only">
+            新增文案 key
+          </label>
           <input
+            id={newKeyId}
             value={newKey}
             onChange={(event) => setNewKey(event.target.value)}
             placeholder="section.field"
             maxLength={100}
             className={SETTINGS_INPUT_CLASS}
           />
+          <label htmlFor={newValueId} className="sr-only">
+            新增文案值
+          </label>
           <textarea
+            id={newValueId}
             value={newValue}
             onChange={(event) => setNewValue(event.target.value)}
             placeholder="文案或合法 JSON 值"
@@ -716,7 +759,14 @@ function PageSettingsTab() {
                 <code className="text-xs font-semibold text-neutral-900 break-all">{row.key}</code>
                 {row.description && <p className="text-[11px] text-neutral-500 mt-1">{row.description}</p>}
               </div>
+              <label
+                htmlFor={`admin-settings-page-value-${idSafe(row.page)}-${idSafe(row.key)}`}
+                className="sr-only"
+              >
+                页面文案值：{row.key}
+              </label>
               <textarea
+                id={`admin-settings-page-value-${idSafe(row.page)}-${idSafe(row.key)}`}
                 value={drafts[row.key] ?? ''}
                 onChange={(event) => setDrafts((current) => ({ ...current, [row.key]: event.target.value }))}
                 rows={2}
@@ -777,6 +827,8 @@ const ENUM_LOCALE = 'zh-CN';
 function EnumsTab() {
   const { showToast } = useToast();
   const [filterType, setFilterType] = useState<string>('order_status');
+  // P2-3 a11y: 枚举类型下拉的可访问名
+  const filterTypeId = useId();
   // 拉 admin list(支持 type/locale filter)
   const { data, isLoading } = useQuery({
     queryKey: ['cms-admin', 'enum-list', filterType, ENUM_LOCALE],
@@ -907,7 +959,11 @@ function EnumsTab() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <label htmlFor={filterTypeId} className="sr-only">
+            按枚举类型筛选
+          </label>
           <select
+            id={filterTypeId}
             value={filterType}
             onChange={(e) => {
               setFilterType(e.target.value);
@@ -949,7 +1005,11 @@ function EnumsTab() {
               {creating && (
                 <div className="grid grid-cols-12 gap-3 px-4 py-3 items-start text-sm border-b border-neutral-100 bg-neutral-50/80">
                   <div className="col-span-2">
+                    <label htmlFor="admin-settings-enum-new-value" className="sr-only">
+                      枚举值
+                    </label>
                     <input
+                      id="admin-settings-enum-new-value"
                       value={newRow.value}
                       onChange={(e) => setNewRow({ ...newRow, value: e.target.value })}
                       placeholder="Beginner"
@@ -957,7 +1017,11 @@ function EnumsTab() {
                     />
                   </div>
                   <div className="col-span-3">
+                    <label htmlFor="admin-settings-enum-new-label" className="sr-only">
+                      中文标签
+                    </label>
                     <input
+                      id="admin-settings-enum-new-label"
                       value={newRow.label}
                       onChange={(e) => setNewRow({ ...newRow, label: e.target.value })}
                       placeholder="入门"
@@ -965,7 +1029,11 @@ function EnumsTab() {
                     />
                   </div>
                   <div className="col-span-4">
+                    <label htmlFor="admin-settings-enum-new-color" className="sr-only">
+                      样式类名
+                    </label>
                     <input
+                      id="admin-settings-enum-new-color"
                       value={newRow.colorClass}
                       onChange={(e) => setNewRow({ ...newRow, colorClass: e.target.value })}
                       placeholder="bg-brand-100 text-brand-900"
@@ -973,7 +1041,11 @@ function EnumsTab() {
                     />
                   </div>
                   <div className="col-span-1">
+                    <label htmlFor="admin-settings-enum-new-icon" className="sr-only">
+                      图标
+                    </label>
                     <input
+                      id="admin-settings-enum-new-icon"
                       value={newRow.icon}
                       onChange={(e) => setNewRow({ ...newRow, icon: e.target.value })}
                       placeholder="graduation"
@@ -981,7 +1053,11 @@ function EnumsTab() {
                     />
                   </div>
                   <div className="col-span-1">
+                    <label htmlFor="admin-settings-enum-new-sort" className="sr-only">
+                      排序
+                    </label>
                     <input
+                      id="admin-settings-enum-new-sort"
                       type="number"
                       value={newRow.sortOrder}
                       onChange={(e) => setNewRow({ ...newRow, sortOrder: Number(e.target.value) })}
@@ -1015,28 +1091,56 @@ function EnumsTab() {
                     {isEditing ? (
                       <>
                         <div className="col-span-3">
+                          <label
+                            htmlFor={`admin-settings-enum-${idSafe(it.value)}-label`}
+                            className="sr-only"
+                          >
+                            中文标签
+                          </label>
                           <input
+                            id={`admin-settings-enum-${idSafe(it.value)}-label`}
                             value={draft.label}
                             onChange={(e) => setDraft({ ...draft, label: e.target.value })}
                             className={cn(INLINE_INPUT_CLASS, 'w-full')}
                           />
                         </div>
                         <div className="col-span-4">
+                          <label
+                            htmlFor={`admin-settings-enum-${idSafe(it.value)}-color`}
+                            className="sr-only"
+                          >
+                            样式类名
+                          </label>
                           <input
+                            id={`admin-settings-enum-${idSafe(it.value)}-color`}
                             value={draft.colorClass}
                             onChange={(e) => setDraft({ ...draft, colorClass: e.target.value })}
                             className={cn(INLINE_INPUT_CLASS, 'w-full font-mono')}
                           />
                         </div>
                         <div className="col-span-1">
+                          <label
+                            htmlFor={`admin-settings-enum-${idSafe(it.value)}-icon`}
+                            className="sr-only"
+                          >
+                            图标
+                          </label>
                           <input
+                            id={`admin-settings-enum-${idSafe(it.value)}-icon`}
                             value={draft.icon}
                             onChange={(e) => setDraft({ ...draft, icon: e.target.value })}
                             className={cn(INLINE_INPUT_CLASS, 'w-full')}
                           />
                         </div>
                         <div className="col-span-1">
+                          <label
+                            htmlFor={`admin-settings-enum-${idSafe(it.value)}-sort`}
+                            className="sr-only"
+                          >
+                            排序
+                          </label>
                           <input
+                            id={`admin-settings-enum-${idSafe(it.value)}-sort`}
                             type="number"
                             value={draft.sortOrder}
                             onChange={(e) => setDraft({ ...draft, sortOrder: Number(e.target.value) })}
@@ -1311,12 +1415,19 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
                     <td className="px-4 py-3 font-mono text-neutral-500">新</td>
                     {fields.map((f) => (
                       <td key={f.name} className="px-4 py-3">
-                        {renderFormField(newRow, f, (v) => updateNew(f.name, v))}
+                        {renderFormField(newRow, f, (v) => updateNew(f.name, v), `admin-settings-${resource}-new`)}
                       </td>
                     ))}
                     {showOrderColumn && (
                       <td className="px-4 py-3">
+                        <label
+                          htmlFor={`admin-settings-${resource}-new-order`}
+                          className="sr-only"
+                        >
+                          排序
+                        </label>
                         <input
+                          id={`admin-settings-${resource}-new-order`}
                           type="number"
                           value={newRow.orderIndex === undefined || newRow.orderIndex === null ? 0 : toInputValue(newRow.orderIndex)}
                           onChange={(e) => updateNew('orderIndex', Number(e.target.value))}
@@ -1326,7 +1437,14 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
                     )}
                     {showActiveColumn && (
                       <td className="px-4 py-3">
+                        <label
+                          htmlFor={`admin-settings-${resource}-new-active`}
+                          className="sr-only"
+                        >
+                          启用
+                        </label>
                         <input
+                          id={`admin-settings-${resource}-new-active`}
                           type="checkbox"
                           checked={!!newRow.isActive}
                           onChange={(e) => updateNew('isActive', e.target.checked)}
@@ -1357,18 +1475,34 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
                       </td>
                       {fields.map((f) => (
                         <td key={f.name} className="px-4 py-3 text-neutral-800">
-                          {isEditing ? renderFormField(draft, f, (v) => updateDraft(f.name, v)) : renderReadCell(item, f)}
+                          {isEditing
+                            ? renderFormField(
+                                draft,
+                                f,
+                                (v) => updateDraft(f.name, v),
+                                `admin-settings-${resource}-${idSafe(item.id)}`,
+                              )
+                            : renderReadCell(item, f)}
                         </td>
                       ))}
                       {showOrderColumn && (
                         <td className="px-4 py-3 font-mono text-neutral-600">
                           {isEditing ? (
-                            <input
-                              type="number"
-                              value={draft.orderIndex === undefined || draft.orderIndex === null ? 0 : toInputValue(draft.orderIndex)}
-                              onChange={(e) => updateDraft('orderIndex', Number(e.target.value))}
-                              className={cn(INLINE_INPUT_CLASS, 'w-16 font-mono')}
-                            />
+                            <>
+                              <label
+                                htmlFor={`admin-settings-${resource}-${idSafe(item.id)}-order`}
+                                className="sr-only"
+                              >
+                                排序
+                              </label>
+                              <input
+                                id={`admin-settings-${resource}-${idSafe(item.id)}-order`}
+                                type="number"
+                                value={draft.orderIndex === undefined || draft.orderIndex === null ? 0 : toInputValue(draft.orderIndex)}
+                                onChange={(e) => updateDraft('orderIndex', Number(e.target.value))}
+                                className={cn(INLINE_INPUT_CLASS, 'w-16 font-mono')}
+                              />
+                            </>
                           ) : item.orderIndex}
                         </td>
                       )}
@@ -1430,54 +1564,92 @@ function ListCrudTab({ resource, displayName, fields, primaryKey = 'id' }: ListC
   );
 }
 
-function renderFormField(state: Record<string, unknown>, field: FieldDef, setVal: (v: unknown) => void) {
+function renderFormField(
+  state: Record<string, unknown>,
+  field: FieldDef,
+  setVal: (v: unknown) => void,
+  idPrefix: string,
+) {
   const v = state[field.name];
+  // P2-3 a11y: 每个字段一个 id + 一个 sr-only label(不改视觉)
+  const id = `${idPrefix}-${idSafe(field.name)}`;
   if (field.type === 'textarea') {
     return (
-      <textarea
-        value={toInputValue(v)}
-        onChange={(e) => setVal(e.target.value)}
-        rows={2}
-        className={cn(INLINE_INPUT_CLASS, 'w-full font-mono resize-none min-w-[160px]')}
-      />
+      <>
+        <label htmlFor={id} className="sr-only">
+          {field.label}
+        </label>
+        <textarea
+          id={id}
+          value={toInputValue(v)}
+          onChange={(e) => setVal(e.target.value)}
+          rows={2}
+          className={cn(INLINE_INPUT_CLASS, 'w-full font-mono resize-none min-w-[160px]')}
+        />
+      </>
     );
   }
   if (field.type === 'json') {
     return (
-      <textarea
-        value={v === null || v === undefined ? '' : (typeof v === 'string' ? v : JSON.stringify(v, null, 2))}
-        onChange={(e) => {
-          const raw = e.target.value;
-          try { setVal(raw.trim() === '' ? null : JSON.parse(raw)); }
-          catch { setVal(raw); /* 保留 raw, 等用户修 */ }
-        }}
-        rows={3}
-        placeholder='JSON 数组 / 对象, 例: [{"key":"value"}] 或 {"k":"v"}'
-        className={cn(INLINE_INPUT_CLASS, 'w-full font-mono resize-none min-w-[200px]')}
-      />
+      <>
+        <label htmlFor={id} className="sr-only">
+          {field.label}
+        </label>
+        <textarea
+          id={id}
+          value={v === null || v === undefined ? '' : (typeof v === 'string' ? v : JSON.stringify(v, null, 2))}
+          onChange={(e) => {
+            const raw = e.target.value;
+            try { setVal(raw.trim() === '' ? null : JSON.parse(raw)); }
+            catch { setVal(raw); /* 保留 raw, 等用户修 */ }
+          }}
+          rows={3}
+          placeholder='JSON 数组 / 对象, 例: [{"key":"value"}] 或 {"k":"v"}'
+          className={cn(INLINE_INPUT_CLASS, 'w-full font-mono resize-none min-w-[200px]')}
+        />
+      </>
     );
   }
   if (field.type === 'boolean') {
-    return <input type="checkbox" checked={!!v} onChange={(e) => setVal(e.target.checked)} />;
+    return (
+      <>
+        <label htmlFor={id} className="sr-only">
+          {field.label}
+        </label>
+        <input id={id} type="checkbox" checked={!!v} onChange={(e) => setVal(e.target.checked)} />
+      </>
+    );
   }
   if (field.type === 'number') {
     return (
-      <input
-        type="number"
-        value={v === undefined || v === null ? 0 : toInputValue(v)}
-        onChange={(e) => setVal(Number(e.target.value))}
-        className={cn(INLINE_INPUT_CLASS, 'w-24 font-mono')}
-      />
+      <>
+        <label htmlFor={id} className="sr-only">
+          {field.label}
+        </label>
+        <input
+          id={id}
+          type="number"
+          value={v === undefined || v === null ? 0 : toInputValue(v)}
+          onChange={(e) => setVal(Number(e.target.value))}
+          className={cn(INLINE_INPUT_CLASS, 'w-24 font-mono')}
+        />
+      </>
     );
   }
   // text
   return (
-    <input
-      type="text"
-      value={toInputValue(v)}
-      onChange={(e) => setVal(e.target.value)}
-      className={cn(INLINE_INPUT_CLASS, 'w-full font-mono min-w-[120px]')}
-    />
+    <>
+      <label htmlFor={id} className="sr-only">
+        {field.label}
+      </label>
+      <input
+        id={id}
+        type="text"
+        value={toInputValue(v)}
+        onChange={(e) => setVal(e.target.value)}
+        className={cn(INLINE_INPUT_CLASS, 'w-full font-mono min-w-[120px]')}
+      />
+    </>
   );
 }
 

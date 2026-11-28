@@ -314,7 +314,10 @@ describe('SubmissionSection', () => {
     renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} />);
 
     expect(await screen.findByText('还没有作品草稿。')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /新建草稿/ }));
+    // 队伍列表没落定前「新建草稿」是禁用的(避免作品静默变成个人作品), 等它落定
+    const newDraft = screen.getByRole('button', { name: /新建草稿/ });
+    await waitFor(() => expect(newDraft).toBeEnabled());
+    fireEvent.click(newDraft);
 
     fireEvent.change(screen.getByLabelText(/作品标题/), { target: { value: 'Demo' } });
     fireEvent.change(screen.getByLabelText(/作品介绍/), { target: { value: 'A small demo' } });
@@ -366,8 +369,10 @@ describe('SubmissionSection', () => {
 
     expect(await screen.findByText('还没有作品草稿。')).toBeInTheDocument();
     await waitFor(() => expect(hackathonsApi.getTeams).toHaveBeenCalledWith('h1'));
-
-    fireEvent.click(screen.getByRole('button', { name: /新建草稿/ }));
+    // 队伍归属落定(查到自己的队伍)后「新建草稿」才可用
+    const newDraft = screen.getByRole('button', { name: /新建草稿/ });
+    await waitFor(() => expect(newDraft).toBeEnabled());
+    fireEvent.click(newDraft);
     fireEvent.change(screen.getByLabelText(/作品标题/), { target: { value: 'Team Demo' } });
     fireEvent.change(screen.getByLabelText(/作品介绍/), { target: { value: 'Team desc' } });
     fireEvent.submit(screen.getByRole('button', { name: '保存草稿' }).closest('form')!);

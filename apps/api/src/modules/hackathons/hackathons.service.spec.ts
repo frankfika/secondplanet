@@ -1473,6 +1473,212 @@ describe('HackathonsService', () => {
   });
 
   // ============================================================
+  // P0-01: 自评自封 winner —— 既是参赛者又是评委, 不能评审自己的作品
+  // ============================================================
+  describe('judgeSubmission — P0-01 自评自封拦截', () => {
+    const judging = () => {
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        title: 'AI Hackathon',
+        status: HackathonStatus.judging,
+      });
+      // 该用户是本活动评委(角色判定通过), 但同时是参赛者
+      mockPrisma.judge.findFirst.mockResolvedValue({ id: 'judge-1' });
+    };
+
+    it('评审人就是作品作者时: 403, 不写库, 不发证书', async () => {
+      service = await buildService();
+      judging();
+      mockPrisma.submission.findFirst.mockResolvedValue({
+        id: 's1',
+        hackathonId: 'h1',
+        userId: 'judge-1', // ← 评审人 = 作者
+        teamId: null,
+      });
+
+      await expect(
+        service.judgeSubmission(
+          'h1',
+          's1',
+          { score: 100, status: SubmissionStatus.winner },
+          'judge-1',
+          UserRole.instructor,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(mockPrisma.submission.update).not.toHaveBeenCalled();
+      expect(mockCertificates.issueCertificate).not.toHaveBeenCalled();
+      expect(mockNotifications.create).not.toHaveBeenCalled();
+    });
+
+    it('评审人是同队队友时: 403, 不写库, 不发证书', async () => {
+      service = await buildService();
+      judging();
+      mockPrisma.submission.findFirst.mockResolvedValue({
+        id: 's1',
+        hackathonId: 'h1',
+        userId: 'u1', // 作者是队友
+        teamId: 't1',
+      });
+      // 评审人是该队伍成员
+      mockPrisma.teamMember.findFirst.mockResolvedValue({ id: 'tm-1' });
+
+      await expect(
+        service.judgeSubmission(
+          'h1',
+          's1',
+          { score: 100, status: SubmissionStatus.winner },
+          'judge-1',
+          UserRole.instructor,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      // 队友判定必须限定在"该作品的队伍"上
+      expect(mockPrisma.teamMember.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { teamId: 't1', userId: 'judge-1' },
+        }),
+      );
+      expect(mockPrisma.submission.update).not.toHaveBeenCalled();
+      expect(mockCertificates.issueCertificate).not.toHaveBeenCalled();
+    });
+
+    it('admin 同时是参赛者时同样不能自评(利益冲突)', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        title: 'AI Hackathon',
+        status: HackathonStatus.judging,
+      });
+      mockPrisma.submission.findFirst.mockResolvedValue({
+        id: 's1',
+        hackathonId: 'h1',
+        userId: 'admin-1',
+        teamId: null,
+      });
+
+      await expect(
+        service.judgeSubmission(
+          'h1',
+          's1',
+          { score: 100, status: SubmissionStatus.winner },
+          'admin-1',
+          UserRole.admin,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(mockPrisma.submission.update).not.toHaveBeenCalled();
+      expect(mockCertificates.issueCertificate).not.toHaveBeenCalled();
+    });
+
+    it('非参赛者的评委仍可正常评审(不误伤)', async () => {
+      service = await buildService();
+      judging();
+      mockPrisma.submission.findFirst.mockResolvedValue({
+        id: 's1',
+        hackathonId: 'h1',
+        userId: 'u1',
+        teamId: 't1',
+      });
+      // 评审人不在该队伍里
+      mockPrisma.teamMember.findFirst.mockResolvedValue(null);
+      mockPrisma.submission.update.mockResolvedValue({
+        id: 's1',
+        score: 88,
+        status: SubmissionStatus.under_review,
+      });
+
+      await expect(
+        service.judgeSubmission('h1', 's1', { score: 88 }, 'judge-1', UserRole.instructor),
+      ).resolves.toMatchObject({ score: 88 });
+      expect(mockPrisma.submission.update).toHaveBeenCalled();
+    });
+
+    it('作品不存在时仍按 404 收口(不因新增的作品查询而提前泄露)', async () => {
+      service = await buildService();
+      judging();
+      mockPrisma.submission.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.judgeSubmission('h1', 's-missing', { score: 50 }, 'judge-1', UserRole.instructor),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.submission.update).not.toHaveBeenCalled();
+    });
+  });
+
+  // ============================================================
+  // P2-03: GET /hackathons/:id/teams 匿名可达, 不得泄露成员姓名/头像
+  // ============================================================
+  describe('getTeams — P2-03 匿名 PII 收窄', () => {
+    it('匿名访问只返回最小字段(队伍 id / 名称 / 人数), 不含成员姓名与头像', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.team.findMany.mockResolvedValue([
+        {
+          id: 't1',
+          hackathonId: 'h1',
+          name: '队伍 A',
+          slogan: null,
+          createdAt: new Date('2026-01-01T00:00:00.000Z'),
+          _count: { members: 3 },
+        },
+      ]);
+
+      const result = await service.getTeams('h1');
+
+      // 非 PII 字段照常返回(与登录分支同构), 成员明细仍不下发。
+      expect(result).toEqual([
+        {
+          id: 't1',
+          hackathonId: 'h1',
+          name: '队伍 A',
+          slogan: null,
+          createdAt: new Date('2026-01-01T00:00:00.000Z'),
+          memberCount: 3,
+          captainId: null,
+          members: [],
+        },
+      ]);
+      // 匿名分支连成员明细都不查
+      const args = mockPrisma.team.findMany.mock.calls[0][0];
+      expect(args.select.members).toBeUndefined();
+      expect(args.select._count).toEqual({ select: { members: true } });
+    });
+
+    it('已登录用户按原有结构返回(成员明细 + 姓名头像)', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.team.findMany.mockResolvedValue([
+        {
+          id: 't1',
+          hackathonId: 'h1',
+          name: '队伍 A',
+          slogan: '冲',
+          captainId: 'u1',
+          createdAt: new Date(),
+          members: [
+            {
+              id: 'tm-1',
+              teamId: 't1',
+              userId: 'u1',
+              role: 'captain',
+              user: { id: 'u1', name: '张三', avatarUrl: 'https://x/a.png' },
+            },
+          ],
+          _count: { submissions: 1 },
+        },
+      ]);
+
+      const result = await service.getTeams('h1', 'u1');
+
+      expect(result[0].members[0].user.name).toBe('张三');
+      expect(result[0].members[0].user.avatarUrl).toBe('https://x/a.png');
+      expect(result[0].memberCount).toBe(1);
+      expect(result[0].captainId).toBe('u1');
+    });
+  });
+
+  // ============================================================
   // submissions — P0-2 状态与越权编辑拦截
   // ============================================================
   describe('submissions (P0-2)', () => {

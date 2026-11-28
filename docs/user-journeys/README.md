@@ -20,7 +20,7 @@
 | 学生 | 学习与拿证 | [`student-learning-and-certificate.md`](./student-learning-and-certificate.md) | 后端不校验播放进度 |
 | 学生 | 账号与偏好 | [`student-account-and-preferences.md`](./student-account-and-preferences.md) | 邮箱重置生产未开、SAML 未交付 |
 | 学生 | AI 自建课程 | [`student-ai-self-course.md`](./student-ai-self-course.md) | 生产默认关闭 |
-| 参赛者 | 黑客松参赛 | [`hackathon-participant.md`](./hackathon-participant.md) | 提交未自动绑定 `teamId`、无公开获奖榜单 |
+| 参赛者 | 黑客松参赛 | [`hackathon-participant.md`](./hackathon-participant.md) | 无公开获奖榜单 |
 | 讲师 | 内容发布 | [`instructor-publishing.md`](./instructor-publishing.md) | 讲师角色没有自助台面 |
 | 管理员 | 黑客松运营 | [`admin-hackathon-operations.md`](./admin-hackathon-operations.md) | 非 admin 评委无独立工作台、无结果公布与公告/队伍面板 |
 | 管理员 | 内容与白标 | [`admin-content-and-cms.md`](./admin-content-and-cms.md) | 白标只到文案层、生效有 5 分钟缓存延迟 |

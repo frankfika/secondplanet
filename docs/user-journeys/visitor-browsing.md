@@ -45,7 +45,7 @@
 
 **用户目标**：判断这门课值不值得学，能免费试看多少。
 
-**操作步骤**：1) 进 `/courses/:id`。2) 首屏主按钮按登录态分三种（`apps/web/src/features/courses/CourseDetailPage.tsx:472`）：已报名 → 「已报名，立即学习」；`courseType=third_party` 且有 `externalUrl` → 「前往学习」开新标签（`apps/web/src/features/courses/CourseDetailPage.tsx:479`）；已登录未报名 → 「免费加入学习」/「立即购买 ¥N」打开 `PurchaseModal`；**未登录 → 「登录后加入课程」**（`apps/web/src/features/courses/CourseDetailPage.tsx:499`）。3) 视频区非预览课时对未解锁用户显示锁屏「报名后解锁完整课程」，按钮为「登录后解锁」（`apps/web/src/features/courses/CourseDetailPage.tsx:631`）。4) 资源列表与实践项目区同样锁住（`apps/web/src/features/courses/CourseDetailPage.tsx:907`、`apps/web/src/features/courses/CourseDetailPage.tsx:944`）。
+**操作步骤**：1) 进 `/courses/:id`。2) 首屏主按钮按登录态分三种（`apps/web/src/features/courses/CourseDetailPage.tsx:500`）：已报名 → 「已报名，立即学习」；`courseType=third_party` 且有 `externalUrl` → 「前往学习」开新标签（`apps/web/src/features/courses/CourseDetailPage.tsx:509`）；已登录未报名 → 「免费加入学习」/「立即购买 ¥N」打开 `PurchaseModal`（`apps/web/src/features/courses/CourseDetailPage.tsx:518`）；**未登录 → 「登录后加入课程」**（`apps/web/src/features/courses/CourseDetailPage.tsx:526`）。3) 视频区非预览课时对未解锁用户显示锁屏「报名后解锁完整课程」（`apps/web/src/features/courses/CourseDetailPage.tsx:650-654`），按钮为「登录后解锁」（`apps/web/src/features/courses/CourseDetailPage.tsx:669`）。4) 资源列表与实践项目区同样锁住（`apps/web/src/features/courses/CourseDetailPage.tsx:915`、`apps/web/src/features/courses/CourseDetailPage.tsx:963-967`）。
 
 **用户看到什么**：锁屏文案「加入课程后即可观看全部视频与配套资源」；未登录 CTA 是「登录后加入课程」「登录后解锁」，不是价格按钮。
 

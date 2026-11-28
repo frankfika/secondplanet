@@ -32,11 +32,12 @@
 | 私有文件题 | `file` 类型答案走对象存储核对并盖 `uploadedBy` 章（`apps/api/src/modules/hackathons/hackathons.service.ts:1279`） | 已上线 |
 | 报名审核 | `pending / approved / waitlisted / rejected` 四态 + 通知（`prisma/schema.prisma:736`） | 已上线 |
 | 组队 | 建队 / 加入 / 退出，队长退出即解散队伍（`apps/api/src/modules/hackathons/hackathons.service.ts:675-779`、`apps/web/src/features/hackathons/TeamSection.tsx:35`） | 已上线 |
-| 作品提交 | 标题 + 描述必填，demo / repo / video 链接与最多 10 个附件；网页端自动透传所属队伍 `teamId`、展示全部 6 种评审状态徽章并在进入评审/终态后锁定编辑（`apps/api/src/modules/hackathons/hackathons.service.ts:809-914,1298`、`apps/web/src/features/hackathons/SubmissionSection.tsx`） | 已上线 |
+| 作品提交 | 标题 + 描述必填，demo / repo / video 链接与最多 10 个附件；网页端由 `SubmissionSection` 回查队伍自动带上 `teamId`、展示全部 6 种评审状态徽章并在进入评审/终态后锁定编辑（`apps/api/src/modules/hackathons/hackathons.service.ts:809-914,1298`、`apps/web/src/features/hackathons/SubmissionSection.tsx:36-49,232`） | 已上线 |
 | 邀请与邀请奖励 | 邀请链接、定向邮箱邀请、撤销邀请、每邀请 1 人奖励积分（`apps/api/src/modules/hackathons/hackathons.service.ts:1526-1930`、`apps/web/src/features/hackathons/HackathonInviteDrawer.tsx:22`） | 已上线 |
 | 评委管理 | `GET/POST/PATCH/DELETE /api/v1/hackathons/:id/judges` + 后台「评委」tab（`apps/api/src/modules/hackathons/hackathons.controller.ts:429-482`、`apps/web/src/features/admin/hackathons/JudgesSponsorsPanel.tsx:50`） | 已上线 |
 | 评审作品 | `POST /api/v1/hackathons/:id/submissions/:submissionId/judge` + 后台「作品/评审」tab（`apps/api/src/modules/hackathons/hackathons.controller.ts:388`、`apps/web/src/features/admin/hackathons/SubmissionsPanel.tsx:52`） | 已上线（admin 后台可用；非 admin 评委暂无独立前端工作台） |
 | 黑客松证书 | 作品判为 `winner` 时给负责人与全体队员签发证书并跳过已持证成员的重复通知（`apps/api/src/modules/hackathons/hackathons.service.ts:1005-1062`） | 已上线 |
+| 活动删除守卫 | 存在任何报名记录（含已取消）、队伍或作品时拒绝物理删除，需下架请改为取消活动 | 已上线 |
 
 ## 4. 业务规则
 
@@ -62,6 +63,7 @@
 | 邀请 token 邮箱绑定 | 定向邀请仅允许匹配 `inviteeUserId` 或 `inviteeEmail` 的当前登录用户核销；通用分享链接保持可复用并按人落 accepted 记录 | `apps/api/src/modules/hackathons/hackathons.service.ts:1816-1863` |
 | 评审权限 | admin 或该活动的评委（`judges.userId` 命中），拿不到评审人身份一律拒绝 | `apps/api/src/modules/hackathons/hackathons.service.ts:983-999` |
 | 获奖发证与去重通知 | 判为 `winner` 时给作品负责人 + 全部队员各签一张「黑客松证书」；已有未撤销证书者跳过重复通知 | `apps/api/src/modules/hackathons/hackathons.service.ts:1005-1062` |
+| **删除守卫（报名数据保全）** | `DELETE /api/v1/hackathons/:id` 前先数三类关联：报名记录（**含已取消的**）、队伍、作品；只要总数 > 0 就抛 400 并提示「已有…的黑客松不能删除; 如需下架请改为取消活动(cancelled)」。报名行是数据保全凭证 —— 外键 `onDelete: Cascade` 会连同 `answers` / `formSnapshot` 一起级联清空，宁可让活动删不掉也不丢报名数据 | `apps/api/src/modules/hackathons/hackathons.service.ts:314-333` |
 
 ## 5. 用户旅程
 
@@ -69,7 +71,7 @@
 2. 进入 `/hackathons/:id` → 查看详情、公告与报名入口；若开启邀请可在「邀请好友 / 邀请有奖」抽屉生成链接 / 邮箱邀请 / 邀请海报（`apps/web/src/features/hackathons/HackathonDetailPage.tsx`、`apps/web/src/features/hackathons/HackathonInviteDrawer.tsx:22`）。
 3. 填写报名表（含 file 题时先走预签名上传）→ 提交 → 状态变为「待审核」。
 4. 审核通过后在详情页「我的队伍」区建队、加入已有队伍或分享 `?joinTeam=` 邀请链接（`apps/web/src/features/hackathons/TeamSection.tsx:35`、`apps/web/src/features/hackathons/participantApi.ts:51`）。
-5. 提交作品：在「我的作品」区填标题 / 描述 / 链接（已入队时自动绑定 `teamId`），上传附件后选「提交」；卡片实时展示 6 种评审状态徽章，进入评审或终态后编辑与提交入口自动锁定（`apps/web/src/features/hackathons/HackathonDetailPage.tsx`、`apps/web/src/features/hackathons/SubmissionSection.tsx`）。
+5. 提交作品：在「我的作品」区填标题 / 描述 / 链接（已入队时自动绑定 `teamId` —— 详情页**不**向下传 `teamId`，由 `SubmissionSection` 自己回查 `GET /api/v1/hackathons/:id/teams` 找到本人所在队伍后写进新建草稿的 payload，见 `apps/web/src/features/hackathons/SubmissionSection.tsx:36-49,122,232`），上传附件后选「提交」；卡片实时展示 6 种评审状态徽章，进入评审或终态后编辑与提交入口自动锁定（`apps/web/src/features/hackathons/HackathonDetailPage.tsx`、`apps/web/src/features/hackathons/SubmissionSection.tsx`）。
 6. 管理员在 `/admin/hackathons` 的 7 个工作区 tab（基础信息 / 报名表 / 报名审核 / 人员邀请 / 赞助商 / 评委 / 作品评审）完成审核、评委指派、作品打分与 `winner` 发证（`apps/web/src/features/admin/AdminHackathonsPage.tsx:44-52`）。
 
 失败/降级态：列表加载失败走 `QueryErrorState` 重试（`apps/web/src/features/hackathons/HackathonListPage.tsx:162-163`）；报名截止后提交返回「报名已截止」；未通过审核不能建队与提交；队伍满员返回「队伍已满」；重复报名返回既有报名而不是报错；附件上传失败保留已填表单内容；队伍已有 `submitted` / `under_review` / `winner` 作品时取消报名被拒。
@@ -80,7 +82,7 @@
 | --- | --- | --- | --- |
 | GET | `/api/v1/hackathons` | 公开（可选登录） | 活动列表（对外状态已折叠） |
 | GET | `/api/v1/hackathons/:id` | 公开（可选登录） | 活动详情 |
-| POST / PATCH / DELETE | `/api/v1/hackathons` · `/:id` | admin | 活动 CRUD |
+| POST / PATCH / DELETE | `/api/v1/hackathons` · `/:id` | admin | 活动 CRUD（DELETE 受删除守卫限制：存在报名记录/队伍/作品即拒绝，见第 4 节「删除守卫」） |
 | POST | `/api/v1/hackathons/:id/register` | 登录 | 报名（可带邀请 token） |
 | POST | `/api/v1/hackathons/:id/cancel` | 登录 | 取消报名 |
 | GET | `/api/v1/hackathons/:id/my-registration` | 登录 | 我的报名状态 |
@@ -118,7 +120,7 @@
 - 私有附件下载只有「本人 / admin」；队伍成员之间作品附件可互相下载，上传者退队后队友仍可下载（`apps/api/src/modules/uploads/uploads.service.ts:500-514`）。
 - 报名审核的通知失败只写日志，学员可能收不到审核结果（`apps/api/src/modules/hackathons/hackathons.service.ts:618-623`）。
 
-> **已收口**：`HackathonDetailPage` 向 `SubmissionSection` 自动透传 `teamId`（`winner` 判奖可自动给全队发证）、全 6 种作品评审状态徽章展示，以及进入 `under_review` / `winner` / `rejected` 后的前端编辑锁定已全部落地。
+> **已收口**：网页端提交的作品会自动带上所属队伍 `teamId`（`winner` 判奖可自动给全队发证 —— 详情页不传 `teamId`，由 `SubmissionSection` 回查 `GET /api/v1/hackathons/:id/teams` 找本人队伍后写入 payload，见 `apps/web/src/features/hackathons/SubmissionSection.tsx:36-49,122,232`）、全 6 种作品评审状态徽章展示，以及进入 `under_review` / `winner` / `rejected` 后的前端编辑锁定已全部落地。
 
 ## 9. 相关文档
 

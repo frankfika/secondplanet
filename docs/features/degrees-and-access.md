@@ -32,7 +32,7 @@
 | 学位塑形 | 输出 `stats`（课程数 / 总课时 / 学员数）与每门课的 `stepNumber`、`moduleCount`、`lessonCount`（`apps/api/src/modules/degrees/degrees.service.ts:87`） | 已上线 |
 | 可见课时口径 | `degreeInclude` 过滤已删章节与已删/隐藏课时（`apps/api/src/modules/degrees/degrees.service.ts:24-31`） | 已上线 |
 | 报名与授权账本 | 报名行与 `EnrollmentGrant` 同事务写入（`apps/api/src/modules/enrollments/enrollments.service.ts:47`） | 已上线 |
-| 免费课自动报名 | 学习权限校验时发现课是 free / charity 即自动建报名 + direct 授权（`apps/api/src/common/course-access/course-access-policy.service.ts:88`） | 已上线 |
+| 免费课自动报名 | 学习权限校验（`assertCanLearn`）时发现课是 free / charity 即自动建报名 + direct 授权 —— 学员不点「立即报名」而直接进学习工作台也会被隐式开通（`apps/api/src/common/course-access/course-access-policy.service.ts:88-117`） | 已上线 |
 | 学位证书 | 全部可见课时 100% 完成时签发（`apps/api/src/modules/progress/progress.service.ts:350`） | 已上线 |
 | 学位购买 | 走订单接口，支付为 mock | **生产未开启** —— 前端显示「联系顾问购买」，在线支付未开放（`apps/web/src/features/degrees/PurchaseModal.tsx:219`） |
 
@@ -85,8 +85,8 @@
 | POST | `/api/v1/degrees/:id/courses` | admin | 绑定课程（全量替换） |
 | GET | `/api/v1/enrollments/me` | 登录 | 我的报名记录（课程 + 学位，上限 100） |
 | POST | `/api/v1/enrollments/courses/:id/free` | 登录 | 报名免费 / 公益课程 |
-| POST | `/api/v1/users/:id/grant-course` | admin | 直接授予课程访问权 |
-| POST | `/api/v1/users/:id/grant-degree` | admin | 直接授予学位访问权 |
+| POST | `/api/v1/users/:id/grant-course` | admin | 直接授予课程访问权（`courseIds` 必须是 UUID v4 格式，`apps/api/src/modules/users/users.dto.ts:69-74`） |
+| POST | `/api/v1/users/:id/grant-degree` | admin | 直接授予学位访问权（`degreeIds` 必须是 UUID v4 格式，`apps/api/src/modules/users/users.dto.ts:76-81`） |
 
 ## 7. 数据模型
 

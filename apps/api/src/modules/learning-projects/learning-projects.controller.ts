@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AiPersonalCoursesEnabledGuard } from '../../common/guards/ai-personal-courses-enabled.guard';
@@ -37,6 +38,9 @@ export class LearningProjectsController {
 
   @Post()
   @HttpCode(HttpStatus.ACCEPTED)
+  // 高频可刷写入口:AI 自建课程项目创建会实际触发模型调用与算力开销,
+  // 必须具名限流,不能只靠全局兜底(medium 600/分钟)。
+  @Throttle({ short: { limit: 2, ttl: 1000 }, medium: { limit: 20, ttl: 60000 } })
   @ApiOperation({ summary: '创建 AI 自建课程项目' })
   @ApiHeader({ name: 'Idempotency-Key', required: true, description: '客户端生成的 UUID v4' })
   @ApiResponse({

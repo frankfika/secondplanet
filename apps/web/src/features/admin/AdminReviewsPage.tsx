@@ -8,7 +8,7 @@
  * 软删:content 置 [已删除], 保留 userId 用于审计追溯。
  * 列表展示评分、内容、用户、是否已软删、helpful 数、创建时间。
  */
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useId } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { Star, Trash2, Search, Loader2, Eye, EyeOff } from 'lucide-react';
 import { reviewsApi, type Review } from '../../lib/reviewsApi';
@@ -24,6 +24,9 @@ export function AdminReviewsPage() {
   const [showDeleted, setShowDeleted] = useState(false);
   const [page, setPage] = useState(1);
   const [confirming, setConfirming] = useState<Review | null>(null);
+  // P2-3 a11y: 过滤框/下拉的可访问名
+  const courseIdFilterId = useId();
+  const ratingFilterId = useId();
 
   const queryParams = useMemo(
     () => ({
@@ -64,7 +67,11 @@ export function AdminReviewsPage() {
       <div className={`${ADMIN_CARD_CLASS} p-4 mb-4 flex flex-col md:flex-row items-stretch md:items-center gap-3`}>
         <div className="flex-1 flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50/70 px-3.5 focus-within:border-brand-500 focus-within:bg-neutral-0 focus-within:ring-2 focus-within:ring-brand-500/20 transition-colors">
           <Search className="w-4 h-4 text-neutral-500 shrink-0" />
+          <label htmlFor={courseIdFilterId} className="sr-only">
+            按 courseId 过滤
+          </label>
           <input
+            id={courseIdFilterId}
             type="text"
             value={courseIdFilter}
             onChange={(e) => {
@@ -76,10 +83,11 @@ export function AdminReviewsPage() {
           />
         </div>
         <div className="flex items-center gap-2">
-          <label className="text-xs font-medium text-neutral-600 whitespace-nowrap">
+          <label htmlFor={ratingFilterId} className="text-xs font-medium text-neutral-600 whitespace-nowrap">
             评分
           </label>
           <select
+            id={ratingFilterId}
             value={ratingFilter}
             onChange={(e) => {
               setRatingFilter(e.target.value === '' ? '' : Number(e.target.value));

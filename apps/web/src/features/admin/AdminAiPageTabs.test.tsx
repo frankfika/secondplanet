@@ -12,6 +12,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within, waitFor, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '../../components/auth/Toast';
 import api from '../../lib/api';
@@ -32,13 +33,16 @@ const mockedApi = api as unknown as {
   patch: ReturnType<typeof vi.fn>;
 };
 
-function renderTabsPage() {
+function renderTabsPage(initialEntry = '/admin/ai') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  // P2-1: AdminAiPage 用 useSearchParams 读/写 ?tab= → 需要 Router 上下文
   return render(
     <QueryClientProvider client={queryClient}>
-      <ToastProvider><AdminAiPage /></ToastProvider>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <ToastProvider><AdminAiPage /></ToastProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

@@ -666,18 +666,75 @@ export class HackathonsService {
     return announcement;
   }
 
-  async getTeams(hackathonId: string) {
+  /**
+   * 队伍列表。
+   *
+   * P2-03: 该端点匿名可达, 此前会把成员真实姓名 / 头像(userSelect)整包下发,
+   * 构成参赛者 PII 泄露。现在按请求者身份收窄:
+   *   - 匿名: 只返回最小必要字段(队伍 id / 名称 / 人数), 成员姓名与头像不下发;
+   *   - 已登录: 保持原有结构(成员明细 + userSelect)。
+   *
+   * 兼容性: 匿名分支仍返回 captainId: null 与 members: [], 让前端
+   * `team.captainId === user?.id` 在两端都 undefined 时不会误判成"我的队伍"。
+   */
+  async getTeams(hackathonId: string, requesterUserId?: string) {
     await this.ensureExists(hackathonId);
-    return this.prisma.team.findMany({
+
+    if (!requesterUserId) {
+      // 匿名: 连成员明细都不查(只取计数), 从源头避免 PII 被读出。
+      // 非 PII 字段(id / hackathonId / 名称 / 口号 / 创建时间)照常返回,
+      // 与登录分支保持同一套结构 —— 否则返回体对不上已发布的 Team 类型。
+      const teams = await this.prisma.team.findMany({
+        where: { hackathonId },
+        select: {
+          id: true,
+          hackathonId: true,
+          name: true,
+          slogan: true,
+          createdAt: true,
+          _count: { select: { members: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      return teams.map((team) => ({
+        id: team.id,
+        hackathonId: team.hackathonId,
+        name: team.name,
+        slogan: team.slogan,
+        createdAt: team.createdAt,
+        memberCount: team._count.members,
+        captainId: null,
+        members: [],
+      }));
+    }
+
+    const teams = await this.prisma.team.findMany({
       where: { hackathonId },
-      include: {
+      select: {
+        id: true,
+        hackathonId: true,
+        name: true,
+        slogan: true,
+        captainId: true,
+        createdAt: true,
         members: {
-          include: { user: { select: this.userSelect } },
+          select: {
+            id: true,
+            teamId: true,
+            userId: true,
+            role: true,
+            user: { select: this.userSelect },
+          },
         },
         _count: { select: { submissions: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
+
+    return teams.map((team) => ({
+      ...team,
+      memberCount: team.members.length,
+    }));
   }
 
   async createTeam(
@@ -947,10 +1004,12 @@ export class HackathonsService {
     judgeRole?: string,
   ) {
     await this.ensureExists(hackathonId);
-    await this.assertCanJudge(hackathonId, judgeUserId, judgeRole);
+    // P0-01: 先取作品(含 userId / teamId), 供"自评自封 winner"判定使用。
     const submission = await this.prisma.submission.findFirst({
       where: { id: submissionId, hackathonId, deletedAt: null },
     });
+    // 权限判定仍排在 not-found 之前: 非评委一律 403, 不泄露作品是否存在。
+    await this.assertCanJudge(hackathonId, judgeUserId, judgeRole, submission);
     if (!submission) throw new NotFoundException('Submission not found');
 
     const judged = await this.prisma.submission.update({
@@ -987,22 +1046,52 @@ export class HackathonsService {
   /**
    * 评审权限: admin 或该活动的评委(Judge 表按 userId 关联)。
    * 拿不到评审人身份时一律拒绝(fail-closed)。
+   *
+   * P0-01: 额外拦截"自评自封 winner"—— 既是参赛者又是评委的人, 不能评审
+   * (含改判)自己的作品。submission 传入作品归属信息(userId / teamId)。
    */
   private async assertCanJudge(
     hackathonId: string,
     judgeUserId?: string,
     judgeRole?: string,
+    submission?: { userId?: string | null; teamId?: string | null } | null,
   ) {
     if (!judgeUserId) {
       throw new ForbiddenException('缺少评审人身份, 无法评审作品');
     }
-    if (judgeRole === UserRole.admin) return;
-    const judge = await this.prisma.judge.findFirst({
-      where: { hackathonId, userId: judgeUserId },
-      select: { id: true },
-    });
-    if (!judge) {
-      throw new ForbiddenException('你不是该黑客松的评委, 无法评审作品');
+    if (judgeRole !== UserRole.admin) {
+      const judge = await this.prisma.judge.findFirst({
+        where: { hackathonId, userId: judgeUserId },
+        select: { id: true },
+      });
+      if (!judge) {
+        throw new ForbiddenException('你不是该黑客松的评委, 无法评审作品');
+      }
+    }
+    // 自评自封拦截(admin 同样适用: 既是参赛者又是评审者即存在利益冲突)
+    await this.assertNotSelfReview(submission, judgeUserId);
+  }
+
+  /**
+   * P0-01: 参赛者本人 / 同队队友不得评审自己的作品。
+   * 命中即 403, 阻断"自评 → winner → 自动签发获奖证书"的完整链路。
+   */
+  private async assertNotSelfReview(
+    submission: { userId?: string | null; teamId?: string | null } | null | undefined,
+    judgeUserId: string,
+  ) {
+    if (!submission) return;
+    if (submission.userId && submission.userId === judgeUserId) {
+      throw new ForbiddenException('不能评审自己的作品');
+    }
+    if (submission.teamId) {
+      const membership = await this.prisma.teamMember.findFirst({
+        where: { teamId: submission.teamId, userId: judgeUserId },
+        select: { id: true },
+      });
+      if (membership) {
+        throw new ForbiddenException('不能评审自己队伍的作品');
+      }
     }
   }
 

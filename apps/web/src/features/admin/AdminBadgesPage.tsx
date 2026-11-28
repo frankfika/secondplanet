@@ -4,6 +4,7 @@ import { Plus, Trash2, Edit2, Award, ChevronRight, ChevronDown, X, Layers } from
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { useToast } from '../../components/auth/Toast';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { QueryErrorState } from '../../components/QueryErrorState';
 import { badgesApi } from '../../lib/badgesApi';
 import api from '../../lib/api';
 import {
@@ -73,7 +74,15 @@ export function AdminBadgesPage() {
   const [form, setForm] = useState(emptyForm);
   const [pendingDelete, setPendingDelete] = useState<Badge | null>(null);
 
-  const { data: badges } = useQuery({
+  // P1-1: API 失败时不能再退化成「暂无徽章」空态 —— 必须让管理员分得清
+  // 「一个徽章都没有」和「列表拉挂了」。
+  const {
+    data: badges,
+    isLoading: badgesLoading,
+    isError: badgesFailed,
+    error: badgesError,
+    refetch: refetchBadges,
+  } = useQuery({
     queryKey: ['admin-badges'],
     queryFn: () => badgesApi.getAll(),
   });
@@ -92,7 +101,7 @@ export function AdminBadgesPage() {
     mutationFn: badgesApi.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-badges'] });
-      queryClient.invalidateQueries({ queryKey: ['my-badges'] });
+      queryClient.invalidateQueries({ queryKey: ['badges', 'me'] });
       resetForm();
     },
   });
@@ -101,7 +110,7 @@ export function AdminBadgesPage() {
     mutationFn: ({ id, data }: { id: string; data: Partial<typeof emptyForm> }) => badgesApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-badges'] });
-      queryClient.invalidateQueries({ queryKey: ['my-badges'] });
+      queryClient.invalidateQueries({ queryKey: ['badges', 'me'] });
       resetForm();
     },
   });
@@ -110,7 +119,7 @@ export function AdminBadgesPage() {
   const deleteMutation = useApiMutation({
     mutationFn: badgesApi.delete,
     successMessage: '徽章已删除',
-    invalidateKeys: [['admin-badges'], ['my-badges']],
+    invalidateKeys: [['admin-badges'], ['badges', 'me']],
   });
 
   const resetForm = () => {
@@ -300,13 +309,18 @@ export function AdminBadgesPage() {
             </div>
           ) : (
             <div className="mt-4">
-              <AdminLabel>嵌套规则</AdminLabel>
-              <RuleBuilder
-                rule={form.criteriaJson ?? { op: 'and', rules: [] }}
-                onChange={(r) => setForm({ ...form, criteriaJson: r })}
-                depth={0}
-                courses={courses ?? []}
-              />
+              {/* P2-3: 「嵌套规则」是一组控件(AND/OR/NOT 组合)的分组标题,
+                  不是某个单一控件的 label —— 用 role="group" + aria-labelledby
+                  关联, 避免留一个指向不到任何控件的裸 <label>。 */}
+              <AdminLabel id="admin-badge-rule-group-label">嵌套规则</AdminLabel>
+              <div role="group" aria-labelledby="admin-badge-rule-group-label">
+                <RuleBuilder
+                  rule={form.criteriaJson ?? { op: 'and', rules: [] }}
+                  onChange={(r) => setForm({ ...form, criteriaJson: r })}
+                  depth={0}
+                  courses={courses ?? []}
+                />
+              </div>
             </div>
           )}
 
@@ -420,8 +434,19 @@ export function AdminBadgesPage() {
             </div>
           </div>
         ))}
-        {(!badges || badges.length === 0) && (
-          <div className="p-16 text-center text-sm text-neutral-500">暂无徽章</div>
+        {badgesFailed ? (
+          <QueryErrorState
+            error={badgesError}
+            onRetry={() => void refetchBadges()}
+            title="加载徽章列表失败"
+            className="border-0 py-10"
+          />
+        ) : badgesLoading ? (
+          <div className="p-12 text-center text-sm text-neutral-500">加载中...</div>
+        ) : (
+          (!badges || badges.length === 0) && (
+            <div className="p-16 text-center text-sm text-neutral-500">暂无徽章</div>
+          )
         )}
       </div>
 
