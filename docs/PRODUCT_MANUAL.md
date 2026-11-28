@@ -30,22 +30,136 @@
 
 ---
 
-## 3. 十大核心功能域全景
+## 3. 按功能点拆解的全平台功能说明（`F-01` – `F-57`）
 
-每项功能域均配有独立规格文档（固定 9 节结构，包含路由、接口、数据表、业务规则与当前限制），索引见 [`docs/features/README.md`](./features/README.md)：
+以下按 10 个核心产品域逐点拆解 SecondPlanet `v1.11.0` 的全部功能点；每节均附对应的深度规格文档与角色旅程索引，详见 [`docs/features/README.md`](./features/README.md)。
 
-| 功能域 | 核心能力与关键业务规则 | 详细规格 |
-| --- | --- | --- |
-| **1. 身份与登录** | 邮箱密码注册登录（12–128 位强密码 + 大小写/数字/符号）、Google/GitHub OAuth、强制首次改密引导、账号绑定/解绑、注册后按 AI 开关智能导流（`/ai-courses/new?onboarding=1` 或 `/dashboard`） | [`identity-and-sso.md`](./features/identity-and-sso.md) |
-| **2. 学习工作台** | 公开课程浏览与相似推荐、三栏学习工作台（大纲 / 视频与笔记 / 课程 RAG AI 助教）、笔记时间戳跳转、完课 10 积分、简单与组合徽章自动解锁、讲师统计 | [`learning-workspace.md`](./features/learning-workspace.md) |
-| **3. 学位与访问** | 微学位编排与有序学习路径、基于 `EnrollmentGrant` 多来源授权账本的权限合并与精确撤权、全部公开必修课完课后自动签发学位证书 | [`degrees-and-access.md`](./features/degrees-and-access.md) |
-| **4. 黑客松全流程** | 站内/外链双模式、7 类字段自定义报名表、审核（`pending`/`approved`/`waitlisted`/`rejected`）、邀请码与邮箱防劫持、组队与退赛队长顺延、作品提交自动附 `teamId` 与 6 态徽章、评审留痕与获奖自动发证 | [`hackathon-lifecycle.md`](./features/hackathon-lifecycle.md) |
-| **5. 订单与支付** | `pending`/`paid`/`expired`/`refunded` 订单状态机、`Order.pendingKey` 并发去重、免费内容同事务开通、付费内容生产引导至企业咨询与人工开通（`grant-course`/`grant-degree`） | [`payments-and-orders.md`](./features/payments-and-orders.md) |
-| **6. AI 自建课程** | 生产默认关闭；开启后支持「一句话诉求 → 可编辑蓝图 → 批准物化 → 逐节讲义 → 三种解释变体（`simplify`/`deepen`/`new_example`）→ 三题理解测评（不泄答案键）→ 项目 AI 导师」，严格私有隔离 | [`ai-course-generation.md`](./features/ai-course-generation.md) |
-| **7. AI 运维与成本** | 平台/BYOK AES-256-GCM 密钥加密、HTTPS/DNS SSRF 防护、每日 USD/Token 原子预算预留与自动熔断、BullMQ 3 次退避重试、DLQ 人工重放、CAS 乐观锁运行时开关、5 分钟窗口 8 项自动告警 | [`ai-operations.md`](./features/ai-operations.md) |
-| **8. 上传与导入** | MinIO/RustFS S3 预签名直传（12 个 scope 分级控制公开与私有桶访问）、黑客松报名/提交时间窗预签校验、从外部 URL 自动解析导入课程草稿 | [`uploads-and-imports.md`](./features/uploads-and-imports.md) |
-| **9. 管理后台** | 12 个功能子页（仪表盘 4 KPI+4 图表、课程、讲师、学位、用户抽屉含开通课程/学位、黑客松 7 工作区、企业咨询、徽章、评价、审计日志、5 标签 AI 运维、13 标签 CMS），移动端访问展示桌面提示拦截页 | [`admin-console.md`](./features/admin-console.md) |
-| **10. 白标与 CMS** | 16 张配置表（全局/页面设置、9 类枚举多语言、导航/页脚、行业、案例、快捷 Prompt、热门搜索、Auth Provider 展示、i18n 文案、日期格式），`64 KB`/深度 10 校验、安全路径白名单与字段显式映射 | [`white-label-cms.md`](./features/white-label-cms.md) |
+### 3.1 身份认证与账号中心（`F-01` – `F-07`）
+
+> 详细规格：[`identity-and-sso.md`](./features/identity-and-sso.md) · 用户旅程：[`student-account-and-preferences.md`](./user-journeys/student-account-and-preferences.md)
+
+| 编号 | 功能点 | 适用角色 | 入口路径 | 核心规则与能力说明 | 当前状态 |
+| --- | --- | --- | --- | --- | --- |
+| `F-01` | 邮箱密码注册与智能导流 | 游客 | `/auth/register` | 校验邮箱唯一性与强密码（12–128 位，含大小写/数字/符号），`POST /auth/email_password` 注册限流 `5 req/min`；注册后依据 `useAiCourseCapability()` 决定跳 `/ai-courses/new?onboarding=1` 或 `/dashboard`，有 `?from=` 则回跳来源页 | 已上线 |
+| `F-02` | 邮箱密码登录与会话刷新 | 游客 / 已注册用户 | `/auth/login` · `/login` | 邮箱统一小写归一化；Access Token（内存）+ HttpOnly Refresh Cookie 双轨刷新，登出严格匹配 Cookie 属性清除；同源 `from` 安全回跳，管理员登录直达 `/admin` | 已上线 |
+| `F-03` | Google / GitHub OAuth 登录与账号绑定 | 游客 / 已登录用户 | `/auth/oauth/callback` · `/dashboard/settings/bindings` | 支持 OAuth 一键登录与已登录账号增删第三方绑定；`AuthProvider` 公开列表自动隐藏 `config` 密钥字段；保留主登录凭证防误解绑 | 已上线 |
+| `F-04` | 忘记密码与邮件重置 | 游客 | `/auth/forgot` · `/auth/reset` | 先查 `/auth/password-reset/capability`，邮件服务未配置时降级提示联系管理员；重置成功撤销全部历史 Refresh Token | 已上线 |
+| `F-05` | 强制首次改密与重登 | 受重置用户 | `/dashboard/settings/bindings?change-password=required` | 管理员重置密码置位 `passwordResetRequired` 后，`AuthGuard` 全站拦截放行至改密页；改密后吊销全部会话并自动登出跳 `/auth/login` 重新登录 | 已上线 |
+| `F-06` | 个人主页、成就展示与通知中心 | 已登录用户 | `/profile` · `/dashboard/notifications` | 展示在学课程、已报名黑客松、收到邀请、52 周学习热力图、积分与徽章（正确区分 `admin`/`instructor`/`student` 与 `waitlisted` 审核态）；通知中心支持 4 页签筛选与单条/批量已读 | 已上线 |
+| `F-07` | SAML 2.0 SSO 企业单点登录 | 企业用户 | `/api/v1/auth/sso.saml` | Provider 已注册但缺少 `createAuthorizationUrl`，`start` 恒返 `400`，登录按钮默认过滤不展示 | **未完整交付** |
+
+### 3.2 公开目录、检索与课程详情（`F-08` – `F-12`）
+
+> 详细规格：[`learning-workspace.md`](./features/learning-workspace.md) · 用户旅程：[`visitor-browsing.md`](./user-journeys/visitor-browsing.md)
+
+| 编号 | 功能点 | 适用角色 | 入口路径 | 核心规则与能力说明 | 当前状态 |
+| --- | --- | --- | --- | --- | --- |
+| `F-08` | 首页学习工作区与动态模块排序 | 游客 / 学员 | `/` | 展示全站公开统计、热门课程、进行中黑客松与微学位；支持通过 CMS 后台配置首页模块排序与品牌文案 | 已上线 |
+| `F-09` | 课程目录浏览与多维筛选 | 游客 / 学员 | `/courses` | 仅返回 `PUBLIC_COURSE_WHERE`（已发布且公开）课程；支持 300ms 防抖搜索、分类/难度/免费/付费/公益筛选与 24 项分页；异常态展示 `QueryErrorState` 重试 | 已上线 |
+| `F-10` | 课程详情、试看与资源权限剥离 | 游客 / 学员 | `/courses/:id` | 非授权访客自动剥离非试看课时 `videoUrl` 与锁定资源链接；第三方外链课程展示直达学习入口 | 已上线 |
+| `F-11` | 相似课程推荐与课程评价 | 游客 / 学员 | `/courses/:id` | `findSimilarCourses` 强制校验源课程公开态，防探测私有/草稿课；支持学员发表评分评价与有用投票 | 已上线 |
+| `F-12` | `⌘K` 全局检索与公开讲师名片 | 游客 / 学员 | `/search` · `⌘K` · `/instructors` · `/instructors/:slug` | 并行聚合课程、学位、黑客松与讲师结果（单路失败降级提示）；公开讲师接口剥离 `contactEmail` 与 `notes` 私有字段，统计仅计入公开课与有效证书（完课率钳制 `[0, 1]`） | 已上线 |
+
+### 3.3 三栏学习工作台、激励与证书（`F-13` – `F-19`）
+
+> 详细规格：[`learning-workspace.md`](./features/learning-workspace.md) · 用户旅程：[`student-learning-and-certificate.md`](./user-journeys/student-learning-and-certificate.md)
+
+| 编号 | 功能点 | 适用角色 | 入口路径 | 核心规则与能力说明 | 当前状态 |
+| --- | --- | --- | --- | --- | --- |
+| `F-13` | 我的学习中心与续学恢复 | 学员 | `/dashboard` · `/dashboard/learning` | 聚合公开报名与个人项目，记录最近学习课时与阅读位置，刷新或跨端登录后一键继续上次进度 | 已上线 |
+| `F-14` | 三栏沉浸式学习工作台 | 学员 | `/dashboard/learning/:courseId/lessons/:lessonId` | 左栏章节大纲（进度状态）、中栏播放器（HTML5 / YouTube / Bilibili）与资料区、右栏课程 RAG AI 助教流式对话；需通过 `courseAccess.assertCanLearn` 校验 | 已上线 |
+| `F-15` | 课程笔记与视频时间锚点跳转 | 学员 | 学习工作台「笔记」页签 | 支持关联视频秒数 `positionSec` 记笔记，点击时间戳按钮直接 seek 定位播放进度 | 已上线 |
+| `F-16` | 完课登记与积分奖励 | 学员 | 学习工作台「标记完成」/ 90% 自动触发 | 首次完成公开课课时奖励 **10 积分**；AI 私有课仅更新项目进度，不发放平台积分；`getLearningStats` 单次查询计算连续学习天数 | 已上线（信任制完课） |
+| `F-17` | 简单规则与组合规则徽章自动解锁 | 学员 | 完课/报名/实践后自动触发 | 支持单条件简单徽章（`current >= target`）与 AND/OR/NOT 嵌套 JSON 规则徽章；解锁后自动奖励对应徽章积分并去重防重领 | 已上线 |
+| `F-18` | 课程实践项目提交 | 学员 | 学习工作台「实践」页签 | 公开课程绑定的 `isActive` 实践任务支持提交 GitHub/在线演示/说明与进度查询（`take: 200`）；仅限已获课程授权学员访问 | 已上线 |
+| `F-19` | 结课证书唯一签发与公开核验 | 学员 / 游客 | `/dashboard/certificates` · `/dashboard/certificates/:id` · `/verify/:serial` | 100% 完成可见未删课时后在事务内签发（`@@unique([userId, type, refId])` 防并发重发）；撤销证书永久占位不可再生；列表下载 `.svg`，详情打印 PDF，`/verify/:serial` 免登录验真 | 已上线 |
+
+### 3.4 微学位与授权账本（`F-20` – `F-23`）
+
+> 详细规格：[`degrees-and-access.md`](./features/degrees-and-access.md) · 用户旅程：[`student-enrollment-and-payment.md`](./user-journeys/student-enrollment-and-payment.md)
+
+| 编号 | 功能点 | 适用角色 | 入口路径 | 核心规则与能力说明 | 当前状态 |
+| --- | --- | --- | --- | --- | --- |
+| `F-20` | 微学位目录与有序课程路径 | 游客 / 学员 | `/degrees` · `/degrees/:id` | 匿名仅见已发布学位；展示阶段模块排序、总课时与关联公开课程（`degreeInclude` 自动剔除已删章节与隐藏课时） | 已上线 |
+| `F-21` | 免费/公益学位同事务全量开通 | 学员 | `/degrees/:id` → 购买弹窗 | `free`/`charity` 学位下单即在单事务内开通学位报名、`EnrollmentGrant` 账本及旗下全部公开课程授权 | 已上线 |
+| `F-22` | `EnrollmentGrant` 多来源授权账本 | 系统 / 学员 | `enrollment_grants` | 同一课程可同时保有 `order`、`degree`、`direct` 多条来源；单边退款或移课仅撤销本来源授权，其余有效来源继续保留访问权 | 已上线 |
+| `F-23` | 微学位结业证书自动签发 | 学员 | 旗下末门课程完课后自动触发 | 当且仅当有效学位报名旗下**所有**关联公开课的全部可见课时均已完成时，自动签发学位证书 | 已上线 |
+
+### 3.5 黑客松赛事全流程（`F-24` – `F-31`）
+
+> 详细规格：[`hackathon-lifecycle.md`](./features/hackathon-lifecycle.md) · 用户旅程：[`hackathon-participant.md`](./user-journeys/hackathon-participant.md) · [`admin-hackathon-operations.md`](./user-journeys/admin-hackathon-operations.md)
+
+| 编号 | 功能点 | 适用角色 | 入口路径 | 核心规则与能力说明 | 当前状态 |
+| --- | --- | --- | --- | --- | --- |
+| `F-24` | 赛事列表与详情展示（站内/外链双模式） | 游客 / 学员 | `/hackathons` · `/hackathons/:id` | 「正在报名」「往期活动」双标签页，隐藏 `cancelled` 赛事；列表失败展示 `QueryErrorState` 重试；外链模式直达外部报名 URL | 已上线 |
+| `F-25` | 7 类字段自定义报名表与私有附件 | 参赛者 | `/hackathons/:id?register=1` | 支持单行/多行文本、单选、多选、数字、URL 与私有文件上传；草稿本地暂存，未登录自动引导回跳；`judging`/`finished`/`cancelled` 状态禁止报名与预签附件 | 已上线 |
+| `F-26` | 报名审核、取消退赛与重报重置 | 管理员 / 参赛者 | `/admin/hackathons/:id` · `/hackathons/:id` | 管理员执行 `approved`/`waitlisted`/`rejected` 审核并附评语与审计；退赛在事务内校验若所在队伍已提交作品则拦截，否则清理队员/顺延队长；取消后重报自动重置审核状态 | 已上线 |
+| `F-27` | 邀请码、邮箱邀约与防劫持 | 参赛者 / 管理员 | `/hackathons/:id?invite=<token>` | 开启 `allowInvitations` 后可生成分享码或发送定向邮箱邀请；非管理员响应剥离 `inviteeUser` 防账号枚举；按 `token` 接受邀约强制匹配定向邮箱；可选发邀请积分 | 已上线 |
+| `F-28` | 自由组队与队员管理 | 已批准参赛者 | `/hackathons/:id` 组队区 | 已批准报名者可创建队伍、加入队伍、退出队伍，受后台 `maxTeamSize` 人数上限约束，展示队员真实姓名 | 已上线 |
+| `F-29` | 作品提交、`teamId` 自动关联与 6 态锁审 | 已批准参赛者 | `/hackathons/:id` 作品区 | 提交 DTO 严格限制仅 `draft`/`submitted`（禁止自封 `winner`）；所属队伍 `teamId` 自动透传；展示 6 种评审状态徽章，进入 `under_review`/`shortlisted`/`winner`/`rejected` 后前端隐藏编辑、后端锁死修改 | 已上线 |
+| `F-30` | 评委绑定与作品评审打分留痕 | 管理员 / 评委 | `/admin/hackathons/:id`「评委 / 作品评审」 | 后台支持评委账号 `userId` 绑定与删除；作品列表展示团队/个人及附件下载，提交评分（0–100）与评语记录 `scoredById` 与 `scoredAt`；`beginReview` 初始状态安全归一为 `under_review` | 已上线（暂无非管理员独立评审页） |
+| `F-31` | 获奖作品自动发证与防重通知 | 系统 / 参赛者 | 评审提交为 `winner` 时触发 | 判为 `winner` 自动为个人或全队成员签发黑客松证书并发送通知；复评更新分数/评语前校验已存在有效证书，抑制重复通知 | 已上线（前台缺公开榜单） |
+
+### 3.6 订单、支付与企业采购（`F-32` – `F-36`）
+
+> 详细规格：[`payments-and-orders.md`](./features/payments-and-orders.md) · 用户旅程：[`student-enrollment-and-payment.md`](./user-journeys/student-enrollment-and-payment.md) · [`enterprise-procurement.md`](./user-journeys/enterprise-procurement.md)
+
+| 编号 | 功能点 | 适用角色 | 入口路径 | 核心规则与能力说明 | 当前状态 |
+| --- | --- | --- | --- | --- | --- |
+| `F-32` | 免费/公益内容即时免单开通 | 学员 | `/courses/:id` · `/degrees/:id` | 调 `POST /orders` 直接落库 `Enrollment` 与 `direct` 授权返回 `enrolled: true`，不产生待支付订单 | 已上线 |
+| `F-33` | 付费建单与 `pendingKey` 并发去重 | 学员 | `POST /api/v1/orders` | 通过可空唯一列 `Order.pendingKey` 保障同一用户同一商品同时仅保留一条未支付订单；取消/支付后置 `NULL` 释放 | 已上线 |
+| `F-34` | 订单列表、详情与协助直链 | 学员 | `/dashboard/orders` · `/dashboard/orders/:id` | 支持 5 页签状态筛选与详情查看（他人订单恒返 `404`）；生产关闭支付时展示「付款协助 / 退款协助」直链跳转企业咨询并带入订单号 | 已上线 |
+| `F-35` | 模拟支付与阶梯退款 | 学员（仅开发态） | `POST /orders/:id/pay` · `/refund` | 仅当 `NODE_ENV !== 'production' && ENABLE_MOCK_PAYMENTS=true` 可用；课程未学退 100%、7 天内且 `<20%` 退 95%、其余及已学学位拒绝；**生产恒返回 `503`** | **生产未开启** |
+| `F-36` | 企业采购咨询与后台人工开通 | 游客 / 管理员 | `/enterprise#inquiry` · `/admin/enterprise` · `/admin/users` | 咨询提交受 `3 req/min` 限流并可选发邮件；管理员跟进线索状态（`pending`/`contacted`/`qualified`/`closed`/`archived`），并在用户详情抽屉一键人工 `grant-course` / `grant-degree` | 已上线 |
+
+### 3.7 AI 自建个人课程（`F-37` – `F-43`，生产默认关闭）
+
+> 详细规格：[`ai-course-generation.md`](./features/ai-course-generation.md) · 用户旅程：[`student-ai-self-course.md`](./user-journeys/student-ai-self-course.md)
+
+| 编号 | 功能点 | 适用角色 | 入口路径 | 核心规则与能力说明 | 当前状态 |
+| --- | --- | --- | --- | --- | --- |
+| `F-37` | 一句话提问/书名/主题建课 | 学员 | `/ai-courses` · `/ai-courses/new` | 提交自然语言诉求与学习偏好，强制携带 UUID v4 `Idempotency-Key` 幂等建项并在 `SERIALIZABLE` 事务内预留预算 | **生产默认关闭**（需 `AI_PERSONAL_COURSES_ENABLED=true`） |
+| `F-38` | 可编辑课程蓝图与审批物化 | 学员 | `/ai-courses/:projectId/plan` | 轮询任务状态出蓝图（上限 24 课时），支持改标题、排序、隐藏课时（`planVersion` 乐观锁），批准后物化章节课时并派发首课生成 | **生产默认关闭** |
+| `F-39` | 逐节异步生成讲义 | 学员 | `/ai-courses/:projectId/learn` | 基于 BullMQ 异步生成结构化讲义块，支持阅读位置单调更新与完成本节时预生成下一课 | **生产默认关闭** |
+| `F-40` | 局部讲解变体 | 学员 | 个人学习工作台段落/导师面板 | 支持「简单一点（`simplify`）」「深入一点（`deepen`）」「换个例子（`new_example`）」按需生成并落库 | **生产默认关闭** |
+| `F-41` | 三题理解测评与异步主观评分 | 学员 | 个人学习工作台 `AssessmentPanel` | 课时内容就绪后按版本复用/生成 3 题测评；读接口剥离 `correctAnswer` 与评分细则；纯选择题同步出分，主观题走异步任务评分 | **生产默认关闭** |
+| `F-42` | 项目/课时感知 AI 导师 | 学员 | 个人学习工作台 `ProjectTutorPanel` | 支持切换「本节 / 整课」对话范围（限流 `1/s`、`20/min`），走用户个人或受控预算配额 | **生产默认关闭** |
+| `F-43` | 私有隔离与项目归档恢复 | 学员 | `/ai-courses` | AI 自建课强制 `origin='ai_personal'` + `visibility='private'`，不入公开列表/学位/积分/徽章/证书；归档自动取消在途任务 | **生产默认关闭** |
+
+### 3.8 AI 运维、预算与 BYOK（`F-44` – `F-48`）
+
+> 详细规格：[`ai-operations.md`](./features/ai-operations.md)
+
+| 编号 | 功能点 | 适用角色 | 入口路径 | 核心规则与能力说明 | 当前状态 |
+| --- | --- | --- | --- | --- | --- |
+| `F-44` | 个人 BYOK 多 Provider 加密管理 | 学员 / 讲师 / 管理员 | `/dashboard/settings/ai` | 支持 `gemini`/`openai`/`claude`/`minimax`/`openai-compatible`/`ollama`；`AES-256-GCM` 密文落库，`UpdateAiConfigDto` 强校验；本地 Ollama 回环仅限非生产且 `ALLOW_LOCAL_OLLAMA=true` | 已上线 |
+| `F-45` | 平台全局 Provider 配置与单活验证 | 管理员 | `/admin/ai`「配置」 | 支持 7 种预设 + 自定义兼容地址；保存置 `verifiedAt=null` 并单活切换；`verify` 测试真实连通性并加 `@Throttle` 防刷 | 已上线 |
+| `F-46` | 每日 USD/Token 原子预算与自动熔断 | 系统 / 管理员 | `ai_budget_reservations` | `SERIALIZABLE` 事务按 6 类功能比例分配平台日预算（默认 `$10` dev / 生产必填）；超阈值自动置位熔断开关（不阻塞用户 BYOK）；超限返 `429` + `retryAfter` | 已上线 |
+| `F-47` | 队列监控、心跳、Janitor 与 DLQ 重放 | 管理员 | `/admin/ai`「指标」「DLQ」 | 展示 60m/1440m 队列、失败率与 Worker 心跳；`AiProviderDeadlineJanitor` 对超时失联任务保守记账；DLQ 支持合规失败任务 `manualRetries < 2` 人工重放 | 已上线 |
+| `F-48` | CAS 运行时开关与 5 分钟自动告警 | 管理员 | `/admin/ai`「运行开关」「告警」 | 独立开关 `personalCoursesDisabled` 与 `platformProviderBudgetDisabled`（带 `expectedUpdatedAt` 防并发覆盖与审计日志）；每 60s 评估 8 项告警并经 HTTPS Webhook + 15 分钟 Redis 冷却推送 | 已上线 |
+
+### 3.9 对象存储上传与 URL 导课（`F-49` – `F-51`）
+
+> 详细规格：[`uploads-and-imports.md`](./features/uploads-and-imports.md)
+
+| 编号 | 功能点 | 适用角色 | 入口路径 | 核心规则与能力说明 | 当前状态 |
+| --- | --- | --- | --- | --- | --- |
+| `F-49` | 12 类 Scope S3 预签名直传 | 学员 / 管理员 | `POST /api/v1/uploads/sign` | 分级控制公开资源与私有附件（黑客松报名/提交附件落私有桶，仅本人与管理员凭签发短链下载）；`P2025` 写回统一转 `404` | 已上线 |
+| `F-50` | 黑客松上传时间窗校验 | 参赛者 | `UploadsService.validateRefIdForSign` | 报名附件拒绝 `judging`/`finished`/`cancelled` 及过期截止；作品附件校验 `startDate` 至 `submissionDeadline || endDate` 提交窗 | 已上线 |
+| `F-51` | 外部 URL 一键导课 | 管理员 | `/admin/courses`「URL 导入」 | 解析网页结构生成课程草稿（`short`/`medium` 限流保护）；支持单条导入与后台批量 API（`import-batch-from-urls`） | 已上线 |
+
+### 3.10 管理后台与白标 CMS（`F-52` – `F-57`）
+
+> 详细规格：[`admin-console.md`](./features/admin-console.md) · [`white-label-cms.md`](./features/white-label-cms.md) · 用户旅程：[`admin-content-and-cms.md`](./user-journeys/admin-content-and-cms.md)
+
+| 编号 | 功能点 | 适用角色 | 入口路径 | 核心规则与能力说明 | 当前状态 |
+| --- | --- | --- | --- | --- | --- |
+| `F-52` | 12 页一体化管理后台与移动端拦截 | 管理员 | `/admin/*` | 非管理员访问统一由 `AuthGuard` 重定向至 `/403`；移动端视口由 `AdminLayout` 展示 `MobileBlocked` 桌面访问提示页 | 已上线 |
+| `F-53` | 运营仪表盘与待办监控 | 管理员 | `/admin/dashboard` | 15 个并行 Prisma 查询计算今日 GMV、DAU、活跃报名与完课率（过滤软删报名与撤销证书），每 60s 自动刷新 | 已上线 |
+| `F-54` | 课程、讲师、学位、徽章与评价管理 | 管理员 | `/admin/courses` · `/instructors` · `/degrees` · `/badges` · `/reviews` | 6 标签课程编辑器、讲师排序与软删、微学位关联公开课、简单/组合规则徽章配置、全局评价筛选与合规软删 | 已上线 |
+| `F-55` | 用户抽屉与全链路审计日志 | 管理员 | `/admin/users` · `/admin/audit` | 6 分区用户详情抽屉（改角色、一次性重置密码、封禁/解封、`grant-course`/`grant-degree` 开通、积分 `amount` 流水）；审计日志支持大小写兼容筛选与 IP/UA 脱敏 | 已上线 |
+| `F-56` | 16 表 13 标签白标 CMS 配置台 | 管理员 | `/admin/settings`（别名 `/admin/cms`） | 覆盖品牌文案、页面配置、9 类枚举翻译、行业、案例、快捷 Prompt、分类、热搜、Auth Provider、导航页脚、i18n 与日期格式；`64 KB`/深度 10 校验、`safeNavPath` 防 XSS 与 `cms-content.mapper.ts` 显式映射 | 已上线 |
+| `F-57` | 动态 SEO `sitemap.xml` 与站点统计 | 游客 / 搜索引擎 | `/sitemap.xml` · `/api/v1/site/stats` | 输出公开课程（上限 1000）、已发布学位（500）与非取消黑客松（200），`Cache-Control: max-age=3600` | 已上线 |
 
 ---
 
