@@ -23,6 +23,10 @@
   - 后端新增 [`cms-content.mapper.ts`](./apps/api/src/modules/cms/cms-content.mapper.ts) 清零 27 处 CMS `as never`、收敛通知/分页/队列常量并清零全仓 ESLint 警告；`apps/api-go` 明确 `FROZEN` 边界并收敛 `registrationGuard` 规则漂移。
 - **产品文档体系与校验门禁**：新增 20 篇产品/用户旅程文档（[`docs/features/`](./docs/features/README.md) + [`docs/user-journeys/`](./docs/user-journeys/README.md)），同步双语 README 与手册，45 篇历史审计归档至 [`review/archive/`](./review/archive/README.md)，并在根目录与 CI 接入 `pnpm docs:check`（`node scripts/check-doc-links.mjs --strict`）零断链门禁。
 
+### Changed — 分支合并
+
+- **`chore/review-cleanup-docs` 并入 `main`**：9 个提交、297 个文件（+12,949 / −6,757）以 merge commit 形式并入 `main`，**无冲突**。内含 7 个 P0 + 14 个 P1 安全修复、`enrollment_grants` 授权账本与唯一键迁移（`20261127100000_p0_enrollment_grants_and_unique_keys`）、补回的 `20261128070000_sync_missing_hackathon_invitation_schema` 缺失迁移、前端 4,301 行死代码清理与 WCAG AA 对比度修复、`PRODUCT_MANUAL.md` F-01～F-57 逐功能点表格，以及 `pnpm docs:check` 文档链接零断链门禁。合并后 `prisma migrate deploy` 在真实 MariaDB 上全量应用通过（30 条迁移）。
+
 > **单仓单产品：不再有独立的 Community 仓库。公开的 AGPL 社区版归档，其历史合并回本仓库，文档与前台统一到单一口径。**
 
 ### Changed — 仓库单仓化
@@ -38,6 +42,7 @@
 
 - **schema 与迁移漂移修复**：`9d559d0`（黑客松 3:4 海报体系）给 `hackathons` 加了 `tagline` / `portrait_banner_url` / `allow_invitations` / `invite_reward_*` 共 7 个列，并在 `schema.prisma` 新增 `HackathonInvitation` 模型，但**没有生成对应的迁移文件**。结果是生产库里没有这些列、也没有 `hackathon_invitations` 表，任何 `Hackathon` 查询都会报 `Unknown column`（黑客松与报名功能整体 500）。本次补齐迁移 `20261128070000_sync_missing_hackathon_invitation_schema`（全部为加法/扩容变更，不删除任何数据），并新建 `hackathon_invitations` 表。
 - **报名数据保全回归**（`apps/web/e2e/hackathon-registration-integrity.spec.ts`）：管理页重构为多工作区后，后台任何一次保存都会 PATCH 整个黑客松对象；新增真实 API + 真实数据库的回归用例，覆盖「保存基础信息」「保存报名设置」「审核报名」「取消活动」四个动作，每步之后断言报名字段配置、报名记录、`answers` 与提交时表单快照 `formSnapshot` 全部完好。chromium 与 mobile-chrome（Pixel 5）两端各 4 个用例全部通过。
+- **删除活动收紧（报名数据零丢失）**：删除守卫原先用 `status != 'cancelled'` 过滤报名，报名全部取消后活动就能删 —— 而 `hackathon_registrations` 的外键是 `onDelete: Cascade`，删除活动会把报名行连同 `answers` / `formSnapshot` 一起抹掉，审计链断裂。现在改为**只要存在任何报名记录（含已取消）就拒绝删除**，报错带具体阻断原因（报名条数 / 队伍数 / 作品数）并提示改用取消活动（`cancelled`）下架。配套补 3 个服务层单测 + 1 条真实 API 回归（断言删除返回 400 且报名数据一条不少）；`hackathon-axe.spec.ts` 的 fixture 清理同步从「删活动」改为「取消活动」——首页只拉 `active` / `upcoming` / `finished`，`cancelled` 不会泄进首页列表。
 
 ### Fix — 黑客松报名闭环
 

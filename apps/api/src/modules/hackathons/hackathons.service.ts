@@ -313,15 +313,23 @@ export class HackathonsService {
 
   async delete(id: string) {
     await this.ensureExists(id);
-    // 已取消的报名不代表真实参赛数据, 随活动删除一并级联清理(外键 onDelete: Cascade),
-    // 不阻断删除 —— 否则用户取消报名后活动永远删不掉。
+    // 报名记录是活动的数据保全凭证: 即使用户已取消报名(status=cancelled), 记录仍留在库里,
+    // 带着当时的 answers 与 formSnapshot。外键 onDelete: Cascade 会把报名行连同这些快照
+    // 一起级联清空, 所以只要存在任何报名记录(不论状态)就拒绝删除 ——
+    // 宁可让活动删不掉, 也不丢报名数据。需要下架请走取消活动(status=cancelled)。
     const [registrations, teams, submissions] = await Promise.all([
-      this.prisma.hackathonRegistration.count({ where: { hackathonId: id, status: { not: 'cancelled' } } }),
+      this.prisma.hackathonRegistration.count({ where: { hackathonId: id } }),
       this.prisma.team.count({ where: { hackathonId: id } }),
       this.prisma.submission.count({ where: { hackathonId: id } }),
     ]);
     if (registrations + teams + submissions > 0) {
-      throw new BadRequestException('已有报名、队伍或作品的黑客松不能删除');
+      const blockers: string[] = [];
+      if (registrations > 0) blockers.push(`${registrations} 条报名记录(含已取消)`);
+      if (teams > 0) blockers.push(`${teams} 个队伍`);
+      if (submissions > 0) blockers.push(`${submissions} 个作品`);
+      throw new BadRequestException(
+        `已有${blockers.join('、')}的黑客松不能删除; 如需下架请改为取消活动(cancelled)`,
+      );
     }
     await this.prisma.hackathon.delete({ where: { id } });
 

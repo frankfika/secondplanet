@@ -452,6 +452,53 @@ describe('HackathonsService', () => {
   });
 
   // ============================================================
+  // delete — 报名数据保全守卫
+  // ============================================================
+  describe('delete', () => {
+    it('报名记录即使已取消也应阻断删除(外键 Cascade 会连同答案快照一起清空)', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.hackathonRegistration.count.mockResolvedValue(1);
+      mockPrisma.team.count.mockResolvedValue(0);
+      mockPrisma.submission.count.mockResolvedValue(0);
+
+      await expect(service.delete('h1')).rejects.toThrow(/报名记录/);
+      expect(mockPrisma.hackathon.delete).not.toHaveBeenCalled();
+      // 关键: 查询不能带 status 过滤, 否则已取消的报名会被漏掉
+      expect(mockPrisma.hackathonRegistration.count).toHaveBeenCalledWith({
+        where: { hackathonId: 'h1' },
+      });
+    });
+
+    it('没有任何报名/队伍/作品时应允许删除', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.hackathonRegistration.count.mockResolvedValue(0);
+      mockPrisma.team.count.mockResolvedValue(0);
+      mockPrisma.submission.count.mockResolvedValue(0);
+      mockPrisma.hackathon.delete.mockResolvedValue({ id: 'h1' });
+
+      await service.delete('h1');
+
+      expect(mockPrisma.hackathon.delete).toHaveBeenCalledWith({ where: { id: 'h1' } });
+      expect(mockAuditLog.log).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'HACKATHON_DELETE', entityId: 'h1' }),
+      );
+    });
+
+    it('存在队伍或作品时应拒绝删除', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.hackathonRegistration.count.mockResolvedValue(0);
+      mockPrisma.team.count.mockResolvedValue(2);
+      mockPrisma.submission.count.mockResolvedValue(1);
+
+      await expect(service.delete('h1')).rejects.toThrow(/不能删除/);
+      expect(mockPrisma.hackathon.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  // ============================================================
   // register — 状态机核心
   // ============================================================
   describe('register', () => {

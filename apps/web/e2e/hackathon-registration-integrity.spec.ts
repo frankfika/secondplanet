@@ -146,7 +146,24 @@ test.describe.serial('黑客松报名数据保全', () => {
     await adminContext.close();
   });
 
-  test('管理员在新版管理页保存基础信息后, 报名表字段与报名记录完好', async ({ page }) => {
+  // 清理 fixture, 避免残留活动泄进首页列表(首页只拉 active/upcoming/finished)。
+  // 注意: 删除守卫已收紧 —— 存在报名记录(含已取消)时活动不可删除, 外键 onDelete: Cascade
+  // 会把报名行连同 answers / formSnapshot 一起清空。所以这里只下架, 不删除。
+  test.afterAll(async ({ browser }) => {
+    if (!hackathonId) return;
+    const adminContext = await browser.newContext();
+    const adminPage = await adminContext.newPage();
+    await login(adminPage, ADMIN.email, ADMIN.password);
+    const cancelRes = await authedRequest(adminContext, adminPage, 'PATCH', `/api/v1/hackathons/${hackathonId}`, {
+      status: 'cancelled',
+    });
+    expect(cancelRes.ok(), `下架 fixture 黑客松失败: ${await cancelRes.text()}`).toBeTruthy();
+    await adminContext.close();
+  });
+
+  test('管理员在新版管理页保存基础信息后, 报名表字段与报名记录完好', async ({ page, isMobile }) => {
+    // AdminLayout 在 <md 视口拦截并提示桌面访问(产品行为), 移动端没有 admin 工作台可测
+    test.skip(isMobile, 'admin layout requires desktop viewport');
     await login(page, ADMIN.email, ADMIN.password);
     const context = page.context();
 
@@ -155,7 +172,9 @@ test.describe.serial('黑客松报名数据保全', () => {
     await expect(page.getByText(`编辑 · ${TITLE}`)).toBeVisible();
 
     // 只改标题, 不碰报名表 —— 这正是最容易把 registrationFields 覆盖成空数组的操作
-    const titleInput = page.locator('label').filter({ hasText: /^标题/ }).first().locator('input');
+    // 管理页的字段用共享 AdminField 渲染: <label htmlFor> 与 input 是兄弟节点,
+    // 不是嵌套关系, 所以只能用 getByLabel 走 label 关联, 不能 locator('label').locator('input')
+    const titleInput = page.getByLabel(/^标题/);
     await titleInput.fill(TITLE_EDITED);
     await page.getByRole('button', { name: '保存基础信息' }).click();
     await expect(page.getByText('黑客松设置已保存')).toBeVisible({ timeout: 15_000 });
@@ -167,7 +186,8 @@ test.describe.serial('黑客松报名数据保全', () => {
     expect((detail as { title?: string }).title).toBe(TITLE_EDITED);
   });
 
-  test('在报名表 tab 直接保存, 报名字段配置不丢', async ({ page }) => {
+  test('在报名表 tab 直接保存, 报名字段配置不丢', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'admin layout requires desktop viewport');
     await login(page, ADMIN.email, ADMIN.password);
     const context = page.context();
 
@@ -184,7 +204,8 @@ test.describe.serial('黑客松报名数据保全', () => {
     await expectRegistrationDataIntact(context, page, '保存报名设置后');
   });
 
-  test('报名审核面板能读到报名详情, 审核通过后答案完好', async ({ page }) => {
+  test('报名审核面板能读到报名详情, 审核通过后答案完好', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'admin layout requires desktop viewport');
     await login(page, ADMIN.email, ADMIN.password);
     const context = page.context();
 
@@ -208,7 +229,8 @@ test.describe.serial('黑客松报名数据保全', () => {
     expect(registration.reviewStatus, '审核状态应变为已通过').toBe('approved');
   });
 
-  test('取消活动后报名记录仍保留', async ({ page }) => {
+  test('取消活动后报名记录仍保留', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'admin layout requires desktop viewport');
     await login(page, ADMIN.email, ADMIN.password);
     const context = page.context();
 
@@ -225,5 +247,19 @@ test.describe.serial('黑客松报名数据保全', () => {
 
     const registration = await expectRegistrationDataIntact(context, page, '取消活动后');
     expect(registration.status, '报名记录状态不应被连带修改').toBe('registered');
+  });
+
+  test('存在报名记录时删除活动被拒绝, 报名数据零丢失', async ({ page }) => {
+    await login(page, ADMIN.email, ADMIN.password);
+    const context = page.context();
+
+    // 删除必须被拒绝 —— 外键 onDelete: Cascade 会把报名行连同答案与表单快照一起清空
+    const deleteRes = await authedRequest(context, page, 'DELETE', `/api/v1/hackathons/${hackathonId}`);
+    expect(deleteRes.status(), '存在报名记录时删除活动必须被拒绝').toBe(400);
+    const body = (await deleteRes.json()) as { message?: string };
+    expect(body.message ?? '', '拒绝原因应指向报名数据保全').toContain('报名记录');
+
+    // 活动还在, 报名数据一条不少
+    await expectRegistrationDataIntact(context, page, '删除被拒绝后');
   });
 });

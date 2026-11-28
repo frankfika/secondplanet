@@ -72,7 +72,11 @@ test.beforeAll(async ({ browser }) => {
 
 // 清理 fixture, 避免残留数据泄进首页列表。每个 worker 各建各删:
 // beforeAll 只在 worker 进程内运行, 模块级 hackathonId 不会被跨 worker 共享/竞争。
-// API 的 DELETE 守卫会拦截仍有有效报名的活动, 所以先由学员取消报名再走管理员删除。
+//
+// 删除守卫已收紧: 只要存在报名记录(含已取消)就拒绝删除活动 —— 外键 onDelete: Cascade
+// 会把报名行连同 answers / formSnapshot 一起清空, 报名数据零丢失优先于「活动删得掉」。
+// 所以这里不再删活动, 改为取消活动(status=cancelled): 首页只拉 active/upcoming/finished,
+// cancelled 的活动不会泄进首页列表。
 test.afterAll(async ({ browser }) => {
   if (!hackathonId) return; // beforeAll 里创建失败时没什么可清的
 
@@ -86,8 +90,16 @@ test.afterAll(async ({ browser }) => {
   const adminContext = await browser.newContext();
   const adminPage = await adminContext.newPage();
   await login(adminPage, ADMIN.email, ADMIN.password);
+
+  // 已取消的报名也算数 —— 删除必须被拦截, 否则级联删除会抹掉报名历史
   const deleteRes = await authedRequest(adminContext, adminPage, 'DELETE', `/api/v1/hackathons/${hackathonId}`);
-  expect(deleteRes.ok(), `delete fixture hackathon failed: ${await deleteRes.text()}`).toBeTruthy();
+  expect(deleteRes.status(), '存在报名记录时删除活动必须被拒绝').toBe(400);
+
+  // 下架: 置为 cancelled, 首页只拉 active/upcoming/finished, 不会泄进首页列表
+  const cancelHackathonRes = await authedRequest(adminContext, adminPage, 'PATCH', `/api/v1/hackathons/${hackathonId}`, {
+    status: 'cancelled',
+  });
+  expect(cancelHackathonRes.ok(), `cancel hackathon failed: ${await cancelHackathonRes.text()}`).toBeTruthy();
   await adminContext.close();
 });
 
