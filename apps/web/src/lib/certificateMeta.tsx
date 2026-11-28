@@ -61,7 +61,3 @@ export function getCertificateTypeMeta(type: CertificateType | string): Certific
 export function getCertificateTypeShortLabel(type: CertificateType | string): string {
   return SHORT_LABEL[type as CertificateType] ?? '结业证书';
 }
-
-export function getCertificateTypeFullLabel(type: CertificateType | string): string {
-  return FULL_LABEL[type as CertificateType] ?? '证书';
-}

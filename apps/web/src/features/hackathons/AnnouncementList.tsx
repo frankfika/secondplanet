@@ -9,7 +9,7 @@ export function AnnouncementList({ announcements }: AnnouncementListProps) {
   if (!announcements?.length) {
     return (
       <div className="rounded-2xl border border-neutral-200/80 bg-neutral-0 text-center py-10">
-        <Megaphone className="w-6 h-6 mx-auto mb-2.5 text-neutral-400" />
+        <Megaphone className="w-6 h-6 mx-auto mb-2.5 text-neutral-500" />
         <p className="text-sm text-neutral-500">暂无公告</p>
       </div>
     );
@@ -22,13 +22,13 @@ export function AnnouncementList({ announcements }: AnnouncementListProps) {
           <div className="flex items-start justify-between gap-3">
             <h4 className="text-sm font-semibold text-neutral-900 leading-snug">{a.title}</h4>
             {a.isPinned && (
-              <span className="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 shrink-0">
+              <span className="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-900 shrink-0">
                 置顶
               </span>
             )}
           </div>
           <p className="mt-1.5 text-sm text-neutral-600 whitespace-pre-line leading-relaxed">{a.content}</p>
-          <div className="mt-2 text-xs text-neutral-400 tabular-nums">
+          <div className="mt-2 text-xs text-neutral-500 tabular-nums">
             {new Date(a.createdAt).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}
           </div>
         </article>

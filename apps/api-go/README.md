@@ -1,12 +1,49 @@
 # apps/api-go — SecondPlanet API (Go rewrite)
 
-**Status**: Experimental migration implementation — **not production-ready and must not receive production traffic** (2026-08-12).
+> ## 🧊 FROZEN — reference implementation, NOT a production service
+>
+> This Go service is a **migration experiment that stopped at Phase 3** (last
+> functional change: 2026-08-12). It is kept in the tree as a **frozen reference
+> implementation** of the NestJS API, not as a second running backend.
+>
+> - **The only production API is `apps/api` (NestJS).** Traffic is never routed
+>   here: `deploy/nginx.conf` upstreams to `api:8080` only, and
+>   `docker-compose.production.yml` has no Go service.
+> - **Do not send production traffic to this service.** Do not start new
+>   feature development in it. If a change is needed, make it in `apps/api`.
+> - **Do not delete this directory.** `go build ./...` runs in the release
+>   gate (`.github/workflows/ci.yml` → `scripts/ai-course/run-contracts.mjs`),
+>   so removing the module would break the publish pipeline.
+>
+> The code is still compiled and unit-tested on every CI run, so it must keep
+> building green. Maintenance is limited to keeping it compiling and
+> documenting drift.
+
+**Status**: Frozen. Experimental migration implementation — **not production-ready
+and must not receive production traffic** (frozen 2026-08-12; drift documented
+2026-11-27).
 
 The repository contains broad route coverage, but several paths are deliberately
 incomplete: AI verification/generation/chat explicitly return `503`, URL import
 stops at metadata status `fetched` without claiming a course was created,
 production object uploads are not wired, and the full dockertest suite is not a
 stable release gate. NestJS in `apps/api/` remains the only production API.
+
+## Known drift vs. `apps/api` (NestJS)
+
+The NestJS service has moved ahead of this frozen Go copy. Do **not** read the
+Go implementation as the source of truth for current behaviour — `apps/api` is.
+
+| # | Area | Go (this repo, frozen) | NestJS (`apps/api`, production) |
+|---|---|---|---|
+| 1 | Rate limiting | In-process Fiber limiter, **single tier, 100 req/min** (`cmd/server/main.go` → `globalLimiterConfig()`) | Redis-backed shared limiter, **dual tier** (1s/30 + 60s/600) (`app.module.ts`) |
+| 2 | Hackathon registration | Rejects `cancelled` / `judging` / `finished` and a passed register deadline | Same, **plus** rejects `registrationMode === 'external'` — the Go data layer has no `registrationMode` column (`db/queries/hackathons.sql`, `internal/repo/db/models.go`), so that rule is **not implemented here** |
+| 3 | AI modules | **9 NestJS modules are missing entirely**: `ai-budget`, `ai-jobs`, `ai-model-gateway`, `ai-operations`, `learning-home`, `learning-projects`, `personal-learning`, `project-tutor`, `ai-course-generation` | All 9 present and live |
+| 4 | Payments | Production mode **always returns `503`** for payment and refund (`internal/handler/orders.go` → `prodBlock`) | Live Stripe checkout / refund |
+
+Item 2's gap is a data-layer gap: adding `registrationMode` means editing
+`db/queries/hackathons.sql` and re-running sqlc, which regenerates
+`internal/repo/db/`. That chain is intentionally left untouched while frozen.
 
 ## What this is
 
@@ -39,7 +76,6 @@ apps/api-go/
 │   ├── config/        — env loading, .env compatibility
 │   ├── errs/          — global error handler, NestJS-compatible JSON envelope
 │   ├── logger/        — zap setup
-│   ├── metrics/       — Prometheus collectors (scaffold; phase 1 adds HTTP/db/redis)
 │   ├── middleware/    — reserved
 │   ├── handler/       — HTTP handlers (phase 1+)
 │   ├── service/       — business logic (phase 1+)
@@ -93,11 +129,28 @@ Every error response is JSON with this shape (matches `AllExceptionsFilter`):
 }
 ```
 
-## What's next
+## Phase status (historical)
+
+The migration ran through **Phase 0 → Phase 3** and was then stopped
+(2026-08-12). The phases below are the plan as it was written; they are
+**complete**, not upcoming:
 
 - **T2** — Export OpenAPI 3.0 spec from NestJS, drop into `api/openapi.yaml`, generate Go server stubs via ogen.
 - **T3** — POCs for S3 / Redis / Stripe / SAML using the chosen Go SDKs.
 - **T4** — Translate Prisma schema to SQL DDL, run sqlc, validate first 5 models against live MySQL.
 - **T5** — Testing harness (testify + dockertest), first e2e on auth/login.
 
-See `docs/go-migration-execution-plan.md` for the full phase plan.
+For the phase-by-phase record see [`docs/README.md`](docs/README.md) — those are
+historical reports. For the *why* behind the stack choices, see
+[`docs/migration-decisions.md`](docs/migration-decisions.md).
+
+## What is allowed to change here
+
+Only maintenance that keeps the frozen module compiling and truthful:
+
+- Keep `go build ./...` green — it is on the release gate.
+- Keep the unit tests green.
+- Correct documentation when it is wrong (e.g. drift versus `apps/api`).
+- **Not** new features, **not** new NestJS parity work, **not** production
+  wiring.
+

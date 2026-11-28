@@ -3,8 +3,8 @@
  */
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma, AppSettingScope, SiteSettingScope } from '@prisma/client';
-import { validateJsonValue, assertJsonSize } from './cms-config.validator';
+import { AppSettingScope, SiteSettingScope } from '@prisma/client';
+import { validateJsonValue, assertJsonSize, toPrismaJsonInput } from './cms-config.validator';
 
 @Injectable()
 export class CmsConfigService {
@@ -19,30 +19,42 @@ export class CmsConfigService {
     });
   }
 
-  getAppSetting(key: string) {
-    return this.prisma.appSetting.findUnique({ where: { key } });
-  }
-
   createAppSetting(data: {
     key: string;
-    valueJson: Prisma.InputJsonValue;
+    valueJson: unknown;
     scope?: AppSettingScope;
     description?: string;
   }) {
     validateJsonValue(data.valueJson);
     assertJsonSize(data.valueJson);
-    return this.prisma.appSetting.create({ data });
+    return this.prisma.appSetting.create({
+      data: {
+        key: data.key,
+        valueJson: toPrismaJsonInput(data.valueJson, 'valueJson'),
+        ...(data.scope !== undefined ? { scope: data.scope } : {}),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+      },
+    });
   }
 
   updateAppSetting(
     key: string,
-    data: { valueJson?: Prisma.InputJsonValue; scope?: AppSettingScope; description?: string },
+    data: { valueJson?: unknown; scope?: AppSettingScope; description?: string },
   ) {
     if (data.valueJson !== undefined) {
       validateJsonValue(data.valueJson);
       assertJsonSize(data.valueJson);
     }
-    return this.prisma.appSetting.update({ where: { key }, data });
+    return this.prisma.appSetting.update({
+      where: { key },
+      data: {
+        ...(data.valueJson !== undefined
+          ? { valueJson: toPrismaJsonInput(data.valueJson, 'valueJson') }
+          : {}),
+        ...(data.scope !== undefined ? { scope: data.scope } : {}),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+      },
+    });
   }
 
   deleteAppSetting(key: string) {
@@ -74,30 +86,42 @@ export class CmsConfigService {
     return out;
   }
 
-  getSiteSetting(key: string) {
-    return this.prisma.siteSetting.findUnique({ where: { key } });
-  }
-
   createSiteSetting(data: {
     key: string;
-    value: Prisma.InputJsonValue;
+    value: unknown;
     scope?: SiteSettingScope;
     description?: string;
   }) {
     validateJsonValue(data.value);
     assertJsonSize(data.value);
-    return this.prisma.siteSetting.create({ data });
+    return this.prisma.siteSetting.create({
+      data: {
+        key: data.key,
+        value: toPrismaJsonInput(data.value, 'valueJson'),
+        ...(data.scope !== undefined ? { scope: data.scope } : {}),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+      },
+    });
   }
 
   updateSiteSetting(
     key: string,
-    data: { value?: Prisma.InputJsonValue; scope?: SiteSettingScope; description?: string },
+    data: { value?: unknown; scope?: SiteSettingScope; description?: string },
   ) {
     if (data.value !== undefined) {
       validateJsonValue(data.value);
       assertJsonSize(data.value);
     }
-    return this.prisma.siteSetting.update({ where: { key }, data });
+    return this.prisma.siteSetting.update({
+      where: { key },
+      data: {
+        ...(data.value !== undefined
+          ? { value: toPrismaJsonInput(data.value, 'valueJson') }
+          : {}),
+        ...(data.scope !== undefined ? { scope: data.scope } : {}),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+      },
+    });
   }
 
   deleteSiteSetting(key: string) {
@@ -130,31 +154,42 @@ export class CmsConfigService {
     return out;
   }
 
-  getPageSetting(page: string, key: string) {
-    return this.prisma.pageSetting.findUnique({ where: { page_key: { page, key } } });
-  }
-
   createPageSetting(data: {
     page: string;
     key: string;
-    value: Prisma.InputJsonValue;
+    value: unknown;
     description?: string;
   }) {
     validateJsonValue(data.value);
     assertJsonSize(data.value);
-    return this.prisma.pageSetting.create({ data });
+    return this.prisma.pageSetting.create({
+      data: {
+        page: data.page,
+        key: data.key,
+        value: toPrismaJsonInput(data.value, 'valueJson'),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+      },
+    });
   }
 
   updatePageSetting(
     page: string,
     key: string,
-    data: { value?: Prisma.InputJsonValue; description?: string },
+    data: { value?: unknown; description?: string },
   ) {
     if (data.value !== undefined) {
       validateJsonValue(data.value);
       assertJsonSize(data.value);
     }
-    return this.prisma.pageSetting.update({ where: { page_key: { page, key } }, data });
+    return this.prisma.pageSetting.update({
+      where: { page_key: { page, key } },
+      data: {
+        ...(data.value !== undefined
+          ? { value: toPrismaJsonInput(data.value, 'valueJson') }
+          : {}),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+      },
+    });
   }
 
   deletePageSetting(page: string, key: string) {

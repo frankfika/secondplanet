@@ -1,5 +1,7 @@
 # SecondPlanet 路线图：当前进度 → v1.6.0
 
+> 存档说明：本文为 v1.6 时期路线图存档，当前路线以 [docs/PRODUCT_STRATEGY.md](PRODUCT_STRATEGY.md) 为准。
+>
 > 更新日期：2026-08-08
 >
 > 基线:`main` / `511ddb9`,应用包版本 `1.5.5`(v1.5.4 → v1.5.5 是 2–3 天的收口 release,详见 §2.2)

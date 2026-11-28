@@ -8,6 +8,21 @@
 
 ## Unreleased
 
+### Release Readiness — 全仓 Code Review、清理、安全加固与文档收敛
+
+> **覆盖范围**：7 项 P0 + 14 项 P1 缺陷修复、30 条 MySQL 8.0 真库验证迁移、前端 4,301 行死代码清理与 WCAG AA / Playwright E2E 收敛、黑客松提交闭环加固，以及 20 篇产品/用户旅程文档与 `pnpm docs:check` CI 门禁上线。详见 [合并报告](./review/CODE-REVIEW-REPORT-2026-11-28.md)。
+
+- **P0 / P1 安全与核心逻辑修复（7 P0 + 14 P1）**：
+  - **授权与证书不变量**：新增 `EnrollmentGrant` 授权账本模型（同一目标可并存 `order` / `degree` / `direct` 授权，退款或学位移课仅撤销对应来源授权）；证书签发纳入事务与 `@@unique([userId, type, refId])` 防并发双发，已撤销证书永久占坑不可重签；新增可空唯一列 `Order.pendingKey` 防止并发创建重复待支付订单。
+  - **基础徽章与黑客松权限**：修复 `criteriaJson = null` 时 10 个内置简单徽章因 `false ?? ...` 恒无法解锁的 P0 阻断；参赛提交 DTO 收窄为 `draft` / `submitted` 并加服务端终态锁防止自封 `winner`；取消后重报重置审核态并清理/顺延队伍成员；补齐后台 `judge` 评审路由、评委 CRUD 与 `winner` 自动发证，非管理员邀请响应剥离 `inviteeUser` / `inviteeUserId` 并校验定向邮箱防抢领。
+  - **数据暴露、限流与 SSRF**：公开讲师查询剥离 `contactEmail` / `notes` 并修正 `getStats` 完课率与公开态口径；修复 `enterprise` / `url-import` `@Throttle` 命名匹配（`short` / `medium`）恢复限流；收紧 BYOK 本地 Ollama SSRF 校验并补全 `class-validator` DTO 与 `verify` 限流；`learning-events` 原始遥测收口仅限 `admin`；对齐分页 `parsePage` / `parseLimit` 上限、附件预签时间窗口、学位删除守卫，以及 `RegisterPage` AI 自建课能力开关分流。
+- **黑客松提交闭环收口**：`HackathonDetailPage` 向 `SubmissionSection` 自动传入当前用户所在队伍 `teamId`（`winner` 判奖可自动覆盖全体队员发证）；作品卡片支持全部 6 种评审状态徽章展示，进入 `under_review` / `winner` / `rejected` 后前端同步锁定编辑与提交入口。
+- **数据库迁移真库演练（30 条迁移）**：在真实 MySQL 8.0 上通过全量 `prisma migrate deploy`，修复 `enrollment_grants` 66 字符索引名超限，并补回缺失迁移 `20261128070000_sync_missing_hackathon_invitation_schema`。
+- **工程卫生、契约收敛与 E2E 门禁**：
+  - 前端清理 8 个死文件与 16+ 未用导出（净删 4,301 行），恢复并接线 `AdminLayout` 的 [`MobileBlocked`](./apps/web/src/components/MobileBlocked.tsx)，修复 `admin` / `hackathons` 29 个文件 136 处 WCAG AA 对比度问题，Playwright E2E 收敛至 **`46 passed / 0 failed / 6 skipped`**。
+  - 后端新增 [`cms-content.mapper.ts`](./apps/api/src/modules/cms/cms-content.mapper.ts) 清零 27 处 CMS `as never`、收敛通知/分页/队列常量并清零全仓 ESLint 警告；`apps/api-go` 明确 `FROZEN` 边界并收敛 `registrationGuard` 规则漂移。
+- **产品文档体系与校验门禁**：新增 20 篇产品/用户旅程文档（[`docs/features/`](./docs/features/README.md) + [`docs/user-journeys/`](./docs/user-journeys/README.md)），同步双语 README 与手册，45 篇历史审计归档至 [`review/archive/`](./review/archive/README.md)，并在根目录与 CI 接入 `pnpm docs:check`（`node scripts/check-doc-links.mjs --strict`）零断链门禁。
+
 > **单仓单产品：不再有独立的 Community 仓库。公开的 AGPL 社区版归档，其历史合并回本仓库，文档与前台统一到单一口径。**
 
 ### Changed — 仓库单仓化
@@ -123,7 +138,7 @@
 
 > **First v1.9 release: chat streaming + RAG lesson scope + admin AI 运维 5 tab + ⌘K 命令面板 + 答案键隔离 + 注册 onboarding + YouTube iframe_api 升级.**
 >
-> 完整覆盖 [PLAN-v1.9-batches-5-plus.md](./review/PLAN-v1.9-batches-5-plus.md) §3.4/§3.5/§3.6/§3.7/§1/§3.8 + 复核 [CLAUDE-REVIEW-2026-09-13.md](./review/CLAUDE-REVIEW-2026-09-13.md) D1–D5 全部修复。内部代号 `alpha.2`(沿用 plan §1 路线图)。
+> 完整覆盖 [PLAN-v1.9-batches-5-plus.md](./review/archive/PLAN-v1.9-batches-5-plus.md) §3.4/§3.5/§3.6/§3.7/§1/§3.8 + 复核 [CLAUDE-REVIEW-2026-09-13.md](./review/archive/CLAUDE-REVIEW-2026-09-13.md) D1–D5 全部修复。内部代号 `alpha.2`(沿用 plan §1 路线图)。
 >
 > 累计:7292 行新增 / 267 行删除,零回退。
 
@@ -266,7 +281,7 @@ eada843 feat(api): 多 Provider 统一抽象 + MiniMax transport
 - `apps/web`: `tailwindcss-animate` dependency + `tailwind.config.js` plugin enable.
 - `docs/FEATURES.md` / `FEATURES.zh-CN.md`: feature book refresh.
 - `deploy/AI_GO_LIVE.md`, `deploy/ai-preflight.sh` + test, `deploy/ai-runtime-control.sql`: AI self-build course production runbook, read-only host preflight, idempotent kill-switch seed.
-- `review/UX-AUDIT-2026-09-11.md`, `todos/auth-t7-t9.md`, `todos/go-migration-2026-08-12.md`: working notes.
+- `review/archive/UX-AUDIT-2026-09-11.md`, `todos/auth-t7-t9.md`, `todos/go-migration-2026-08-12.md`: working notes.
 
 ### CI / tests
 
@@ -775,8 +790,8 @@ eada843 feat(api): 多 Provider 统一抽象 + MiniMax transport
 - `AdminDashboardPage` 主题按钮 `aria-label` 跟 Layout 统一(切换为亮色 / 切换为暗色)+ `title` 兜底
 
 ### Audit 报告
-- 新增 `review/audit-ai-features-result.md`(4 段,前后台 AI 整体 audit,3 P0 + 3 P1 + 5 P2)
-- `review/audit-docs-vs-reality-result.md` 追加 v1.4.0 复查段 — 5 个 P0 全部 audit 误判(代码/文档已对齐,见复查 1-5):5s/1s 上报 / 退款 4 规则 / 评分 0-100 / 通知 4 tab+30s / 4 角色 ⚠️ 标注
+- 新增 `review/archive/audit-ai-features-result.md`(4 段,前后台 AI 整体 audit,3 P0 + 3 P1 + 5 P2)
+- `review/archive/audit-docs-vs-reality-result.md` 追加 v1.4.0 复查段 — 5 个 P0 全部 audit 误判(代码/文档已对齐,见复查 1-5):5s/1s 上报 / 退款 4 规则 / 评分 0-100 / 通知 4 tab+30s / 4 角色 ⚠️ 标注
 
 ### 测试
 - 15 个 AI jest test(原 10 + 新加 5:charity `price=0` / 高级 level 覆盖 / external 99 / 外部 URL 抽取 / 高级 vs 高阶关键词都识别)

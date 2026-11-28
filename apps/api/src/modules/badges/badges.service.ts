@@ -92,8 +92,11 @@ export class BadgesService {
       // P1-3 嵌套规则
       const baseProgress = badge.criteriaJson
         ? this.evaluateCriteria(badge.criteriaJson, userStats)
-        : { ...this.computeProgress(badge.criteriaType, badge.criteriaValue, userStats), passed: false };
-      const passed = baseProgress.passed ?? baseProgress.current >= baseProgress.target;
+        : (() => {
+            const p = this.computeProgress(badge.criteriaType, badge.criteriaValue, userStats);
+            return { ...p, passed: p.target > 0 && p.current >= p.target };
+          })();
+      const passed = baseProgress.passed ?? (baseProgress.target > 0 && baseProgress.current >= baseProgress.target);
       if (passed) {
         try {
           await this.prisma.userBadge.create({

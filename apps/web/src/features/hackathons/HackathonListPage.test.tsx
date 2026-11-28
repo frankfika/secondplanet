@@ -50,6 +50,10 @@ vi.mock('../../lib/hackathonsApi', () => ({
   hackathonsApi: { getAll: vi.fn() },
 }));
 
+vi.mock('../../lib/cms', () => ({
+  useI18n: () => ({ t: (_k: string, fb: string) => fb }),
+}));
+
 function renderList() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -120,5 +124,13 @@ describe('HackathonListPage', () => {
     renderList();
     expect(await screen.findByText('没有找到符合条件的黑客松')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /清除筛选/ })).toBeInTheDocument();
+  });
+
+  it('查询失败时展示 QueryErrorState 并支持重试', async () => {
+    vi.mocked(hackathonsApi.getAll).mockRejectedValueOnce(new Error('Network Error'));
+    renderList();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('没有找到符合条件的黑客松')).toBeNull();
+    expect(screen.getByRole('button', { name: /重试/ })).toBeInTheDocument();
   });
 });

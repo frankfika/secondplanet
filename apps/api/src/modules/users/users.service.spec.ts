@@ -28,6 +28,7 @@ import {
 import { UsersService } from './users.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
+import { EnrollmentGrantsService } from '../../common/enrollment-grants/enrollment-grants.service';
 import { UserRole } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
@@ -43,6 +44,9 @@ const mockPrisma: any = {
     update: jest.fn(),
   },
   enrollment: {
+    upsert: jest.fn(),
+  },
+  enrollmentGrant: {
     upsert: jest.fn(),
   },
   progressRecord: {
@@ -95,6 +99,7 @@ describe('UsersService', () => {
         UsersService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: AuditLogService, useValue: mockAuditLog },
+        { provide: EnrollmentGrantsService, useValue: new EnrollmentGrantsService(mockPrisma) },
       ],
     }).compile();
 

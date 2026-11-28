@@ -15,9 +15,16 @@
  *   即 :id 形式为 "course_level:Beginner:zh-CN", 拆分后调 service.
  *
  * P0-1 2026-07-24: 22 个 createX/updateX endpoint 改用 class-validator DTO
- *   (cms-admin.dto.ts), 删掉 `as never` 强转. valueJson / config 跑
- *   validateJsonValue + assertJsonSize; topNav.path / footer.link.path 跑
- *   assertSafeNavPath (拒 javascript: / data: / vbscript: / 协议相对).
+ *   (cms-admin.dto.ts). valueJson / config 跑 validateJsonValue + assertJsonSize;
+ *   topNav.path / footer.link.path 跑 assertSafeNavPath (拒 javascript: / data:
+ *   / vbscript: / 协议相对).
+ *
+ * P1-2 2026-11-27: 删掉全部 27 处 `as never` 强转。
+ *   - 以前是 `prisma.create({ data: dto as never })` —— DTO 声明了表里没有的列
+ *     就会 Prisma Unknown argument → 500; 现在 DTO 字段 == 表列, 且 service 层
+ *     做「DTO → Prisma data」显式映射 (cms-content.mapper.ts), 多余字段丢弃 + warn。
+ *   - valueJson / config 这类 JSON 值改成 service 内部转换 (toPrismaJsonInput),
+ *     controller 只做字段透传, 不再强转。
  */
 import {
   BadRequestException,
@@ -102,7 +109,7 @@ export class CmsAdminController {
   createAppSetting(@Body() dto: CreateAppSettingDto) {
     return this.cmsConfigService.createAppSetting({
       key: dto.key,
-      valueJson: dto.valueJson as never,
+      valueJson: dto.valueJson,
       scope: dto.scope,
       description: dto.description,
     });
@@ -112,7 +119,7 @@ export class CmsAdminController {
   @ApiOperation({ summary: 'Admin: 更新 app_setting' })
   updateAppSetting(@Param('key') key: string, @Body() dto: UpdateAppSettingDto) {
     return this.cmsConfigService.updateAppSetting(key, {
-      valueJson: dto.valueJson as never,
+      valueJson: dto.valueJson,
       scope: dto.scope,
       description: dto.description,
     });
@@ -222,7 +229,7 @@ export class CmsAdminController {
   createSiteSetting(@Body() dto: CreateSiteSettingDto) {
     return this.cmsConfigService.createSiteSetting({
       key: dto.key,
-      value: dto.valueJson as never,
+      value: dto.valueJson,
       scope: dto.scope,
       description: dto.description,
     });
@@ -232,7 +239,7 @@ export class CmsAdminController {
   @ApiOperation({ summary: 'Admin: 更新 site_setting' })
   updateSiteSetting(@Param('key') key: string, @Body() dto: UpdateSiteSettingDto) {
     return this.cmsConfigService.updateSiteSetting(key, {
-      value: dto.valueJson as never,
+      value: dto.valueJson,
       scope: dto.scope,
       description: dto.description,
     });
@@ -258,7 +265,7 @@ export class CmsAdminController {
     return this.cmsConfigService.createPageSetting({
       page: dto.page,
       key: dto.key,
-      value: dto.valueJson as never,
+      value: dto.valueJson,
       description: dto.description,
     });
   }
@@ -271,7 +278,7 @@ export class CmsAdminController {
   ) {
     const [page, key] = id.split(':');
     return this.cmsConfigService.updatePageSetting(page, key, {
-      value: dto.valueJson as never,
+      value: dto.valueJson,
       description: dto.description,
     });
   }
@@ -294,13 +301,13 @@ export class CmsAdminController {
   @Post('industries')
   @ApiOperation({ summary: 'Admin: 创建 industry' })
   createIndustry(@Body() dto: CreateIndustryDto) {
-    return this.cmsContentService.createIndustry(dto as never);
+    return this.cmsContentService.createIndustry(dto);
   }
 
   @Patch('industries/:id')
   @ApiOperation({ summary: 'Admin: 更新 industry' })
   updateIndustry(@Param('id') id: string, @Body() dto: UpdateIndustryDto) {
-    return this.cmsContentService.updateIndustry(id, dto as never);
+    return this.cmsContentService.updateIndustry(id, dto);
   }
 
   @Delete('industries/:id')
@@ -320,13 +327,13 @@ export class CmsAdminController {
   @Post('enterprise-methods')
   @ApiOperation({ summary: 'Admin: 创建 enterprise_method' })
   createEnterpriseMethod(@Body() dto: CreateEnterpriseMethodDto) {
-    return this.cmsContentService.createEnterpriseMethod(dto as never);
+    return this.cmsContentService.createEnterpriseMethod(dto);
   }
 
   @Patch('enterprise-methods/:id')
   @ApiOperation({ summary: 'Admin: 更新 enterprise_method' })
   updateEnterpriseMethod(@Param('id') id: string, @Body() dto: UpdateEnterpriseMethodDto) {
-    return this.cmsContentService.updateEnterpriseMethod(id, dto as never);
+    return this.cmsContentService.updateEnterpriseMethod(id, dto);
   }
 
   @Delete('enterprise-methods/:id')
@@ -346,13 +353,13 @@ export class CmsAdminController {
   @Post('testimonials')
   @ApiOperation({ summary: 'Admin: 创建 testimonial' })
   createTestimonial(@Body() dto: CreateTestimonialDto) {
-    return this.cmsContentService.createTestimonial(dto as never);
+    return this.cmsContentService.createTestimonial(dto);
   }
 
   @Patch('testimonials/:id')
   @ApiOperation({ summary: 'Admin: 更新 testimonial' })
   updateTestimonial(@Param('id') id: string, @Body() dto: UpdateTestimonialDto) {
-    return this.cmsContentService.updateTestimonial(id, dto as never);
+    return this.cmsContentService.updateTestimonial(id, dto);
   }
 
   @Delete('testimonials/:id')
@@ -398,13 +405,13 @@ export class CmsAdminController {
   @Post('course-categories')
   @ApiOperation({ summary: 'Admin: 创建 course_category' })
   createCourseCategory(@Body() dto: CreateCourseCategoryDto) {
-    return this.cmsContentService.createCourseCategory(dto as never);
+    return this.cmsContentService.createCourseCategory(dto);
   }
 
   @Patch('course-categories/:id')
   @ApiOperation({ summary: 'Admin: 更新 course_category' })
   updateCourseCategory(@Param('id') id: string, @Body() dto: UpdateCourseCategoryDto) {
-    return this.cmsContentService.updateCourseCategory(id, dto as never);
+    return this.cmsContentService.updateCourseCategory(id, dto);
   }
 
   @Delete('course-categories/:id')
@@ -424,13 +431,13 @@ export class CmsAdminController {
   @Post('popular-searches')
   @ApiOperation({ summary: 'Admin: 创建 popular_search' })
   createPopularSearch(@Body() dto: CreatePopularSearchDto) {
-    return this.cmsContentService.createPopularSearch(dto as never);
+    return this.cmsContentService.createPopularSearch(dto);
   }
 
   @Patch('popular-searches/:id')
   @ApiOperation({ summary: 'Admin: 更新 popular_search' })
   updatePopularSearch(@Param('id') id: string, @Body() dto: UpdatePopularSearchDto) {
-    return this.cmsContentService.updatePopularSearch(id, dto as never);
+    return this.cmsContentService.updatePopularSearch(id, dto);
   }
 
   @Delete('popular-searches/:id')
@@ -450,13 +457,13 @@ export class CmsAdminController {
   @Post('hot-keywords')
   @ApiOperation({ summary: 'Admin: 创建 hot_keyword' })
   createHotKeyword(@Body() dto: CreateHotKeywordDto) {
-    return this.cmsContentService.createHotKeyword(dto as never);
+    return this.cmsContentService.createHotKeyword(dto);
   }
 
   @Patch('hot-keywords/:id')
   @ApiOperation({ summary: 'Admin: 更新 hot_keyword' })
   updateHotKeyword(@Param('id') id: string, @Body() dto: UpdateHotKeywordDto) {
-    return this.cmsContentService.updateHotKeyword(id, dto as never);
+    return this.cmsContentService.updateHotKeyword(id, dto);
   }
 
   @Delete('hot-keywords/:id')
@@ -476,24 +483,13 @@ export class CmsAdminController {
   @Post('auth-providers')
   @ApiOperation({ summary: 'Admin: 创建 auth_provider' })
   createAuthProvider(@Body() dto: CreateAuthProviderDto) {
-    return this.cmsContentService.createAuthProvider({
-      id: dto.id,
-      label: dto.label,
-      icon: dto.icon ?? 'KeyRound',
-      config: dto.config as never,
-      isActive: dto.isActive ?? false,
-      orderIndex: dto.orderIndex ?? 0,
-    });
+    return this.cmsContentService.createAuthProvider(dto);
   }
 
   @Patch('auth-providers/:id')
   @ApiOperation({ summary: 'Admin: 更新 auth_provider' })
   updateAuthProvider(@Param('id') id: string, @Body() dto: UpdateAuthProviderDto) {
-    const { orderIndex, ...rest } = dto;
-    return this.cmsContentService.updateAuthProvider(id, {
-      ...rest,
-      ...(orderIndex !== undefined ? { orderIndex } : {}),
-    } as never);
+    return this.cmsContentService.updateAuthProvider(id, dto);
   }
 
   @Delete('auth-providers/:id')
@@ -514,14 +510,14 @@ export class CmsAdminController {
   @ApiOperation({ summary: 'Admin: 创建 top_nav_item' })
   createTopNavItem(@Body() dto: CreateTopNavItemDto) {
     assertSafeNavPath(dto.path, 'path');
-    return this.cmsContentService.createTopNavItem(dto as never);
+    return this.cmsContentService.createTopNavItem(dto);
   }
 
   @Patch('top-nav/:id')
   @ApiOperation({ summary: 'Admin: 更新 top_nav_item' })
   updateTopNavItem(@Param('id') id: string, @Body() dto: UpdateTopNavItemDto) {
     if (dto.path !== undefined) assertSafeNavPath(dto.path, 'path');
-    return this.cmsContentService.updateTopNavItem(id, dto as never);
+    return this.cmsContentService.updateTopNavItem(id, dto);
   }
 
   @Delete('top-nav/:id')
@@ -542,14 +538,14 @@ export class CmsAdminController {
   @ApiOperation({ summary: 'Admin: 创建 footer_column' })
   createFooterColumn(@Body() dto: CreateFooterColumnDto) {
     dto.links?.forEach((link, i) => assertSafeNavPath(link.path, `links[${i}].path`));
-    return this.cmsContentService.createFooterColumn(dto as never);
+    return this.cmsContentService.createFooterColumn(dto);
   }
 
   @Patch('footer-columns/:id')
   @ApiOperation({ summary: 'Admin: 更新 footer_column' })
   updateFooterColumn(@Param('id') id: string, @Body() dto: UpdateFooterColumnDto) {
     dto.links?.forEach((link, i) => assertSafeNavPath(link.path, `links[${i}].path`));
-    return this.cmsContentService.updateFooterColumn(id, dto as never);
+    return this.cmsContentService.updateFooterColumn(id, dto);
   }
 
   @Delete('footer-columns/:id')
@@ -572,7 +568,7 @@ export class CmsAdminController {
   @Post('i18n/messages')
   @ApiOperation({ summary: 'Admin: 创建 i18n_message' })
   createI18nMessage(@Body() dto: CreateI18nMessageDto) {
-    return this.cmsI18nService.createMessage(dto as never);
+    return this.cmsI18nService.createMessage(dto);
   }
 
   @Patch('i18n/messages/:id')
@@ -585,7 +581,7 @@ export class CmsAdminController {
     if (!key || !locale) {
       throw new BadRequestException('i18n message id must be "key:locale"');
     }
-    return this.cmsI18nService.updateMessage(key, locale, dto as never);
+    return this.cmsI18nService.updateMessage(key, locale, dto);
   }
 
   @Delete('i18n/messages/:id')

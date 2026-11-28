@@ -28,6 +28,7 @@ const mockPrisma: any = {
   },
   enrollment: {
     count: jest.fn(),
+    findMany: jest.fn(),
   },
   practiceCompletion: {
     count: jest.fn(),
@@ -76,6 +77,7 @@ describe('BadgesService', () => {
     mockPrisma.progressRecord.groupBy.mockResolvedValue([]);
     mockPrisma.progressRecord.findMany.mockResolvedValue([]);
     mockPrisma.enrollment.count.mockResolvedValue(0);
+    mockPrisma.enrollment.findMany.mockResolvedValue([]);
     mockPrisma.practiceCompletion.count.mockResolvedValue(0);
     mockPrisma.course.findMany.mockResolvedValue([]);
 
@@ -273,6 +275,89 @@ describe('BadgesService', () => {
       expect(r.passed).toBe(false);
       expect(r.current).toBe(0);
       expect(r.target).toBe(0);
+    });
+  });
+
+  // ── checkAndAward: 简单徽章 (criteriaJson: null) ────────────────────────
+
+  describe('checkAndAward - 简单徽章 (criteriaJson: null)', () => {
+    it('current >= target 时解锁简单徽章并发放积分', async () => {
+      mockPrisma.badge.findMany.mockResolvedValueOnce([
+        {
+          id: 'badge-1',
+          code: 'lessons-3',
+          name: '初出茅庐',
+          criteriaType: 'lessons_completed',
+          criteriaValue: 3,
+          criteriaJson: null,
+          points: 50,
+          isActive: true,
+        },
+      ]);
+      mockPrisma.progressRecord.count.mockResolvedValueOnce(5);
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ points: 0 });
+      mockPrisma.userBadge.create.mockResolvedValueOnce({ id: 'ub-1' });
+
+      const unlocked = await service.checkAndAward('user-1');
+
+      expect(unlocked).toEqual([
+        { badgeId: 'badge-1', name: '初出茅庐', pointsAwarded: 50 },
+      ]);
+      expect(mockPrisma.userBadge.create).toHaveBeenCalledWith({
+        data: { userId: 'user-1', badgeId: 'badge-1' },
+      });
+      expect(mockPointsService.award).toHaveBeenCalledWith(
+        'user-1',
+        50,
+        '解锁徽章「初出茅庐」',
+        'badge',
+        'badge-1',
+      );
+    });
+
+    it('current < target 时不解锁简单徽章', async () => {
+      mockPrisma.badge.findMany.mockResolvedValueOnce([
+        {
+          id: 'badge-1',
+          code: 'lessons-3',
+          name: '初出茅庐',
+          criteriaType: 'lessons_completed',
+          criteriaValue: 3,
+          criteriaJson: null,
+          points: 50,
+          isActive: true,
+        },
+      ]);
+      mockPrisma.progressRecord.count.mockResolvedValueOnce(2);
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ points: 0 });
+
+      const unlocked = await service.checkAndAward('user-1');
+
+      expect(unlocked).toEqual([]);
+      expect(mockPrisma.userBadge.create).not.toHaveBeenCalled();
+      expect(mockPointsService.award).not.toHaveBeenCalled();
+    });
+
+    it('target <= 0 时不意外解锁简单徽章', async () => {
+      mockPrisma.badge.findMany.mockResolvedValueOnce([
+        {
+          id: 'badge-zero',
+          code: 'zero-target',
+          name: '无效目标',
+          criteriaType: 'lessons_completed',
+          criteriaValue: 0,
+          criteriaJson: null,
+          points: 10,
+          isActive: true,
+        },
+      ]);
+      mockPrisma.progressRecord.count.mockResolvedValueOnce(0);
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ points: 0 });
+
+      const unlocked = await service.checkAndAward('user-1');
+
+      expect(unlocked).toEqual([]);
+      expect(mockPrisma.userBadge.create).not.toHaveBeenCalled();
     });
   });
 });

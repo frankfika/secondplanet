@@ -66,7 +66,8 @@ export default {
       fontFamily: {
         // 拉丁 Satoshi 在前,中文思源黑体兜底 —— 正文字体家族上限 2 个(见 DESIGN.md §3)
         sans:    ['Satoshi', '"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
-        display: ['Satoshi', '"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
+        // 展示字体同样只引用 tokens.css 的变量(tailwind 不再自带第二份字体栈)
+        display: ['var(--font-display)'],
         mono:    ['"JetBrains Mono"', 'Satoshi', 'ui-monospace', '"SF Mono"', 'monospace'],
       },
       fontSize: {
@@ -86,19 +87,33 @@ export default {
         'display-xl':['3.75rem',   { lineHeight: '1.05', letterSpacing: '-0.03em', fontWeight: '700' }],
       },
       spacing: {
-        '0.5': '0.125rem', '1': '0.25rem', '2': '0.5rem', '3': '0.75rem', '4': '1rem',
-        '5': '1.25rem', '6': '1.5rem', '8': '2rem', '10': '2.5rem', '12': '3rem',
-        '16': '4rem', '20': '5rem', '24': '6rem', '32': '8rem',
+        // 单一事实源: src/styles/tokens.css 的 --space-* 变量。
+        // 这里只引用,不再硬编码第二份数值 —— 改间距只改 tokens.css。
+        '0.5': 'var(--space-0-5)',
+        '1': 'var(--space-1)',
+        '2': 'var(--space-2)',
+        '3': 'var(--space-3)',
+        '4': 'var(--space-4)',
+        '5': 'var(--space-5)',
+        '6': 'var(--space-6)',
+        '8': 'var(--space-8)',
+        '10': 'var(--space-10)',
+        '12': 'var(--space-12)',
+        '16': 'var(--space-16)',
+        '20': 'var(--space-20)',
+        '24': 'var(--space-24)',
+        '32': 'var(--space-32)',
       },
       borderRadius: {
+        // 单一事实源: src/styles/tokens.css 的 --radius-* 变量。
         // 徽章/头像容器 6 / 按钮·输入 8 / 卡片·浮层 12 / 药丸 9999 —— 不用胶囊按钮
-        'sm':  '0.375rem',
-        'md':  '0.5rem',
-        'lg':  '0.75rem',
-        'xl':  '1rem',
-        '2xl': '1.5rem',
-        '3xl': '2rem',
-        'full': '9999px',
+        'sm': 'var(--radius-sm)',
+        'md': 'var(--radius-md)',
+        'lg': 'var(--radius-lg)',
+        'xl': 'var(--radius-xl)',
+        '2xl': 'var(--radius-2xl)',
+        '3xl': 'var(--radius-3xl)',
+        'full': 'var(--radius-full)',
       },
       boxShadow: {
         // 三级封顶;层级主要靠表面阶梯 + 发丝描边(见 DESIGN.md §7)

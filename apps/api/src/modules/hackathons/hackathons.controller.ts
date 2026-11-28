@@ -10,6 +10,7 @@ import {
   ParseIntPipe,
   UseGuards,
   Request,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { HackathonsService } from './hackathons.service';
@@ -31,6 +32,9 @@ import {
   ListRegistrationsDto,
   ReviewRegistrationDto,
   CreateHackathonInvitationDto,
+  JudgeSubmissionDto,
+  CreateJudgeDto,
+  UpdateJudgeDto,
 } from './hackathons.dto';
 
 @ApiTags('hackathons')
@@ -165,7 +169,12 @@ export class HackathonsController {
     @Body() dto: CreateHackathonInvitationDto,
     @Request() req: any,
   ) {
-    return this.hackathonsService.createInvitation(this.getUserId(req)!, id, dto);
+    return this.hackathonsService.createInvitation(
+      this.getUserId(req)!,
+      id,
+      dto,
+      this.isAdmin(req),
+    );
   }
 
   @Delete(':id/invitations/:invitationId')
@@ -374,6 +383,29 @@ export class HackathonsController {
     );
   }
 
+  // P1-3: 评审链路此前只有 service 没有路由, 黑客松证书永远签不出来。
+  // 权限由 service 判定(该活动的评委 / admin), 路由层只要求登录。
+  @Post(':id/submissions/:submissionId/judge')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '评审作品（该活动评委 / 管理员）' })
+  @ApiParam({ name: 'id', description: '黑客松ID' })
+  @ApiParam({ name: 'submissionId', description: '作品ID' })
+  async judgeSubmission(
+    @Param('id') id: string,
+    @Param('submissionId') submissionId: string,
+    @Body() dto: JudgeSubmissionDto,
+    @Request() req: any,
+  ) {
+    return this.hackathonsService.judgeSubmission(
+      id,
+      submissionId,
+      dto,
+      this.getUserId(req),
+      req?.user?.role,
+    );
+  }
+
   @Get(':id/submissions/:submissionId/attachments/:index')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
@@ -385,6 +417,85 @@ export class HackathonsController {
     @Request() req: any,
   ) {
     return this.hackathonsService.getSubmissionAttachmentUrl(req.user, id, submissionId, index);
+  }
+
+  // ==================== Judges CRUD ====================
+  //
+  // P1-3: 评委名单此前只有 service 没有路由 → judges.userId 写不进去 →
+  // assertCanJudge 永远认不出评委 → 评审链路断在第一步。
+  // 权限: admin 或该活动的评委(judges.userId == 当前登录用户), 与本文件其它
+  // hackathon 路由一致(登录守卫 + 显式权限判定, Forbidden 不吞)。
+
+  @Get(':id/judges')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '列出黑客松评委（管理员 / 该活动评委）' })
+  @ApiParam({ name: 'id', description: '黑客松ID' })
+  async listJudges(@Param('id') id: string, @Request() req: any) {
+    await this.assertCanManageJudges(id, req);
+    return this.hackathonsService.listJudges(id);
+  }
+
+  @Post(':id/judges')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '新增评委（管理员 / 该活动评委）' })
+  @ApiParam({ name: 'id', description: '黑客松ID' })
+  async addJudge(
+    @Param('id') id: string,
+    @Body() body: CreateJudgeDto,
+    @Request() req: any,
+  ) {
+    await this.assertCanManageJudges(id, req);
+    return this.hackathonsService.addJudge(id, body);
+  }
+
+  @Patch(':id/judges/:judgeId')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '更新评委（管理员 / 该活动评委）' })
+  @ApiParam({ name: 'id', description: '黑客松ID' })
+  @ApiParam({ name: 'judgeId', description: '评委ID' })
+  async updateJudge(
+    @Param('id') id: string,
+    @Param('judgeId') judgeId: string,
+    @Body() body: UpdateJudgeDto,
+    @Request() req: any,
+  ) {
+    await this.assertCanManageJudges(id, req);
+    return this.hackathonsService.updateJudge(id, judgeId, body);
+  }
+
+  @Delete(':id/judges/:judgeId')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '删除评委（管理员 / 该活动评委）' })
+  @ApiParam({ name: 'id', description: '黑客松ID' })
+  @ApiParam({ name: 'judgeId', description: '评委ID' })
+  async removeJudge(
+    @Param('id') id: string,
+    @Param('judgeId') judgeId: string,
+    @Request() req: any,
+  ) {
+    await this.assertCanManageJudges(id, req);
+    return this.hackathonsService.removeJudge(id, judgeId);
+  }
+
+  /**
+   * 评委名单管理权限: admin 或该活动的评委(judges.userId == 当前用户)。
+   * 拿不到身份一律拒绝(fail-closed)。
+   */
+  private async assertCanManageJudges(hackathonId: string, req: any) {
+    if (this.isAdmin(req)) return;
+    const userId = this.getUserId(req);
+    if (!userId) {
+      throw new ForbiddenException('缺少登录身份, 无法管理评委名单');
+    }
+    const judges = await this.hackathonsService.listJudges(hackathonId);
+    const isJudge = (judges ?? []).some((judge: any) => judge?.userId === userId);
+    if (!isJudge) {
+      throw new ForbiddenException('只有该活动的评委或管理员可以管理评委名单');
+    }
   }
 
   // ==================== Sponsors CRUD ====================

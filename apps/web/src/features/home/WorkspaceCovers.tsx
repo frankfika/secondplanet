@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type JSX } from 'react';
-import { BookOpen, Trophy } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { parseStringList } from '../../lib/courseTags';
 
@@ -8,19 +8,6 @@ import { parseStringList } from '../../lib/courseTags';
  *   - 优先使用真实的自定义/上传封面图（过滤掉包含 "SECONDPLANET" 的种子 SVG 占位图）；
  *   - 其余使用 /images/editorial/*.png 统一画风的工作室 3D 雕塑静物插画。
  */
-
-export interface HackathonCoverBannerProps {
-  title: string;
-  bannerUrl?: string | null;
-  statusLabel?: string;
-  countdownLabel?: string;
-  variant?: 'spotlight' | 'pass' | 'thumb' | 'poster';
-  dateMonth?: string;
-  dateRange?: string;
-  location?: string;
-  seed?: number;
-  className?: string;
-}
 
 export interface CourseCoverArtProps {
   title: string;
@@ -112,7 +99,7 @@ export function resolveHackathonPortraitArtwork(title: string, seed = 0): string
   return HACKATHON_PORTRAIT_ARTWORKS[resolveHackathonArtworkIndex(title, seed)];
 }
 
-export function resolveCourseArtwork(title: string, tags?: string): string {
+function resolveCourseArtwork(title: string, tags?: string): string {
   const normalizedTags = parseStringList(tags).join(' ');
   const haystack = `${title} ${normalizedTags}`.toLowerCase();
   if (/(多模态|视觉|语音|multimodal|audio|video)/.test(haystack)) {
@@ -131,90 +118,6 @@ export function resolveCourseArtwork(title: string, tags?: string): string {
     return '/images/editorial/course-cloud.png';
   }
   return '/images/editorial/course-rag.png';
-}
-
-export function HackathonCoverBanner({
-  title,
-  bannerUrl,
-  statusLabel,
-  countdownLabel,
-  variant = 'spotlight',
-  dateMonth,
-  dateRange,
-  location,
-  seed = 0,
-  className,
-}: HackathonCoverBannerProps): JSX.Element {
-  const [imgFailed, setImgFailed] = useState(false);
-  const customUrl = isRealCoverImage(bannerUrl) ? bannerUrl.trim() : null;
-  const artworkUrl = useMemo(() => resolveHackathonArtwork(title, seed), [title, seed]);
-  const [fallbackMode, setFallbackMode] = useState(false);
-
-  useEffect(() => {
-    setImgFailed(false);
-    setFallbackMode(false);
-  }, [bannerUrl, title, seed]);
-
-  const src = !fallbackMode && customUrl ? customUrl : artworkUrl;
-
-  const sizeClass =
-    variant === 'thumb'
-      ? 'h-14 w-20 rounded-lg'
-      : variant === 'poster'
-        ? 'min-h-[240px] lg:min-h-full w-full'
-        : 'h-36 sm:h-40 w-full';
-
-  const dateLocationText = [
-    dateMonth && dateRange ? `${dateMonth} ${dateRange}` : dateRange || dateMonth,
-    location,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
-  return (
-    <div className={cn('relative overflow-hidden bg-neutral-100 select-none', sizeClass, className)}>
-      {!imgFailed ? (
-        <img
-          src={src}
-          alt={title}
-          onError={() => {
-            if (!fallbackMode && customUrl) setFallbackMode(true);
-            else setImgFailed(true);
-          }}
-          className="w-full h-full object-cover"
-        />
-      ) : (
-        <div className="absolute inset-0 flex items-center justify-center bg-neutral-100 text-neutral-400">
-          <Trophy className={variant === 'thumb' ? 'w-4 h-4' : 'w-8 h-8'} strokeWidth={1.5} />
-        </div>
-      )}
-
-      {variant === 'poster' && dateLocationText && (
-        <div className="absolute left-4 bottom-4 z-10 pointer-events-none">
-          <div className="inline-flex items-center rounded-2xl bg-neutral-0/90 backdrop-blur-md text-neutral-900 border border-neutral-200/70 px-4 py-2.5 text-sm font-semibold shadow-sm tabular-nums">
-            {dateLocationText}
-          </div>
-        </div>
-      )}
-
-      {variant !== 'thumb' && variant !== 'poster' && (statusLabel || countdownLabel) && (
-        <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2 pointer-events-none">
-          {statusLabel ? (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-neutral-0/90 backdrop-blur-sm text-neutral-800 border border-neutral-200/70 text-[11px] font-medium shadow-sm">
-              {statusLabel}
-            </span>
-          ) : (
-            <span />
-          )}
-          {countdownLabel && (
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-neutral-0/90 backdrop-blur-sm text-neutral-900 border border-neutral-200/70 text-[11px] font-medium shadow-sm tabular-nums">
-              {countdownLabel}
-            </span>
-          )}
-        </div>
-      )}
-    </div>
-  );
 }
 
 export function CourseCoverArt({

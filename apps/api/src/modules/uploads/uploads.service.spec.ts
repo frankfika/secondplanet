@@ -1,4 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuditLogService } from '../audit/audit-log.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -270,5 +271,113 @@ describe('UploadsService', () => {
       where: { id: 'h-1' },
       data: { portraitBannerUrl: `https://assets.example.test/ai-academy/${pkey}` },
     });
+  });
+
+  it('hackathon-application-file sign rejects judging, finished, cancelled, and closed registration (P1-8)', async () => {
+    for (const status of ['judging', 'finished', 'cancelled']) {
+      mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
+        id: 'h-1',
+        registrationMode: 'internal',
+        status,
+        registerDeadline: null,
+      });
+      await expect(
+        service.sign(
+          { scope: 'hackathon-application-file', filename: 'cv.pdf', mimeType: 'application/pdf', size: 1024, refId: 'h-1' },
+          user,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    }
+
+    mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
+      id: 'h-1',
+      registrationMode: 'internal',
+      status: 'upcoming',
+      registerDeadline: new Date(Date.now() - 60_000),
+    });
+    await expect(
+      service.sign(
+        { scope: 'hackathon-application-file', filename: 'cv.pdf', mimeType: 'application/pdf', size: 1024, refId: 'h-1' },
+        user,
+      ),
+    ).rejects.toThrow('报名已截止');
+  });
+
+  it('submission-attachment sign enforces submission window and status (P1-8)', async () => {
+    const now = Date.now();
+    const dto = {
+      scope: 'submission-attachment' as const,
+      filename: 'demo.zip',
+      mimeType: 'application/zip',
+      size: 1024,
+      refId: 'h-1',
+    };
+
+    for (const status of ['finished', 'cancelled']) {
+      mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
+        id: 'h-1',
+        status,
+        startDate: new Date(now - 86_400_000),
+        endDate: new Date(now + 86_400_000),
+        submissionDeadline: null,
+      });
+      await expect(service.sign(dto, user)).rejects.toThrow(ForbiddenException);
+    }
+
+    mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
+      id: 'h-1',
+      status: 'upcoming',
+      startDate: new Date(now + 86_400_000),
+      endDate: new Date(now + 172_800_000),
+      submissionDeadline: null,
+    });
+    await expect(service.sign(dto, user)).rejects.toThrow('提交尚未开始');
+
+    // Uses endDate when submissionDeadline is null
+    mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
+      id: 'h-1',
+      status: 'active',
+      startDate: new Date(now - 172_800_000),
+      endDate: new Date(now - 60_000),
+      submissionDeadline: null,
+    });
+    await expect(service.sign(dto, user)).rejects.toThrow('提交已截止');
+
+    // Open window + approved registration succeeds
+    mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
+      id: 'h-1',
+      status: 'active',
+      startDate: new Date(now - 86_400_000),
+      endDate: new Date(now + 172_800_000),
+      submissionDeadline: new Date(now + 86_400_000),
+    });
+    mockPrisma.hackathonRegistration.findUnique.mockResolvedValueOnce({
+      status: 'registered',
+      reviewStatus: 'approved',
+    });
+    mockStorage.presignUpload.mockResolvedValueOnce({
+      uploadUrl: 'https://signed/put',
+      key: 'hackathons/submissions/attachments/h-1/user-1/123-demo.zip',
+      expiresIn: 600,
+    });
+
+    const signed = await service.sign(dto, user);
+    expect(signed.scope).toBe('submission-attachment');
+  });
+
+  it('complete converts Prisma P2025 during writeback into NotFoundException (P1-8)', async () => {
+    const admin = { userId: 'admin-1', role: 'admin' };
+    const pkey = 'hackathons/banners/admin-1/123-banner.png';
+    mockStorage.headObject.mockResolvedValueOnce({ key: pkey, size: 1024, contentType: 'image/png' });
+    mockPrisma.hackathon.update.mockRejectedValueOnce(
+      Object.assign(Object.create(Prisma.PrismaClientKnownRequestError.prototype), {
+        code: 'P2025',
+      }),
+    );
+
+    await expect(
+      service.complete({ scope: 'hackathon-banner', key: pkey, refId: 'missing-h' }, admin),
+    ).rejects.toThrow(NotFoundException);
+    expect(mockAuditLog.log).not.toHaveBeenCalled();
   });
 });

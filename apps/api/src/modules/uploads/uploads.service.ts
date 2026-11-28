@@ -22,6 +22,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PresignResult } from './storage/storage.interface';
 import { S3StorageService } from './storage/s3-storage.service';
@@ -168,7 +169,9 @@ export class UploadsService {
         if (!h) throw new NotFoundException(`Hackathon ${refId} 不存在`);
         if (h.registrationMode !== 'internal') throw new BadRequestException('外部报名不接受站内附件');
         if (h.status === 'cancelled') throw new ForbiddenException('该黑客松已取消');
-        if (h.registerDeadline && new Date() > h.registerDeadline) {
+        if (h.status === 'judging') throw new ForbiddenException('该黑客松正在评审中，报名已关闭');
+        if (h.status === 'finished') throw new ForbiddenException('该黑客松已结束，报名已关闭');
+        if (h.registerDeadline && new Date() > new Date(h.registerDeadline)) {
           throw new ForbiddenException('报名已截止');
         }
         return;
@@ -177,7 +180,13 @@ export class UploadsService {
         const h = await this.prisma.hackathon.findUnique({ where: { id: refId } });
         if (!h) throw new NotFoundException(`Hackathon ${refId} 不存在`);
         if (h.status === 'cancelled') throw new ForbiddenException('该黑客松已取消');
-        if (h.submissionDeadline && new Date() > h.submissionDeadline) {
+        if (h.status === 'finished') throw new ForbiddenException('该黑客松已结束');
+        const now = new Date();
+        if (h.startDate && now < new Date(h.startDate)) {
+          throw new BadRequestException('提交尚未开始');
+        }
+        const deadline = h.submissionDeadline ?? h.endDate;
+        if (deadline && now > new Date(deadline)) {
           throw new BadRequestException('提交已截止');
         }
         if (!isAdmin) {
@@ -331,6 +340,17 @@ export class UploadsService {
     return map[scope];
   }
 
+  private isPrismaNotFoundError(error: unknown): boolean {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      return true;
+    }
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      (error as { code?: unknown }).code === 'P2025'
+    );
+  }
+
   /**
    * 把 publicUrl 写到目标 entity 的对应列.
    * 返回 boolean 表示是否成功 (entity 存在 + 权限 OK).
@@ -343,89 +363,96 @@ export class UploadsService {
   ): Promise<boolean> {
     const isAdmin = user.role === 'admin';
 
-    switch (scope) {
-      case 'lesson-video': {
-        if (!isAdmin) return false;
-        const r = await this.prisma.lesson.update({
-          where: { id: refId },
-          data: { videoUrl: publicUrl },
-        });
-        return !!r;
+    try {
+      switch (scope) {
+        case 'lesson-video': {
+          if (!isAdmin) return false;
+          const r = await this.prisma.lesson.update({
+            where: { id: refId },
+            data: { videoUrl: publicUrl },
+          });
+          return !!r;
+        }
+        case 'resource': {
+          // refId 与 sign 阶段同款约定 = 父 lessonId, resource 行此刻还不存在,
+          // URL 由前端 createResource 时随表单带上, 这里不做写库。
+          if (!isAdmin) return false;
+          return true;
+        }
+        case 'course-thumbnail': {
+          if (!isAdmin) return false;
+          const r = await this.prisma.course.update({
+            where: { id: refId },
+            data: { thumbnail: publicUrl },
+          });
+          return !!r;
+        }
+        case 'degree-thumbnail': {
+          if (!isAdmin) return false;
+          const r = await this.prisma.nanoDegree.update({
+            where: { id: refId },
+            data: { thumbnail: publicUrl },
+          });
+          return !!r;
+        }
+        case 'hackathon-banner': {
+          if (!isAdmin) return false;
+          const r = await this.prisma.hackathon.update({
+            where: { id: refId },
+            data: { bannerUrl: publicUrl },
+          });
+          return !!r;
+        }
+        case 'hackathon-portrait-banner': {
+          if (!isAdmin) return false;
+          const r = await this.prisma.hackathon.update({
+            where: { id: refId },
+            data: { portraitBannerUrl: publicUrl },
+          });
+          return !!r;
+        }
+        case 'hackathon-judge-avatar': {
+          if (!isAdmin) return false;
+          const r = await this.prisma.judge.update({
+            where: { id: refId },
+            data: { avatarUrl: publicUrl },
+          });
+          return !!r;
+        }
+        case 'hackathon-sponsor-logo': {
+          if (!isAdmin) return false;
+          const r = await this.prisma.sponsor.update({
+            where: { id: refId },
+            data: { logoUrl: publicUrl },
+          });
+          return !!r;
+        }
+        case 'submission-video': {
+          const owned = await this.findOwnedSubmission(refId, user);
+          if (!owned) return false;
+          const r = await this.prisma.submission.update({
+            where: { id: refId },
+            data: { videoUrl: publicUrl },
+          });
+          return !!r;
+        }
+        case 'user-avatar': {
+          // user 改自己 / admin 改任何人
+          if (!isAdmin && refId !== user.userId) return false;
+          const r = await this.prisma.user.update({
+            where: { id: refId },
+            data: { avatarUrl: publicUrl },
+          });
+          return !!r;
+        }
+        default:
+          return false;
       }
-      case 'resource': {
-        // refId 与 sign 阶段同款约定 = 父 lessonId, resource 行此刻还不存在,
-        // URL 由前端 createResource 时随表单带上, 这里不做写库。
-        if (!isAdmin) return false;
-        return true;
+    } catch (error) {
+      if (this.isPrismaNotFoundError(error)) {
+        throw new NotFoundException(`${scope} 目标 refId=${refId} 不存在`);
       }
-      case 'course-thumbnail': {
-        if (!isAdmin) return false;
-        const r = await this.prisma.course.update({
-          where: { id: refId },
-          data: { thumbnail: publicUrl },
-        });
-        return !!r;
-      }
-      case 'degree-thumbnail': {
-        if (!isAdmin) return false;
-        const r = await this.prisma.nanoDegree.update({
-          where: { id: refId },
-          data: { thumbnail: publicUrl },
-        });
-        return !!r;
-      }
-      case 'hackathon-banner': {
-        if (!isAdmin) return false;
-        const r = await this.prisma.hackathon.update({
-          where: { id: refId },
-          data: { bannerUrl: publicUrl },
-        });
-        return !!r;
-      }
-      case 'hackathon-portrait-banner': {
-        if (!isAdmin) return false;
-        const r = await this.prisma.hackathon.update({
-          where: { id: refId },
-          data: { portraitBannerUrl: publicUrl },
-        });
-        return !!r;
-      }
-      case 'hackathon-judge-avatar': {
-        if (!isAdmin) return false;
-        const r = await this.prisma.judge.update({
-          where: { id: refId },
-          data: { avatarUrl: publicUrl },
-        });
-        return !!r;
-      }
-      case 'hackathon-sponsor-logo': {
-        if (!isAdmin) return false;
-        const r = await this.prisma.sponsor.update({
-          where: { id: refId },
-          data: { logoUrl: publicUrl },
-        });
-        return !!r;
-      }
-      case 'submission-video': {
-        const owned = await this.findOwnedSubmission(refId, user);
-        if (!owned) return false;
-        const r = await this.prisma.submission.update({
-          where: { id: refId },
-          data: { videoUrl: publicUrl },
-        });
-        return !!r;
-      }
-      case 'user-avatar': {
-        // user 改自己 / admin 改任何人
-        if (!isAdmin && refId !== user.userId) return false;
-        const r = await this.prisma.user.update({
-          where: { id: refId },
-          data: { avatarUrl: publicUrl },
-        });
-        return !!r;
-      }
-      default:
-        return false;
+      throw error;
     }
   }
 

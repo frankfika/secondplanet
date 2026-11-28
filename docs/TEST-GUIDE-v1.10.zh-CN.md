@@ -1,6 +1,7 @@
 # SecondPlanet v1.10.0 黑客松平台 · 测试验收指南
 
 > 测试对象：**黑客松站内报名与筛选平台**（v1.10.0 新上线）
+> 版本说明：本文覆盖 v1.10.0 引入的功能；当前版本 v1.11.0
 > 环境：生产环境 https://www.secondplanet.cc （已上线，可直接访问）
 > 数据说明：所有测试均使用**专用测试账号和专用测试活动**，不影响正式数据；测试产生的报名/队伍/作品可随时一键清空。
 
@@ -10,8 +11,10 @@
 
 | 角色 | 账号 | 密码 | 用途 |
 |---|---|---|---|
-| 管理员 | `test-admin@secondplanet.cc` | `TstA-61a2a3d6ec` | 后台管理全部功能 |
-| 学员 | `test-student@secondplanet.cc` | `TstS-e279746cb1` | 学员端全部流程 |
+| 管理员 | `test-admin@secondplanet.cc` | `$SP_QA_ADMIN_PASSWORD` | 后台管理全部功能 |
+| 学员 | `test-student@secondplanet.cc` | `$SP_QA_STUDENT_PASSWORD` | 学员端全部流程 |
+
+> **凭据获取**：口令不落仓库明文。请从团队密码库（条目「SecondPlanet / 生产环境测试账号」）取当前值，或由运维通过环境变量 `SP_QA_ADMIN_PASSWORD` / `SP_QA_STUDENT_PASSWORD` 注入本地 shell 后再登录；不要把真实口令提交进仓库或贴进工单 / 群聊。
 
 ⚠️ 请勿使用/修改 `chenpitang2020@gmail.com`（站长的主管理员账号）。
 

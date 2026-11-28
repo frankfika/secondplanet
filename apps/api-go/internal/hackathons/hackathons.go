@@ -745,10 +745,49 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
+// registrationGuard reports whether a hackathon must refuse new
+// registrations, and with which message.
+//
+// It mirrors NestJS's register() guards (apps/api/src/modules/hackathons/
+// hackathons.service.ts): cancelled / judging / finished are refused, and a
+// passed register deadline refuses too. It is a pure function of the
+// hackathon row plus `now` so it can be unit-tested without a database.
+//
+// Not covered: NestJS's registrationMode === 'external' guard. The Go data
+// layer has no registrationMode column, so that rule cannot be expressed
+// here — see the comment on Service.Register.
+//
+// The status checked is the persisted status, exactly like NestJS (which
+// reads hackathon.status off the row). The date-derived effectiveStatus is
+// deliberately NOT applied: NestJS does not apply it here either.
+func registrationGuard(h db.Hackathon, now time.Time) error {
+	switch h.Status {
+	case db.HackathonsStatusCancelled:
+		return errs.Forbidden("该黑客松已取消")
+	case db.HackathonsStatusJudging:
+		return errs.Forbidden("该黑客松正在评审中，报名已关闭")
+	case db.HackathonsStatusFinished:
+		return errs.Forbidden("该黑客松已结束，报名已关闭")
+	}
+	if h.RegisterDeadline.Valid && h.RegisterDeadline.Time.Before(now) {
+		return errs.Forbidden("报名已截止")
+	}
+	return nil
+}
+
 // Register registers a user for a hackathon. Idempotent: re-registering
 // after cancel re-activates; re-registering while already registered is
-// a no-op. Mirrors NestJS's register() (which short-circuits and
-// returns the existing row in that case).
+// a no-op. The idempotent short-circuit mirrors NestJS's register()
+// (which returns the existing row in that case).
+//
+// Divergence from NestJS: NestJS also rejects hackathons whose
+// registrationMode is 'external' (apps/api/src/modules/hackathons/
+// hackathons.service.ts). The Go data layer has no such column — it
+// exists in prisma/schema.prisma but not in db/queries/hackathons.sql nor
+// internal/repo/db/models.go — so that rule is not implemented here.
+// Adding it means editing the SQL and re-running sqlc, which regenerates
+// internal/repo/db/. The status guards (cancelled / judging / finished)
+// and the register-deadline guard DO match NestJS.
 func (s *Service) Register(ctx context.Context, userID, hackathonID string) (RegistrationDTO, error) {
 	h, err := s.repo.GetByID(ctx, hackathonID)
 	if err != nil {
@@ -757,11 +796,8 @@ func (s *Service) Register(ctx context.Context, userID, hackathonID string) (Reg
 		}
 		return RegistrationDTO{}, errs.Internal("lookup hackathon", err)
 	}
-	if h.Status == db.HackathonsStatusCancelled {
-		return RegistrationDTO{}, errs.Forbidden("该黑客松已取消")
-	}
-	if h.RegisterDeadline.Valid && h.RegisterDeadline.Time.Before(time.Now().UTC()) {
-		return RegistrationDTO{}, errs.Forbidden("报名已截止")
+	if err := registrationGuard(h, time.Now().UTC()); err != nil {
+		return RegistrationDTO{}, err
 	}
 	// Check if there's an existing active row. If so, mirror NestJS:
 	// return the existing row (idempotent, no error).

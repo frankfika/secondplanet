@@ -1,7 +1,7 @@
 /**
  * MobileBlocked — < md 屏幕拦截页
  *
- * 用途:admin 等复杂后台在 < md(平板以下)体验差,
+ * 用途：admin 等复杂后台在 < md(平板以下)体验差,
  * 显示「请用桌面访问」友好拦截页
  *
  * 用法:
@@ -53,7 +53,7 @@ export function MobileBlocked({
         'bg-neutral-50 text-neutral-900',
       )}
     >
-      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-brand-50 text-brand-700 mb-6">
+      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-brand-50 text-brand-900 mb-6">
         <Monitor className="w-8 h-8" aria-hidden="true" />
       </div>
       <h1 className="text-xl font-bold mb-2">{title}</h1>
@@ -67,7 +67,7 @@ export function MobileBlocked({
         {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
         {copied ? '已复制' : '复制当前链接到桌面浏览器'}
       </button>
-      <p className="text-xs text-neutral-400 mt-4">
+      <p className="text-xs text-neutral-500 mt-4">
         提示:窗口宽度 ≥ 768px 时自动恢复访问
       </p>
     </div>

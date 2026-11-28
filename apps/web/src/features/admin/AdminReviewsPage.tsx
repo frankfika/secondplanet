@@ -63,7 +63,7 @@ export function AdminReviewsPage() {
       {/* Filters */}
       <div className={`${ADMIN_CARD_CLASS} p-4 mb-4 flex flex-col md:flex-row items-stretch md:items-center gap-3`}>
         <div className="flex-1 flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50/70 px-3.5 focus-within:border-brand-500 focus-within:bg-neutral-0 focus-within:ring-2 focus-within:ring-brand-500/20 transition-colors">
-          <Search className="w-4 h-4 text-neutral-400 shrink-0" />
+          <Search className="w-4 h-4 text-neutral-500 shrink-0" />
           <input
             type="text"
             value={courseIdFilter}
@@ -72,7 +72,7 @@ export function AdminReviewsPage() {
               setPage(1);
             }}
             placeholder="按 courseId 过滤"
-            className="flex-1 py-2 bg-transparent text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none font-mono"
+            className="flex-1 py-2 bg-transparent text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none font-mono"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -125,7 +125,7 @@ export function AdminReviewsPage() {
 
         {isLoading ? (
           <div className="p-16 text-center text-sm text-neutral-500 flex flex-col items-center gap-2">
-            <Loader2 className="w-5 h-5 animate-spin text-neutral-400" />
+            <Loader2 className="w-5 h-5 animate-spin text-neutral-500" />
             加载中…
           </div>
         ) : isError ? (
@@ -164,7 +164,7 @@ export function AdminReviewsPage() {
                 </div>
                 <div className="col-span-12 md:col-span-5 text-xs text-neutral-700 leading-relaxed">
                   {isDeleted ? (
-                    <span className="italic text-neutral-400">[已删除]</span>
+                    <span className="italic text-neutral-500">[已删除]</span>
                   ) : (
                     <span className="line-clamp-3">{r.content}</span>
                   )}

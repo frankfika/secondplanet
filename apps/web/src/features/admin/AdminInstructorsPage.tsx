@@ -253,7 +253,7 @@ export function AdminInstructorsPage() {
           className={cn(
             'inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors',
             tab === 'list'
-              ? 'border-brand-700 text-brand-700 font-semibold'
+              ? 'border-brand-700 text-brand-900 font-semibold'
               : 'border-transparent text-neutral-500 hover:text-neutral-900',
           )}
         >
@@ -265,7 +265,7 @@ export function AdminInstructorsPage() {
           className={cn(
             'inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors',
             tab === 'expertises'
-              ? 'border-brand-700 text-brand-700 font-semibold'
+              ? 'border-brand-700 text-brand-900 font-semibold'
               : 'border-transparent text-neutral-500 hover:text-neutral-900',
           )}
         >
@@ -350,7 +350,7 @@ export function AdminInstructorsPage() {
                                   {inst.nameEn && (
                                     <div className="text-xs text-neutral-500">{inst.nameEn}</div>
                                   )}
-                                  <div className="text-xs font-mono text-neutral-400">
+                                  <div className="text-xs font-mono text-neutral-500">
                                     /{inst.slug}
                                   </div>
                                 </div>
@@ -358,7 +358,7 @@ export function AdminInstructorsPage() {
                             </td>
                             <td className="px-4 py-3.5">
                               <div className="text-neutral-900">
-                                {inst.title || <span className="text-neutral-400">—</span>}
+                                {inst.title || <span className="text-neutral-500">—</span>}
                               </div>
                               {inst.company && (
                                 <div className="text-xs text-neutral-500">{inst.company}</div>
@@ -367,7 +367,7 @@ export function AdminInstructorsPage() {
                             <td className="px-4 py-3.5">
                               <div className="flex flex-wrap gap-1.5 max-w-[220px]">
                                 {inst.expertiseLinks.length === 0 ? (
-                                  <span className="text-neutral-400 text-xs">无</span>
+                                  <span className="text-neutral-500 text-xs">无</span>
                                 ) : (
                                   inst.expertiseLinks.slice(0, 3).map(({ expertise }) => (
                                     <span

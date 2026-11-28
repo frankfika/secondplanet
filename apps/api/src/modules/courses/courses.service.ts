@@ -244,8 +244,8 @@ export class CoursesService {
     score: number;
   }>> {
     const safeLimit = Math.max(1, Math.min(limit, 12));
-    const source = await this.prisma.course.findUnique({
-      where: { id: courseId },
+    const source = await this.prisma.course.findFirst({
+      where: { id: courseId, ...PUBLIC_COURSE_WHERE },
       select: { tags: true, categoryId: true },
     });
     if (!source) throw new NotFoundException('课程不存在');

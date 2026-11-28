@@ -181,4 +181,42 @@ describe('ProfilePage', () => {
     expect(await screen.findByText('还没有报名课程')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /浏览课程/ })).toHaveAttribute('href', '/courses');
   });
+
+  it('instructor 角色显示讲师徽章', () => {
+    renderProfile(makeAuthValue({
+      user: { id: 'u3', email: 'inst@example.com', name: '李讲师', role: 'instructor', passwordResetRequired: false },
+    }));
+    expect(screen.getByText('讲师')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /管理后台/ })).not.toBeInTheDocument();
+  });
+
+  it('waitlisted 黑客松报名展示候补中徽章', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url === '/api/v1/hackathons') {
+        return {
+          data: [
+            {
+              id: 'h1',
+              title: '候补黑客松',
+              status: 'active',
+              startDate: '2026-10-01T00:00:00Z',
+              endDate: '2026-10-03T00:00:00Z',
+              myRegistration: { status: 'registered', reviewStatus: 'waitlisted' },
+            },
+          ],
+        };
+      }
+      return { data: [] };
+    });
+    renderProfile();
+    expect(await screen.findByText('候补中')).toBeInTheDocument();
+  });
+
+  it('查询失败时展示错误提示与重试按钮，而非静默空态', async () => {
+    vi.mocked(api.get).mockRejectedValue(new Error('Network Error'));
+    renderProfile();
+    expect(await screen.findByText('课程列表加载失败')).toBeInTheDocument();
+    expect(await screen.findByText('黑客松报名记录加载失败')).toBeInTheDocument();
+    expect(screen.queryByText('还没有报名课程')).toBeNull();
+  });
 });

@@ -10,8 +10,13 @@
  *   POST   /notifications/clear-read       清空已读
  */
 import { api } from './api';
+import type { NotificationType } from '@secondplanet/shared-types';
 
-export type NotificationType = 'announcement' | 'comment' | 'hackathon' | 'order' | string;
+/**
+ * 通知类型的唯一事实源在 @secondplanet/shared-types (NOTIFICATION_TYPES),
+ * 这里只做再导出, 避免 web 侧再出现第 4 份声明。
+ */
+export type { NotificationType };
 
 export interface Notification {
   id: string;

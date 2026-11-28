@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, Eye, Plus, Save, Trash2, Upload } from 'lucide-react';
 import type { RegistrationField, RegistrationFieldType, RegistrationMode } from './types';
-import { Field, Panel, Select, actionButtonClass, inputClass, outlineButtonClass } from './ui';
+import {
+  AdminField,
+  AdminPanel,
+  AdminSelect,
+  ADMIN_ACTION_BUTTON_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_OUTLINE_BUTTON_CLASS,
+} from '../components/AdminForm';
 
 const FIELD_TYPES: Array<{ value: RegistrationFieldType; label: string }> = [
   { value: 'text', label: '单行文本' },
@@ -71,7 +78,7 @@ export function RegistrationFormBuilder({
 
   return (
     <div className="space-y-6">
-      <Panel title="报名方式">
+      <AdminPanel title="报名方式">
         <div className="grid sm:grid-cols-2 gap-3">
           {(['internal', 'external'] as const).map((value) => (
             <button
@@ -86,7 +93,7 @@ export function RegistrationFormBuilder({
               }`}
             >
               <span className="block text-sm font-semibold">{value === 'internal' ? '站内报名' : '外部链接'}</span>
-              <span className={`block mt-1 text-xs ${mode === value ? 'text-brand-700' : 'text-neutral-500'}`}>
+              <span className={`block mt-1 text-xs ${mode === value ? 'text-brand-900' : 'text-neutral-500'}`}>
                 {value === 'internal' ? '使用下方自定义表单并在站内审核' : '跳转到第三方报名或活动页面'}
               </span>
             </button>
@@ -94,17 +101,17 @@ export function RegistrationFormBuilder({
         </div>
         {mode === 'external' && (
           <div className="grid sm:grid-cols-2 gap-4 mt-5">
-            <Field label="外链 URL" value={registrationUrl} onChange={onUrlChange} placeholder="https://..." required />
-            <Field label="按钮文案" value={registrationLabel} onChange={onLabelChange} placeholder="前往报名" />
+            <AdminField label="外链 URL" value={registrationUrl} onChange={onUrlChange} placeholder="https://..." required />
+            <AdminField label="按钮文案" value={registrationLabel} onChange={onLabelChange} placeholder="前往报名" />
           </div>
         )}
-      </Panel>
+      </AdminPanel>
 
       {mode === 'internal' && (
-        <Panel
+        <AdminPanel
           title={`报名表字段 (${fields.length})`}
           action={
-            <button type="button" onClick={() => setPreview(!preview)} className={outlineButtonClass}>
+            <button type="button" onClick={() => setPreview(!preview)} className={ADMIN_OUTLINE_BUTTON_CLASS}>
               <Eye className="w-3.5 h-3.5" /> {preview ? '返回编辑' : '预览表单'}
             </button>
           }
@@ -114,10 +121,10 @@ export function RegistrationFormBuilder({
           ) : (
             <>
               <div className="flex flex-col sm:flex-row gap-2 mb-5 pb-5 border-b border-neutral-200/80">
-                <select aria-label="新字段类型" value={newType} onChange={(event) => setNewType(event.target.value as RegistrationFieldType)} className={inputClass}>
+                <select aria-label="新字段类型" value={newType} onChange={(event) => setNewType(event.target.value as RegistrationFieldType)} className={ADMIN_INPUT_CLASS}>
                   {FIELD_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
                 </select>
-                <button type="button" onClick={() => onFieldsChange([...fields, newField(newType)])} className={actionButtonClass}>
+                <button type="button" onClick={() => onFieldsChange([...fields, newField(newType)])} className={ADMIN_ACTION_BUTTON_CLASS}>
                   <Plus className="w-4 h-4" /> 添加字段
                 </button>
               </div>
@@ -135,13 +142,13 @@ export function RegistrationFormBuilder({
                       </div>
                     </div>
                     <div className="grid md:grid-cols-2 gap-3">
-                      <Field label="字段名称" value={field.label} onChange={(label) => updateField(field.id, { label })} required />
-                      <Select label="字段类型" value={field.type} options={FIELD_TYPES} onChange={(type) => updateField(field.id, { type: type as RegistrationFieldType, ...(['select', 'multiselect'].includes(type) ? { options: field.options?.length ? field.options : [''] } : { options: undefined }) })} />
-                      {field.type !== 'file' && <Field label="占位提示" value={field.placeholder ?? ''} onChange={(placeholder) => updateField(field.id, { placeholder: placeholder || undefined })} />}
-                      {['text', 'textarea', 'url'].includes(field.type) && <Field label="最大长度" type="number" min={1} value={field.maxLength?.toString() ?? ''} onChange={(value) => updateField(field.id, { maxLength: value ? Number(value) : undefined })} />}
+                      <AdminField label="字段名称" value={field.label} onChange={(label) => updateField(field.id, { label })} required />
+                      <AdminSelect label="字段类型" value={field.type} options={FIELD_TYPES} onChange={(type) => updateField(field.id, { type: type as RegistrationFieldType, ...(['select', 'multiselect'].includes(type) ? { options: field.options?.length ? field.options : [''] } : { options: undefined }) })} />
+                      {field.type !== 'file' && <AdminField label="占位提示" value={field.placeholder ?? ''} onChange={(placeholder) => updateField(field.id, { placeholder: placeholder || undefined })} />}
+                      {['text', 'textarea', 'url'].includes(field.type) && <AdminField label="最大长度" type="number" min={1} value={field.maxLength?.toString() ?? ''} onChange={(value) => updateField(field.id, { maxLength: value ? Number(value) : undefined })} />}
                     </div>
                     {['select', 'multiselect'].includes(field.type) && (
-                      <Field label="选项（用逗号分隔）" value={field.options?.join(', ') ?? ''} onChange={(value) => updateField(field.id, { options: value.split(',').map((option) => option.trim()).filter(Boolean) })} required />
+                      <AdminField label="选项（用逗号分隔）" value={field.options?.join(', ') ?? ''} onChange={(value) => updateField(field.id, { options: value.split(',').map((option) => option.trim()).filter(Boolean) })} required />
                     )}
                     <label className="inline-flex items-center gap-2 text-xs font-medium text-neutral-700 cursor-pointer">
                       <input type="checkbox" checked={field.required} onChange={(event) => updateField(field.id, { required: event.target.checked })} className="w-4 h-4 rounded border-neutral-300 accent-brand-700" />
@@ -154,10 +161,10 @@ export function RegistrationFormBuilder({
             </>
           )}
           <p className="mt-4 text-xs text-neutral-500">保存后，新报名使用当前字段顺序；历史报名保留提交时的表单快照。</p>
-        </Panel>
+        </AdminPanel>
       )}
 
-      <button type="button" onClick={onSave} disabled={saving} className={actionButtonClass}>
+      <button type="button" onClick={onSave} disabled={saving} className={ADMIN_ACTION_BUTTON_CLASS}>
         <Save className="w-4 h-4" /> {saving ? '保存中...' : '保存报名设置'}
       </button>
     </div>
@@ -204,14 +211,14 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
             <label key={field.id} className="block text-xs font-medium text-neutral-700">
               <span className="block mb-2">{field.label || '未命名字段'}{field.required && <span className="text-danger-700"> *</span>}</span>
               {field.type === 'textarea' ? (
-                <textarea placeholder={field.placeholder} maxLength={field.maxLength} className={inputClass} />
+                <textarea placeholder={field.placeholder} maxLength={field.maxLength} className={ADMIN_INPUT_CLASS} />
               ) : field.type === 'select' ? (
-                <select className={inputClass} defaultValue="">
+                <select className={ADMIN_INPUT_CLASS} defaultValue="">
                   <option value="" disabled>{field.placeholder || '请选择'}</option>
                   {field.options?.map((option) => <option key={option} value={option}>{option}</option>)}
                 </select>
               ) : (
-                <input type={field.type === 'text' ? 'text' : field.type} placeholder={field.placeholder} maxLength={field.maxLength} className={inputClass} />
+                <input type={field.type === 'text' ? 'text' : field.type} placeholder={field.placeholder} maxLength={field.maxLength} className={ADMIN_INPUT_CLASS} />
               )}
             </label>
           );

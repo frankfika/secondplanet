@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   AiEnqueueStatus,
@@ -26,6 +26,7 @@ export type AiJobRunOutcome = 'succeeded' | 'cancelled' | 'noop';
 
 @Injectable()
 export class AiJobRunnerService {
+  private readonly logger = new Logger(AiJobRunnerService.name);
   private readonly workerId = `worker:${randomUUID()}`;
 
   constructor(
@@ -98,7 +99,13 @@ export class AiJobRunnerService {
       await this.hooks.acquireAttempt(job, attemptId);
       attemptAcquired = true;
       timer = setInterval(
-        () => void this.heartbeatAttempt(job, attemptId).catch(() => undefined),
+        // 任务心跳写失败不能静默: 否则卡死的 attempt 不会被发现 (P2-6 2026-11-27)
+        () => void this.heartbeatAttempt(job, attemptId).catch((error: unknown) => {
+          this.logger.error(
+            `ai job attempt heartbeat failed (job=${job.id} attempt=${attemptId})`,
+            error instanceof Error ? error.stack : String(error),
+          );
+        }),
         this.numberConfig('AI_JOB_HEARTBEAT_INTERVAL_MS', 10_000),
       );
       timer.unref();

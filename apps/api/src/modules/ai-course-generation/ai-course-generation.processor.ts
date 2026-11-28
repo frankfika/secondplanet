@@ -30,6 +30,7 @@ import {
   LessonContentSchema,
 } from './ai-course-generation.schemas';
 import { recordPersonalLearningEvent } from '../../common/personal-learning-telemetry';
+import { DEFAULT_LEARNING_PREFERENCES } from '@secondplanet/shared-types';
 
 type Preferences = {
   explanationStyle: string;
@@ -664,15 +665,19 @@ export class AiCourseGenerationProcessor extends AiJobProcessor {
     return this.prisma.aiGenerationJob.updateMany({ where: { id: jobId, status: 'running' }, data: { progress, currentStep } });
   }
 
+  /**
+   * 偏好缺省值来自 @secondplanet/shared-types 的 DEFAULT_LEARNING_PREFERENCES
+   * (唯一事实源) —— 本文件不再硬编码第三份默认值。行为与之前逐字段一致。
+   */
   private preferences(value: Prisma.JsonValue | null): Preferences {
     const input = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
     return {
-      explanationStyle: typeof input.explanationStyle === 'string' ? input.explanationStyle : 'balanced',
-      depth: typeof input.depth === 'string' ? input.depth : 'standard',
-      goalType: typeof input.goalType === 'string' ? input.goalType : 'systematic',
-      language: input.language === 'en' ? 'en' : 'zh-CN',
-      includeMath: input.includeMath !== false,
-      includeCode: input.includeCode !== false,
+      explanationStyle: typeof input.explanationStyle === 'string' ? input.explanationStyle : DEFAULT_LEARNING_PREFERENCES.explanationStyle,
+      depth: typeof input.depth === 'string' ? input.depth : DEFAULT_LEARNING_PREFERENCES.depth,
+      goalType: typeof input.goalType === 'string' ? input.goalType : DEFAULT_LEARNING_PREFERENCES.goalType,
+      language: input.language === 'en' ? 'en' : DEFAULT_LEARNING_PREFERENCES.language,
+      includeMath: input.includeMath === false ? false : DEFAULT_LEARNING_PREFERENCES.includeMath,
+      includeCode: input.includeCode === false ? false : DEFAULT_LEARNING_PREFERENCES.includeCode,
     };
   }
 

@@ -51,7 +51,6 @@ vi.mock('../../lib/cms', () => {
     useI18n: () => ({ t: (_k: string, fb: string) => fb }),
     pickPage: (_d: unknown, _k: string, _l: string, fb: string) => fb,
     pickSite: (_d: unknown, _k: string, _l: string, fb: string) => fb,
-    createT: () => (_k: string, fb: string) => fb,
     pickLocalized: (v: string) => v,
     safeNavPath: (p: string) => p,
   };

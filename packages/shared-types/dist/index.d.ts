@@ -1,5 +1,7 @@
 export * from './ai-personal-courses';
 export { EditableCoursePlanSchema, LearningPreferencesSchema, type EditableCoursePlan, } from './ai-personal-course-schema';
+export { LEARNING_EXPLANATION_STYLES, LEARNING_DEPTHS, LEARNING_GOAL_TYPES, LEARNING_LANGUAGES, DEFAULT_LEARNING_PREFERENCES, type ExplanationStyle, type LearningDepth, type LearningGoalType, type LearningLanguage, } from './ai-personal-course-schema';
+export { NOTIFICATION_TYPES, type NotificationType } from './notifications';
 export type CostType = 'free' | 'paid' | 'charity';
 export type CourseLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
 export type UserRole = 'admin' | 'student' | 'instructor';
@@ -17,11 +19,8 @@ export type SubmissionStatus = 'draft' | 'submitted' | 'under_review' | 'shortli
 export type ProjectDifficulty = 'beginner' | 'intermediate' | 'advanced' | 'expert';
 export type ProjectType = 'model_deployment' | 'model_training' | 'model_inference' | 'api_integration' | 'notebook' | 'sandbox' | 'repository' | 'csghub_space';
 export type CompletionStatus = 'in_progress' | 'completed' | 'skipped';
-export type NotificationType = 'announcement' | 'comment' | 'hackathon' | 'order';
 export type ChatMessageRole = 'user' | 'assistant' | 'system';
 export type LearningEventType = 'play' | 'pause' | 'seek' | 'complete' | 'replay' | 'skip' | 'note';
-export type PointRefType = 'lesson' | 'practice' | 'badge' | 'enrollment';
-export type I18nMessageCategory = 'common' | 'auth' | 'course' | 'hackathon' | 'degree' | 'enterprise' | 'admin';
 export type BadgeCriteriaType = 'course_completed' | 'lessons_completed' | 'streak_days' | 'first_enrollment' | 'practice_completed' | 'points_reached' | 'course_specific';
 /**
  * 徽章嵌套条件 DSL(P1-3):
@@ -32,11 +31,6 @@ export type BadgeCriteriaType = 'course_completed' | 'lessons_completed' | 'stre
  * 旧版 criteriaType + criteriaValue 仍兼容(criteriaJson 优先)。
  */
 export type BadgeCriteriaOp = 'and' | 'or' | 'not';
-export interface BadgeCriteriaLeaf {
-    type: BadgeCriteriaType;
-    value?: number;
-    courseId?: string;
-}
 export interface BadgeCriteriaRule {
     op?: BadgeCriteriaOp;
     rules?: BadgeCriteriaRule[];
@@ -171,24 +165,11 @@ export interface CreateOrderRequest {
     degreeId?: string;
     paymentMethod?: string;
 }
-/** Mock 支付请求 */
-export interface MockPayRequest {
-    paymentMethod?: string;
-}
-/** 退款请求 (P1-8 新增) */
-export interface RefundOrderRequest {
-    reason?: string;
-}
 /** 创建订单响应（免费品会直接注册并返回 enrollment） */
 export interface CreateOrderResponse {
     enrolled: boolean;
     enrollment?: Enrollment;
     order?: OrderWithItems;
-}
-export interface DegreeCourse {
-    degreeId: string;
-    courseId: string;
-    orderIndex: number;
 }
 export interface Enrollment {
     id: string;
@@ -350,17 +331,6 @@ export interface Announcement {
     isPinned: boolean;
     createdAt: Date | string;
 }
-export interface AuditLog {
-    id: string;
-    userId?: string | null;
-    action: string;
-    entity: string;
-    entityId?: string | null;
-    details?: string | null;
-    ipAddress?: string | null;
-    userAgent?: string | null;
-    createdAt: Date | string;
-}
 export interface PracticeProject {
     id: string;
     courseId: string;
@@ -389,21 +359,9 @@ export interface PracticeCompletion {
     submissionUrl?: string | null;
     notes?: string | null;
 }
-export interface LoginRequest {
-    email: string;
-    password: string;
-}
 export interface LoginResponse {
     user: User;
     accessToken: string;
-}
-export interface RegisterRequest {
-    email: string;
-    password: string;
-    name: string;
-}
-export interface RefreshTokenRequest {
-    refreshToken: string;
 }
 export interface CreateCourseRequest {
     title: string;
@@ -418,8 +376,6 @@ export interface CreateCourseRequest {
     price: number;
     status?: CourseStatus;
 }
-export interface UpdateCourseRequest extends Partial<CreateCourseRequest> {
-}
 export interface CreateDegreeRequest {
     title: string;
     description: string;
@@ -429,8 +385,6 @@ export interface CreateDegreeRequest {
     costType: CostType;
     thumbnail?: string;
     status?: CourseStatus;
-}
-export interface UpdateDegreeRequest extends Partial<CreateDegreeRequest> {
 }
 export interface CreatePracticeProjectRequest {
     courseId: string;
@@ -448,9 +402,6 @@ export interface CreatePracticeProjectRequest {
     isActive?: boolean;
 }
 export interface UpdatePracticeProjectRequest extends Partial<CreatePracticeProjectRequest> {
-}
-export interface StartPracticeRequest {
-    projectId: string;
 }
 export interface CompletePracticeRequest {
     submissionUrl?: string;
@@ -472,13 +423,6 @@ export interface Badge {
     orderIndex: number;
     createdAt: Date | string;
     updatedAt: Date | string;
-}
-export interface UserBadge {
-    id: string;
-    userId: string;
-    badgeId: string;
-    unlockedAt: Date | string;
-    badge?: Badge;
 }
 /** 徽章 + 当前用户解锁状态与进度（用于徽章墙展示） */
 export interface BadgeWithStatus extends Badge {
@@ -624,11 +568,6 @@ export interface CreateAnnouncementRequest {
     content: string;
     isPinned?: boolean;
 }
-export interface JudgeSubmissionRequest {
-    score: number;
-    feedback?: string;
-    status?: SubmissionStatus;
-}
 export interface HackathonListItem extends Hackathon {
     _count?: {
         registrations?: number;
@@ -677,12 +616,6 @@ export interface ApiResponse<T = any> {
     data?: T;
     message?: string;
     error?: string;
-}
-export interface PaginatedResponse<T> {
-    data: T[];
-    total: number;
-    page: number;
-    limit: number;
 }
 export type CertificateType = 'course' | 'degree' | 'hackathon';
 export interface Certificate {

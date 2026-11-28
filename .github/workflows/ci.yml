@@ -35,6 +35,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @secondplanet/api db:generate
       - run: pnpm check
+      # Documentation gate: every relative link and anchor in the repository
+      # Markdown must resolve. Keeps README / docs/ / review/ from drifting
+      # apart silently.
+      - name: Documentation link check
+        run: pnpm docs:check
       # Single-repository release gate: no committed secrets, no dependency
       # license outside scripts/scan-license-allow.txt.
       - name: Secret and license scan

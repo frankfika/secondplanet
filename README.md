@@ -2,7 +2,7 @@
 
 **第二星球** · **English** | [简体中文](./README.zh-CN.md)
 
-SecondPlanet is an AI-native learning and knowledge-exploration platform: personal AI-generated curricula, courses, nano-degrees, hackathons, practice projects, certificates, and an AI tutor. The production application is a React/Vite frontend, a NestJS API, and an independent BullMQ AI Worker. A Go API exists only as an experimental migration target and must not receive production traffic yet.
+SecondPlanet is an AI-native learning and knowledge-exploration platform: personal AI-generated curricula, courses, nano-degrees, hackathons, practice projects, certificates, and an AI tutor. The production application is a React/Vite frontend, a NestJS API, and an independent BullMQ AI Worker. The Go API in `apps/api-go` is a **frozen** reference implementation: its migration stopped at Phase 3, it has never received production traffic, and it must not receive any.
 
 > **Single-product repository:** this repository holds the full SecondPlanet platform — organization governance, advanced identity, AI cost controls, high-availability operations, white-label delivery, and commercial support. There is no separate Community Edition any more; the former public AGPL-3.0 repository was archived and its history merged here. See [Product Strategy](./docs/PRODUCT_STRATEGY.md).
 
@@ -21,19 +21,35 @@ Current version: **v1.11.0**.
 
 | Check | Current result |
 | --- | --- |
-| NestJS API tests | **81 suites / 666 tests passed** (9 skipped) |
-| Web unit tests | **64 files / 339 tests passed** (9 skipped) |
-| Deploy validation tests | **17/17 passed** |
-| AI browser release gate | **5/5 passed; Axe serious/critical = 0** |
-| Real MySQL/Redis AI recovery | **9/9 passed** |
-| TypeScript and production builds | **Passed** |
+| NestJS API unit tests (`@secondplanet/api`) | **84 suites / 771 tests passed** (1 suite / 9 tests skipped) |
+| Web unit tests (`@secondplanet/web`) | **70 files / 392 tests passed** (1 file / 9 tests skipped) |
+| Playwright E2E suite (`pnpm e2e`) | **46 passed / 0 failed / 6 skipped** |
+| Deploy validation tests (`deploy/*.test.mjs`) | **17/17 passed** |
+| Go API checks (`pnpm check:go`) | **Passed** (`go vet`, `go build ./...`, 10 test packages ok) |
+| Prisma schema & migrations | **72 models / 149 indexes & uniques / 30 MySQL-verified migrations** |
+| Lint, TypeScript, design tokens & production builds | **Passed** (0 ESLint errors/warnings, 0 `tsc` errors, 0 token residuals) |
+| Documentation link check (`pnpm docs:check`) | **151 Markdown files / 0 broken links** |
 | Production API | **NestJS only** |
 
-> **AI personal courses:** v1.7.0 can turn a question, keyword, topic, or book into a private editable course with structured lessons, understanding checks, saved explanation variants, and a course-aware tutor. The production capability remains off by default until the target environment passes the real-provider activation gate.
+> Gate numbers are verified automatically by CI; the current values are the ones reported by the latest CI run.
 
-> **Payments:** mock payment and refund operations are development-only. Production mock endpoints return `503`; paid purchase and refund requests are routed to a traceable enterprise inquiry flow until a real payment provider and verified webhooks are released.
+> **AI personal courses:** introduced in v1.7.0 and hardened through v1.11.0, learners can turn a question, keyword, topic, or book into a private editable course with structured lessons, understanding checks, saved explanation variants, and a course-aware tutor. The production capability remains off by default until the target environment passes the real-provider activation gate.
+
+> **Payments:** mock payment and refund operations are development-only (`ENABLE_MOCK_PAYMENTS=true` when `NODE_ENV !== production`). Production mock endpoints return `503`; paid purchase and refund requests are routed to a traceable enterprise inquiry flow until a real payment provider and verified webhooks are released. Paid courses currently lead buyers to the enterprise inquiry channel.
 
 > **Legal content:** the public legal pages now describe only the currently available capabilities. They are product copy, not a substitute for jurisdiction-specific legal review.
+
+## Product Documentation & User Journeys
+
+| Resource | What it covers |
+| --- | --- |
+| [**Product Manual (产品说明书)**](./docs/PRODUCT_MANUAL.md) | Complete v1.11.0 platform overview: positioning, RBAC matrix, 10 product domains, core journey flows, safeguards, delivery architecture, and honest product boundaries |
+| [**Feature-domain specifications (`docs/features/`)**](./docs/features/README.md) | 10 domain specs (`identity-and-sso`, `learning-workspace`, `degrees-and-access`, `hackathon-lifecycle`, `payments-and-orders`, `ai-course-generation`, `ai-operations`, `uploads-and-imports`, `admin-console`, `white-label-cms`) |
+| [**User journey documents (`docs/user-journeys/`)**](./docs/user-journeys/README.md) | 10 role-based end-to-end journeys with real breakpoint tracking (`visitor`, `student`, `hackathon-participant`, `instructor`, `admin`, `enterprise`) |
+| [**Product Feature Catalog**](./docs/FEATURES.md) · [**中文功能书**](./docs/FEATURES.zh-CN.md) | Complete per-domain catalog (`name / role / purpose / capabilities / rules / entry points`) |
+| [**User Manual**](./docs/USER_MANUAL.md) · [**Admin Manual**](./docs/ADMIN_MANUAL.md) | Learner walkthroughs and 12-page administrator operations SOP |
+| [**Glossary**](./docs/GLOSSARY.md) | Shared product and technical terminology |
+| [**AI Go-Live Runbook**](./deploy/AI_GO_LIVE.md) · [**v1.10 Test Guide**](./docs/TEST-GUIDE-v1.10.zh-CN.md) | AI personal-course activation gates, kill switches, and QA guide |
 
 ## What is included
 
@@ -41,33 +57,38 @@ Current version: **v1.11.0**.
 
 - Create a private AI course from a question, keyword, topic, or book, then edit and approve its curriculum before lesson generation.
 - Learn from structured AI lessons, request simpler/deeper/example-based explanations, complete three-question understanding checks, and continue with a project-aware AI tutor.
+- Get AI tutor answers that cite their sources with `src` tags of the form `TYPE:ID:TITLE:URL` (course / degree / hackathon / site / lesson). A citation carries no video timestamp — `positionSec` belongs to lesson notes.
 - Resume the last lesson and reading position across refreshes and authenticated sessions.
 - Browse published courses, nano-degrees, instructors, and hackathons (internal registration or external link, per event).
 - Register for hackathons with an admin-configured custom form (text, multi-line, select, multi-select, number, URL, and private file uploads), then track review status (pending / approved / waitlisted / rejected) inline.
-- After approval, form teams, submit project work with private attachments before the deadline, and receive judge scores.
+- After approval, form teams, submit project work with private attachments before the deadline, and track the review status and score recorded for the submission.
 - Filter free, paid, and charity courses without silently hiding a category.
 - Enroll in free content and track lesson completion.
 - Receive course certificates after completing all lessons.
 - Receive degree certificates only after completing every lesson in every course attached to an active degree enrollment.
+- Download a certificate as an SVG file from the certificate list, or open the certificate detail page and use the browser print dialog to save it as PDF.
 - Review orders, certificates, notifications, account bindings, and AI preferences from the learner dashboard.
 - Verify active certificates through the public verification page.
 
 ### Instructors and administrators
 
 - Control personal-course availability and platform AI budgets independently, inspect queue/provider/cost metrics, evaluate alerts, and replay eligible DLQ jobs with an audit trail.
-- Manage courses, chapters, lessons, degrees, instructors, users, badges, hackathons, enterprise inquiries, reviews, AI settings, and site configuration.
-- Run hackathons end to end: keep legacy external-link events or run in-site registration with a custom form builder, screen registrations (approve / waitlist / reject with notes and an audit trail), and review team submissions and judge scores. Registration and submission attachments live in a private, non-public bucket with presigned, access-checked downloads.
-- Use CMS-backed navigation, page copy, enums, industries, testimonials, search terms, and footer content.
+- Manage courses, chapters, lessons, degrees, instructors, users, badges, hackathons, enterprise inquiries, reviews, AI settings (5-tab `/admin/ai`), and site configuration (13-tab `/admin/settings`) across the 12-page admin console.
+- Run hackathons end to end: keep legacy external-link events or run in-site registration with a custom form builder, screen registrations (approve / waitlist / reject with notes and an audit trail), manage sponsors and judges (`judges` tab), and review/score team submissions (`submissions` tab → `POST /api/v1/hackathons/:id/submissions/:submissionId/judge`, which records the score, writes an audit trail, and issues a Hackathon Certificate for a `winner` submission). A public results-publication endpoint and rankings/prize-claim UI are not yet delivered (winners view their certificates in `/dashboard/certificates`). Registration and submission attachments live in a private, non-public bucket with presigned, access-checked downloads.
+- Use CMS-backed navigation, page copy, enums, industries, testimonials, search terms, and footer content across 16 CMS tables. CMS admin writes go through an explicit DTO-to-Prisma field mapping, so fields that do not exist in the table are dropped with a warning instead of failing the request.
 - Inspect audit logs and operational dashboards based on real stored events.
-- Configure email/password and supported OAuth providers. SAML is not advertised as enabled until its complete redirect and callback flow is available.
+- Configure email/password (`≥12` chars with upper + lower + digit + symbol) and Google/GitHub OAuth. SAML (`sso.saml`) is not fully delivered yet: its provider is filtered out of the login provider list and `GET /auth/sso.saml/start` returns `400`, so it cannot be used as a browser login method today.
+- Note on theme: the web app currently enforces a unified light mode (`apps/web/src/stores/themeStore.ts`); live dark-mode switching is not active.
 
 ### Reliability and product safeguards
 
 - Anonymous degree APIs expose published content only.
 - API failures render explicit retry states instead of pretending that no content exists.
-- Missing AI providers and unfinished Go AI/URL-import features return `503` instead of fabricated success data.
+- Missing AI providers and the unfinished AI/URL-import features of the frozen Go implementation return `503` instead of fabricated success data.
 - Payment never acts as proof of course or degree completion.
-- Revoked certificates remain auditable and do not block a later legitimate certificate.
+- Revoked certificates remain auditable, and the unique key `(userId, type, refId)` means a revoked certificate still occupies its slot — re-completing the same content does not issue a second certificate for it.
+- Enrollment access is granted through the `EnrollmentGrant` ledger: one target can hold `order`, `degree`, and `direct` grants side by side, and a refund revokes only the grant that came from that source instead of overwriting the others.
+- A cancelled hackathon resets its registrations to `pending` review status, so a re-registration is reviewed from scratch.
 - Notification links are constrained to real dashboard routes.
 - Dialogs and drawers include accessible names, Escape handling, focus trapping, and focus restoration.
 - Production request-body limits are applied at the reverse proxy before requests reach the API.
@@ -87,10 +108,12 @@ flowchart LR
   Worker --> Providers
   API --> MinIO["MinIO object storage"]
   API --> Providers["Configured OAuth and external providers"]
-  Go["Experimental Go API"] -. "migration verification only" .-> MySQL
+  Go["Frozen Go API (apps/api-go)"] -. "frozen reference — not in the production path" .-> MySQL
 ```
 
 The public API prefix is `/api/v1`. Swagger is available at `/api/docs` in environments where API documentation is enabled.
+
+`apps/api-go` is a frozen reference implementation. Its migration stopped at Phase 3 and it has never received production traffic: `deploy/nginx.conf` upstreams to `api:8080` only and `docker-compose.production.yml` has no Go service. The directory must not be deleted — `go build ./...` runs in `scripts/ai-course/run-contracts.mjs`, which CI executes as the `ai-contracts` job, and `publish-images` depends on that job, so removing the module breaks the production image release chain.
 
 Health endpoints:
 
@@ -103,15 +126,18 @@ Health endpoints:
 .
 ├── apps/
 │   ├── api/                 NestJS production API (37 domain modules)
-│   ├── api-go/              experimental Go migration target
-│   └── web/                 React/Vite web app — colors only via src/styles/tokens.css
+│   ├── api-go/              FROZEN Go reference implementation — migration stopped at Phase 3,
+│   │                        never in the production path. Do not delete: `go build ./...` is on the
+│   │                        release gate chain (ci.yml ai-contracts → publish-images)
+│   └── web/                 React/Vite web app — unified light mode (`themeStore.ts`); colors only via src/styles/tokens.css
 │                              (ink surfaces: bg-neutral-950 + text-ink-fg; see apps/web/DESIGN.md)
 ├── packages/
-│   └── shared-types/        shared TypeScript contracts
-├── prisma/                  canonical schema and migrations
+│   └── shared-types/        shared TypeScript contracts (dist/ is a committed build artifact)
+├── prisma/                  canonical schema and migrations (72 models, 149 indexes/uniques, 30 migrations)
 ├── deploy/                  production validation and entrypoints
-├── scripts/                 setup, release gates, secret and license scan
-├── docs/                    architecture, product, and roadmap documents
+├── scripts/                 setup, release gates, secret and license scan, documentation link check
+├── docs/                    architecture, product, and roadmap documents,
+│                            plus docs/features/ (per-domain specs) and docs/user-journeys/ (journeys)
 ├── .github/workflows/       CI, Go API, deploy, and the automerge bot
 ├── docker-compose.yml       local dependencies
 └── docker-compose.production.yml
@@ -169,10 +195,13 @@ pnpm e2e:ai-course      # AI course browser release gate
 pnpm test:queue-recovery # real queue and recovery evidence
 pnpm deploy:ai-course:preflight # production AI configuration/contracts
 pnpm deploy:validate     # validate production environment configuration
+pnpm db:migrate          # apply development database migrations
+pnpm --filter @secondplanet/api db:migrate:prod # apply production database migrations (deploy only)
 bash scripts/scan.sh     # secret and dependency-license scan (release gate)
+pnpm docs:check          # strict documentation link and anchor check (node scripts/check-doc-links.mjs --strict)
 ```
 
-The Go Docker E2E suite is intentionally excluded from `check:go`: it currently starts many MySQL containers and is not yet a stable release gate. Go production routing remains blocked until that suite and the missing provider/storage capabilities are complete.
+The Go Docker E2E suite is intentionally excluded from `check:go`: it currently starts many MySQL containers and is not yet a stable release gate. `apps/api-go` is frozen and never receives production traffic, but it must keep compiling because `go build ./...` runs inside the `ai-contracts` release gate.
 
 ## Configuration
 
@@ -181,12 +210,12 @@ Copy `.env.example` to `.env` for local development. Important groups include:
 | Group | Purpose |
 | --- | --- |
 | `DATABASE_URL` | MySQL connection used by Prisma |
-| `REDIS_URL` | shared throttling and runtime state |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | shared throttling, BullMQ queues, and runtime state (optional `REDIS_DB`) |
 | `MINIO_*` | object-storage endpoint and credentials |
 | `JWT_*` | access and refresh token signing |
-| `AUTH_PROVIDERS` | enabled authentication provider list |
+| `AUTH_PROVIDERS` | enabled authentication provider list (`email_password`, `oauth.google`, `oauth.github`) |
 | `AUTH_OAUTH_*` | OAuth client and callback configuration |
-| `PAYMENT_*` | explicit development-only payment capability switches |
+| `ENABLE_MOCK_PAYMENTS` | explicit development-only mock payment switch (`false` in production; endpoints return `503`) |
 | `CORS_ORIGIN` | comma-separated allowed production web origins |
 | `AI_PERSONAL_COURSES_ENABLED` | deploy-time personal-course capability flag; defaults to `false` |
 | `AI_PLATFORM_DAILY_BUDGET_USD` | hard daily platform-provider budget |
@@ -231,7 +260,7 @@ The production workflow expects configured GitHub environments and deployment se
 - The root package, API, web app, shared types, and displayed footer version must stay aligned.
 - Release notes and commit messages are written in English first.
 - A release requires green TypeScript checks, unit tests, browser E2E, production builds, `bash scripts/scan.sh`, and the real dependency flow when the required local services are available.
-- The Go API cannot be promoted by version number alone; its explicit migration gates still apply.
+- The Go API is frozen as a reference implementation; it cannot be promoted by version number alone, and no new feature work starts there.
 - Pull requests carrying the `automerge` label are merged by `.github/workflows/auto-merge.yml` once every workflow on that commit is green.
 
 See [CHANGELOG.md](./CHANGELOG.md) for release history.
@@ -241,9 +270,12 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history.
 | Document | Audience |
 | --- | --- |
 | [Chinese README](./README.zh-CN.md) | Chinese-language setup and product guide |
+| [Product Manual (产品说明书)](./docs/PRODUCT_MANUAL.md) | complete v1.11.0 product manual (positioning, roles, 10 domains, journeys, safeguards, boundaries) |
 | [Product strategy](./docs/PRODUCT_STRATEGY.md) | repository role, licensing boundary, release model |
 | [Contributing](./CONTRIBUTING.md) | branch, test, and merge conventions |
 | [Security](./SECURITY.md) | private disclosure process |
+| [Feature-domain specifications](./docs/features/README.md) | one specification per product domain (10 domains) |
+| [User journey documents](./docs/user-journeys/README.md) | end-to-end journeys by role, with the real break points (10 journeys) |
 | [Product Feature Catalog](./docs/FEATURES.md) | complete per-domain feature list (name / audience / purpose / capabilities / rules / entry points) |
 | [产品功能书（中文）](./docs/FEATURES.zh-CN.md) | the same catalog in Chinese |
 | [Changelog](./CHANGELOG.md) | release history and verification notes |
@@ -253,6 +285,8 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history.
 | [AI personal-course development plan](./docs/AI_SELF_COURSE_DEVELOPMENT_PLAN.md) | product, architecture, APIs, and rollout gates |
 | [AI personal-course frontend specification](./docs/AI_SELF_COURSE_FRONTEND_SPEC.md) | routes, components, states, and accessibility |
 | [AI personal-course test strategy](./docs/AI_SELF_COURSE_TEST_STRATEGY.md) | fixtures, fault matrix, CI, and release evidence |
+| [AI Go-Live Runbook](./deploy/AI_GO_LIVE.md) | production activation gates, preflight dry-run, and kill switches |
+| [v1.10 Test Guide](./docs/TEST-GUIDE-v1.10.zh-CN.md) | QA test scope and verification checklist |
 | [Glossary](./docs/GLOSSARY.md) | shared product and technical terminology |
 | [Go migration assessment](./docs/go-migration-assessment-2026-08-10.md) | migration risks and current readiness |
 | [Go migration plan](./docs/go-migration-execution-plan.md) | implementation and cutover gates |

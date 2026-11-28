@@ -234,7 +234,7 @@ function CourseListView({
   const courseTypeBadgeClass = (t: string) => {
     switch (t) {
       case 'own':
-        return 'bg-brand-50 text-brand-700';
+        return 'bg-brand-50 text-brand-900';
       case 'partner':
         return 'bg-info-100 text-info-700';
       case 'public':
@@ -515,7 +515,7 @@ function CourseListView({
               i < (courses?.length ?? 0) - 1 ? 'border-b border-neutral-200/60' : ''
             } hover:bg-neutral-50/70 transition-colors`}
           >
-            <div className="col-span-12 md:col-span-1 text-xs font-mono text-neutral-400">
+            <div className="col-span-12 md:col-span-1 text-xs font-mono text-neutral-500">
               {String(i + 1).padStart(2, '0')}
             </div>
             <div className="col-span-12 md:col-span-4 font-semibold tracking-tight text-neutral-900 truncate">
@@ -523,7 +523,7 @@ function CourseListView({
                 type="button"
                 onClick={() => onEdit(course.id)}
                 disabled={isEditing}
-                className="hover:text-brand-700 hover:underline text-left disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="hover:text-brand-900 hover:underline text-left disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {course.title}
               </button>
@@ -536,7 +536,7 @@ function CourseListView({
                 className={cn(
                   'inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                   course.costType === 'free'
-                    ? 'bg-brand-50 text-brand-700'
+                    ? 'bg-brand-50 text-brand-900'
                     : course.costType === 'charity'
                     ? 'bg-info-100 text-info-700'
                     : 'bg-neutral-100 text-neutral-700',
@@ -580,7 +580,7 @@ function CourseListView({
         ))}
         {(!courses || courses.length === 0) && (
           <div className="p-16 text-center">
-            <Sparkles className="w-6 h-6 mx-auto mb-3 text-neutral-400" />
+            <Sparkles className="w-6 h-6 mx-auto mb-3 text-neutral-500" />
             <p className="text-sm text-neutral-500">
               <I18nText k="admin.courses.empty" default='暂无课程，点击"新增课程"或使用 AI 智能填充快速创建' />
             </p>
@@ -936,7 +936,7 @@ function DegreeMembershipSection({ courseId }: { courseId: string }) {
               key={lc.degree.id}
               className="flex items-center gap-3 px-3.5 py-2.5 text-sm bg-neutral-0"
             >
-              <span className="font-mono font-semibold text-neutral-400 w-7 text-xs">
+              <span className="font-mono font-semibold text-neutral-500 w-7 text-xs">
                 #{String(lc.orderIndex + 1).padStart(2, '0')}
               </span>
               <span className="flex-1 truncate text-neutral-900 font-medium">
@@ -949,7 +949,7 @@ function DegreeMembershipSection({ courseId }: { courseId: string }) {
                 type="button"
                 onClick={() => removeMutation.mutate(lc.degree.id)}
                 disabled={removeMutation.isPending}
-                className="p-1.5 rounded-lg text-neutral-400 hover:bg-danger-100 hover:text-danger-700 transition-colors disabled:opacity-30"
+                className="p-1.5 rounded-lg text-neutral-500 hover:bg-danger-100 hover:text-danger-700 transition-colors disabled:opacity-30"
                 title="从学位移除"
               >
                 <XCircle className="w-4 h-4" />
@@ -986,7 +986,7 @@ function DegreeMembershipSection({ courseId }: { courseId: string }) {
                 disabled={linkMutation.isPending && pendingAdd === d.id}
                 className="w-full flex items-center gap-2 px-3.5 py-2.5 text-left text-sm bg-neutral-0 text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 transition-colors disabled:opacity-50"
               >
-                <Plus className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                <Plus className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
                 <span className="flex-1 truncate">{d.title}</span>
                 {pendingAdd === d.id && linkMutation.isPending && (
                   <span className="text-xs text-neutral-500">加入中…</span>
@@ -1077,7 +1077,7 @@ function ChaptersTab({ courseId }: { courseId: string }) {
               value={newChapterTitle}
               onChange={(e) => setNewChapterTitle(e.target.value)}
               placeholder="新模块标题"
-              className="flex-1 h-9 px-3 rounded-xl border border-neutral-200 bg-neutral-50/70 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-brand-500 focus:bg-neutral-0 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+              className="flex-1 h-9 px-3 rounded-xl border border-neutral-200 bg-neutral-50/70 text-xs text-neutral-900 placeholder:text-neutral-500 focus:border-brand-500 focus:bg-neutral-0 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             />
             <AdminButton
               variant="primary"
@@ -1091,7 +1091,7 @@ function ChaptersTab({ courseId }: { courseId: string }) {
         </div>
         <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
           {chapters.length === 0 && (
-            <div className="text-xs text-neutral-400 p-4 text-center">
+            <div className="text-xs text-neutral-500 p-4 text-center">
               暂无模块 · 在上方添加
             </div>
           )}
@@ -1120,7 +1120,7 @@ function ChaptersTab({ courseId }: { courseId: string }) {
                         deleteChapter.mutate(c.id);
                       }
                     }}
-                    className="p-1 rounded-lg text-neutral-400 hover:bg-danger-100 hover:text-danger-700 transition-colors"
+                    className="p-1 rounded-lg text-neutral-500 hover:bg-danger-100 hover:text-danger-700 transition-colors"
                     title="删除"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1145,7 +1145,7 @@ function ChaptersTab({ courseId }: { courseId: string }) {
                         <VideoIcon className="w-3.5 h-3.5 text-neutral-500 shrink-0" />
                         <span className="flex-1 truncate" title={l.title}>{l.title}</span>
                         {l.isPreview && (
-                          <span className="rounded-full bg-brand-100 text-brand-700 px-2 py-0.5 text-[10px] font-semibold">
+                          <span className="rounded-full bg-brand-100 text-brand-900 px-2 py-0.5 text-[10px] font-semibold">
                             试看
                           </span>
                         )}
@@ -1195,7 +1195,7 @@ function ChaptersTab({ courseId }: { courseId: string }) {
         ) : (
           <div className="h-full flex items-center justify-center text-sm text-neutral-500">
             <div className="text-center">
-              <VideoIcon className="w-10 h-10 mx-auto mb-2 text-neutral-400" />
+              <VideoIcon className="w-10 h-10 mx-auto mb-2 text-neutral-500" />
               点击左侧课时查看 / 编辑元数据
             </div>
           </div>
@@ -1213,7 +1213,7 @@ function NewLessonRow({ chapterId: _chapterId, onAdd }: { chapterId: string; onA
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="w-full text-left px-2 py-1.5 rounded-lg text-xs font-medium text-neutral-500 hover:text-brand-700 hover:bg-brand-50 transition-colors"
+        className="w-full text-left px-2 py-1.5 rounded-lg text-xs font-medium text-neutral-500 hover:text-brand-900 hover:bg-brand-50 transition-colors"
       >
         + 添加课时
       </button>
@@ -1252,7 +1252,7 @@ function NewLessonRow({ chapterId: _chapterId, onAdd }: { chapterId: string; onA
       </button>
       <button
         onClick={() => { setOpen(false); setTitle(''); }}
-        className="p-1 h-7 rounded-lg text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+        className="p-1 h-7 rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
       >
         <X className="w-3 h-3" />
       </button>
@@ -1476,7 +1476,7 @@ function LessonDetail({ lesson, onDelete }: { lesson: ChapterLesson; onDelete: (
                 className="flex items-center gap-2.5 p-2.5 rounded-xl border border-neutral-200 bg-neutral-0 group"
               >
                 <span
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-brand-50 text-brand-700 text-[10px] font-bold uppercase shrink-0"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-brand-50 text-brand-900 text-[10px] font-bold uppercase shrink-0"
                   title={r.type}
                 >
                   {r.type.slice(0, 3)}
@@ -1720,7 +1720,7 @@ function PracticesTab({ courseId }: { courseId: string }) {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-sm text-neutral-900">{project.title}</span>
-                  <span className="rounded-full bg-brand-50 text-brand-700 px-2.5 py-0.5 text-[11px] font-semibold">
+                  <span className="rounded-full bg-brand-50 text-brand-900 px-2.5 py-0.5 text-[11px] font-semibold">
                     {project.difficulty}
                   </span>
                   {!project.isActive && (
@@ -1969,7 +1969,7 @@ function InstructorsTab({ courseId }: { courseId: string }) {
                         'rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
                         link.role === 'mentor'
                           ? 'bg-neutral-100 text-neutral-700'
-                          : 'bg-brand-50 text-brand-700',
+                          : 'bg-brand-50 text-brand-900',
                       )}
                     >
                       {link.role === 'mentor' ? '导师' : link.isPrimary ? '主讲' : '讲师'}
@@ -2249,12 +2249,12 @@ function CourseEditInline({
                 className={cn(
                   'py-3 border-b-2 whitespace-nowrap transition-colors',
                   active
-                    ? 'border-brand-700 text-brand-700 font-semibold'
+                    ? 'border-brand-700 text-brand-900 font-semibold'
                     : 'border-transparent text-neutral-500 hover:text-neutral-900',
                 )}
               >
                 {t.label}
-                {t.count && <span className="ml-1 text-xs text-neutral-400">· {t.count}</span>}
+                {t.count && <span className="ml-1 text-xs text-neutral-500">· {t.count}</span>}
               </button>
             );
           })}

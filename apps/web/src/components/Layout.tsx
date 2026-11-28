@@ -232,7 +232,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   className={cn(
                     'hidden md:inline-flex shrink-0 whitespace-nowrap items-center px-2.5 py-1.5 text-sm transition-colors',
                     isActive('/dashboard')
-                      ? 'text-brand-700 font-semibold'
+                      ? 'text-brand-900 font-semibold'
                       : 'text-neutral-600 hover:text-neutral-900',
                   )}
                 >
@@ -404,7 +404,7 @@ function BottomTabLink({
       to={to}
       className={`flex flex-col items-center justify-center gap-0.5 min-h-[48px] min-w-[48px] py-1.5 px-2 transition-colors ${
         active
-          ? 'text-brand-700 font-semibold'
+          ? 'text-brand-900 font-semibold'
           : 'text-neutral-600 dark:text-neutral-600 hover:text-neutral-900'
       }`}
       aria-current={active ? 'page' : undefined}

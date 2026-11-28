@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Edit2, FileText, ListChecks, Plus, Save, Sparkles, UserPlus, Users, X } from 'lucide-react';
+import { Archive, Edit2, FileText, Gavel, ListChecks, Plus, Save, Sparkles, Trophy, UserPlus, Users, X } from 'lucide-react';
 import type { HackathonStatus } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { HackathonStatusBadge } from '../hackathons/HackathonStatusBadge';
@@ -12,20 +12,34 @@ import {
 } from '../home/WorkspaceCovers';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { QueryErrorState } from '../../components/QueryErrorState';
 import { FileUploadButton } from '../../components/admin/FileUploadButton';
 import { Tabs, TabPanel } from '../../components/ui/Tabs';
 import { useToast } from '../../components/auth/Toast';
-import { AdminPageHeader, ADMIN_CARD_CLASS } from './components/AdminForm';
+import {
+  AdminPageHeader,
+  AdminField,
+  AdminPanel,
+  AdminSelect,
+  ADMIN_CARD_CLASS,
+  ADMIN_INPUT_CLASS,
+  ADMIN_ACTION_BUTTON_CLASS,
+  ADMIN_OUTLINE_BUTTON_CLASS,
+} from './components/AdminForm';
 import { RegistrationFormBuilder, validateRegistrationFields } from './hackathons/RegistrationFormBuilder';
 import { RegistrationsPanel } from './hackathons/RegistrationsPanel';
 import { InvitationsPanel } from './hackathons/InvitationsPanel';
-import { SponsorsPanel } from './hackathons/JudgesSponsorsPanel';
-import { Field, Panel, Select, actionButtonClass, inputClass, outlineButtonClass } from './hackathons/ui';
+import { SponsorsPanel, JudgesPanel } from './hackathons/JudgesSponsorsPanel';
+import { SubmissionsPanel } from './hackathons/SubmissionsPanel';
 import type { AdminHackathon, RegistrationField, RegistrationMode } from './hackathons/types';
 
-const STATUS_OPTIONS: HackathonStatus[] = ['upcoming', 'active', 'finished', 'cancelled'];
+const STATUS_OPTIONS: HackathonStatus[] = ['upcoming', 'active', 'judging', 'finished', 'cancelled'];
 const STATUS_LABELS: Record<HackathonStatus, string> = {
-  upcoming: '报名中', active: '进行中', judging: '已结束', finished: '已结束', cancelled: '已取消',
+  upcoming: '报名中',
+  active: '进行中',
+  judging: '评审中',
+  finished: '已结束',
+  cancelled: '已取消',
 };
 const WORKSPACES = [
   { key: 'basic', label: '基础信息', icon: FileText },
@@ -33,6 +47,8 @@ const WORKSPACES = [
   { key: 'registrations', label: '报名审核', icon: ListChecks },
   { key: 'invitations', label: '人员邀请', icon: UserPlus },
   { key: 'sponsors', label: '赞助商', icon: Users },
+  { key: 'judges', label: '评委', icon: Gavel },
+  { key: 'submissions', label: '作品/评审', icon: Trophy },
 ] as const;
 type Workspace = (typeof WORKSPACES)[number]['key'];
 
@@ -100,7 +116,7 @@ function PosterSlotEditor({
   return (
     <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 space-y-3">
       <div className="text-xs font-bold tracking-tight text-neutral-900">{title}</div>
-      <Field label={fieldLabel} value={value} onChange={onChange} />
+      <AdminField label={fieldLabel} value={value} onChange={onChange} />
       <FileUploadButton
         scope={scope}
         refId={refId}
@@ -153,7 +169,7 @@ export function AdminHackathonsPage() {
   const routeParams = useParams<{ id: string }>();
   const editId = searchParams.get('edit') ?? routeParams.id ?? null;
 
-  const { data: hackathons, isLoading } = useQuery({
+  const { data: hackathons, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin-hackathons'],
     queryFn: () => hackathonsApi.getAll(),
   });
@@ -310,7 +326,7 @@ export function AdminHackathonsPage() {
           <button
             type="button"
             onClick={() => (isCreating ? resetForm() : setIsCreating(true))}
-            className={actionButtonClass}
+            className={ADMIN_ACTION_BUTTON_CLASS}
           >
             {isCreating ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             {isCreating ? '关闭编辑器' : '新增黑客松'}
@@ -329,27 +345,27 @@ export function AdminHackathonsPage() {
               onChange={(key) => setWorkspace(key as Workspace)}
               ariaLabel="黑客松工作区"
               idPrefix="admin-hackathon"
-              items={WORKSPACES.map((item) => ({ ...item, disabled: !editingId && ['registrations', 'invitations', 'sponsors'].includes(item.key) }))}
+              items={WORKSPACES.map((item) => ({ ...item, disabled: !editingId && ['registrations', 'invitations', 'sponsors', 'judges', 'submissions'].includes(item.key) }))}
               className="flex gap-1 overflow-x-auto border-b border-neutral-200/80"
-              itemClassName={(_, active) => `shrink-0 px-3.5 py-2.5 text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-colors disabled:opacity-40 ${active ? 'border-brand-700 text-brand-700' : 'border-transparent text-neutral-500 hover:text-neutral-900'}`}
+              itemClassName={(_, active) => `shrink-0 px-3.5 py-2.5 text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-colors disabled:opacity-40 ${active ? 'border-brand-700 text-brand-900' : 'border-transparent text-neutral-500 hover:text-neutral-900'}`}
             />
           </div>
           <div className="p-5 md:p-6">
             <TabPanel value={workspace} tabKey="basic" idPrefix="admin-hackathon">
               <form onSubmit={(event: FormEvent) => { event.preventDefault(); handleSave(); }} className="space-y-5">
                 <div className="grid md:grid-cols-3 gap-4">
-                  <Field label="标题" value={form.title} onChange={(title) => setForm({ ...form, title })} required />
-                  <Field label="地点" value={form.location} onChange={(location) => setForm({ ...form, location })} />
-                  <Select label="流程状态" value={form.status === 'judging' ? 'finished' : form.status} onChange={(status) => setForm({ ...form, status: status as HackathonStatus })} options={STATUS_OPTIONS.map((status) => ({ value: status, label: STATUS_LABELS[status] }))} />
+                  <AdminField label="标题" value={form.title} onChange={(title) => setForm({ ...form, title })} required />
+                  <AdminField label="地点" value={form.location} onChange={(location) => setForm({ ...form, location })} />
+                  <AdminSelect label="流程状态" value={form.status} onChange={(status) => setForm({ ...form, status: status as HackathonStatus })} options={STATUS_OPTIONS.map((status) => ({ value: status, label: STATUS_LABELS[status] }))} />
                 </div>
 
                 <div className="rounded-xl border border-brand-300 bg-brand-50/60 p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="hackathon-tagline-input" className="text-xs font-semibold text-brand-900 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-brand-700" />
+                      <Sparkles className="w-3.5 h-3.5 text-brand-900" />
                       一句话超强吸引台词（Hook / Slogan）
                     </label>
-                    <span className="text-[11px] font-mono font-semibold text-brand-700">
+                    <span className="text-[11px] font-mono font-semibold text-brand-900">
                       {form.tagline.length} / 120
                     </span>
                   </div>
@@ -360,7 +376,7 @@ export function AdminHackathonsPage() {
                     value={form.tagline}
                     onChange={(event) => setForm((current) => ({ ...current, tagline: event.target.value }))}
                     placeholder="例如：48 小时写一个能自主调用工具的 AI Agent，把你的想法直接推向生产！"
-                    className={inputClass}
+                    className={ADMIN_INPUT_CLASS}
                   />
                   <div className="rounded-xl bg-neutral-950 text-ink-fg border-l-4 border-l-brand-500 px-4 py-2.5">
                     <div className="text-[11px] font-semibold text-brand-300 mb-1">
@@ -416,7 +432,7 @@ export function AdminHackathonsPage() {
                                 portraitBannerUrl: pairedPortraitPreset.url,
                               }))
                             }
-                            className="px-2 py-0.5 rounded-full text-[11px] font-medium border border-brand-500 bg-brand-50 text-brand-700 hover:bg-brand-100 transition-colors"
+                            className="px-2 py-0.5 rounded-full text-[11px] font-medium border border-brand-500 bg-brand-50 text-brand-900 hover:bg-brand-100 transition-colors"
                           >
                             同时匹配对应竖版
                           </button>
@@ -444,17 +460,17 @@ export function AdminHackathonsPage() {
                 </div>
 
                 <div className="grid md:grid-cols-2 gap-4">
-                  <Field label="开始时间" type="datetime-local" value={form.startDate} onChange={(startDate) => setForm({ ...form, startDate })} required />
-                  <Field label="结束时间" type="datetime-local" value={form.endDate} onChange={(endDate) => setForm({ ...form, endDate })} required />
-                  <Field label="报名截止" type="datetime-local" value={form.registerDeadline} onChange={(registerDeadline) => setForm({ ...form, registerDeadline })} />
-                  <Field label="作品提交截止" type="datetime-local" value={form.submissionDeadline} onChange={(submissionDeadline) => setForm({ ...form, submissionDeadline })} />
-                  <div className="grid grid-cols-2 gap-2"><Field label="最小团队人数" type="number" min={1} value={String(form.minTeamSize)} onChange={(value) => setForm({ ...form, minTeamSize: Number(value) })} /><Field label="最大团队人数" type="number" min={1} value={String(form.maxTeamSize)} onChange={(value) => setForm({ ...form, maxTeamSize: Number(value) })} /></div>
+                  <AdminField label="开始时间" type="datetime-local" value={form.startDate} onChange={(startDate) => setForm({ ...form, startDate })} required />
+                  <AdminField label="结束时间" type="datetime-local" value={form.endDate} onChange={(endDate) => setForm({ ...form, endDate })} required />
+                  <AdminField label="报名截止" type="datetime-local" value={form.registerDeadline} onChange={(registerDeadline) => setForm({ ...form, registerDeadline })} />
+                  <AdminField label="作品提交截止" type="datetime-local" value={form.submissionDeadline} onChange={(submissionDeadline) => setForm({ ...form, submissionDeadline })} />
+                  <div className="grid grid-cols-2 gap-2"><AdminField label="最小团队人数" type="number" min={1} value={String(form.minTeamSize)} onChange={(value) => setForm({ ...form, minTeamSize: Number(value) })} /><AdminField label="最大团队人数" type="number" min={1} value={String(form.maxTeamSize)} onChange={(value) => setForm({ ...form, maxTeamSize: Number(value) })} /></div>
                 </div>
-                <Field label="活动介绍" value={form.description} onChange={(description) => setForm({ ...form, description })} multiline required />
-                <Field label="比赛规则" value={form.rules} onChange={(rules) => setForm({ ...form, rules })} multiline />
-                <Field label="提交要求（逐行填写）" value={form.submissionRequirements} onChange={(submissionRequirements) => setForm({ ...form, submissionRequirements })} multiline placeholder="作品 Demo 链接\n代码仓库链接\n3 分钟以内演示视频" />
-                <Field label="奖项说明" value={form.prizes} onChange={(prizes) => setForm({ ...form, prizes })} multiline placeholder={"描述获奖权益与激励内容，例如：\n最佳工程奖：云端算力额度、官方专访与首页推荐\n优秀入围项目：官方电子证书与社区纪念周边"} />
-                <div className="flex gap-2 pt-2"><button type="submit" disabled={saving} className={actionButtonClass}><Save className="w-4 h-4" />{editingId ? '保存基础信息' : '创建黑客松'}</button><button type="button" onClick={resetForm} className={outlineButtonClass}>取消</button></div>
+                <AdminField label="活动介绍" value={form.description} onChange={(description) => setForm({ ...form, description })} multiline required />
+                <AdminField label="比赛规则" value={form.rules} onChange={(rules) => setForm({ ...form, rules })} multiline />
+                <AdminField label="提交要求（逐行填写）" value={form.submissionRequirements} onChange={(submissionRequirements) => setForm({ ...form, submissionRequirements })} multiline placeholder="作品 Demo 链接\n代码仓库链接\n3 分钟以内演示视频" />
+                <AdminField label="奖项说明" value={form.prizes} onChange={(prizes) => setForm({ ...form, prizes })} multiline placeholder={"描述获奖权益与激励内容，例如：\n最佳工程奖：云端算力额度、官方专访与首页推荐\n优秀入围项目：官方电子证书与社区纪念周边"} />
+                <div className="flex gap-2 pt-2"><button type="submit" disabled={saving} className={ADMIN_ACTION_BUTTON_CLASS}><Save className="w-4 h-4" />{editingId ? '保存基础信息' : '创建黑客松'}</button><button type="button" onClick={resetForm} className={ADMIN_OUTLINE_BUTTON_CLASS}>取消</button></div>
               </form>
             </TabPanel>
             <TabPanel value={workspace} tabKey="registration" idPrefix="admin-hackathon">
@@ -482,12 +498,21 @@ export function AdminHackathonsPage() {
               )}
             </TabPanel>
             <TabPanel value={workspace} tabKey="sponsors" idPrefix="admin-hackathon">{editingId ? <SponsorsPanel hackathonId={editingId} /> : <p>请先保存基础信息</p>}</TabPanel>
+            <TabPanel value={workspace} tabKey="judges" idPrefix="admin-hackathon">{editingId ? <JudgesPanel hackathonId={editingId} /> : <p>请先保存基础信息</p>}</TabPanel>
+            <TabPanel value={workspace} tabKey="submissions" idPrefix="admin-hackathon">{editingId ? <SubmissionsPanel hackathonId={editingId} /> : <p>请先保存基础信息</p>}</TabPanel>
           </div>
         </section>
       )}
 
-      <Panel title={`全部黑客松 (${hackathons?.length ?? 0})`}>
-        {isLoading ? <div className="p-12 text-center text-sm text-neutral-500">加载中...</div> : hackathons?.length ? (
+      <AdminPanel title={`全部黑客松 (${hackathons?.length ?? 0})`}>
+        {isError ? (
+          <QueryErrorState
+            error={error}
+            onRetry={refetch}
+            title="加载黑客松列表失败"
+            className="border-0 py-10"
+          />
+        ) : isLoading ? <div className="p-12 text-center text-sm text-neutral-500">加载中...</div> : hackathons?.length ? (
           <div role="table" aria-label="黑客松列表" className="overflow-x-auto -mx-5 md:-mx-6 px-5 md:px-6">
             <div role="row" className="min-w-[760px] grid grid-cols-12 gap-4 px-3 py-3 rounded-t-xl bg-neutral-50 border-y border-neutral-200/80 text-xs font-semibold text-neutral-500">
               <div role="columnheader" className="col-span-1">#</div>
@@ -499,11 +524,11 @@ export function AdminHackathonsPage() {
             </div>
             {hackathons.map((hackathon, index) => (
               <div key={hackathon.id} role="row" className="min-w-[760px] grid grid-cols-12 gap-4 px-3 py-4 items-center text-sm border-b border-neutral-100 last:border-b-0 hover:bg-neutral-50/80 transition-colors">
-                <div role="cell" className="col-span-1 text-xs font-medium text-neutral-400 tabular-nums">{String(index + 1).padStart(2, '0')}</div>
+                <div role="cell" className="col-span-1 text-xs font-medium text-neutral-500 tabular-nums">{String(index + 1).padStart(2, '0')}</div>
                 <div role="cell" title={hackathon.title} className="col-span-4 min-w-0">
                   <div className="font-semibold text-neutral-900 truncate">{hackathon.title}</div>
                   {hackathon.tagline && (
-                    <p className="text-xs text-brand-700 line-clamp-1 mt-0.5">{hackathon.tagline}</p>
+                    <p className="text-xs text-brand-900 line-clamp-1 mt-0.5">{hackathon.tagline}</p>
                   )}
                   <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                     {[
@@ -527,11 +552,11 @@ export function AdminHackathonsPage() {
                 <div role="cell" className="col-span-2 text-xs text-neutral-600 tabular-nums">{new Date(hackathon.startDate).toLocaleDateString('zh-CN')} - {new Date(hackathon.endDate).toLocaleDateString('zh-CN')}</div>
                 <div role="cell" className="col-span-2">
                   {hackathon.allowInvitations ? (
-                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${hackathon.inviteRewardEnabled ? 'bg-brand-50 text-brand-700' : 'bg-neutral-100 text-neutral-700'}`}>
+                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${hackathon.inviteRewardEnabled ? 'bg-brand-50 text-brand-900' : 'bg-neutral-100 text-neutral-700'}`}>
                       {hackathon.inviteRewardEnabled ? `邀请有奖 +${hackathon.inviteRewardPoints ?? 0}` : '允许邀请'}
                     </span>
                   ) : (
-                    <span className="text-xs text-neutral-400">未开启</span>
+                    <span className="text-xs text-neutral-500">未开启</span>
                   )}
                 </div>
                 <div role="cell" className="col-span-1 flex justify-end gap-1">
@@ -560,7 +585,7 @@ export function AdminHackathonsPage() {
             ))}
           </div>
         ) : <div className="p-16 text-center text-sm text-neutral-500">暂无黑客松</div>}
-      </Panel>
+      </AdminPanel>
 
       <ConfirmDialog
         open={!!pendingCancel}

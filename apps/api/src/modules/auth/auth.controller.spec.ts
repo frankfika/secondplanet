@@ -3,6 +3,7 @@ import { AuthController } from './auth.controller';
 describe('AuthController', () => {
   const authService = {
     refresh: jest.fn(),
+    logout: jest.fn(),
   };
   const passwordResetService = {};
   const controller = new AuthController(authService as never, passwordResetService as never);
@@ -40,6 +41,24 @@ describe('AuthController', () => {
       'refresh_token',
       'next-refresh-token',
       expect.objectContaining({ httpOnly: true, path: '/api/v1/auth' }),
+    );
+  });
+
+  it('clears the refresh cookie with matching attributes on logout', async () => {
+    const response = { clearCookie: jest.fn() };
+
+    await expect(
+      controller.logout({ cookies: { refresh_token: 'tok-1' } } as never, response as never),
+    ).resolves.toEqual({ message: 'Logged out' });
+
+    expect(authService.logout).toHaveBeenCalledWith('tok-1');
+    expect(response.clearCookie).toHaveBeenCalledWith(
+      'refresh_token',
+      expect.objectContaining({
+        httpOnly: true,
+        path: '/api/v1/auth',
+        sameSite: expect.stringMatching(/^(lax|strict)$/),
+      }),
     );
   });
 });

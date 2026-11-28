@@ -21,6 +21,7 @@ import { useAuth } from '../../lib/auth/AuthContext';
 import { markOAuthLoginFrom } from '../../lib/auth/oauthCallback';
 import { extractErrorMessage } from '../../lib/apiError';
 import { api } from '../../lib/api';
+import { useAiCourseCapability } from '../ai-courses/aiCourseCapability';
 
 const registerSchema = z
   .object({
@@ -52,6 +53,8 @@ export function RegisterPage() {
       ? requestedFrom
       : '/';
   const { signIn, user, providers, isAuthenticating } = useAuth();
+  const aiCourseCapability = useAiCourseCapability();
+  const aiCoursesEnabled = aiCourseCapability.data?.enabled === true;
   const { showToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const hasThirdPartyProviders = providers.some((provider) => provider.type !== 'email_password');
@@ -97,9 +100,15 @@ export function RegisterPage() {
         password: values.password,
       });
       showToast('注册成功, 欢迎加入!', 'success');
-      // 有明确来路(如报名页)先送回来路; 否则按 C-07 方案 A 落地 onboarding 引导页
-      // (复用 /ai-courses/new), 由 CreateAiCoursePage 判定是否已有 LearningProject 跳过。
-      navigate(from !== '/' ? from : '/ai-courses/new?onboarding=1', { replace: true });
+      // 有明确来路(如报名页)先送回来路; 否则仅当 AI 个人课程开启时落地 onboarding 引导页,
+      // 关闭时直接回到学习中心 (/dashboard)。
+      const target =
+        from !== '/'
+          ? from
+          : aiCoursesEnabled
+            ? '/ai-courses/new?onboarding=1'
+            : '/dashboard';
+      navigate(target, { replace: true });
     } catch (err: unknown) {
       const msg = extractErrorMessage(err, '注册失败,请稍后再试');
       showToast(msg, 'error', 4000);

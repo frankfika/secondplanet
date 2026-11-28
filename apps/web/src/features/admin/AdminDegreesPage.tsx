@@ -336,7 +336,7 @@ export function AdminDegreesPage() {
                       key={cid}
                       className="flex items-center gap-2 px-3.5 py-2.5 text-sm bg-neutral-0"
                     >
-                      <span className="font-mono text-xs font-semibold text-neutral-400 w-6">
+                      <span className="font-mono text-xs font-semibold text-neutral-500 w-6">
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       <span className="flex-1 truncate text-neutral-900 font-medium">
@@ -412,7 +412,7 @@ export function AdminDegreesPage() {
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                           selected
-                            ? 'bg-brand-100 text-brand-700'
+                            ? 'bg-brand-100 text-brand-900'
                             : 'bg-neutral-100 text-neutral-600'
                         }`}
                       >
@@ -456,7 +456,7 @@ export function AdminDegreesPage() {
               i < (degrees?.length ?? 0) - 1 ? 'border-b border-neutral-200/60' : ''
             } hover:bg-neutral-50/70 transition-colors`}
           >
-            <div className="col-span-12 md:col-span-1 text-xs font-mono text-neutral-400">
+            <div className="col-span-12 md:col-span-1 text-xs font-mono text-neutral-500">
               {String(i + 1).padStart(2, '0')}
             </div>
             <div className="col-span-12 md:col-span-5 font-semibold tracking-tight text-neutral-900 truncate">{degree.title}</div>
@@ -464,7 +464,7 @@ export function AdminDegreesPage() {
               <span
                 className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                   degree.costType === 'free'
-                    ? 'bg-brand-50 text-brand-700'
+                    ? 'bg-brand-50 text-brand-900'
                     : 'bg-neutral-100 text-neutral-700'
                 }`}
               >
@@ -496,7 +496,7 @@ export function AdminDegreesPage() {
         ))}
         {(!degrees || degrees.length === 0) && (
           <div className="p-16 text-center">
-            <Sparkles className="w-6 h-6 mx-auto mb-3 text-neutral-400" />
+            <Sparkles className="w-6 h-6 mx-auto mb-3 text-neutral-500" />
             <p className="text-sm text-neutral-600">暂无学习路径，点击“新增路径”或使用 AI 智能填充快速创建</p>
           </div>
         )}

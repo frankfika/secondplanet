@@ -33,6 +33,7 @@ export class EnterpriseService {
   async findAll() {
     return this.prisma.enterpriseInquiry.findMany({
       orderBy: { createdAt: 'desc' },
+      take: 200,
     });
   }
 

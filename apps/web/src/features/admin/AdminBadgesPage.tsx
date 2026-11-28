@@ -233,7 +233,7 @@ export function AdminBadgesPage() {
           {/* P1-3 嵌套规则切换 */}
           <div className="mt-4 p-4 rounded-xl border border-neutral-200 bg-neutral-50/70 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Layers className="w-4 h-4 text-brand-700 shrink-0" />
+              <Layers className="w-4 h-4 text-brand-900 shrink-0" />
               <div>
                 <div className="text-xs font-semibold text-neutral-900">
                   高级 · 嵌套条件 DSL
@@ -369,11 +369,11 @@ export function AdminBadgesPage() {
               i < (badges?.length ?? 0) - 1 ? 'border-b border-neutral-100' : ''
             } hover:bg-neutral-50/80 transition-colors`}
           >
-            <div className="col-span-12 md:col-span-1 text-xs font-medium text-neutral-400 tabular-nums">
+            <div className="col-span-12 md:col-span-1 text-xs font-medium text-neutral-500 tabular-nums">
               {String(i + 1).padStart(2, '0')}
             </div>
             <div className="col-span-12 md:col-span-4 flex items-center gap-3 min-w-0">
-              <div className="shrink-0 w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center">
+              <div className="shrink-0 w-9 h-9 rounded-xl bg-brand-50 text-brand-900 flex items-center justify-center">
                 <Award className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -556,7 +556,7 @@ function RuleBuilder({
         {expanded && (
           <div className="p-3 space-y-2">
             {rule.rules.length === 0 && (
-              <div className="text-xs text-neutral-400 italic p-2">
+              <div className="text-xs text-neutral-500 italic p-2">
                 空组合(永远不达成) · 点上面 + 叶子 / + 组合 添加
               </div>
             )}
@@ -580,7 +580,7 @@ function RuleBuilder({
                     const next = rule.rules.filter((_, i) => i !== idx);
                     onChange({ ...rule, rules: next });
                   }}
-                  className="p-1.5 mt-1 rounded-lg text-neutral-400 hover:text-danger-700 hover:bg-danger-100 transition-colors"
+                  className="p-1.5 mt-1 rounded-lg text-neutral-500 hover:text-danger-700 hover:bg-danger-100 transition-colors"
                   title="删除"
                   aria-label="删除子规则"
                 >

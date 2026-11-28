@@ -29,7 +29,8 @@ import {
   ReviewRegistrationDto,
   CreateHackathonInvitationDto,
 } from './hackathons.dto';
-import { HackathonStatus, SubmissionStatus } from '@prisma/client';
+import { HackathonStatus, SubmissionStatus, UserRole } from '@prisma/client';
+import { CertificatesService } from '../certificates/certificates.service';
 
 @Injectable()
 export class HackathonsService {
@@ -40,6 +41,7 @@ export class HackathonsService {
     private readonly auditLog: AuditLogService,
     private readonly notifications: NotificationService,
     private readonly uploads: UploadsService,
+    private readonly certificatesService: CertificatesService,
     @Optional() private readonly points?: PointsService,
   ) {}
 
@@ -284,6 +286,21 @@ export class HackathonsService {
       },
     });
 
+    // P1-2: 活动被取消 / 重新开放报名时, 旧的审核结论必须作废,
+    // 否则重新开放后会直接沿用取消前的 approved, 跳过审核与名额分配。
+    const statusChanged = dto.status !== undefined && dto.status !== current.status;
+    if (statusChanged && (dto.status === HackathonStatus.cancelled || current.status === HackathonStatus.cancelled)) {
+      await this.prisma.hackathonRegistration.updateMany({
+        where: { hackathonId: id, deletedAt: null },
+        data: {
+          reviewStatus: ReviewStatus.pending,
+          reviewNote: null,
+          reviewedAt: null,
+          reviewedById: null,
+        },
+      });
+    }
+
     await this.auditLog.log({
       action: 'HACKATHON_UPDATE',
       entity: 'hackathon',
@@ -355,8 +372,11 @@ export class HackathonsService {
     });
 
     // 内容比较对键序和 uploadedBy 盖章不敏感; 未变重试直接返回, 不触碰对象存储。
+    // P1-2: "取消后原样重报"也必须重置审核状态 —— 否则取消前已经 approved 的
+    // 报名会直接沿用旧审核结论, 白嫖候补名额。
     const changed =
       !existing ||
+      existing.status === 'cancelled' ||
       this.stableStringify(existing.answers ?? {}) !== this.stableStringify(answers) ||
       this.stableStringify(existing.formSnapshot ?? []) !== this.stableStringify(fields);
 
@@ -369,7 +389,8 @@ export class HackathonsService {
 
     await this.verifyAnswerFiles(fields, answers, hackathonId, userId);
 
-    // 内容变化才重置审核状态; 仅取消后重报(内容未变)保留原审核结论。
+    // 内容变化才重置审核状态; 仅取消后重报(内容未变)也重置(P1-2),
+    // 任何情况下都不会跳过审核直接 approved。
     const data = {
       status: 'registered' as const,
       answers: answers as Prisma.InputJsonValue,
@@ -412,17 +433,76 @@ export class HackathonsService {
   async cancelRegistration(userId: string, hackathonId: string) {
     await this.ensureExists(hackathonId);
 
-    const existing = await this.prisma.hackathonRegistration.findUnique({
-      where: { hackathonId_userId: { hackathonId, userId } },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.hackathonRegistration.findUnique({
+        where: { hackathonId_userId: { hackathonId, userId } },
+      });
 
-    if (!existing || existing.status === 'cancelled') {
-      throw new BadRequestException('尚未报名该黑客松');
-    }
+      if (!existing || existing.status === 'cancelled') {
+        throw new BadRequestException('尚未报名该黑客松');
+      }
 
-    return this.prisma.hackathonRegistration.update({
-      where: { hackathonId_userId: { hackathonId, userId } },
-      data: { status: 'cancelled' },
+      const membership = await tx.teamMember.findFirst({
+        where: { userId, team: { hackathonId } },
+        include: {
+          team: {
+            include: {
+              members: { orderBy: { id: 'asc' } },
+            },
+          },
+        },
+      });
+
+      if (membership) {
+        const lockedSubmission = await tx.submission.findFirst({
+          where: {
+            hackathonId,
+            teamId: membership.teamId,
+            deletedAt: null,
+            status: {
+              in: [
+                SubmissionStatus.submitted,
+                SubmissionStatus.under_review,
+                SubmissionStatus.winner,
+              ],
+            },
+          },
+          select: { id: true, status: true },
+        });
+        if (lockedSubmission) {
+          throw new BadRequestException('所在队伍已提交作品，无法取消报名');
+        }
+
+        const members =
+          membership.team?.members ??
+          (await tx.teamMember.findMany({
+            where: { teamId: membership.teamId },
+            orderBy: { id: 'asc' },
+          }));
+        const remainingMembers = members.filter((member) => member.userId !== userId);
+
+        if (remainingMembers.length === 0) {
+          await tx.team.delete({ where: { id: membership.teamId } });
+        } else {
+          await tx.teamMember.delete({ where: { id: membership.id } });
+          if (membership.role === 'captain' || membership.team?.captainId === userId) {
+            const nextCaptain = remainingMembers[0];
+            await tx.teamMember.update({
+              where: { id: nextCaptain.id },
+              data: { role: 'captain' },
+            });
+            await tx.team.update({
+              where: { id: membership.teamId },
+              data: { captainId: nextCaptain.userId },
+            });
+          }
+        }
+      }
+
+      return tx.hackathonRegistration.update({
+        where: { hackathonId_userId: { hackathonId, userId } },
+        data: { status: 'cancelled' },
+      });
     });
   }
 
@@ -457,6 +537,7 @@ export class HackathonsService {
 
     const where: Prisma.HackathonRegistrationWhereInput = {
       hackathonId,
+      deletedAt: null,
       reviewStatus: query.status,
       ...(query.search
         ? {
@@ -715,6 +796,16 @@ export class HackathonsService {
     return rows.map((s) => this.serializeSubmissionScore(s));
   }
 
+  private assertParticipantSubmissionStatus(status?: SubmissionStatus) {
+    if (
+      status !== undefined &&
+      status !== SubmissionStatus.draft &&
+      status !== SubmissionStatus.submitted
+    ) {
+      throw new ForbiddenException('选手仅可将作品设为草稿或提交状态');
+    }
+  }
+
   async createSubmission(
     userId: string,
     hackathonId: string,
@@ -722,6 +813,7 @@ export class HackathonsService {
   ) {
     await this.ensureSubmissionOpen(hackathonId);
     await this.ensureApproved(userId, hackathonId);
+    this.assertParticipantSubmissionStatus(dto.status);
 
     let teamId: string | undefined = dto.teamId;
     if (teamId) {
@@ -766,6 +858,8 @@ export class HackathonsService {
     dto: UpdateSubmissionDto,
   ) {
     await this.ensureSubmissionOpen(hackathonId);
+    await this.ensureApproved(userId, hackathonId);
+    this.assertParticipantSubmissionStatus(dto.status);
 
     const submission = await this.prisma.submission.findFirst({
       where: {
@@ -778,6 +872,13 @@ export class HackathonsService {
 
     if (!submission) {
       throw new NotFoundException('Submission not found');
+    }
+
+    if (
+      submission.status !== SubmissionStatus.draft &&
+      submission.status !== SubmissionStatus.submitted
+    ) {
+      throw new ForbiddenException('作品已进入评审或已有结果，无法修改');
     }
 
     const isNowSubmitted = (dto.status ?? submission.status) === SubmissionStatus.submitted;
@@ -826,13 +927,19 @@ export class HackathonsService {
     return rows.map((s) => this.serializeSubmissionScore(s));
   }
 
+  /**
+   * 评审作品(P1-3): 只有该活动的评委 / admin 可以评审。
+   * 评审结果为 winner 时按产品规则签发「黑客松证书」(带名次)。
+   */
   async judgeSubmission(
     hackathonId: string,
     submissionId: string,
     dto: JudgeSubmissionDto,
     judgeUserId?: string,
+    judgeRole?: string,
   ) {
     await this.ensureExists(hackathonId);
+    await this.assertCanJudge(hackathonId, judgeUserId, judgeRole);
     const submission = await this.prisma.submission.findFirst({
       where: { id: submissionId, hackathonId, deletedAt: null },
     });
@@ -860,7 +967,98 @@ export class HackathonsService {
       entityId: submissionId,
       details: { hackathonId, score: dto.score, status: judged.status },
     });
+
+    // 获奖 → 签发黑客松证书(证书幂等键 = user + type + hackathon)
+    if (judged.status === SubmissionStatus.winner) {
+      await this.issueHackathonCertificates(hackathonId, submission, judged);
+    }
+
     return this.serializeSubmissionScore(judged);
+  }
+
+  /**
+   * 评审权限: admin 或该活动的评委(Judge 表按 userId 关联)。
+   * 拿不到评审人身份时一律拒绝(fail-closed)。
+   */
+  private async assertCanJudge(
+    hackathonId: string,
+    judgeUserId?: string,
+    judgeRole?: string,
+  ) {
+    if (!judgeUserId) {
+      throw new ForbiddenException('缺少评审人身份, 无法评审作品');
+    }
+    if (judgeRole === UserRole.admin) return;
+    const judge = await this.prisma.judge.findFirst({
+      where: { hackathonId, userId: judgeUserId },
+      select: { id: true },
+    });
+    if (!judge) {
+      throw new ForbiddenException('你不是该黑客松的评委, 无法评审作品');
+    }
+  }
+
+  /**
+   * 获奖作品 → 给作品负责人与全体队员签发「黑客松证书」。
+   * 证书幂等: 同一 (userId, hackathon) 只会有一张。
+   */
+  private async issueHackathonCertificates(
+    hackathonId: string,
+    submission: { userId?: string | null; teamId?: string | null },
+    judged: { score?: unknown },
+  ) {
+    const hackathon = await this.prisma.hackathon.findUnique({
+      where: { id: hackathonId },
+      select: { id: true, title: true },
+    });
+    if (!hackathon) return;
+
+    const recipients = new Set<string>();
+    if (submission.userId) recipients.add(submission.userId);
+    if (submission.teamId) {
+      const members = await this.prisma.teamMember.findMany({
+        where: { teamId: submission.teamId },
+        select: { userId: true },
+      });
+      members.forEach((member) => recipients.add(member.userId));
+    }
+
+    for (const userId of recipients) {
+      const existingCertificate = this.prisma.certificate?.findUnique
+        ? await this.prisma.certificate.findUnique({
+            where: {
+              userId_type_refId: {
+                userId,
+                type: 'hackathon',
+                refId: hackathonId,
+              },
+            },
+            select: { id: true, revokedAt: true },
+          })
+        : null;
+      const hadActiveCertificate = Boolean(existingCertificate && !existingCertificate.revokedAt);
+
+      const certificate = await this.certificatesService.issueCertificate({
+        userId,
+        type: 'hackathon',
+        refId: hackathonId,
+        title: `${hackathon.title} · 获奖证书`,
+        description: `恭喜您在黑客松「${hackathon.title}」中获奖`,
+        metadata: {
+          hackathonId,
+          score: judged.score == null ? null : Number(judged.score),
+          status: SubmissionStatus.winner,
+        },
+      });
+      if (!certificate || certificate.revokedAt || hadActiveCertificate) continue;
+      await this.notifications.create({
+        userId,
+        type: 'hackathon',
+        title: '黑客松获奖证书已签发',
+        body: `恭喜您在「${hackathon.title}」中获奖，证书现已可查看。`,
+        linkUrl: `/dashboard/certificates/${certificate.id}`,
+      });
+    }
   }
 
   /**
@@ -1173,6 +1371,7 @@ export class HackathonsService {
 
   async addJudge(hackathonId: string, body: {
     name: string;
+    userId?: string;
     title?: string;
     avatarUrl?: string;
     bio?: string;
@@ -1182,9 +1381,14 @@ export class HackathonsService {
     if (!body.name?.trim()) {
       throw new BadRequestException('judge.name 不能为空');
     }
+    // judges.userId 是「谁能评审」的唯一依据(assertCanJudge 按 userId 查评委),
+    // 之前没有写入通道 → 评委建了也评审不了。这里补上 + 校验账号真实存在。
+    const userId = body.userId?.trim() || undefined;
+    if (userId) await this.assertJudgeUserExists(userId);
     return this.prisma.judge.create({
       data: {
         hackathonId,
+        userId: userId ?? null,
         name: body.name.trim(),
         title: body.title,
         avatarUrl: body.avatarUrl,
@@ -1199,10 +1403,35 @@ export class HackathonsService {
     // 归属校验: judgeId 必须属于该 hackathon, 防止跨黑客松 IDOR (纵深防御)
     const judge = await this.prisma.judge.findFirst({ where: { id: judgeId, hackathonId } });
     if (!judge) throw new NotFoundException('Judge not found');
+    // 显式映射: 只写 judges 表真实存在的列, 避免 Prisma "Unknown argument" → 500
+    const data: Prisma.JudgeUpdateInput = {};
+    if (body.name !== undefined) {
+      const name = String(body.name).trim();
+      if (!name) throw new BadRequestException('judge.name 不能为空');
+      data.name = name;
+    }
+    if (body.title !== undefined) data.title = body.title;
+    if (body.avatarUrl !== undefined) data.avatarUrl = body.avatarUrl;
+    if (body.bio !== undefined) data.bio = body.bio;
+    if (body.orderIndex !== undefined) data.orderIndex = body.orderIndex;
+    if (body.role !== undefined) data.role = body.role;
+    if (body.userId !== undefined) {
+      const userId = String(body.userId ?? '').trim() || null;
+      if (userId) await this.assertJudgeUserExists(userId);
+      data.userId = userId;
+    }
     return this.prisma.judge.update({
       where: { id: judgeId },
-      data: body,
+      data,
     });
+  }
+
+  /** 评委账号必须真实存在, 否则该评委永远无法通过 assertCanJudge 评审作品 */
+  private async assertJudgeUserExists(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+    if (!user) {
+      throw new BadRequestException(`评委账号不存在: ${userId}`);
+    }
   }
 
   async removeJudge(hackathonId: string, judgeId: string) {
@@ -1271,10 +1500,34 @@ export class HackathonsService {
     },
   };
 
+  private readonly inviterOnlyInclude = {
+    inviter: {
+      select: { id: true, name: true, email: true, avatarUrl: true },
+    },
+  };
+
+  private sanitizeInvitation<T extends Record<string, any>>(
+    invitation: T,
+    includeInviteeUser: boolean,
+  ): Omit<T, 'inviteeUser' | 'inviteeUserId'> & {
+    inviteeUser?: {
+      id: string;
+      name: string | null;
+      email: string;
+      avatarUrl: string | null;
+    } | null;
+    inviteeUserId?: string | null;
+  } {
+    if (includeInviteeUser || !invitation) return invitation;
+    const { inviteeUser: _inviteeUser, inviteeUserId: _inviteeUserId, ...rest } = invitation;
+    return rest;
+  }
+
   async createInvitation(
     userId: string,
     hackathonId: string,
     dto: CreateHackathonInvitationDto = {},
+    isAdmin = false,
   ) {
     const hackathon = await this.prisma.hackathon.findUnique({
       where: { id: hackathonId },
@@ -1296,6 +1549,7 @@ export class HackathonsService {
     const inviteeEmail = dto.inviteeEmail?.trim().toLowerCase() || null;
     const inviteeName = dto.inviteeName?.trim() || null;
     const message = dto.message?.trim() || null;
+    const include = isAdmin ? this.invitationInclude : this.inviterOnlyInclude;
 
     if (!inviteeEmail) {
       const existingLink = await this.prisma.hackathonInvitation.findFirst({
@@ -1305,12 +1559,12 @@ export class HackathonsService {
           inviteeEmail: null,
           status: 'pending',
         },
-        include: this.invitationInclude,
+        include,
       });
       if (existingLink) {
-        return existingLink;
+        return this.sanitizeInvitation(existingLink, isAdmin);
       }
-      return this.prisma.hackathonInvitation.create({
+      const createdLink = await this.prisma.hackathonInvitation.create({
         data: {
           hackathonId,
           inviterId: userId,
@@ -1320,8 +1574,9 @@ export class HackathonsService {
           token: randomBytes(16).toString('base64url'),
           status: 'pending',
         },
-        include: this.invitationInclude,
+        include,
       });
+      return this.sanitizeInvitation(createdLink, isAdmin);
     }
 
     if (inviter?.email?.toLowerCase() === inviteeEmail) {
@@ -1340,19 +1595,20 @@ export class HackathonsService {
         inviteeEmail,
         status: 'pending',
       },
-      include: this.invitationInclude,
+      include,
     });
 
     if (existingPending) {
-      return this.prisma.hackathonInvitation.update({
+      const updated = await this.prisma.hackathonInvitation.update({
         where: { id: existingPending.id },
         data: {
           inviteeName: inviteeName ?? existingPending.inviteeName,
           message: message ?? existingPending.message,
           inviteeUserId: invitee?.id ?? existingPending.inviteeUserId,
         },
-        include: this.invitationInclude,
+        include,
       });
+      return this.sanitizeInvitation(updated, isAdmin);
     }
 
     const invitation = await this.prisma.hackathonInvitation.create({
@@ -1360,13 +1616,13 @@ export class HackathonsService {
         hackathonId,
         inviterId: userId,
         inviteeEmail,
-        inviteeName: inviteeName ?? invitee?.name ?? null,
+        inviteeName: isAdmin ? (inviteeName ?? invitee?.name ?? null) : (inviteeName ?? null),
         inviteeUserId: invitee?.id ?? null,
         message,
         token: randomBytes(16).toString('base64url'),
         status: 'pending',
       },
-      include: this.invitationInclude,
+      include,
     });
 
     if (invitee) {
@@ -1383,7 +1639,7 @@ export class HackathonsService {
       }
     }
 
-    return invitation;
+    return this.sanitizeInvitation(invitation, isAdmin);
   }
 
   async listInvitations(
@@ -1393,15 +1649,17 @@ export class HackathonsService {
     scope?: string,
   ) {
     await this.ensureExists(hackathonId);
-    return this.prisma.hackathonInvitation.findMany({
+    const includeInviteeUser = isAdmin && scope === 'all';
+    const rows = await this.prisma.hackathonInvitation.findMany({
       where: {
         hackathonId,
         status: { not: 'revoked' },
-        ...(isAdmin && scope === 'all' ? {} : { inviterId: userId }),
+        ...(includeInviteeUser ? {} : { inviterId: userId }),
       },
       orderBy: { createdAt: 'desc' },
-      include: this.invitationInclude,
+      include: includeInviteeUser ? this.invitationInclude : this.inviterOnlyInclude,
     });
+    return rows.map((inv) => this.sanitizeInvitation(inv, includeInviteeUser));
   }
 
   async revokeInvitation(
@@ -1419,11 +1677,12 @@ export class HackathonsService {
     if (!isAdmin && invitation.inviterId !== userId) {
       throw new ForbiddenException('无权撤销该邀请');
     }
-    return this.prisma.hackathonInvitation.update({
+    const updated = await this.prisma.hackathonInvitation.update({
       where: { id: invitationId },
       data: { status: 'revoked' },
-      include: this.invitationInclude,
+      include: isAdmin ? this.invitationInclude : this.inviterOnlyInclude,
     });
+    return this.sanitizeInvitation(updated, isAdmin);
   }
 
   async getInvitationByToken(token: string) {
@@ -1555,7 +1814,13 @@ export class HackathonsService {
       const acceptedAt = new Date();
 
       for (const inv of matches) {
-        if (inv.inviteeEmail !== null) {
+        if (inv.inviteeUserId != null && inv.inviteeUserId !== userId) {
+          continue;
+        }
+        if (inv.inviteeEmail != null) {
+          if (inv.inviteeEmail.toLowerCase() !== userEmail) {
+            continue;
+          }
           const updated = await this.prisma.hackathonInvitation.update({
             where: { id: inv.id },
             data: {

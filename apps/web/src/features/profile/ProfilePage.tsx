@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ProgressRing } from '../../components/ProgressRing';
+import { QueryErrorState } from '../../components/QueryErrorState';
 import api from '../../lib/api';
 import { useAuth } from '../../lib/auth/AuthContext';
 import { badgesApi } from '../../lib/badgesApi';
@@ -123,6 +124,7 @@ function extractAnswerEntries(hackathon: RegisteredHackathon): Array<{ label: st
 function getReviewBadge(reviewStatus?: string | null): { label: string; cls: string } {
   if (reviewStatus === 'approved') return { label: '已通过', cls: 'bg-brand-50 text-brand-700' };
   if (reviewStatus === 'pending') return { label: '待审核', cls: 'bg-cert-100 text-cert-700' };
+  if (reviewStatus === 'waitlisted') return { label: '候补中', cls: 'bg-warning-100 text-warning-700' };
   if (reviewStatus === 'rejected') return { label: '未通过', cls: 'bg-danger-100 text-danger-700' };
   return { label: '已报名', cls: 'bg-neutral-100 text-neutral-700' };
 }
@@ -141,7 +143,12 @@ export function ProfilePage() {
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
 
-  const { data: enrollments = [] } = useQuery({
+  const {
+    data: enrollments = [],
+    isError: enrollmentsError,
+    error: enrollmentsErrObj,
+    refetch: refetchEnrollments,
+  } = useQuery({
     queryKey: ['enrollments', 'me', user?.id],
     queryFn: async () => {
       const { data } = await api.get<Enrollment[]>('/api/v1/enrollments/me');
@@ -151,50 +158,67 @@ export function ProfilePage() {
     staleTime: 60_000,
   });
 
-  const { data: hackathons = [] } = useQuery({
+  const {
+    data: hackathons = [],
+    isError: hackathonsError,
+    error: hackathonsErrObj,
+    refetch: refetchHackathons,
+  } = useQuery({
     queryKey: ['profile', 'hackathons', user?.id],
     queryFn: async () => {
-      try {
-        const res = await hackathonsApi.getAll();
-        return Array.isArray(res) ? (res as RegisteredHackathon[]) : [];
-      } catch {
-        return [];
-      }
+      const res = await hackathonsApi.getAll();
+      return Array.isArray(res) ? (res as RegisteredHackathon[]) : [];
     },
     enabled: !!user,
     staleTime: 60_000,
   });
 
-  const { data: receivedInvitations = [] } = useQuery({
+  const {
+    data: receivedInvitations = [],
+    isError: invitationsError,
+    error: invitationsErrObj,
+    refetch: refetchInvitations,
+  } = useQuery({
     queryKey: ['profile', 'hackathon-invitations', user?.id],
     queryFn: async () => {
-      try {
-        if (typeof hackathonsApi.getMyReceivedInvitations !== 'function') return [];
-        const res = await hackathonsApi.getMyReceivedInvitations();
-        return Array.isArray(res) ? res : [];
-      } catch {
-        return [];
-      }
+      if (typeof hackathonsApi.getMyReceivedInvitations !== 'function') return [];
+      const res = await hackathonsApi.getMyReceivedInvitations();
+      return Array.isArray(res) ? res : [];
     },
     enabled: !!user,
     staleTime: 60_000,
   });
 
-  const { data: stats } = useQuery({
+  const {
+    data: stats,
+    isError: statsError,
+    error: statsErrObj,
+    refetch: refetchStats,
+  } = useQuery({
     queryKey: ['progress', 'me', 'stats', user?.id],
     queryFn: () => progressApi.getMyStats(),
     enabled: !!user,
     staleTime: 30_000,
   });
 
-  const { data: points } = useQuery({
+  const {
+    data: points,
+    isError: pointsError,
+    error: pointsErrObj,
+    refetch: refetchPoints,
+  } = useQuery({
     queryKey: ['points', 'me', user?.id],
     queryFn: () => pointsApi.getMyPoints(),
     enabled: !!user,
     staleTime: 30_000,
   });
 
-  const { data: badges = [] } = useQuery({
+  const {
+    data: badges = [],
+    isError: badgesError,
+    error: badgesErrObj,
+    refetch: refetchBadges,
+  } = useQuery({
     queryKey: ['badges', 'me', user?.id],
     queryFn: () => badgesApi.getMyBadges(),
     enabled: !!user,
@@ -256,6 +280,9 @@ export function ProfilePage() {
 
   const registeredHackathons = hackathons.filter((h) => h.myRegistration?.status === 'registered');
   const unlockedBadges = badges.filter((badge) => badge.unlocked).length;
+  const roleLabel =
+    user?.role === 'admin' ? '管理员' : user?.role === 'instructor' ? '讲师' : '学员';
+  const hasStatsError = statsError || pointsError || badgesError;
 
   const handleLogout = async () => {
     await signOut();
@@ -313,7 +340,7 @@ export function ProfilePage() {
                 <p className="mt-0.5 truncate text-sm text-neutral-500">{user?.email}</p>
                 <div className="mt-2 flex items-center gap-2">
                   <span className="inline-flex rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-0.5 text-xs font-medium text-neutral-700">
-                    {user?.role === 'admin' ? '管理员' : '学员'}
+                    {roleLabel}
                   </span>
                   {points && (
                     <span className="inline-flex rounded-full bg-brand-700 px-2.5 py-0.5 text-xs font-mono font-semibold text-ink-fg">
@@ -392,10 +419,10 @@ export function ProfilePage() {
       <section className="border-b border-neutral-200/80 bg-neutral-0">
         <div className="mx-auto grid max-w-6xl grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-neutral-200/70">
           {[
-            { icon: BookOpen, label: '已完成课时', value: stats?.totalCompletedLessons ?? 0 },
-            { icon: Flame, label: '连续学习', value: `${stats?.streakDays ?? 0} 天` },
-            { icon: Award, label: '已获徽章', value: `${unlockedBadges}/${badges.length}` },
-            { icon: UserIcon, label: '我的积分', value: points?.points ?? 0 },
+            { icon: BookOpen, label: '已完成课时', value: statsError ? '—' : (stats?.totalCompletedLessons ?? 0) },
+            { icon: Flame, label: '连续学习', value: statsError ? '—' : `${stats?.streakDays ?? 0} 天` },
+            { icon: Award, label: '已获徽章', value: badgesError ? '—' : `${unlockedBadges}/${badges.length}` },
+            { icon: UserIcon, label: '我的积分', value: pointsError ? '—' : (points?.points ?? 0) },
           ].map(({ icon: Icon, label, value }) => (
             <div key={label} className="p-4 sm:p-5">
               <Icon className="mb-1.5 h-4 w-4 text-brand-700" />
@@ -404,6 +431,25 @@ export function ProfilePage() {
             </div>
           ))}
         </div>
+        {hasStatsError && (
+          <div
+            role="alert"
+            className="mx-auto max-w-6xl border-t border-danger-500/20 bg-danger-100/60 px-4 py-2.5 text-xs text-danger-700 flex items-center justify-between gap-3 sm:px-6 lg:px-8"
+          >
+            <span>部分学习统计数据加载失败，暂无法显示最新数值。</span>
+            <button
+              type="button"
+              onClick={() => {
+                if (statsError) void refetchStats();
+                if (pointsError) void refetchPoints();
+                if (badgesError) void refetchBadges();
+              }}
+              className="font-semibold underline shrink-0"
+            >
+              重试
+            </button>
+          </div>
+        )}
       </section>
 
       <div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 lg:px-8 py-8">
@@ -427,7 +473,17 @@ export function ProfilePage() {
             </Link>
           </div>
           <div className="p-4 sm:p-5 space-y-4">
-            {receivedInvitations.length > 0 && (
+            {invitationsError ? (
+              <div
+                role="alert"
+                className="rounded-xl border border-danger-500/30 bg-danger-100/60 px-4 py-3 text-xs text-danger-700 flex items-center justify-between gap-2"
+              >
+                <span>黑客松邀请列表加载失败</span>
+                <button type="button" onClick={() => void refetchInvitations()} className="font-semibold underline shrink-0">
+                  重试
+                </button>
+              </div>
+            ) : receivedInvitations.length > 0 && (
               <div className="rounded-2xl border border-brand-300/70 bg-brand-50/70 p-4 space-y-2.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-700">
                   <UserPlus className="w-3.5 h-3.5" />
@@ -459,7 +515,15 @@ export function ProfilePage() {
               </div>
             )}
 
-            {registeredHackathons.length > 0 ? (
+            {hackathonsError ? (
+              <QueryErrorState
+                error={hackathonsErrObj ?? invitationsErrObj}
+                onRetry={() => void refetchHackathons()}
+                title="黑客松报名记录加载失败"
+                description="暂时无法获取黑客松记录，请稍后重试。"
+                className="border-0 py-8 bg-transparent"
+              />
+            ) : registeredHackathons.length > 0 ? (
               <div className="space-y-4">
                 {registeredHackathons.map((hackathon) => {
                   const posterSrc = isRealCoverImage(hackathon.bannerUrl)
@@ -570,7 +634,15 @@ export function ProfilePage() {
             </Link>
           </div>
           <div>
-            {displayCourses.length > 0 ? (
+            {enrollmentsError ? (
+              <QueryErrorState
+                error={enrollmentsErrObj}
+                onRetry={() => void refetchEnrollments()}
+                title="课程列表加载失败"
+                description="暂时无法获取已报名课程，请稍后重试。"
+                className="border-0 rounded-none py-8 bg-transparent"
+              />
+            ) : displayCourses.length > 0 ? (
               displayCourses.slice(0, 6).map((item, index) => {
                 const percent = item.progress?.percent ?? 0;
                 const completed = item.progress?.completedLessons ?? 0;
@@ -658,14 +730,36 @@ export function ProfilePage() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
-            {points && <LevelPanel points={points} />}
+            {pointsError ? (
+              <QueryErrorState
+                error={pointsErrObj}
+                onRetry={() => void refetchPoints()}
+                title="等级与积分加载失败"
+                description="暂时无法获取积分详情，请稍后重试。"
+                className="py-8"
+              />
+            ) : (
+              points && <LevelPanel points={points} />
+            )}
 
             <section className="rounded-2xl border border-neutral-200/80 bg-neutral-0 overflow-hidden">
               <div className="flex items-center justify-between border-b border-neutral-200/70 px-5 py-4">
                 <h2 className="text-base font-semibold tracking-tight text-neutral-900">最近 52 周学习活动</h2>
               </div>
               <div className="overflow-x-auto p-5">
-                {stats ? <ActivityGrid data={stats.activity ?? []} /> : <div className="h-24 animate-pulse rounded-md bg-neutral-100" />}
+                {statsError ? (
+                  <QueryErrorState
+                    error={statsErrObj}
+                    onRetry={() => void refetchStats()}
+                    title="学习活动加载失败"
+                    description="暂时无法获取学习记录，请稍后重试。"
+                    className="border-0 py-6 bg-transparent"
+                  />
+                ) : stats ? (
+                  <ActivityGrid data={stats.activity ?? []} />
+                ) : (
+                  <div className="h-24 animate-pulse rounded-md bg-neutral-100" />
+                )}
               </div>
             </section>
           </div>
@@ -675,13 +769,21 @@ export function ProfilePage() {
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-semibold tracking-tight text-neutral-900">徽章墙</h2>
                 <div className="text-xl font-bold font-mono tracking-tight text-neutral-900">
-                  {unlockedBadges}
-                  <span className="ml-1 text-xs text-neutral-400">/{badges.length}</span>
+                  {badgesError ? '—' : unlockedBadges}
+                  <span className="ml-1 text-xs text-neutral-400">/{badgesError ? '—' : badges.length}</span>
                 </div>
               </div>
             </div>
             <div className="p-5">
-              {badges.length > 0 ? (
+              {badgesError ? (
+                <QueryErrorState
+                  error={badgesErrObj}
+                  onRetry={() => void refetchBadges()}
+                  title="徽章加载失败"
+                  description="暂时无法获取徽章墙，请重试。"
+                  className="border-0 py-6 bg-transparent"
+                />
+              ) : badges.length > 0 ? (
                 <div className="grid grid-cols-3 gap-2.5">
                   {badges.map((badge) => (
                     <BadgeItem key={badge.id} badge={badge} />

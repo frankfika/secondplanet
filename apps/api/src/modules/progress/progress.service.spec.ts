@@ -49,6 +49,8 @@ const mockPrisma: any = {
   },
   certificate: {
     findFirst: jest.fn(),
+    // P0-3: 幂等键改为 (userId,type,refId) 唯一键
+    findUnique: jest.fn().mockResolvedValue(null),
   },
   degreeCourse: {
     count: jest.fn().mockResolvedValue(0),
@@ -290,6 +292,46 @@ describe('ProgressService', () => {
       expect(mockPrisma.progressRecord.upsert).toHaveBeenCalled();
     });
 
+    // P0-3: 证书被管理员撤销后, 重标一个已完成课时不得再生成新流水号证书
+    it('证书被撤销后重标已完成课时: 不再发新证书, 也不推"证书已签发"通知', async () => {
+      mockPrisma.lesson.findUnique.mockResolvedValueOnce({
+        id: 'l1',
+        title: 'L1',
+        chapter: { courseId: 'c1', course: { costType: 'free' } },
+      });
+      mockPrisma.progressRecord.findUnique.mockResolvedValueOnce({
+        id: 'pr1',
+        userId: 'u1',
+        courseId: 'c1',
+        lessonId: 'l1',
+        status: 'completed',
+      });
+      mockPrisma.enrollment.upsert.mockResolvedValueOnce({ id: 'e1' });
+      mockPrisma.progressRecord.upsert.mockResolvedValueOnce({
+        id: 'pr1',
+        userId: 'u1',
+        courseId: 'c1',
+        lessonId: 'l1',
+        status: 'completed',
+      });
+      mockPrisma.course.findUnique.mockResolvedValueOnce(makeCourse('c1', ['l1']));
+      mockPrisma.progressRecord.count.mockResolvedValueOnce(1);
+      // issueCertificate 返回的是那条"已撤销"的证书
+      mockCertificatesService.issueCertificate.mockResolvedValue({
+        id: 'revoked-cert',
+        revokedAt: new Date(),
+      });
+
+      const result = await service.completeLesson('u1', 'l1');
+
+      // 拿回的是被撤销的证书, 没有产生第二张
+      expect(result.certificate).toMatchObject({ id: 'revoked-cert' });
+      expect(mockCertificatesService.issueCertificate).toHaveBeenCalledTimes(1);
+      // 撤销后不再推"证书已签发"通知
+      expect(mockNotificationService.create).not.toHaveBeenCalled();
+      expect(result.courseJustCompleted).toBe(false);
+    });
+
     it('AI personal 完课只记录进度，不发积分、徽章或证书', async () => {
       mockPrisma.lesson.findUnique.mockResolvedValueOnce({
         id: 'personal-lesson',
@@ -412,7 +454,8 @@ describe('ProgressService', () => {
       ).resolves.toEqual({ id: 'degree-cert' });
       expect(mockNotificationService.create).toHaveBeenCalledTimes(1);
 
-      mockPrisma.certificate.findFirst.mockResolvedValue({ id: 'degree-cert' });
+      // P0-3: 幂等键改为 (userId,type,refId) 唯一键
+      mockPrisma.certificate.findUnique.mockResolvedValueOnce({ id: 'degree-cert' });
       await service.issueDegreeCertificateIfCompleted('u1', 'degree-1');
       expect(mockCertificatesService.issueCertificate).toHaveBeenCalledTimes(1);
       expect(mockNotificationService.create).toHaveBeenCalledTimes(1);
@@ -584,22 +627,14 @@ describe('ProgressService', () => {
         { completedAt: today },
         { completedAt: today },
       ]);
-      // computeLongestStreak → 内部又 findMany
-      mockPrisma.progressRecord.findMany.mockResolvedValueOnce([
-        { completedAt: today },
-        { completedAt: today },
-        { completedAt: today },
-      ]);
-      // computeStreakDays 内部又 findMany (orderBy: desc)
-      mockPrisma.progressRecord.findMany.mockResolvedValueOnce([
-        { completedAt: today },
-      ]);
 
       const result = await service.getLearningStats('u1');
 
+      expect(mockPrisma.progressRecord.findMany).toHaveBeenCalledTimes(1);
       expect(result.totalCompletedLessons).toBe(3);
       expect(result.weekCompletedLessons).toBe(2);
       expect(result.streakDays).toBeGreaterThanOrEqual(1);
+      expect(result.longestStreak).toBe(1);
       expect(result.activity).toHaveLength(365);
       expect(result.activity[result.activity.length - 1].date).toBe(today.toISOString().slice(0, 10));
     });
@@ -608,13 +643,11 @@ describe('ProgressService', () => {
       mockPrisma.progressRecord.count
         .mockResolvedValueOnce(0) // total
         .mockResolvedValueOnce(0); // week
-      mockPrisma.progressRecord.findMany
-        .mockResolvedValueOnce([]) // activity records
-        .mockResolvedValueOnce([]) // longestStreak
-        .mockResolvedValueOnce([]); // streakDays
+      mockPrisma.progressRecord.findMany.mockResolvedValueOnce([]);
 
       const result = await service.getLearningStats('u1');
 
+      expect(mockPrisma.progressRecord.findMany).toHaveBeenCalledTimes(1);
       expect(result.totalCompletedLessons).toBe(0);
       expect(result.weekCompletedLessons).toBe(0);
       expect(result.streakDays).toBe(0);

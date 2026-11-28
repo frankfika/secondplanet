@@ -111,7 +111,7 @@ export function AttachmentUpload({
               <span className="flex-1 min-w-0 truncate font-medium text-neutral-900">{file.name}</span>
               <span className="text-neutral-500 shrink-0 tabular-nums">{formatBytes(file.size)}</span>
               {onDownload && (
-                <button type="button" className="font-semibold text-brand-700 underline underline-offset-2" onClick={() => onDownload(file, index)}>下载</button>
+                <button type="button" className="font-semibold text-brand-900 underline underline-offset-2" onClick={() => onDownload(file, index)}>下载</button>
               )}
               {!disabled && (
                 <button type="button" aria-label={`移除 ${file.name}`} onClick={() => onRemove(file.key)} className="p-1 rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors">
@@ -126,7 +126,7 @@ export function AttachmentUpload({
                 <span className="flex-1 min-w-0 truncate font-medium text-neutral-900">{item.file.name}</span>
                 {!item.error && <span aria-live="polite" className="tabular-nums text-neutral-600">{item.progress}%</span>}
                 {item.error && (
-                  <button type="button" onClick={() => upload(item.file)} className="inline-flex items-center gap-1 font-semibold text-brand-700 underline underline-offset-2">
+                  <button type="button" onClick={() => upload(item.file)} className="inline-flex items-center gap-1 font-semibold text-brand-900 underline underline-offset-2">
                     <RotateCcw className="w-3 h-3" /> 重试
                   </button>
                 )}

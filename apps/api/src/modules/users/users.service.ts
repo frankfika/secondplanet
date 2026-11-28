@@ -18,12 +18,15 @@ import {
   ChangePasswordDto,
 } from './users.dto';
 import { UserRole } from '@prisma/client';
+import { EnrollmentGrantsService } from '../../common/enrollment-grants/enrollment-grants.service';
+import { parseLimit, parsePage } from '../../common/pagination';
 
 @Injectable()
 export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLog: AuditLogService,
+    private readonly enrollmentGrants: EnrollmentGrantsService,
   ) {}
 
   private userSelect = {
@@ -60,19 +63,21 @@ export class UsersService {
       ];
     }
 
-    const skip = (params.page - 1) * params.limit;
+    const page = parsePage(params.page, 1);
+    const limit = parseLimit(params.limit, 20);
+    const skip = (page - 1) * limit;
     const [data, total] = await Promise.all([
       this.prisma.user.findMany({
         where,
         select: this.userSelect,
         skip,
-        take: params.limit,
+        take: limit,
         orderBy: { createdAt: 'desc' },
       }),
       this.prisma.user.count({ where }),
     ]);
 
-    return { data, total, page: params.page, limit: params.limit };
+    return { data, total, page, limit };
   }
 
   async findOne(id: string) {
@@ -142,7 +147,7 @@ export class UsersService {
         where: { courseId: { in: courseIds }, deletedAt: null },
         select: {
           courseId: true,
-          _count: { select: { lessons: { where: { deletedAt: null } } } },
+          _count: { select: { lessons: { where: { deletedAt: null, isHidden: false } } } },
         },
       });
       const totalMap = new Map<string, number>();
@@ -359,6 +364,17 @@ export class UsersService {
       ),
     );
 
+    // P0-1: 管理员直授记为 direct 授权 —— 后续订单退款只撤订单那条授权,
+    // 不会把管理员给的访问权一起收走。
+    for (const courseId of dto.courseIds) {
+      await this.enrollmentGrants.grant(this.prisma, {
+        userId,
+        targetType: 'course',
+        targetId: courseId,
+        source: 'direct',
+      });
+    }
+
     await this.auditLog.log({
       userId: actorUserId,
       action: 'USER_GRANT_COURSE',
@@ -391,6 +407,16 @@ export class UsersService {
         }),
       ),
     );
+
+    // P0-1: 管理员直授记为 direct 授权(同上)
+    for (const degreeId of dto.degreeIds) {
+      await this.enrollmentGrants.grant(this.prisma, {
+        userId,
+        targetType: 'degree',
+        targetId: degreeId,
+        source: 'direct',
+      });
+    }
 
     await this.auditLog.log({
       userId: actorUserId,

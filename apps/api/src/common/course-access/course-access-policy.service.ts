@@ -7,6 +7,7 @@ import {
   UserRole,
 } from '@prisma/client';
 import { PrismaService } from '../../modules/prisma/prisma.service';
+import { EnrollmentGrantsService } from '../enrollment-grants/enrollment-grants.service';
 
 export const PUBLIC_COURSE_WHERE = {
   status: CourseStatus.published,
@@ -29,7 +30,10 @@ export interface CourseAccessSubject {
 
 @Injectable()
 export class CourseAccessPolicyService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly enrollmentGrants: EnrollmentGrantsService,
+  ) {}
 
   assertCanView(
     course: CourseAccessSubject,
@@ -82,21 +86,32 @@ export class CourseAccessPolicyService {
     if (!principal?.userId) this.notFound();
 
     if (course.costType === CostType.free || course.costType === CostType.charity) {
-      await this.prisma.enrollment.upsert({
-        where: {
-          userId_courseId: { userId: principal.userId, courseId: course.id },
-        },
-        update: {
-          deletedAt: null,
-          expiresAt: null,
-          enrolledAt: new Date(),
+      // 免费课自动报名: 报名行 + direct 授权(P0-1)一起写, 保证后续的
+      // 授权账本不会漏掉这条"免费直授"的访问权。
+      const userId = principal.userId;
+      await this.prisma.$transaction(async (tx) => {
+        await tx.enrollment.upsert({
+          where: {
+            userId_courseId: { userId, courseId: course.id },
+          },
+          update: {
+            deletedAt: null,
+            expiresAt: null,
+            enrolledAt: new Date(),
+            source: 'direct',
+          },
+          create: {
+            userId,
+            courseId: course.id,
+            source: 'direct',
+          },
+        });
+        await this.enrollmentGrants.grant(tx, {
+          userId,
+          targetType: 'course',
+          targetId: course.id,
           source: 'direct',
-        },
-        create: {
-          userId: principal.userId,
-          courseId: course.id,
-          source: 'direct',
-        },
+        });
       });
       return;
     }

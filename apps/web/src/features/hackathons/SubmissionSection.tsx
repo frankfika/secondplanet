@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, Edit3, FileCheck2, Plus, Send } from 'lucide-react';
-import type { UploadedFileMeta } from '@secondplanet/shared-types';
+import type { SubmissionStatus, UploadedFileMeta } from '@secondplanet/shared-types';
 import { useApiMutation } from '../../hooks/useApiMutation';
+import { useAuthStore } from '../../stores/authStore';
 import { useToast } from '../../components/auth/Toast';
 import { Drawer } from '../../components/ui/Drawer';
 import { Button } from '../../components/ui/Button';
@@ -10,8 +11,43 @@ import { extractErrorMessage } from '../../lib/apiError';
 import { AttachmentUpload } from './AttachmentUpload';
 import { participantApi, type ParticipantSubmission, type SubmissionPayload } from './participantApi';
 
-export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = false }: { hackathonId: string; deadline: string | Date; embeddedInCanvas?: boolean }) {
+const SUBMISSION_STATUS_META: Record<SubmissionStatus, { label: string; className: string }> = {
+  draft: { label: '草稿', className: 'bg-neutral-200 text-neutral-700' },
+  submitted: { label: '已提交', className: 'bg-brand-100 text-brand-900' },
+  under_review: { label: '评审中', className: 'bg-info-100 text-info-700' },
+  shortlisted: { label: '入围', className: 'bg-success-100 text-success-700' },
+  winner: { label: '获奖', className: 'bg-cert-100 text-cert-700' },
+  rejected: { label: '未通过', className: 'bg-danger-100 text-danger-700' },
+};
+
+export function SubmissionSection({
+  hackathonId,
+  deadline,
+  embeddedInCanvas = false,
+  teamId,
+}: {
+  hackathonId: string;
+  deadline: string | Date;
+  embeddedInCanvas?: boolean;
+  teamId?: string;
+}) {
+  const user = useAuthStore((state) => state.user);
   const [editor, setEditor] = useState<ParticipantSubmission | 'new' | null>(null);
+  const { data: teams = [] } = useQuery({
+    queryKey: ['hackathon-teams', hackathonId],
+    queryFn: () => participantApi.getTeams(hackathonId),
+    enabled: teamId === undefined && !!user,
+  });
+  const myTeam =
+    user && Array.isArray(teams)
+      ? teams.find(
+          (team) =>
+            team.captainId === user.id ||
+            team.members?.some((member) => member.userId === user.id),
+        )
+      : undefined;
+  const effectiveTeamId = teamId ?? myTeam?.id;
+
   const { data: submissions = [], isLoading } = useQuery({
     queryKey: ['hackathon-submissions', hackathonId],
     queryFn: () => participantApi.getMySubmissions(hackathonId),
@@ -83,6 +119,7 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
               key={editor === 'new' ? 'new' : editor.id}
               hackathonId={hackathonId}
               submission={editor === 'new' ? null : editor}
+              teamId={effectiveTeamId}
               saving={saveMutation.isPending}
               onSave={(id, payload) => saveMutation.mutate({ id, payload })}
               onDownload={download}
@@ -93,21 +130,27 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
 
         {isLoading ? <p className="text-sm text-neutral-600">加载作品中…</p> : submissions.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-neutral-300 p-8 text-center">
-            <FileCheck2 className="mx-auto mb-3 w-6 h-6 text-brand-700" />
+            <FileCheck2 className="mx-auto mb-3 w-6 h-6 text-brand-900" />
             <p className="text-sm text-neutral-600">还没有作品草稿。</p>
           </div>
         ) : (
           <div className="space-y-4">
-            {submissions.map((submission) => (
+            {submissions.map((submission) => {
+              const statusMeta = SUBMISSION_STATUS_META[submission.status] ?? {
+                label: submission.status,
+                className: 'bg-neutral-200 text-neutral-700',
+              };
+              const isSubmissionEditable = submission.status === 'draft' || submission.status === 'submitted';
+              return (
               <article key={submission.id} className="rounded-2xl border border-neutral-200 bg-neutral-50/50 p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <span className={`inline-block rounded-full px-3 py-0.5 text-xs font-semibold ${submission.status === 'draft' ? 'bg-neutral-200 text-neutral-700' : 'bg-brand-700 text-ink-fg'}`}>
-                      {submission.status === 'draft' ? '草稿' : '已提交'}
+                    <span className={`inline-block rounded-full px-3 py-0.5 text-xs font-semibold ${statusMeta.className}`}>
+                      {statusMeta.label}
                     </span>
                     <h3 className="mt-3 text-xl font-semibold tracking-tight text-neutral-900">{submission.title}</h3>
                   </div>
-                  {canEdit && (
+                  {canEdit && isSubmissionEditable && (
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="secondary" onClick={() => setEditor(submission)}><Edit3 className="w-3.5 h-3.5" /> 编辑</Button>
                       {submission.status === 'draft' && <Button size="sm" isLoading={submitMutation.isPending && submitMutation.variables === submission.id} onClick={() => submitMutation.mutate(submission.id)}><Send className="w-3.5 h-3.5" /> 提交作品</Button>}
@@ -127,7 +170,8 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
                   </ul>
                 )}
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -138,6 +182,7 @@ export function SubmissionSection({ hackathonId, deadline, embeddedInCanvas = fa
               key={editor === 'new' ? 'new' : editor.id}
               hackathonId={hackathonId}
               submission={editor === 'new' ? null : editor}
+              teamId={effectiveTeamId}
               saving={saveMutation.isPending}
               onSave={(id, payload) => saveMutation.mutate({ id, payload })}
               onDownload={download}
@@ -184,7 +229,7 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
       demoUrl: demoUrl.trim() || undefined,
       repoUrl: repoUrl.trim() || undefined,
       videoUrl: videoUrl.trim() || undefined,
-      ...(submission?.id ? {} : { teamId }),
+      ...(submission?.id || !teamId ? {} : { teamId }),
       attachments,
     });
   };
@@ -239,7 +284,7 @@ function SubmissionLinks({ submission }: { submission: ParticipantSubmission }) 
   if (!links.length) return null;
   return (
     <div className="mt-4 flex flex-wrap gap-2">
-      {links.map(([label, url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-neutral-0 px-3.5 py-1.5 text-xs font-semibold text-neutral-800 hover:border-brand-500 hover:text-brand-700 transition-colors">{label}<ArrowUpRight className="w-3 h-3" /></a>)}
+      {links.map(([label, url]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-neutral-0 px-3.5 py-1.5 text-xs font-semibold text-neutral-800 hover:border-brand-500 hover:text-brand-900 transition-colors">{label}<ArrowUpRight className="w-3 h-3" /></a>)}
     </div>
   );
 }

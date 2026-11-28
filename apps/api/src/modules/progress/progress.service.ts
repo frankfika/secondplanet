@@ -221,7 +221,9 @@ export class ProgressService {
         description: `已完成课程「${courseProgress.courseTitle}」的全部课时`,
         completedAt: new Date().toISOString(),
       });
-      if (isFirstCompletion) {
+      // P0-3: 证书被管理员撤销后, 重复完成课时只会拿回那条已撤销的证书,
+      // 不会再生成新证书, 也不该再推"证书已签发"的通知。
+      if (isFirstCompletion && certificate && !certificate.revokedAt) {
         await this.notificationService.create({
           userId,
           type: 'announcement',
@@ -347,8 +349,12 @@ export class ProgressService {
     });
     if (completedLessons !== lessonIds.length) return null;
 
-    const existing = await this.prisma.certificate.findFirst({
-      where: { userId, type: 'degree', refId: degreeId, revokedAt: null },
+    // P0-3: 幂等键是 (userId, type, refId) —— 已撤销的证书同样占位,
+    // 撤销后不再补发新证书(也不重复通知)。
+    const existing = await this.prisma.certificate.findUnique({
+      where: {
+        userId_type_refId: { userId, type: 'degree', refId: degreeId },
+      },
     });
     if (existing) return existing;
 
@@ -361,7 +367,8 @@ export class ProgressService {
       completedAt: new Date().toISOString(),
     });
 
-    if (notify) {
+    // P0-3: 证书被撤销后不再补发, 也不重复通知
+    if (notify && degreeCertificate && !degreeCertificate.revokedAt) {
       await this.notificationService.create({
         userId,
         type: 'announcement',
@@ -380,7 +387,6 @@ export class ProgressService {
       totalCompletedLessons,
       weekCompletedLessons,
       activityRecords,
-      longestStreak,
     ] = await Promise.all([
       this.prisma.progressRecord.count({ where: { userId, status: 'completed' } }),
       this.prisma.progressRecord.count({
@@ -395,7 +401,6 @@ export class ProgressService {
         select: { completedAt: true },
         orderBy: { completedAt: 'asc' },
       }),
-      this.computeLongestStreak(userId),
     ]);
 
     // 按天聚合活动量，补齐最近一年 0 值
@@ -414,7 +419,9 @@ export class ProgressService {
       activity.push({ date, count: countsByDate.get(date) ?? 0 });
     }
 
-    const streakDays = await this.computeStreakDays(userId);
+    const sortedDates = Array.from(countsByDate.keys()).sort();
+    const streakDays = this.computeStreakDays(sortedDates);
+    const longestStreak = this.computeLongestStreak(sortedDates);
 
     return {
       totalCompletedLessons,
@@ -427,19 +434,10 @@ export class ProgressService {
 
   // ==================== 内部工具 ====================
 
-  private async computeStreakDays(userId: string): Promise<number> {
-    const records = await this.prisma.progressRecord.findMany({
-      where: { userId, status: 'completed', completedAt: { not: null } },
-      select: { completedAt: true },
-      orderBy: { completedAt: 'desc' },
-    });
+  private computeStreakDays(sortedDatesAsc: string[]): number {
+    if (sortedDatesAsc.length === 0) return 0;
 
-    if (records.length === 0) return 0;
-
-    const dates = Array.from(
-      new Set(records.map((r) => new Date(r.completedAt!).toISOString().slice(0, 10))),
-    ).sort().reverse();
-
+    const dates = [...sortedDatesAsc].reverse();
     const today = new Date().toISOString().slice(0, 10);
     const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
@@ -460,24 +458,14 @@ export class ProgressService {
     return streak;
   }
 
-  private async computeLongestStreak(userId: string): Promise<number> {
-    const records = await this.prisma.progressRecord.findMany({
-      where: { userId, status: 'completed', completedAt: { not: null } },
-      select: { completedAt: true },
-      orderBy: { completedAt: 'asc' },
-    });
-
-    if (records.length === 0) return 0;
-
-    const dates = Array.from(
-      new Set(records.map((r) => new Date(r.completedAt!).toISOString().slice(0, 10))),
-    );
+  private computeLongestStreak(sortedDatesAsc: string[]): number {
+    if (sortedDatesAsc.length === 0) return 0;
 
     let longest = 1;
     let current = 1;
-    for (let i = 1; i < dates.length; i++) {
-      const prev = new Date(dates[i - 1]);
-      const curr = new Date(dates[i]);
+    for (let i = 1; i < sortedDatesAsc.length; i++) {
+      const prev = new Date(sortedDatesAsc[i - 1]);
+      const curr = new Date(sortedDatesAsc[i]);
       const diffDays = (curr.getTime() - prev.getTime()) / (24 * 60 * 60 * 1000);
       if (diffDays === 1) {
         current++;

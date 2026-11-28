@@ -1,4 +1,6 @@
 import { Injectable, Logger, OnModuleInit, BadRequestException } from '@nestjs/common';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { AiKeyCrypto } from './ai-crypto.util';
 import { AuditLogService } from '../audit/audit-log.service';
@@ -19,11 +21,34 @@ export interface AiConfigPublic {
   updatedAt: string;
 }
 
-export interface UpdateAiConfigDto {
+export class UpdateAiConfigDto {
+  @ApiProperty({ maxLength: 64 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
   provider: string;
+
+  @ApiPropertyOptional({ maxLength: 500 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
   apiKey?: string;
+
+  @ApiProperty({ maxLength: 120 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
   model: string;
+
+  @ApiPropertyOptional({ maxLength: 500, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
   baseUrl?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
   isActive?: boolean;
 }
 
@@ -69,7 +94,13 @@ export async function assertSafeAiBaseUrl(provider: string, rawUrl: string): Pro
   if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
     throw new BadRequestException('Base URL 只支持不带账号密码的 HTTP(S) 地址');
   }
-  const localOllama = provider === 'ollama' && ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
+  const allowLocalOllama =
+    process.env.NODE_ENV !== 'production' &&
+    process.env.ALLOW_LOCAL_OLLAMA === 'true';
+  const localOllama =
+    allowLocalOllama &&
+    provider === 'ollama' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
   if (!localOllama && parsed.protocol !== 'https:') {
     throw new BadRequestException('云端 AI 服务的 Base URL 必须使用 HTTPS');
   }
@@ -311,6 +342,10 @@ export class AiConfigService implements OnModuleInit {
   }
 
   async upsertForUser(userId: string, dto: UpdateAiConfigDto): Promise<UserAiConfigPublic> {
+    const err = this.crypto.checkReady();
+    if (err) {
+      throw new BadRequestException(`AI key 加密未就绪: ${err}`);
+    }
     if (!USER_AI_PROVIDERS.includes(dto.provider as (typeof USER_AI_PROVIDERS)[number])) {
       throw new BadRequestException(`不支持的 AI 接入方式: ${dto.provider}`);
     }

@@ -2,8 +2,10 @@
  * ParticipantFlow — 参赛者流程测试
  * 关注:
  *   - RegistrationForm: 各字段类型渲染 / 必填与长度校验 / 报名 payload / 文件上传
- *   - TeamSection: 创建队伍 / 加入队伍 / 满员状态
+ *   - TeamSection: 建队 payload / 入队 / 满员禁用 / 退队二次确认
  *   - SubmissionSection: 截止前新建草稿 / 截止后只读
+ *
+ * 组队入口的可见性门禁(仅报名审核通过可见)见 HackathonDetailPage.test.tsx。
  */
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -15,8 +17,8 @@ import { hackathonsApi } from '../../lib/hackathonsApi';
 import { uploadsApi } from '../../lib/uploadsApi';
 import { useAuthStore } from '../../stores/authStore';
 import { RegistrationForm } from './RegistrationFlow';
-import { TeamSection } from './TeamSection';
 import { SubmissionSection } from './SubmissionSection';
+import { TeamSection } from './TeamSection';
 
 vi.mock('../../lib/hackathonsApi', () => ({
   hackathonsApi: {
@@ -256,6 +258,16 @@ describe('TeamSection', () => {
     expect(await screen.findByText('队伍已创建')).toBeInTheDocument();
   });
 
+  it('队伍名称为空时报行内错误且不调用建队接口', async () => {
+    renderWithProviders(<TeamSection hackathonId="h1" maxTeamSize={4} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /创建队伍/ }));
+    fireEvent.submit(screen.getByRole('button', { name: '确认创建' }).closest('form')!);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('请填写队伍名称');
+    expect(hackathonsApi.createTeam).not.toHaveBeenCalled();
+  });
+
   it('加入未满员队伍，满员队伍按钮禁用', async () => {
     vi.mocked(hackathonsApi.getTeams).mockResolvedValue([
       { id: 't1', hackathonId: 'h1', name: 'Alpha', memberCount: 1, captainId: 'u2', createdAt: PAST },
@@ -270,6 +282,29 @@ describe('TeamSection', () => {
     fireEvent.click(screen.getByRole('button', { name: '加入' }));
     await waitFor(() => expect(hackathonsApi.joinTeam).toHaveBeenCalledWith('h1', 't1'));
     expect(await screen.findByText('已加入队伍')).toBeInTheDocument();
+  });
+
+  it('退出队伍需要二次确认，确认后调用 leaveTeam', async () => {
+    vi.mocked(hackathonsApi.getTeams).mockResolvedValue([
+      {
+        id: 't1',
+        hackathonId: 'h1',
+        name: 'Alpha',
+        memberCount: 2,
+        captainId: 'u2',
+        createdAt: PAST,
+        members: [{ id: 'm1', teamId: 't1', userId: 'u1', role: 'member' }],
+      },
+    ] as never);
+    vi.mocked(hackathonsApi.leaveTeam).mockResolvedValue({ message: 'ok' });
+    renderWithProviders(<TeamSection hackathonId="h1" maxTeamSize={4} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: '退出队伍' }));
+    expect(hackathonsApi.leaveTeam).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: '确认退出' }));
+    await waitFor(() => expect(hackathonsApi.leaveTeam).toHaveBeenCalledWith('h1', 't1'));
+    expect(await screen.findByText('已退出队伍')).toBeInTheDocument();
   });
 });
 
@@ -313,5 +348,65 @@ describe('SubmissionSection', () => {
     expect(screen.queryByRole('button', { name: /新建草稿/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /编辑/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /提交作品/ })).toBeNull();
+  });
+
+  it('用户属于队伍时新建作品自动附带 teamId', async () => {
+    vi.mocked(hackathonsApi.getTeams).mockResolvedValue([
+      {
+        id: 't1',
+        hackathonId: 'h1',
+        name: 'Alpha',
+        captainId: 'u2',
+        createdAt: PAST,
+        members: [{ id: 'm1', teamId: 't1', userId: 'u1', role: 'member' }],
+      },
+    ] as never);
+    vi.mocked(hackathonsApi.createSubmission).mockResolvedValue({} as never);
+    renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} />);
+
+    expect(await screen.findByText('还没有作品草稿。')).toBeInTheDocument();
+    await waitFor(() => expect(hackathonsApi.getTeams).toHaveBeenCalledWith('h1'));
+
+    fireEvent.click(screen.getByRole('button', { name: /新建草稿/ }));
+    fireEvent.change(screen.getByLabelText(/作品标题/), { target: { value: 'Team Demo' } });
+    fireEvent.change(screen.getByLabelText(/作品介绍/), { target: { value: 'Team desc' } });
+    fireEvent.submit(screen.getByRole('button', { name: '保存草稿' }).closest('form')!);
+
+    await waitFor(() =>
+      expect(hackathonsApi.createSubmission).toHaveBeenCalledWith(
+        'h1',
+        expect.objectContaining({ title: 'Team Demo', description: 'Team desc', teamId: 't1' }),
+      ),
+    );
+  });
+
+  it('评审中与获奖状态展示对应中文徽章并隐藏编辑按钮', async () => {
+    vi.mocked(hackathonsApi.getMySubmissions).mockResolvedValue([
+      {
+        id: 's1',
+        hackathonId: 'h1',
+        title: 'Under Review Work',
+        description: 'desc 1',
+        status: 'under_review',
+        createdAt: PAST,
+        updatedAt: PAST,
+      },
+      {
+        id: 's2',
+        hackathonId: 'h1',
+        title: 'Winning Work',
+        description: 'desc 2',
+        status: 'winner',
+        createdAt: PAST,
+        updatedAt: PAST,
+      },
+    ] as never);
+    renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} />);
+
+    expect(await screen.findByText('Under Review Work')).toBeInTheDocument();
+    expect(screen.getByText('Winning Work')).toBeInTheDocument();
+    expect(screen.getByText('评审中')).toBeInTheDocument();
+    expect(screen.getByText('获奖')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /编辑/ })).toBeNull();
   });
 });

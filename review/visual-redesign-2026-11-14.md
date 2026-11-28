@@ -40,7 +40,7 @@
 
 截图证据:暗色下顶部导航已是深色,正文仍是浅米色 —— 视觉撕裂。
 
-历史:`review/audit-mobile-darkmode-result.md:39` 早已记录「admin 完全没有 dark: 变体」,**但从未修**。
+历史:`review/archive/audit-mobile-darkmode-result.md:39` 早已记录「admin 完全没有 dark: 变体」,**但从未修**。
 
 ### 2.2 Hero 主标题下划线切穿中文字身
 

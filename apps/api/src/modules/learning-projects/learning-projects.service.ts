@@ -22,11 +22,19 @@ import {
 import { createHash } from 'crypto';
 import { isUUID } from 'class-validator';
 import {
+  DEFAULT_LEARNING_PREFERENCES,
+  LEARNING_DEPTHS,
+  LEARNING_EXPLANATION_STYLES,
+  LEARNING_GOAL_TYPES,
+  LEARNING_LANGUAGES,
+} from '@secondplanet/shared-types';
+import {
   ProjectAccessPolicyService,
   ProjectPrincipal,
 } from '../../common/project-access/project-access-policy.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ContentSafetyPolicyService } from '../../common/content-safety/content-safety-policy.service';
+import { EnrollmentGrantsService } from '../../common/enrollment-grants/enrollment-grants.service';
 import { recordPersonalLearningEvent } from '../../common/personal-learning-telemetry';
 import { AiJobQueue } from '../ai-jobs/ai-job-queue';
 import { AiBudgetService } from '../ai-budget/ai-budget.service';
@@ -76,6 +84,7 @@ export class LearningProjectsService {
     private readonly budget: AiBudgetService,
     private readonly config: ConfigService,
     private readonly contentSafety: ContentSafetyPolicyService,
+    private readonly enrollmentGrants: EnrollmentGrantsService,
   ) {}
 
   async create(
@@ -143,6 +152,14 @@ export class LearningProjectsService {
             courseId: course.id,
             source: 'direct',
           },
+        });
+
+        // P0-1: AI 自建课的报名同样记一条 direct 授权, 保持授权账本完整
+        await this.enrollmentGrants.grant(tx, {
+          userId,
+          targetType: 'course',
+          targetId: course.id,
+          source: 'direct',
         });
 
         const job = await tx.aiGenerationJob.create({
@@ -1113,26 +1130,42 @@ export class LearningProjectsService {
     };
   }
 
+  /**
+   * 入参 preferences → 归一化。缺省值来自 @secondplanet/shared-types 的
+   * DEFAULT_LEARNING_PREFERENCES (唯一事实源), 本文件不再硬编码第三份。
+   */
   private normalizePreferences(dto: CreateLearningProjectDto): NormalizedLearningPreferences {
     return {
-      explanationStyle: dto.preferences?.explanationStyle ?? 'balanced',
-      depth: dto.preferences?.depth ?? 'standard',
-      goalType: dto.goalType ?? dto.preferences?.goalType ?? 'systematic',
-      language: dto.preferences?.language ?? 'zh-CN',
-      includeMath: dto.preferences?.includeMath ?? true,
-      includeCode: dto.preferences?.includeCode ?? true,
+      explanationStyle: dto.preferences?.explanationStyle ?? DEFAULT_LEARNING_PREFERENCES.explanationStyle,
+      depth: dto.preferences?.depth ?? DEFAULT_LEARNING_PREFERENCES.depth,
+      goalType: dto.goalType ?? dto.preferences?.goalType ?? DEFAULT_LEARNING_PREFERENCES.goalType,
+      language: dto.preferences?.language ?? DEFAULT_LEARNING_PREFERENCES.language,
+      includeMath: dto.preferences?.includeMath ?? DEFAULT_LEARNING_PREFERENCES.includeMath,
+      includeCode: dto.preferences?.includeCode ?? DEFAULT_LEARNING_PREFERENCES.includeCode,
     };
   }
 
+  /**
+   * 库里已存的 preferences JSON → 归一化。枚举取值同样来自 shared-types,
+   * 非法值回落到缺省值 (与写入路径一致)。
+   */
   private normalizeStoredPreferences(value: Prisma.JsonValue | null): NormalizedLearningPreferences {
     const record = this.jsonRecord(value);
     return {
-      explanationStyle: this.oneOf(record?.explanationStyle, ['balanced', 'simple', 'technical', 'practical']) ?? 'balanced',
-      depth: this.oneOf(record?.depth, ['introductory', 'standard', 'deep']) ?? 'standard',
-      goalType: this.oneOf(record?.goalType, ['quick_understanding', 'systematic', 'project', 'exam']) ?? 'systematic',
-      language: this.oneOf(record?.language, ['zh-CN', 'en']) ?? 'zh-CN',
-      includeMath: typeof record?.includeMath === 'boolean' ? record.includeMath : true,
-      includeCode: typeof record?.includeCode === 'boolean' ? record.includeCode : true,
+      explanationStyle: this.oneOf(record?.explanationStyle, LEARNING_EXPLANATION_STYLES)
+        ?? DEFAULT_LEARNING_PREFERENCES.explanationStyle,
+      depth: this.oneOf(record?.depth, LEARNING_DEPTHS)
+        ?? DEFAULT_LEARNING_PREFERENCES.depth,
+      goalType: this.oneOf(record?.goalType, LEARNING_GOAL_TYPES)
+        ?? DEFAULT_LEARNING_PREFERENCES.goalType,
+      language: this.oneOf(record?.language, LEARNING_LANGUAGES)
+        ?? DEFAULT_LEARNING_PREFERENCES.language,
+      includeMath: typeof record?.includeMath === 'boolean'
+        ? record.includeMath
+        : DEFAULT_LEARNING_PREFERENCES.includeMath,
+      includeCode: typeof record?.includeCode === 'boolean'
+        ? record.includeCode
+        : DEFAULT_LEARNING_PREFERENCES.includeCode,
     };
   }
 

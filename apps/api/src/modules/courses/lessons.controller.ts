@@ -52,7 +52,7 @@ export class LessonsController {
     return this.prisma.lesson.findMany({
       where: { chapterId, deletedAt: null },
       orderBy: { orderIndex: 'asc' },
-      include: { resources: true },
+      include: { resources: { where: { deletedAt: null } } },
     });
   }
 

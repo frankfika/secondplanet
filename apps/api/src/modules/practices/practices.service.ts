@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { BadgesService } from '../badges/badges.service';
 import { CreatePracticeProjectDto, UpdatePracticeProjectDto, CompletePracticeDto } from './practices.dto';
@@ -7,6 +7,8 @@ import { CourseAccessPolicyService } from '../../common/course-access/course-acc
 
 @Injectable()
 export class PracticesService {
+  private readonly logger = new Logger(PracticesService.name);
+
   constructor(
     private prisma: PrismaService,
     private readonly badgesService: BadgesService,
@@ -63,7 +65,7 @@ export class PracticesService {
       },
     });
 
-    if (!project) {
+    if (!project || !project.isActive) {
       throw new NotFoundException('Practice project not found');
     }
     this.courseAccess.assertCanView(project.course);
@@ -125,11 +127,11 @@ export class PracticesService {
   }
 
   // 获取用户的实践进度
-  async getUserProgress(userId: string, courseId?: string) {
+  async getUserProgress(userId: string, courseId?: string, role?: UserRole) {
     const where: any = { userId };
 
     if (courseId) {
-      await this.assertCourseAccess(userId, courseId);
+      await this.assertCourseAccess(userId, courseId, role);
       where.project = { courseId };
     }
 
@@ -148,6 +150,7 @@ export class PracticesService {
         },
       },
       orderBy: { startedAt: 'desc' },
+      take: 200,
     });
   }
 
@@ -231,7 +234,16 @@ export class PracticesService {
     });
 
     if (!wasAlreadyCompleted && course.origin !== CourseOrigin.ai_personal) {
-      this.badgesService.checkAndAward(userId).catch(() => undefined);
+      // 徽章/积分发放是 fire-and-forget, 但**不能静默吞异常** ——
+      // 否则徽章永久丢失且没有任何线索 (P1-3 2026-11-27)。
+      this.badgesService
+        .checkAndAward(userId)
+        .catch((error: unknown) => {
+          this.logger.error(
+            `badge/point award failed after practice completion (user=${userId} project=${projectId})`,
+            error instanceof Error ? error.stack : String(error),
+          );
+        });
     }
 
     return updated;

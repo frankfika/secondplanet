@@ -9,6 +9,7 @@ import { HackathonPosterTicket } from './HackathonPosterTicket';
 import { useI18n } from '../../lib/cms';
 import { Tabs } from '../../components/ui/Tabs';
 import { SearchInput } from '../../components/ui/SearchInput';
+import { QueryErrorState } from '../../components/QueryErrorState';
 import { usePagination } from '../../hooks/usePagination';
 
 type SimpleFilter = 'open' | 'past';
@@ -31,7 +32,7 @@ export function HackathonListPage() {
   const [activeTab, setActiveTab] = useState<SimpleFilter>('open');
   const { t } = useI18n();
 
-  const { data: hackathons, isLoading } = useQuery({
+  const { data: hackathons, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['hackathons', search],
     queryFn: async () => {
       const params: { search?: string } = {};
@@ -158,7 +159,9 @@ export function HackathonListPage() {
 
       <section className="pt-8 pb-16">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          {isLoading ? (
+          {isError ? (
+            <QueryErrorState error={error} onRetry={refetch} />
+          ) : isLoading ? (
             <div className="py-24 text-center text-neutral-600 text-sm">{t('common.loading', '加载中...')}</div>
           ) : pagination.pageItems.length ? (
             <>
@@ -204,7 +207,7 @@ export function HackathonListPage() {
                   setSearch('');
                   setActiveTab('open');
                 }}
-                className="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-brand-700 hover:underline"
+                className="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-brand-900 hover:underline"
               >
                 清除筛选 <ArrowRight className="w-4 h-4" />
               </button>

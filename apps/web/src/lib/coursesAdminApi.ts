@@ -57,10 +57,6 @@ export interface Chapter {
   lessons: ChapterLesson[];
 }
 
-export interface CourseChapterList {
-  chapters: Chapter[];
-}
-
 export const coursesAdminApi = {
   // ── 章节 ─────────────────────────────────────────────────────────────
   listChapters: async (courseId: string): Promise<Chapter[]> => {

@@ -194,5 +194,3 @@ export const UPLOAD_SCOPES: Record<UploadScope, ScopeConfig> = {
   },
 };
 
-export const DEFAULT_UPLOAD_MAX_SIZE_MB = 500; // 全局上限 (按 scope 收紧)
-export const UPLOAD_SIGN_TTL_SEC_DEFAULT = 15 * 60;

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { parseLimit, parsePage } from '../../common/pagination';
 
 export interface AuditLogParams {
   userId?: string;
@@ -88,12 +89,20 @@ export class AuditLogService {
     page?: number;
     limit?: number;
   }) {
-    const page = Math.max(1, params.page ?? 1);
-    const limit = Math.min(100, Math.max(1, params.limit ?? 20));
+    const page = parsePage(params.page, 1);
+    const limit = parseLimit(params.limit, 20);
     const skip = (page - 1) * limit;
     const where: any = {};
     if (params.userId) where.userId = params.userId;
-    if (params.entity) where.entity = params.entity;
+    if (params.entity) {
+      const entity = params.entity.trim();
+      if (entity) {
+        const lower = entity.toLowerCase();
+        const capitalized = lower.charAt(0).toUpperCase() + lower.slice(1);
+        const variants = [...new Set([entity, lower, capitalized])];
+        where.entity = variants.length === 1 ? variants[0] : { in: variants };
+      }
+    }
     if (params.action) where.action = params.action;
     if (params.relatedUserId) {
       where.OR = [

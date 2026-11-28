@@ -100,10 +100,6 @@ export function useI18n(locale: string = 'zh-CN') {
   };
 }
 
-export function createT(map: Record<string, string> | undefined) {
-  return (key: string, uiFallback?: string) => map?.[key] ?? uiFallback ?? key;
-}
-
 export function pickLocalized(value: unknown, locale: string = 'zh-CN', fallback?: string): string {
   if (value == null) return fallback ?? '';
   if (typeof value === 'string') return value;

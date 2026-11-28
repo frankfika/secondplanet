@@ -1,7 +1,7 @@
 # AICourse CMS 化重构 — 设计契约 (2026-07-21)
 
 > **目的**: 把所有 UI 硬编码（文案 / 列表 / enum label / 业务规则）迁到后台可配置
-> **范围**: 3 张审计报告 (cms-audit-marketing.md / cms-audit-lists.md / cms-audit-labels.md) 列出的所有 P0/P1 项
+> **范围**: 3 张审计报告 (`review/archive/cms-audit-marketing.md` / `review/archive/cms-audit-lists.md` / `review/archive/cms-audit-labels.md`) 列出的所有 P0/P1 项
 > **执行**: 3 个 sub-agent 并行 (backend / 基础前端 / 内容前端) + owner 集成
 
 ---

@@ -1,6 +1,8 @@
 # AI 自建课程 MVP 详细开发计划
 
-> 状态：待实施
+> 状态：已实施（v1.7.0 起），当前版本 v1.11.0
+>
+> 落地现状与功能说明见 [docs/features/ai-course-generation.md](features/ai-course-generation.md)（API 侧 `apps/api/src/modules/ai-course-generation`、`ai-jobs`、`ai-operations`）。
 >
 > 目标版本：建议 `v1.7.0`，不要与现有 `v1.6.0` 的 RAG/流式助教收口混成一个不可回滚的大提交
 >

@@ -270,7 +270,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
  * 行为:
  *   - isAuthenticating: 显示 Skeleton,不闪跳 login
  *   - !user: 跳 /auth/login?from=<current>
- *   - requireAdmin && role !== admin: 跳 /
+ *   - requireAdmin && role !== admin: 跳 /403 ( ForbiddenPage,给出明确权限提示 )
  */
 export function AuthGuard({
   children,
@@ -307,7 +307,8 @@ export function AuthGuard({
   }
 
   if (requireAdmin && user.role !== 'admin') {
-    return <Navigate to="/" replace />;
+    // 静默跳 "/" 会让用户以为"页面没了" —— 改为跳已有的 403 页,明确告知权限不足。
+    return <Navigate to="/403" replace />;
   }
 
   return <>{children}</>;

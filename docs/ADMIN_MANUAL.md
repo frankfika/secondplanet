@@ -1,9 +1,10 @@
 # SecondPlanet 管理员手册
 
-> 给 admin / super_admin 角色使用的后台操作指南。覆盖课程 / 学位 / 用户 / 黑客松 / 徽章 / 企业咨询 / 看板 / 审核 全部后台模块。
+> 给 `admin` 角色使用的后台操作指南。覆盖全部 12 个后台管理页面（看板 / 课程 / 讲师 / 学位 / 用户 / 黑客松 / 企业咨询 / 徽章 / 评价 / 审计 / AI 运维 / 系统设置）。
 >
-> 适用版本：v1.7.x
-> 角色要求:`admin` 或 `super_admin`(只能 `super_admin` 创建新 admin)
+> **适用版本**：v1.11.0 · 2026-11-28
+> **角色要求**：`admin`（数据库里目前只有 `student` / `instructor` / `admin` 三个角色，**没有 `super_admin`**，见 §1）
+> **功能域规格**：[`docs/features/README.md`](./features/README.md)（含 [`admin-console.md`](./features/admin-console.md)）｜ **用户旅程**：[`docs/user-journeys/README.md`](./user-journeys/README.md)
 
 ---
 
@@ -18,11 +19,15 @@
 7. [黑客松管理](#7-黑客松管理)
 8. [徽章管理](#8-徽章管理)
 9. [企业咨询 (Enterprise Inquiries)](#9-企业咨询-enterprise-inquiries)
-10. [审计日志(规划中)](#10-审计日志规划中)
-11. [系统设置(规划中)](#11-系统设置规划中)
-12. [审核工作流](#12-审核工作流)
-13. [数据导入 / 导出](#13-数据导入--导出)
-14. [常见任务清单](#14-常见任务清单)
+10. [评价管理 (Admin Reviews)](#10-评价管理admin-reviews-v110-新增)
+11. [审计日志 (Audit Logs)](#11-审计日志audit-logs-v110-新增)
+12. [系统设置](#12-系统设置)
+13. [审核工作流](#13-审核工作流)
+14. [数据导入 / 导出](#14-数据导入-导出)
+15. [常见任务清单](#15-常见任务清单)
+
+> 功能域规格总索引见 [`docs/features/README.md`](./features/README.md)（管理后台详见 [`docs/features/admin-console.md`](./features/admin-console.md)）；
+> 按角色的端到端路径（含断点与缺口）见 [`docs/user-journeys/README.md`](./user-journeys/README.md)。
 
 ---
 
@@ -31,8 +36,8 @@
 | 角色 (enum) | 描述 | 权限范围 |
 |------|------|----------|
 | `student` | 默认角色 (DB 枚举值,前端展示为「学员」) | 前台全部功能,无后台 |
-| `instructor` | 讲师 (DB 枚举值,可创建/管理自己课程) | 前台 + 自有课程管理 (UI 在 P2+) |
-| `admin` | 运营 / 内容编辑 | 后台 7 个模块(无系统设置) |
+| `instructor` | 讲师 (DB 枚举值,展示在公开讲师墙) | 与 `student` 相同的前台权限（暂无讲师自助管理端） |
+| `admin` | 平台管理员 | 后台全部 12 个页面（含 AI 配置与系统设置）与对应管理 API |
 
 > ⚠️ **Schema 实际只有 3 个 role**:`student` / `instructor` / `admin`(`prisma/schema.prisma` `enum UserRole`)。
 > 文档之前提到的 `super_admin` / `user` 是早期设计草稿,代码中**不存在**这两个角色。
@@ -44,10 +49,11 @@
 
 ### 1.1 创建 admin
 
-当前无 UI,需直接改 DB:
+**已有 UI**:进 `/admin/users` → 点目标用户行的 **「详情」** → 右侧抽屉「角色」下拉 → 选 `admin` → 保存(见 §6.3)。所有 admin 可见,没有 super_admin 区分。
 
-```bash
-# TODO: AdminUsersPage 加 "变更角色" 下拉(P2+ 才有 UI)
+如需脚本批量处理,仍可直接改 DB:
+
+```sql
 UPDATE users SET role = 'admin' WHERE email = '<email>';
 ```
 
@@ -56,9 +62,9 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 | 模块 | student | instructor | admin |
 |------|:-------:|:----------:|:-----:|
 | 前台学习 | ✓ | ✓ | ✓ |
-| 自有课程管理 | ✗ | ✓ (P2+) | ✓ |
-| 后台 /admin/* | ✗ | ✗ | ✓ |
-| 修改平台配置 | ✗ | ✗ | ✗ (P2+ 加 super_admin 才放开) |
+| 讲师墙展示 | ✗ | ✓（由后台配置） | ✓ |
+| 后台 `/admin/*`（12 页全部） | ✗ | ✗ | ✓ |
+| 修改平台配置（`/admin/ai`、`/admin/settings`） | ✗ | ✗ | ✓ |
 
 ---
 
@@ -73,29 +79,32 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 
 未登录或角色不够:
 
-- 未登录 → 重定向到 `/auth/login`
-- 非 admin → 重定向到 `/` (首页)
-- admin 但不是 super_admin 访问 super_admin 专属页 → 重定向到 `/admin/dashboard`
+- 未登录 → 重定向到 `/auth/login?from=...`
+- 非 `admin` → 重定向到 `/403`（权限不足页面）
+- 若账号标记 `passwordResetRequired=true` → 强制跳转到 `/dashboard/settings/bindings?change-password=required`
 
-实现见 `router.tsx` 的 `ProtectedRoute` 组件 + `requireAdmin` 参数。
+实现见 `apps/web/src/lib/auth/AuthProvider.tsx` 的 `AuthGuard` 组件（`requireAdmin` 参数）与 `apps/web/src/router.tsx`。API 层由 `JwtAuthGuard` + `RolesGuard`（fail-closed）独立校验 `@Roles(UserRole.admin)`。
 
 ### 2.3 侧栏导航
 
-`AdminLayout` 侧栏 nav,顺序按 mock 调整:
+`AdminLayout` 侧栏 nav(实际配置见 `apps/web/src/features/admin/AdminLayout.tsx`):
 
 ```
-📊  看板       /admin/dashboard
-📚  课程       /admin/courses
-🎓  学位       /admin/degrees
-👥  用户       /admin/users
-🏆  黑客松     /admin/hackathons
-🏢  企业       /admin/enterprise
-🎖  徽章       /admin/badges
-📜  审计日志   [即将推出]
-⚙️  系统设置   [即将推出]
+📊  数据看板     /admin/dashboard
+📚  课程管理     /admin/courses
+🎤  讲师管理     /admin/instructors
+🎓  学习路径     /admin/degrees
+👥  用户管理     /admin/users
+🚀  黑客松管理   /admin/hackathons
+🏢  企业咨询     /admin/enterprise
+🎖  徽章管理     /admin/badges
+⭐  评价管理     /admin/reviews
+📜  审计日志     /admin/audit
+🤖  AI 配置     /admin/ai
+⚙️  系统设置     /admin/settings
 ```
 
-> 「即将推出」2 项目前不可点(后续 P2)。
+> 侧栏 12 项**全部已上线且可点**。早期版本把「审计日志 / 系统设置」标成「即将推出」,该说法已过期。
 
 ---
 
@@ -164,11 +173,11 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 
 ### 4.2 新建课程
 
-点 **「+ 新建课程」** → 跳编辑模式 `?tab=info` → 见 §4.3 5 tab。
+点 **「+ 新建课程」** → 跳编辑模式 `?tab=info` → 见 §4.3 6 tab。
 
-### 4.3 编辑模式 5 tab
+### 4.3 编辑模式 6 tab
 
-`/admin/courses?tab=...&id=<id>` 路由,5 tab 切换:
+`/admin/courses?tab=...&id=<id>` 路由,6 tab 切换:info / instructors / chapters / practices / pricing / publish。
 
 #### Tab 1:info — 基本信息
 
@@ -181,7 +190,15 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 - 试看链接(YouTube / Bilibili 嵌入 URL)
 - 封面图(上传 / 粘贴 URL)
 
-#### Tab 2:chapters — 章节大纲
+#### Tab 2:instructors — 讲师挂载
+
+把已有讲师挂到这门课上(v1.4.0 起的讲师体系):
+
+- 选讲师 + 角色(`instructor` 讲师 / `mentor` 导师)+ 是否主讲师
+- 可解绑已有挂载关系
+- 后端:`GET /api/v1/admin/courses/:courseId/instructors` · `POST /api/v1/admin/courses/:courseId/instructors` · `DELETE /api/v1/admin/courses/:courseId/instructors/:linkId`
+
+#### Tab 3:chapters — 章节大纲
 
 左侧 **Chapter → Lesson** 树:
 - 增 / 删 / 拖拽排序
@@ -199,11 +216,19 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 
 > v1.3.0 整合:章节树一次拉取返回 lesson.resources(无需单独 query)。
 
-#### Tab 3:pricing — 价格(原 Tab 4)
+#### Tab 4:practices — 实践项目
+
+给这门课配置实践项目(学员在课程内完成并提交):
+
+- 字段:标题 / 描述 / 项目 URL / 难度 / 预计耗时 / 项目类型 / 排序 / 标签
+- 支持增删改;列表走 `GET /api/v1/practices/admin/courses/:courseId`,增删改走 `POST /api/v1/practices` · `PATCH/DELETE /api/v1/practices/:id`
+- 学员完成与评测见 [`docs/features/learning-workspace.md`](./features/learning-workspace.md)
+
+#### Tab 5:pricing — 价格 / 试看
 
 3 选 1 radio card:免费 / 买断 / 订阅,接 PATCH `/api/v1/courses/:id`。
 
-#### Tab 4:publish — 发布(原 Tab 5)
+#### Tab 6:publish — 发布设置
 
 - 状态 switch:草稿 ↔ 已发布 ↔ 已下架
 - 发布时间 picker(可预设未来自动发布)
@@ -258,9 +283,17 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 
 ### 4.6 删除
 
-- 软删除:从列表隐藏,数据库保留
-- 硬删除:从数据库彻底删除(需 super_admin + 二次确认)
-- **注意**:已有人报名的课程**不能硬删**,会先弹警告
+- **物理删除**:`DELETE /api/v1/courses/:id`(任何 admin 都可,不需要 super_admin)
+- **已有报名或订单的课程不允许删除**——后端直接拒绝并提示改归档(`status=archived`)
+- 没有软删通道:要「下架」请把状态切到「已下架」(archived),学员的学习数据保留
+- 删除前请确认,删除后课程内容与关联资源不可恢复
+
+### 4.7 讲师管理 (`/admin/instructors`)
+
+侧栏 **「讲师管理」**（`/admin/instructors`）独立管理讲师墙与专长：
+- **讲师 CRUD**：创建、编辑、发布/草稿状态切换与删除（仅 `published` 讲师展示在 `/instructors` 公开讲师墙，按 `orderIndex` 排序）
+- **专长管理（Expertises）**：维护技能标签（如 Rust / RAG / Agent），对应公开页 `/instructors?expertise=...` 筛选
+- **课程挂载**：也可在课程编辑「讲师挂载」tab（`instructors`）把讲师关联到具体课程
 
 ---
 
@@ -323,7 +356,7 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 - 头像
 - 邮箱
 - 昵称
-- 角色(user / admin / super_admin)
+- 角色(student / instructor / admin)
 - 注册时间
 - 最后登录
 - 学习时长(累计)
@@ -343,8 +376,8 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 - **订单**:最近 10 笔(订单号 / 类型 / 金额 / 状态 chip)
 - **证书**:最近 10 张(标题 / 编号 / 颁发日期)
 - **积分**:当前积分 + 最近 10 笔流水(delta 正负色)
-- **授权课程**:点按钮展开输入,逗号分隔课程 ID,批量授权
-- **活动日志**:Phase 2+ 接 audit-log 读 API
+- **授权课程与学位**：点按钮展开输入或选择，支持批量授权课程（`grant-course`）与开通学位（`grant-degree`）
+- **活动日志**：最近 10 条该用户相关的审计日志（走 `GET /api/v1/audit-logs?relatedUserId=...`）
 
 后端 `GET /api/v1/users/:id` 已扩展,一次返回 enrollments / orders / certificates / pointTransactions / _count 全部数据(避免 N+1)。
 
@@ -357,34 +390,37 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 
 切换通过 `PATCH /api/v1/users/:id { role }`,**不立即踢出该用户的会话**(refresh token 仍有效,只有重新登录或手动 logout 才失效)。如需强制踢,可在「重置密码」后让用户下次登录。
 
-### 6.4 封号
+### 6.4 停用 / 恢复账号
 
-> ⚠️ **Phase 2+ 实现**(schema 暂不支持 `banned` 字段)。当前抽屉显示「封号功能 Phase 2+」提示。
-> 临时方案:用「修改角色」把用户降为 `student` 限制后台访问,或「重置密码」强制其改密。
+**已上线**,抽屉里就是「停用」/「恢复」:
 
-### 6.5 手动授权课程
+- 停用:`DELETE /api/v1/users/:id` — 软删(写 `deletedAt`),**同时吊销该用户的全部登录会话**(清 refresh token),但保留历史报名 / 订单 / 证书 / 审计记录
+- 恢复:`POST /api/v1/users/:id/restore` — 清掉 `deletedAt` 恢复访问
+- 用户列表可按「正常 / 已停用 / 全部」筛选
+- 停用 admin 账号会被拒(不能停用最后一个在任 admin)
 
-抽屉「授权课程」section:
-- 点「授权新课程」按钮 → 展开输入框
-- 输入课程 ID(逗号分隔,批量)
-- 「确认授权」→ `POST /api/v1/users/:id/grant-course` → 写入 enrollments 表 → 用户立即可学
-- 失败:用户已是 admin 报「Email already registered」类冲突
+> 这就是当前的「封号」能力:走软删 + 会话失效,不是单独的 `banned` 字段。
 
-> 用于客服补偿(用户付款失败但已扣款)或合作方免费送课。
+### 6.5 手动授权课程与开通学位
+
+抽屉 **「授权课程与学位」** section：
+- **授权课程**：输入课程 ID（逗号分隔批量）→ `POST /api/v1/users/:id/grant-course` → 写入 `EnrollmentGrant`（`source='direct'`）与 `enrollments` 表 → 用户立即可学
+- **开通学位**：选择学位 ID → `POST /api/v1/users/:id/grant-degree { degreeIds }` → 写入学位及旗下全部关联课程的 `direct` 授权与报名记录；若所有关联课程已完成，则检查并签发学位证书
+
+> 用于企业咨询人工成交后的开通、客服补偿或合作方免费授权；由 `EnrollmentGrant` 账本隔离，不会与订单来源互相覆盖。
 
 ### 6.6 重置密码
 
 抽屉顶部「重置密码」按钮:
-- 自动生成 16 位临时密码(crypto.getRandomValues)
-- 调 `PATCH /api/v1/users/:id { passwordResetRequired: true, password: temp }`
-- toast 显示「临时密码:xxxx(请复制告知用户,刷新页面后消失)」15 秒
+- 后端生成临时密码,调 `POST /api/v1/users/:id/reset-password`,返回 `{ temporaryPassword }`
+- toast 显示「临时密码:xxxx(请复制告知用户,刷新页面后消失)」,刷新后不再可见
 - 用户下次登录会强制改密码
 
 ### 6.7 删除用户
 
-- 软删除:封号 + 隐藏(可恢复)
-- 硬删除:彻底删(需 super_admin + 二次确认 + 输「确认删除」)
-- **注意**:硬删会**联动删除**所有 enrollments / orders / certificates(数据脱敏保留 90 天审计)
+- **软删 / 停用**(当前唯一实现):`DELETE /api/v1/users/:id` — 写 `deletedAt` + 吊销会话,从列表隐藏,可恢复(见 §6.4)
+- **没有物理删除入口**:物理删会级联清掉 enrollments / orders / certificates 等十几张外键表,数据不可逆,所以后台不提供
+- 也不能停用当前登录账号自己,也不能停用最后一个在任 admin
 
 ---
 
@@ -404,47 +440,43 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 - 奖金池
 - 操作
 
-### 7.2 创建黑客松
+### 7.2 创建与 7 页签工作区
 
-- 基本信息:标题 / 描述 / 封面 / 规则(markdown)
-- 时间:报名开始 / 报名截止 / 比赛开始 / 比赛结束 / 评审截止
-- 队伍:min / max 人数
-- 地点:线上 / 线下(线下需填详细地址)
-- 奖品:分级奖金 + 赞助商奖品(JSON 数组)
-- 评审标准:多维度 + 权重
+`/admin/hackathons`（及 `/admin/hackathons/:id`）提供 7 个编辑页签（`basic` / `registration` / `registrations` / `invitations` / `sponsors` / `judges` / `submissions`）：
+
+- **basic（基础信息）**：标题 / 标语 / 描述 / 横竖版海报 / 规则 / 交付要求 / 奖品 / 起止与截止时间 / 队伍 min-max 人数 / 地点 / 报名模式（站内 `internal` 或外链 `external`）
+- **registration（报名表）**：自定义报名表字段编排（`text` / `textarea` / `select` / `multiselect` / `number` / `url` / 私有 `file`）
+- **registrations（报名审核）**：查看报名回答与私有附件，审核流转 `pending` / `approved` / `waitlisted` / `rejected`（含审核备注与审计日志）
+- **invitations（人员邀请）**：开启/配置活动邀请及邀请积分奖励上限，查看邀请明细
+- **sponsors（赞助商）**：赞助商分级与展示管理
+- **judges（评委）**：`JudgesPanel`，接入 `GET/POST/PATCH/DELETE /api/v1/hackathons/:id/judges` 管理活动评委名单
+- **submissions（作品/评审）**：`SubmissionsPanel`，查看全部参赛作品与私有附件，并执行打分与定档
 
 ### 7.3 状态机
 
 ```
-draft → upcoming(报名中) → active(进行中) → judging(评审中) → finished(已结束)
+upcoming(报名中) → active(进行中) → judging(评审中，对外归一为已结束) → finished(已结束)
                                   ↓
-                              cancelled(取消,可从任何状态)
+                              cancelled(取消，可从任何状态；取消会将报名审核重置为 pending)
 ```
 
-- 状态切换有定时器(到时间自动切)
-- 也可手动强制切换(立即生效)
+- 对外状态按起止时间推导（库内 `judging` 对外折叠呈现为 `finished`）
+- 也可在后台手动切换状态
 
 ### 7.4 评审
 
-`/admin/hackathons/:id/judging` — 评审模式:
+后台「作品/评审」页签（`SubmissionsPanel`）已接入 `POST /api/v1/hackathons/:id/submissions/:submissionId/judge`（后端权限允许 `admin` 或该活动已注册的评委）：
 
-- 左侧:参赛作品列表(按提交时间倒序)
-- 中间:作品详情(仓库 / 演示 / 视频 / 描述)
-- 右侧:评分表(各维度 0-100 分 + 评语)
-
-评审进度:
-- 未评分 / 已评分 / 锁分
-- 多人评审取平均 / 加权(取决于比赛配置)
+- 打分（0–100）+ 评语 + 定档（`under_review` / `shortlisted` / `winner` / `rejected`）
+- 判为 `winner` 时提交前二次确认，后端**自动为负责人及全体队员签发「黑客松证书」**（按 `(userId, type, refId)` 幂等）
+- 每次评审写入一条 `HACKATHON_SUBMISSION_JUDGE` 审计日志
 
 ### 7.5 公布结果
 
-`/admin/hackathons/:id/results`:
+**尚未交付**：系统里没有公开「公布结果」接口，前台列表/详情与后台均没有排名榜或领奖页（`/admin/hackathons/:id/results` 不存在）。
 
-- 排名(按总分)
-- 颁发证书:
-  - 冠军 / 亚军 / 季军 → 「黑客松证书-金/银/铜」
-  - 参与奖 → 「黑客松证书-参与」
-- 公布方式:站内公告 + 邮件 + (可选)公众号推送
+- 公开排名与获奖墙**当前无前端展示页**
+- 获奖证书在作品判为 `winner` 时**即时签发**，参赛者可在 `/dashboard/certificates` 查看并验证，或由组委会另行公告通知
 
 ---
 
@@ -603,17 +635,28 @@ BD 认领 → 状态「已联系」
 
 ---
 
-## 12. 系统设置(规划中)
+## 12. 系统设置(已上线)
 
-> 占位。Phase 2+ 上线,仅 super_admin 可见。
+入口:`/admin/settings` — 白标 / CMS 配置台,13 个 tab,全部直连后端 CMS 接口(`/api/v1/admin/cms/*` 与 `/api/v1/cms/*`),没有 mock。
 
-预计功能:
-- 平台名称 / Logo / 主题色
-- 邮件模板(SES 配置)
-- 支付通道配置(Stripe / 支付宝 / 微信)
-- 第三方 OAuth 凭据
-- 限流阈值
-- 维护模式开关
+| tab | 能改什么 |
+| --- | --- |
+| **全局设置** | `site_settings` / `app_settings` 键值对(站点名、Logo、主题色等),支持新增 / 改值 / 删除 |
+| **页面文案** | 各页面标题、副标题、按钮文案 |
+| **枚举** | 枚举值的多语言标签、颜色、图标、排序 |
+| **行业** | 行业标签配置 |
+| **学员故事** | 首页证言 / 学员故事 |
+| **企业方法** | 企业培训页的方法论文案 |
+| **快捷 Prompt** | 平台内置快捷提示词 |
+| **课程分类** | 课程分类配置 |
+| **热门搜索 / 关键词** | 搜索页热门词 |
+| **Auth Providers** | 登录方式的展示名 / 图标 / 是否启用 |
+| **导航 / Footer** | 顶部导航与页脚链接 |
+| **i18n 通用文案** | 通用多语言文案 |
+| **日期格式** | 日期展示格式 |
+
+> 源码零硬编码:改文案 / 枚举 / 导航 / 品牌色不用改代码。规格见 [`docs/features/white-label-cms.md`](./features/white-label-cms.md)。
+> 这里**没有支付通道配置**——当前没有接入任何真实支付通道,付费走「联系顾问购买」的人工路径。
 
 ---
 
@@ -624,12 +667,9 @@ BD 认领 → 状态「已联系」
 1. 草稿创建(从 URL 导入 / 手动)
 2. admin 填写完整信息
 3. admin 自审(看预览,跑一遍流程)
-4. 点「提交审核」→ 状态 `pending_review`
-5. super_admin 或指定 reviewer 审核
-6. 审核通过 → 状态 `published`,前台可见
-7. 审核拒绝 → 状态 `draft` + 拒因注释
+4. 切到 `publish` tab → 将状态切为 `published`（前台立即可见）
 
-> 当前版本:无显式 pending_review 状态,admin 自审通过后直接 publish。
+> 当前版本：没有单独的 `pending_review` 状态，所有 `admin` 自审后即可直接发布。
 
 ### 13.2 评论 / 评价审核
 
@@ -645,13 +685,11 @@ BD 认领 → 状态「已联系」
 
 ### 14.1 导出
 
-`/admin/users` 顶部「导出」:
-- CSV:用户表
-- JSON:含学习行为 / 订单(完整数据)
+**当前后台没有导出按钮**:`/admin/users` 顶部没有「导出」,订单也没有后台页面(`/admin/orders` 路由不存在)。
 
-`/admin/orders` 顶部「导出」:
-- CSV:订单表
-- 财务对账用
+需要数据时的替代做法:
+- 用户列表:调 `GET /api/v1/users`(admin 权限,支持按 role 过滤)
+- 订单:没有后台订单列表接口,`GET /api/v1/orders/:id` 只能查本人订单(他人订单一律 404),批量对账要走只读库查询
 
 ### 14.2 批量导入
 
@@ -684,51 +722,42 @@ BD 认领 → 状态「已联系」
 
 ### 15.3 用户反馈「付款成功但课程没开通」
 
-1. `/admin/orders` 搜订单号 / 邮箱
-2. 看订单状态:`paid` 但无 enrollment → 手动补:
-   ```bash
-   # TODO: admin 端 UI 按钮
-   # 直接 DB 补(临时)
-   INSERT INTO enrollments (user_id, course_id, created_at) VALUES (...);
-   ```
-3. 通知用户已开通
+1. 生产环境未开放自助支付（见 [`docs/features/payments-and-orders.md`](./features/payments-and-orders.md)）；正常购买路径是在 `/admin/enterprise` 跟进企业咨询工单后人工开通
+2. 如确需核对或补开：后台没有 `/admin/orders` 订单列表页，可让用户提供订单号，或在 `/admin/users` 抽屉查看该用户的「订单」记录
+3. 在 `/admin/users` 用户抽屉「授权课程与学位」直接使用 **「授权课程」**（`POST /api/v1/users/:id/grant-course`）或 **「开通学位」**（`POST /api/v1/users/:id/grant-degree`）发放 `direct` 授权
+4. 通知用户已开通
 
 ### 15.4 黑客松时间要改
 
-1. `/admin/hackathons/:id/edit`
-2. 改时间 → 强制重新发通知给已报名团队
-3. 站内公告 + 邮件
+1. 在 `/admin/hackathons` 打开对应黑客松的 `basic` 页签修改时间并保存
+2. 在详情或公告入口向已报名团队发布时间变更通知
 
 ### 15.5 撤下违规课程
 
-1. `/admin/courses/:id/edit`
-2. publish tab → 状态切「下架」
-3. 写撤下原因(用户可见)
-4. 已报名学员不退款,但保留学习访问(直到课程正常结束)
-5. 通知学员邮件
+1. 在 `/admin/courses` 打开对应课程的 `publish` tab → 状态切为「已下架」（`archived`）
+2. 已有报名学员保留既有授权记录（仅隐藏公开列表/新报名入口）
+3. 如有需要，另行通知学员
 
 ### 15.6 给某用户手动开通学位
 
-(Phase 2+ 会有 UI 按钮)临时方案:
-1. `/admin/users/:id` 抽屉
-2. 「授权」选学位 + 过期时间
-3. 系统写入 `enrollments` 表 + 颁发学位证书
+**已有 UI 按钮**：在 `/admin/users` 用户抽屉「授权课程与学位」点 **「开通学位」**，选择学位 ID → 确认 → 调 `POST /api/v1/users/:id/grant-degree { degreeIds }` → 写入学位及旗下关联课程的 `EnrollmentGrant` 与 `enrollments` 记录（仅当关联课程已全部完成时才会同步检查签发学位证书）。
 
 ### 15.7 删一条评价
 
-1. `/admin/courses/:id/reviews` (Phase 2+)
-2. 选违规评价 → 删
-3. 写删因 + 通知用户
+1. 打开 `/admin/reviews`（评价管理，见 §10）
+2. 按评分 / `courseId` 定位违规评价 → 执行软删（`DELETE /api/v1/reviews/:id`，正文替换为 `[已删除]`，保留审计）
 
-### 15.8 配置平台 AI
+### 15.8 配置与运维平台 AI (`/admin/ai`)
 
-1. 管理员打开 `/admin/ai`（侧栏「AI 配置」）
-2. 选择 OpenAI、DeepSeek、通义千问、OpenRouter、硅基流动等预设，或选择自定义 OpenAI-compatible 服务
-3. 填写 Base URL、Model 和 API Key 后点「加密保存」
-4. 点 **Verify** 真实调用 `/chat/completions`
-5. 只有显示 **Verified + Active** 的配置才供课程生成、学位生成和全局 AI 助手使用
+`/admin/ai`（侧栏「AI 配置」）包含 **5 个页签**（`AdminAiPage.tsx`）：
 
-API Key 只由管理员在页面填写并加密入库，列表只展示末 4 位；修改 Key、Model 或 Base URL 后必须重新 Verify。
+| 页签 | 用途 |
+| --- | --- |
+| **配置** | 配置 OpenAI-compatible / Anthropic / Gemini / Ollama 服务（Base URL / Model / API Key），加密保存后必须点 **Verify** 真实调用验证，只有 **Verified + Active** 的配置才会生效（列表 Key 仅展示末 4 位） |
+| **运行开关** | 查看/切换数据库级 CAS Kill Switch（停用个人 AI 课程、仅停用平台预算但不影响 BYOK） |
+| **指标** | 聚合监控队列深度/延迟、最老任务、失败/重试/stranded、Provider 错误及当日结算/预留成本 |
+| **DLQ** | 查看最终失败任务元数据，并对 `retryable=true` 的任务执行带审计的安全重放 |
+| **告警** | 查看告警规则与状态，并可手动触发 `POST /api/v1/admin/ai-operations/alerts/evaluate` |
 
 ---
 
@@ -753,12 +782,12 @@ API Key 只由管理员在页面填写并加密入库，列表只展示末 4 位
 CAS 变更、脱敏管理员审计日志与更新后返回值在同一数据库事务提交；审计失败时开关变更也会完整回滚。平台预算达到 100% 时仍只自动关闭 platform budget；人工 personal kill switch 才会关闭全部 Provider 来源。公共 `GET /api/v1/ai-personal-courses/capabilities` 只返回有效 `enabled` 布尔值，供 Web 隐藏入口，不暴露预算、Provider 或事故原因。
 
 - [ ] 每周检查 admin 列表,清退离职人员
-- [ ] 每月 review 审计日志(P2 上线后)
+- [ ] 每月 review 审计日志(`/admin/audit`)
 - [ ] 不在前端 bundle 或业务配置文件写 AI Provider Key / STRIPE_SECRET_KEY
 - [ ] 操作前看 URL 二次确认
-- [ ] 删数据前先备份(联系 super_admin)
+- [ ] 删数据前先备份(联系运维/数据库管理员)
 - [ ] 客服场景避免直接「重置密码」,引导用户自助
 
 ---
 
-**文档版本**：v1.7.0 · 2026-08-23
+**文档版本**：v1.11.0 · 2026-11-28

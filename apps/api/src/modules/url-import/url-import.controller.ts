@@ -20,7 +20,7 @@ export class UrlImportController {
 
   // Security: tight rate limit so an admin cannot accidentally DoS upstream
   // YouTube / Bilibili APIs or burn through the Gemini quota.
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle({ short: { limit: 2, ttl: 1000 }, medium: { limit: 10, ttl: 60000 } })
   @Post('import-from-url')
   async importFromUrl(@Body() dto: ImportFromUrlDto) {
     const parsed = parseVideoUrl(dto.url);
@@ -64,7 +64,7 @@ export class UrlImportController {
 
   // Batch import — sequential to keep within upstream API quotas. Each URL
   // is independent: a failure for one does not abort the rest.
-  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Throttle({ short: { limit: 2, ttl: 1000 }, medium: { limit: 5, ttl: 60000 } })
   @Post('import-batch-from-urls')
   async importBatch(@Body() dto: BatchImportFromUrlDto) {
     const results: Array<{

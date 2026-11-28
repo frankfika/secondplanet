@@ -7,6 +7,7 @@ import { UserRole } from '@prisma/client';
 import { Throttle } from '@nestjs/throttler';
 import { LearningEventsService } from './learning-events.service';
 import { BatchCreateLearningEventDto, CreateLearningEventDto } from './learning-events.dto';
+import { DEFAULT_PAGE_SIZE, parseLimit } from '../../common/pagination';
 
 /**
  * 学习事件上报(LearningEvent)
@@ -44,7 +45,7 @@ export class LearningEventsController {
   @ApiOperation({ summary: '我的最近学习事件' })
   @ApiQuery({ name: 'limit', required: false, description: '返回条数（默认 50，上限 100）' })
   async listMine(@Request() req: any, @Query('limit') limit?: string) {
-    return this.service.listMine(req.user.userId, limit ? Number(limit) : 50);
+    return this.service.listMine(req.user.userId, parseLimit(limit, DEFAULT_PAGE_SIZE));
   }
 
   // v1.9-alpha.2 (batch-10 A-09): 续播读取侧 — 返回该用户该课时最近带 positionSec 的事件位置。
@@ -61,8 +62,8 @@ export class LearningEventsController {
 
   @Get('lesson/:lessonId')
   @UseGuards(RolesGuard)
-  @Roles(UserRole.admin, UserRole.instructor)
-  @ApiOperation({ summary: '课时的学习事件列表（管理员/讲师）' })
+  @Roles(UserRole.admin)
+  @ApiOperation({ summary: '课时的学习事件列表（管理员）' })
   @ApiParam({ name: 'lessonId', description: '课时ID' })
   @ApiQuery({ name: 'limit', required: false, description: '返回条数（默认 50，上限 100）' })
   async listByLesson(
@@ -70,6 +71,11 @@ export class LearningEventsController {
     @Param('lessonId', new ParseUUIDPipe()) lessonId: string,
     @Query('limit') limit?: string,
   ) {
-    return this.service.listByLesson(req.user.userId, req.user.role, lessonId, limit ? Number(limit) : 50);
+    return this.service.listByLesson(
+      req.user.userId,
+      req.user.role,
+      lessonId,
+      parseLimit(limit, DEFAULT_PAGE_SIZE),
+    );
   }
 }

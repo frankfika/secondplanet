@@ -21,7 +21,7 @@ export class EnterpriseController {
   constructor(private readonly enterpriseService: EnterpriseService) {}
 
   // Security: tight rate limit on the public inquiry endpoint to prevent spam.
-  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @Throttle({ short: { limit: 1, ttl: 10000 }, medium: { limit: 3, ttl: 60000 } })
   @Post('inquiries')
   async create(@Body() dto: CreateEnterpriseInquiryDto) {
     return this.enterpriseService.create(dto);

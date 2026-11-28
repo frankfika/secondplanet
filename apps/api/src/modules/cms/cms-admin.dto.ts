@@ -13,6 +13,19 @@
  *   - topNav.path / footer.link.path 跑 `safeNavPath` 防 XSS / open-redirect
  *     (前后端白名单一致, 拒 javascript: / data: / vbscript: / 协议相对 //)
  *   - service 层签名不变, controller 在 body 解析后用 plain object 传入
+ *
+ * P1-2 契约修复 (2026-11-27) —— **DTO 字段必须与表列一一对应**:
+ *   以前 DTO 与 prisma schema 有两类真实故障:
+ *     (A) DTO 没声明 web 端在发的字段 → whitelist 剥掉 → 永远存不进去
+ *         (industries.description / industries.methodology / testimonials.title
+ *          / popular_searches.clickCount / 各 resource 的 isActive+orderIndex)
+ *     (B) DTO 声明了表里没有的列 → 整个 DTO 塞进 prisma.create → Unknown argument → 500
+ *         (Industry.desc / Industry.bullets / Testimonial.role / Testimonial.company
+ *          / CourseCategory.order / PopularSearch.order / HotKeyword.order
+ *          / TopNavItem.key / TopNavItem.order / FooterColumn.key / FooterColumn.order
+ *          / I18nMessage.description)
+ *   现在每个 DTO 的字段 == 表列名 (Create / Update 两套都改), 且 service 层做
+ *   "DTO → Prisma data" 的显式映射 —— 非法/多余字段一律丢弃 + warn, 不会再 500。
  */
 import {
   IsString,
@@ -35,6 +48,7 @@ import {
   AppSettingScope,
   SiteSettingScope,
   DateFormatTemplateScope,
+  I18nCategory,
   QuickPromptScope,
   HotKeywordScope as PrismaHotKeywordScope,
 } from '@prisma/client';
@@ -283,7 +297,13 @@ export class UpdateDateFormatTemplateDto {
 }
 
 // ========== industries ==========
-
+// 表列 (prisma industries): key / label / description / icon / methodology / isActive / orderIndex
+//
+// P1-2 契约修复 (2026-11-27):
+//   - desc → description  (真实列名是 description; desc 从来存不进去, 客户端一发送还 400)
+//   - 删 bullets          (表里没有这一列, 客户端一发送就是 Prisma Unknown argument → 500)
+//   - 补 methodology      (Json 列, web 端 AdminSettingsPage 一直在发)
+//   - 补 isActive/orderIndex (web 端通用编辑器对每个 resource 都发这两项)
 export class CreateIndustryDto {
   @ApiProperty()
   @IsString()
@@ -299,22 +319,29 @@ export class CreateIndustryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  @MaxLength(50)
-  icon?: string;
+  @MaxLength(5000)
+  description?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  @MaxLength(500)
-  desc?: string;
+  @MaxLength(50)
+  icon?: string;
 
-  @ApiPropertyOptional({ type: [String] })
+  @ApiPropertyOptional({ description: 'JSON value (任意合法 JSON, ≤64KB, depth≤10)' })
   @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(20)
-  @IsString({ each: true })
-  @MaxLength(200, { each: true })
-  bullets?: string[];
+  @TransformJsonField()
+  methodology?: unknown;
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiPropertyOptional({ default: 0 })
+  @IsOptional()
+  @IsInt()
+  orderIndex?: number;
 }
 
 export class UpdateIndustryDto {
@@ -334,26 +361,36 @@ export class UpdateIndustryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  @MaxLength(50)
-  icon?: string;
+  @MaxLength(5000)
+  description?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  @MaxLength(500)
-  desc?: string;
+  @MaxLength(50)
+  icon?: string;
 
-  @ApiPropertyOptional({ type: [String] })
+  @ApiPropertyOptional({ description: 'JSON value (任意合法 JSON, ≤64KB, depth≤10)' })
   @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(20)
-  @IsString({ each: true })
-  @MaxLength(200, { each: true })
-  bullets?: string[];
+  @TransformJsonField()
+  methodology?: unknown;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  orderIndex?: number;
 }
 
 // ========== enterprise_methods ==========
-
+// 表列 (prisma enterprise_methods): num / title / desc / bullets / isActive / orderIndex
+// P1-2 契约修复 (2026-11-27): desc / bullets 本来就与表列对齐 (不动),
+//   只补上表里有但 DTO 漏声明的 isActive / orderIndex —— web 端通用编辑器
+//   对每个 resource 都会发这两项, 漏声明会让整个请求被 whitelist 挡成 400。
 export class CreateEnterpriseMethodDto {
   @ApiProperty()
   @IsString()
@@ -379,6 +416,16 @@ export class CreateEnterpriseMethodDto {
   @IsString({ each: true })
   @MaxLength(500, { each: true })
   bullets?: string[];
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiPropertyOptional({ default: 0 })
+  @IsOptional()
+  @IsInt()
+  orderIndex?: number;
 }
 
 export class UpdateEnterpriseMethodDto {
@@ -408,10 +455,25 @@ export class UpdateEnterpriseMethodDto {
   @IsString({ each: true })
   @MaxLength(500, { each: true })
   bullets?: string[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  orderIndex?: number;
 }
 
 // ========== testimonials ==========
-
+// 表列 (prisma testimonials): name / title / quote / avatar / isActive / orderIndex
+//
+// P1-2 契约修复 (2026-11-27):
+//   - role → title  (真实列名是 title; web 端字段 label 就是「身份」, 语义一致)
+//   - 删 company    (表里没有这一列, 客户端一发送就是 Prisma Unknown argument → 500)
+//   - 补 isActive/orderIndex
 export class CreateTestimonialDto {
   @ApiProperty()
   @IsString()
@@ -419,17 +481,11 @@ export class CreateTestimonialDto {
   @MaxLength(100)
   name: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: '学员身份 (表列 title)' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  role?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  company?: string;
+  title?: string;
 
   @ApiProperty()
   @IsString()
@@ -442,6 +498,16 @@ export class CreateTestimonialDto {
   @IsString()
   @MaxLength(500)
   avatar?: string;
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiPropertyOptional({ default: 0 })
+  @IsOptional()
+  @IsInt()
+  orderIndex?: number;
 }
 
 export class UpdateTestimonialDto {
@@ -452,17 +518,11 @@ export class UpdateTestimonialDto {
   @MaxLength(100)
   name?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: '学员身份 (表列 title)' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
-  role?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  company?: string;
+  title?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -476,6 +536,16 @@ export class UpdateTestimonialDto {
   @IsString()
   @MaxLength(500)
   avatar?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  orderIndex?: number;
 }
 
 // ========== quick_prompts ==========
@@ -553,7 +623,8 @@ export class UpdateQuickPromptDto {
 }
 
 // ========== course_categories ==========
-
+// 表列 (prisma course_categories): key / label / isActive / orderIndex
+// P1-2 契约修复: order → orderIndex (真实列名是 order_index)
 export class CreateCourseCategoryDto {
   @ApiProperty()
   @IsString()
@@ -566,11 +637,16 @@ export class CreateCourseCategoryDto {
   @MaxLength(100)
   label: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ default: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)
-  order?: number;
+  orderIndex?: number;
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 export class UpdateCourseCategoryDto {
@@ -591,11 +667,17 @@ export class UpdateCourseCategoryDto {
   @IsOptional()
   @IsInt()
   @Min(0)
-  order?: number;
+  orderIndex?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 // ========== popular_searches ==========
-
+// 表列 (prisma popular_searches): keyword / clickCount / isActive / orderIndex
+// P1-2 契约修复: order → orderIndex, 补 clickCount (web 端一直在发, 之前存不进去)
 export class CreatePopularSearchDto {
   @ApiProperty()
   @IsString()
@@ -603,11 +685,22 @@ export class CreatePopularSearchDto {
   @MaxLength(50)
   keyword: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ default: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)
-  order?: number;
+  clickCount?: number;
+
+  @ApiPropertyOptional({ default: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  orderIndex?: number;
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 export class UpdatePopularSearchDto {
@@ -622,7 +715,18 @@ export class UpdatePopularSearchDto {
   @IsOptional()
   @IsInt()
   @Min(0)
-  order?: number;
+  clickCount?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  orderIndex?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 // ========== hot_keywords ==========
@@ -630,7 +734,8 @@ export class UpdatePopularSearchDto {
 // P1-2 (2026-07-24): scope 改成 prisma enum 同步 (courses / home / search / all).
 // 之前 DTO 是 ['homepage', 'search', 'course', 'all'] — 跟 prisma default 'courses' 不一致,
 // 与 Prisma enum 保持一致，避免后台写入前端无法识别的 scope。
-export const HOT_KEYWORD_SCOPES = ['courses', 'home', 'search', 'all'] as const;
+// P1-2 契约修复 (2026-11-27): order → orderIndex (真实列名是 order_index), 补 isActive。
+const HOT_KEYWORD_SCOPES = ['courses', 'home', 'search', 'all'] as const;
 export type HotKeywordScope = (typeof HOT_KEYWORD_SCOPES)[number];
 
 export class CreateHotKeywordDto {
@@ -640,16 +745,21 @@ export class CreateHotKeywordDto {
   @MaxLength(50)
   keyword: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ default: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)
-  order?: number;
+  orderIndex?: number;
 
   @ApiPropertyOptional({ enum: HOT_KEYWORD_SCOPES })
   @IsOptional()
   @IsEnum(PrismaHotKeywordScope)
   scope?: HotKeywordScope;
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 export class UpdateHotKeywordDto {
@@ -664,12 +774,17 @@ export class UpdateHotKeywordDto {
   @IsOptional()
   @IsInt()
   @Min(0)
-  order?: number;
+  orderIndex?: number;
 
   @ApiPropertyOptional({ enum: HOT_KEYWORD_SCOPES })
   @IsOptional()
   @IsEnum(PrismaHotKeywordScope)
   scope?: HotKeywordScope;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 // ========== auth_providers ==========
@@ -742,14 +857,9 @@ export class UpdateAuthProviderDto {
 }
 
 // ========== top_nav ==========
-
+// 表列 (prisma top_nav_items): label / path / icon / isActive / orderIndex
+// P1-2 契约修复: 删 key (表里没有这一列), order → orderIndex
 export class CreateTopNavItemDto {
-  @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(50)
-  key: string;
-
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
@@ -770,25 +880,18 @@ export class CreateTopNavItemDto {
   @MaxLength(50)
   icon?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ default: 0 })
   @IsOptional()
   @IsInt()
-  order?: number;
+  orderIndex?: number;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ default: true })
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 }
 
 export class UpdateTopNavItemDto {
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(50)
-  key?: string;
-
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -814,7 +917,7 @@ export class UpdateTopNavItemDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsInt()
-  order?: number;
+  orderIndex?: number;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -844,19 +947,13 @@ export class CreateFooterColumnDto {
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
-  @MaxLength(50)
-  key: string;
-
-  @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
   @MaxLength(100)
   title: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ default: 0 })
   @IsOptional()
   @IsInt()
-  order?: number;
+  orderIndex?: number;
 
   @ApiPropertyOptional({ type: [FooterLinkDto] })
   @IsOptional()
@@ -866,16 +963,14 @@ export class CreateFooterColumnDto {
   @Type(() => FooterLinkDto)
   @ArrayMinSize(0)
   links?: FooterLinkDto[];
+
+  @ApiPropertyOptional({ default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 export class UpdateFooterColumnDto {
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(50)
-  key?: string;
-
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -886,7 +981,7 @@ export class UpdateFooterColumnDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsInt()
-  order?: number;
+  orderIndex?: number;
 
   @ApiPropertyOptional({ type: [FooterLinkDto] })
   @IsOptional()
@@ -896,10 +991,20 @@ export class UpdateFooterColumnDto {
   @Type(() => FooterLinkDto)
   @ArrayMinSize(0)
   links?: FooterLinkDto[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 // ========== i18n_messages ==========
-
+// 表列 (prisma i18n_messages): key / locale / value / category (I18nCategory enum)
+//
+// P1-2 契约修复 (2026-11-27):
+//   - 删 description (表里没有这一列, 客户端一发送就是 Prisma Unknown argument → 500)
+//   - category 从自由 string 收紧成 prisma enum (原 DTO 接受任意字符串, 越界值写库直接 500)
+//   - 空串 '' 视为"不设置" → 走 DB 默认 category='common'
 export class CreateI18nMessageDto {
   @ApiProperty()
   @IsString()
@@ -918,16 +1023,11 @@ export class CreateI18nMessageDto {
   @MaxLength(2000)
   value: string;
 
-  @ApiPropertyOptional({ enum: ['common', 'auth', 'course', 'hackathon', 'degree', 'enterprise', 'admin'] })
+  @ApiPropertyOptional({ enum: I18nCategory })
   @IsOptional()
-  @IsString()
-  category?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  description?: string;
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsEnum(I18nCategory)
+  category?: I18nCategory;
 }
 
 export class UpdateI18nMessageDto {
@@ -938,14 +1038,9 @@ export class UpdateI18nMessageDto {
   @MaxLength(2000)
   value?: string;
 
-  @ApiPropertyOptional({ enum: ['common', 'auth', 'course', 'hackathon', 'degree', 'enterprise', 'admin'] })
+  @ApiPropertyOptional({ enum: I18nCategory })
   @IsOptional()
-  @IsString()
-  category?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  description?: string;
+  @Transform(({ value }) => (value === '' ? undefined : value))
+  @IsEnum(I18nCategory)
+  category?: I18nCategory;
 }

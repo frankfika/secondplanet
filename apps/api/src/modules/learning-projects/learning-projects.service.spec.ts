@@ -10,6 +10,7 @@ import {
 import { ProjectAccessPolicyService } from '../../common/project-access/project-access-policy.service';
 import { EditableCoursePlan } from './learning-projects.schemas';
 import { LearningProjectsService } from './learning-projects.service';
+import { EnrollmentGrantsService } from '../../common/enrollment-grants/enrollment-grants.service';
 import { AiBudgetService } from '../ai-budget/ai-budget.service';
 import { AiBudgetExceededException } from '../ai-budget/ai-budget.types';
 import { ConfigService } from '@nestjs/config';
@@ -75,6 +76,7 @@ describe('LearningProjectsService', () => {
       budget as unknown as AiBudgetService,
       config as unknown as ConfigService,
       contentSafety as never,
+      new EnrollmentGrantsService(prisma as never),
     );
   }
 
@@ -86,6 +88,7 @@ describe('LearningProjectsService', () => {
       },
       learningProject: { create: jest.fn().mockResolvedValue({ id: 'project-1' }) },
       enrollment: { create: jest.fn().mockResolvedValue({ id: 'enrollment-1' }) },
+      enrollmentGrant: { upsert: jest.fn().mockResolvedValue({ id: 'grant-1' }) },
       aiGenerationJob: { create: jest.fn().mockResolvedValue({ id: 'job-1' }) },
       userAiProviderConfig: { findFirst: jest.fn().mockResolvedValue(null) },
     };
@@ -252,6 +255,7 @@ describe('LearningProjectsService', () => {
       },
       learningProject: { create: jest.fn().mockResolvedValue({ id: 'project-1' }) },
       enrollment: { create: jest.fn().mockResolvedValue({}) },
+      enrollmentGrant: { upsert: jest.fn().mockResolvedValue({ id: 'grant-1' }) },
       aiGenerationJob: { create: jest.fn().mockResolvedValue({ id: 'job-1' }) },
       userAiProviderConfig: { findFirst: jest.fn().mockResolvedValue(null) },
     };

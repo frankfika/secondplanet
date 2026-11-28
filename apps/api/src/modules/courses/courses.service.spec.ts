@@ -3,18 +3,24 @@ import { CoursesService } from './courses.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
 import { CourseAccessPolicyService } from '../../common/course-access/course-access-policy.service';
+import { EnrollmentGrantsService } from '../../common/enrollment-grants/enrollment-grants.service';
 import { NotFoundException } from '@nestjs/common';
 
 describe('CoursesService list metrics and sorting', () => {
-  const prisma = {
+  const prisma: any = {
     course: { findMany: jest.fn(), findFirst: jest.fn(), delete: jest.fn(), findUnique: jest.fn() },
-    enrollment: { findFirst: jest.fn(), count: jest.fn() },
+    enrollment: { findFirst: jest.fn(), count: jest.fn(), upsert: jest.fn() },
+    enrollmentGrant: { upsert: jest.fn() },
     order: { count: jest.fn() },
   };
+  prisma.$transaction = jest.fn(async (cb: (tx: any) => any) => cb(prisma));
   const service = new CoursesService(
     prisma as unknown as PrismaService,
     { log: jest.fn() } as unknown as AuditLogService,
-    new CourseAccessPolicyService(prisma as unknown as PrismaService),
+    new CourseAccessPolicyService(
+      prisma as unknown as PrismaService,
+      new EnrollmentGrantsService(prisma as unknown as PrismaService),
+    ),
   );
 
   beforeEach(() => jest.clearAllMocks());
@@ -163,7 +169,10 @@ describe('CoursesService delete guard', () => {
   const service = new CoursesService(
     prisma as unknown as PrismaService,
     auditLog as unknown as AuditLogService,
-    new CourseAccessPolicyService(prisma as unknown as PrismaService),
+    new CourseAccessPolicyService(
+      prisma as unknown as PrismaService,
+      new EnrollmentGrantsService(prisma as unknown as PrismaService),
+    ),
   );
 
   beforeEach(() => jest.clearAllMocks());
@@ -189,24 +198,36 @@ describe('CoursesService delete guard', () => {
 // v1.9-alpha.2 (batch-7 A-05): 相似课程推荐
 describe('CoursesService.findSimilarCourses (batch-7 A-05)', () => {
   const prisma: any = {
-    course: { findUnique: jest.fn(), findMany: jest.fn() },
+    course: { findFirst: jest.fn(), findMany: jest.fn() },
   };
   const service = new CoursesService(
     prisma as unknown as PrismaService,
     { log: jest.fn() } as unknown as AuditLogService,
-    new CourseAccessPolicyService(prisma as unknown as PrismaService),
+    new CourseAccessPolicyService(
+      prisma as unknown as PrismaService,
+      new EnrollmentGrantsService(prisma as unknown as PrismaService),
+    ),
   );
   beforeEach(() => jest.clearAllMocks());
 
-  it('源课程不存在 → NotFoundException', async () => {
-    prisma.course.findUnique.mockResolvedValue(null);
+  it('源课程不存在或未公开 → NotFoundException', async () => {
+    prisma.course.findFirst.mockResolvedValue(null);
     await expect(service.findSimilarCourses('bad')).rejects.toBeInstanceOf(
       NotFoundException,
+    );
+    expect(prisma.course.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'bad',
+          status: 'published',
+          visibility: 'public',
+        }),
+      }),
     );
   });
 
   it('排除自身, 只返回 published + public 候选', async () => {
-    prisma.course.findUnique.mockResolvedValue({ tags: 'rag,llm', categoryId: 'cat-1' });
+    prisma.course.findFirst.mockResolvedValue({ tags: 'rag,llm', categoryId: 'cat-1' });
     prisma.course.findMany.mockResolvedValue([
       {
         id: 'c-A',
@@ -239,7 +260,7 @@ describe('CoursesService.findSimilarCourses (batch-7 A-05)', () => {
   });
 
   it('无 tag/category 交集时退化为评分排序', async () => {
-    prisma.course.findUnique.mockResolvedValue({ tags: '', categoryId: null });
+    prisma.course.findFirst.mockResolvedValue({ tags: '', categoryId: null });
     prisma.course.findMany.mockResolvedValue([
       {
         id: 'c-A',
@@ -268,7 +289,7 @@ describe('CoursesService.findSimilarCourses (batch-7 A-05)', () => {
   });
 
   it('limit 参数被 clamp 在 [1, 12]', async () => {
-    prisma.course.findUnique.mockResolvedValue({ tags: '', categoryId: null });
+    prisma.course.findFirst.mockResolvedValue({ tags: '', categoryId: null });
     prisma.course.findMany.mockResolvedValue([]);
     await service.findSimilarCourses('source', 999); // clamp to 12
     expect(prisma.course.findMany).toHaveBeenCalledWith(

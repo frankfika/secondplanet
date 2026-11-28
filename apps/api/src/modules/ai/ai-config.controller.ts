@@ -1,5 +1,6 @@
 import { Controller, Get, Put, Delete, Body, Param, UseGuards, Post, HttpCode, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { AiConfigService, UpdateAiConfigDto } from './ai-config.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -49,6 +50,7 @@ export class AiConfigController {
     return this.aiConfig.remove(provider);
   }
 
+  @Throttle({ short: { limit: 1, ttl: 3000 }, medium: { limit: 10, ttl: 60000 } })
   @Post(':provider/verify')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: '验证指定 AI Provider 配置的 key、模型与网络' })

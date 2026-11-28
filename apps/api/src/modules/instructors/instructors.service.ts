@@ -102,6 +102,15 @@ export class InstructorsService {
     return `${base}-${createHash('sha1').update(base + Date.now()).digest('hex').slice(0, 6)}`;
   }
 
+  private stripPrivateFields<T extends Record<string, any>>(
+    instructor: T,
+  ): Omit<T, 'contactEmail' | 'notes'> {
+    const publicInstructor = { ...instructor };
+    delete publicInstructor.contactEmail;
+    delete publicInstructor.notes;
+    return publicInstructor;
+  }
+
   // =============================================================
   // 列表
   // =============================================================
@@ -161,7 +170,7 @@ export class InstructorsService {
     ]);
 
     return {
-      items,
+      items: options.publishedOnly ? items.map((item) => this.stripPrivateFields(item)) : items,
       total,
       page: page ?? 1,
       limit: take,
@@ -190,7 +199,7 @@ export class InstructorsService {
       include: detailInclude,
     });
     if (!instructor) throw new NotFoundException('Instructor not found');
-    return instructor;
+    return options.publishedOnly ? this.stripPrivateFields(instructor) : instructor;
   }
 
   // =============================================================
@@ -635,14 +644,17 @@ export class InstructorsService {
    * 性能: 4 个聚合 query, 单讲师实时算, 列表页不调用 (会爆)
    */
   async getStats(id: string) {
-    const instructor = await this.prisma.instructor.findUnique({
-      where: { id },
+    const instructor = await this.prisma.instructor.findFirst({
+      where: { id, publishedAt: { not: null } },
       select: { id: true, name: true },
     });
     if (!instructor) throw new NotFoundException('Instructor not found');
 
     const courseIds = await this.prisma.courseInstructorLink.findMany({
-      where: { instructorId: id },
+      where: {
+        instructorId: id,
+        course: { is: PUBLIC_COURSE_WHERE },
+      },
       select: { courseId: true },
     });
     const ids = courseIds.map((c) => c.courseId);
@@ -659,30 +671,34 @@ export class InstructorsService {
       };
     }
 
-    // 1. 名下课程数
+    // 1. 名下公开课程数
     const courseCount = ids.length;
 
-    // 2. 总报名人次 (distinct user, 多个课程不去重 — 每个课程独立学习)
-    const studentCount = await this.prisma.enrollment.count({
-      where: { courseId: { in: ids } },
-    });
+    // 2. 总报名人次 (未退课)、已发放有效课程证书数、平均评分
+    const [studentCount, completedEnrollments, ratingAgg] = await Promise.all([
+      this.prisma.enrollment.count({
+        where: { courseId: { in: ids }, deletedAt: null },
+      }),
+      this.prisma.certificate.count({
+        where: {
+          type: 'course',
+          refId: { in: ids },
+          revokedAt: null,
+        },
+      }),
+      this.prisma.review.aggregate({
+        where: { courseId: { in: ids }, deletedAt: null },
+        _avg: { rating: true },
+        _count: { _all: true },
+      }),
+    ]);
 
-    // 3. 完读率: 进度 = 100% 的 enrollment / 总 enrollment
+    // 3. 完读率: 有效课程证书数 / 有效报名数，clamp 到 [0, 1]
     const totalEnrollments = studentCount;
-    const completedEnrollments = await this.prisma.progressRecord.count({
-      where: {
-        courseId: { in: ids },
-        status: 'completed',
-      },
-    });
-    const completionRate = totalEnrollments > 0 ? completedEnrollments / totalEnrollments : 0;
-
-    // 4. 平均评分
-    const ratingAgg = await this.prisma.review.aggregate({
-      where: { courseId: { in: ids } },
-      _avg: { rating: true },
-      _count: { _all: true },
-    });
+    const completionRate =
+      totalEnrollments > 0
+        ? Math.min(1, Math.max(0, completedEnrollments / totalEnrollments))
+        : 0;
 
     return {
       instructorId: id,

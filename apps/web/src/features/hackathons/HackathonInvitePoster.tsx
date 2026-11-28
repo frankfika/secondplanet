@@ -347,7 +347,7 @@ export function HackathonInvitePoster({
           onClick={handleCopy}
           className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-neutral-300 bg-neutral-0 text-neutral-900 px-4 text-xs sm:text-sm font-medium hover:bg-neutral-50 transition-colors"
         >
-          {copied ? <Check className="w-4 h-4 text-brand-700" /> : <Copy className="w-4 h-4" />}
+          {copied ? <Check className="w-4 h-4 text-brand-900" /> : <Copy className="w-4 h-4" />}
           <span>{copied ? '已复制链接' : '复制链接'}</span>
         </button>
       </div>

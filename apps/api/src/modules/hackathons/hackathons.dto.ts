@@ -333,9 +333,12 @@ export class CreateSubmissionDto {
   @IsString()
   teamId?: string;
 
-  @ApiPropertyOptional({ enum: SubmissionStatus, description: '作品状态' })
+  @ApiPropertyOptional({
+    enum: [SubmissionStatus.draft, SubmissionStatus.submitted],
+    description: '作品状态',
+  })
   @IsOptional()
-  @IsEnum(SubmissionStatus)
+  @IsIn([SubmissionStatus.draft, SubmissionStatus.submitted])
   status?: SubmissionStatus;
 
   @ApiPropertyOptional({ type: [UploadedFileMetaDto] })
@@ -373,9 +376,9 @@ export class UpdateSubmissionDto {
   @SafeUrl({ optional: true, maxLength: 1000 })
   videoUrl?: string;
 
-  @ApiPropertyOptional({ enum: SubmissionStatus })
+  @ApiPropertyOptional({ enum: [SubmissionStatus.draft, SubmissionStatus.submitted] })
   @IsOptional()
-  @IsEnum(SubmissionStatus)
+  @IsIn([SubmissionStatus.draft, SubmissionStatus.submitted])
   status?: SubmissionStatus;
 
   @ApiPropertyOptional({ type: [UploadedFileMetaDto] })
@@ -426,6 +429,12 @@ export class CreateJudgeDto {
   @IsString()
   name: string;
 
+  @ApiPropertyOptional({ description: '评委登录账号 userId —— 填了才能以该账号身份评审作品' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  userId?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -457,6 +466,12 @@ export class UpdateJudgeDto {
   @IsOptional()
   @IsString()
   name?: string;
+
+  @ApiPropertyOptional({ description: '评委登录账号 userId —— 填了才能以该账号身份评审作品' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  userId?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
