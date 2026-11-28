@@ -22,9 +22,11 @@ Current version: **v1.11.0**.
 | Check | Current result |
 | --- | --- |
 | NestJS API unit tests (`@secondplanet/api`) | **84 suites / 771 tests passed** (1 suite / 9 tests skipped) |
-| Web unit tests (`@secondplanet/web`) | **70 files / 390 tests passed** (1 file / 9 tests skipped) |
+| Web unit tests (`@secondplanet/web`) | **70 files / 392 tests passed** (1 file / 9 tests skipped) |
+| Playwright E2E suite (`pnpm e2e`) | **46 passed / 0 failed / 6 skipped** |
 | Deploy validation tests (`deploy/*.test.mjs`) | **17/17 passed** |
 | Go API checks (`pnpm check:go`) | **Passed** (`go vet`, `go build ./...`, 10 test packages ok) |
+| Prisma schema & migrations | **72 models / 149 indexes & uniques / 30 MySQL-verified migrations** |
 | Lint, TypeScript, design tokens & production builds | **Passed** (0 ESLint errors/warnings, 0 `tsc` errors, 0 token residuals) |
 | Documentation link check (`pnpm docs:check`) | **151 Markdown files / 0 broken links** |
 | Production API | **NestJS only** |

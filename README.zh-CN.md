@@ -18,13 +18,14 @@
 | --- | --- |
 | 当前版本 | **v1.11.0** |
 | NestJS API 单元测试（`@secondplanet/api`） | **84 suites / 771 tests 通过**（1 suite / 9 tests 跳过） |
-| Web 单元测试（`@secondplanet/web`） | **70 files / 390 tests 通过**（1 file / 9 tests 跳过） |
+| Web 单元测试（`@secondplanet/web`） | **70 files / 392 tests 通过**（1 file / 9 tests 跳过） |
+| Playwright E2E（`pnpm e2e`） | **46 passed / 0 failed / 6 skipped** |
 | Deploy 校验测试（`deploy/*.test.mjs`） | **17/17 通过** |
 | Go API 检查（`pnpm check:go`） | **通过**（`go vet`、`go build ./...`、10 个测试包 ok） |
 | Lint、TypeScript、Design Tokens 与生产构建 | **通过**（0 ESLint 错误/警告、0 `tsc` 错误、0 token 残留） |
 | 文档链接体检（`pnpm docs:check`） | **151 篇 Markdown / 0 失效链接** |
 | API modules | **37 个域目录**（见 §4 完整映射） |
-| Prisma schema | **72 models** / **149** 索引与唯一约束（`@@index` 127 + `@@unique` 22）/ **30** 迁移 |
+| Prisma schema | **72 models** / **149** 索引与唯一约束（`@@index` 127 + `@@unique` 22）/ **30** MySQL 真库验证迁移 |
 | Go API | **已冻结**：迁移停在 Phase 3，从未接生产流量；但 `go build ./...` 仍在生产发布门禁链上，删除该目录会直接阻断镜像发布 |
 
 > 门禁数字由 CI 自动核对，当前值见最新一次 CI 运行。
@@ -689,7 +690,7 @@ pnpm deploy:validate   # 生产 env 校验
 | [AI 自建课程前端规格](./docs/AI_SELF_COURSE_FRONTEND_SPEC.md) | Web | 路由、组件、状态、响应式与无障碍规范 |
 | [AI 自建课程测试策略](./docs/AI_SELF_COURSE_TEST_STRATEGY.md) | QA / 发布 | 权限矩阵、故障注入、CI 与证据规范 |
 | [AI 上线 Runbook](./deploy/AI_GO_LIVE.md) | 运维 / 平台 | AI 自建课程生产激活闸门、Preflight 与 Kill Switch |
-| [Prisma Schema](./prisma/schema.prisma) | 开发 | 72 model + 149 索引与唯一约束 + 29 迁移完整定义 |
+| [Prisma Schema](./prisma/schema.prisma) | 开发 | 72 model + 149 索引与唯一约束 + 30 迁移完整定义 |
 | [v1.10 测试指南](./docs/TEST-GUIDE-v1.10.zh-CN.md) | QA | v1.10 版本的测试范围与用例约定 |
 | [产品功能书（中文）](./docs/FEATURES.zh-CN.md) | 产品/研发/QA/销售 | 完整功能清单：功能名 / 角色 / 用途 / 功能点 / 业务规则 / 入口，按 19 个产品域组织 |
 | [Product Feature Catalog（English）](./docs/FEATURES.md) | product/eng/QA/sales | The same feature catalog, organized by 19 product domains |

@@ -18,7 +18,7 @@
 | **死代码与工程卫生** | **前端净删 4,301 行；0 警告 / 0 残留** | 清理 9 个死文件（其中 [`MobileBlocked.tsx`](../apps/web/src/components/MobileBlocked.tsx) 已恢复并接线）+ 16 个未用导出；CMS 27 处 `as never` 与后台 29 处裸 `any` 清零；全仓唯一 ESLint 警告清零；45 篇旧审计迁至 [`review/archive/`](./archive/README.md) |
 | **数据库迁移演练** | **30 条迁移在 MySQL 8.0 真库通过** | 修复 `enrollment_grants` 66 字符索引超限；**补回 1 条漏写的黑客松邀请迁移**（否则线上 500）；清除未用 `I18nMessageCategory` 枚举 |
 | **产品与用户旅程文档** | **新建 20 篇 + 刷新 6 份存量文档** | 10 份功能域规格 + 10 份角色端到端旅程 + 双语 README/手册/贡献指南/PR 模板；63 条断言抽检 **PASS**；`pnpm docs:check` **0 失效引用** |
-| **测试与发布门禁** | **全量单测 / 构建 / Go / E2E 全绿** | API `84/85 suites (771 passed)`、Web `70/71 files (390 passed)`、Deploy `17/17`、Go `10 包 ok`、E2E **`46 passed / 0 failed / 6 skipped`** |
+| **测试与发布门禁** | **全量单测 / 构建 / Go / E2E 全绿** | API `84/85 suites (771 passed)`、Web `70/71 files (392 passed)`、Deploy `17/17`、Go `10 包 ok`、E2E **`46 passed / 0 failed / 6 skipped`** |
 
 ---
 
@@ -104,6 +104,7 @@ flowchart LR
 
 - **单次查询与看板校准**：[`progress.service.ts`](../apps/api/src/modules/progress/progress.service.ts) `getLearningStats` 3 次重复查询合并为 1 次；[`admin.service.ts`](../apps/api/src/modules/admin/admin.service.ts) 过滤软删报名并修正有效证书/完课率分母。
 - **评审状态与表单无障碍**：[`SubmissionsPanel.tsx`](../apps/web/src/features/admin/hackathons/SubmissionsPanel.tsx) `beginReview` 将非评审下拉状态（如 `submitted`）归一为 `'under_review'`；[`AdminForm.tsx`](../apps/web/src/features/admin/components/AdminForm.tsx) 必填 `*` 补 `aria-hidden="true"`。
+- **黑客松提交表单闭环收口**：[`HackathonDetailPage.tsx`](../apps/web/src/features/hackathons/HackathonDetailPage.tsx) 向 [`SubmissionSection.tsx`](../apps/web/src/features/hackathons/SubmissionSection.tsx) 自动透传当前用户所在队伍 `teamId`（确保 `winner` 判奖可覆盖全体队员自动发证）；作品卡片支持全 6 态评审状态徽章展示，并在进入 `under_review` / `winner` / `rejected` 后前端同步锁定编辑与提交操作。
 - **路由与认证细节**：[`courses.service.ts`](../apps/api/src/modules/courses/courses.service.ts) 相似课程过滤源课程公开态；[`lessons.controller.ts`](../apps/api/src/modules/courses/lessons.controller.ts) 过滤软删 `resources`；[`chapters.controller.ts`](../apps/api/src/modules/courses/chapters.controller.ts) 校验 `courseId`；[`practices.service.ts`](../apps/api/src/modules/practices/practices.service.ts) 校验 `isActive`；[`audit-log.service.ts`](../apps/api/src/modules/audit/audit-log.service.ts) IP/UA 脱敏；[`auth.controller.ts`](../apps/api/src/modules/auth/auth.controller.ts) 与 [`email-password.provider.ts`](../apps/api/src/modules/auth/providers/email-password.provider.ts) 对齐 `clearCookie`、注册模式限流与邮箱小写归一。
 
 ---
@@ -150,7 +151,7 @@ flowchart LR
 | [`identity-and-sso.md`](../docs/features/identity-and-sso.md) | [`visitor-browsing.md`](../docs/user-journeys/visitor-browsing.md)<br>[`student-account-and-preferences.md`](../docs/user-journeys/student-account-and-preferences.md) | SAML SP-initiated start 恒 400（未交付）；浅色模式锁定；个人页无自删账号 |
 | [`learning-workspace.md`](../docs/features/learning-workspace.md) | [`student-learning-and-certificate.md`](../docs/user-journeys/student-learning-and-certificate.md)<br>[`instructor-publishing.md`](../docs/user-journeys/instructor-publishing.md) | 信任制完课（不校验视频观看时长）；字幕 Tab 占位；列表下 `.svg` 证书、详情打 PDF；`UserRole.instructor` 无自助发布台面 |
 | [`degrees-and-access.md`](../docs/features/degrees-and-access.md)<br>[`payments-and-orders.md`](../docs/features/payments-and-orders.md) | [`student-enrollment-and-payment.md`](../docs/user-journeys/student-enrollment-and-payment.md)<br>[`enterprise-procurement.md`](../docs/user-journeys/enterprise-procurement.md) | **支付生产恒 503**，走企业咨询 + 后台人工开通；无企业组织/席位角色模型 |
-| [`hackathon-lifecycle.md`](../docs/features/hackathon-lifecycle.md) | [`hackathon-participant.md`](../docs/user-journeys/hackathon-participant.md)<br>[`admin-hackathon-operations.md`](../docs/user-journeys/admin-hackathon-operations.md) | `judging` 对外折叠为 `finished`；`submissions` 单值 `score`（无 per-judge 评分行）；缺公开获奖榜单与非管理员评委路由 |
+| [`hackathon-lifecycle.md`](../docs/features/hackathon-lifecycle.md) | [`hackathon-participant.md`](../docs/user-journeys/hackathon-participant.md)<br>[`admin-hackathon-operations.md`](../docs/user-journeys/admin-hackathon-operations.md) | `SubmissionSection` `teamId` 自动透传、6 态徽章与审后编辑锁已收口；剩余 `judging` 对外折叠为 `finished`、`submissions` 单值 `score`（无 per-judge 评分行）、缺公开获奖榜单与非管理员评委路由 |
 | [`ai-course-generation.md`](../docs/features/ai-course-generation.md)<br>[`ai-operations.md`](../docs/features/ai-operations.md) | [`student-ai-self-course.md`](../docs/user-journeys/student-ai-self-course.md) | 生产默认关闭；已有课时缺「重新生成」按钮；解释变体无历史列表；RAG 引用 `[[src:...]]` 无时间戳 |
 | [`uploads-and-imports.md`](../docs/features/uploads-and-imports.md)<br>[`admin-console.md`](../docs/features/admin-console.md)<br>[`white-label-cms.md`](../docs/features/white-label-cms.md) | [`admin-content-and-cms.md`](../docs/user-journeys/admin-content-and-cms.md) | CMS 生效依赖 5–10 分钟前端 `staleTime`；缺批量 URL 导入 UI；暂无后台审批流 |
 
@@ -163,7 +164,7 @@ flowchart LR
 | 检查项 | 实测结果 | 备注 |
 | --- | --- | --- |
 | **NestJS API 单元测试** | **84 suites / 771 passed**（1 suite / 9 skipped） | 含新增徽章、讲师、黑客松、上传、学位、审计、AI 配置单测 |
-| **Web Vitest 单元测试** | **70 files / 390 passed**（1 file / 9 skipped） | `JudgesPanel.test.tsx`、`SubmissionsPanel.test.tsx`、`RegisterPage.test.tsx` 等全部通过 |
+| **Web Vitest 单元测试** | **70 files / 392 passed**（1 file / 9 skipped） | `JudgesPanel.test.tsx`、`SubmissionsPanel.test.tsx`、`ParticipantFlow.test.tsx`、`RegisterPage.test.tsx` 等全部通过 |
 | **Deploy 验证测试** | **17 / 17 passed** | `node --test deploy/*.test.mjs` |
 | **Go API 校验与单测** | **Passed（10 个包 ok）** | `go vet` + `go build ./...` + 非 dockertest 单测 |
 | **Lint / Type / Build / Tokens** | **全部 Passed** | API ESLint **0 warnings**；Web `tsc` 0 错误；`tokens:check` **0 残留**；前后端生产 build 成功 |

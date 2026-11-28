@@ -349,4 +349,64 @@ describe('SubmissionSection', () => {
     expect(screen.queryByRole('button', { name: /编辑/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /提交作品/ })).toBeNull();
   });
+
+  it('用户属于队伍时新建作品自动附带 teamId', async () => {
+    vi.mocked(hackathonsApi.getTeams).mockResolvedValue([
+      {
+        id: 't1',
+        hackathonId: 'h1',
+        name: 'Alpha',
+        captainId: 'u2',
+        createdAt: PAST,
+        members: [{ id: 'm1', teamId: 't1', userId: 'u1', role: 'member' }],
+      },
+    ] as never);
+    vi.mocked(hackathonsApi.createSubmission).mockResolvedValue({} as never);
+    renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} />);
+
+    expect(await screen.findByText('还没有作品草稿。')).toBeInTheDocument();
+    await waitFor(() => expect(hackathonsApi.getTeams).toHaveBeenCalledWith('h1'));
+
+    fireEvent.click(screen.getByRole('button', { name: /新建草稿/ }));
+    fireEvent.change(screen.getByLabelText(/作品标题/), { target: { value: 'Team Demo' } });
+    fireEvent.change(screen.getByLabelText(/作品介绍/), { target: { value: 'Team desc' } });
+    fireEvent.submit(screen.getByRole('button', { name: '保存草稿' }).closest('form')!);
+
+    await waitFor(() =>
+      expect(hackathonsApi.createSubmission).toHaveBeenCalledWith(
+        'h1',
+        expect.objectContaining({ title: 'Team Demo', description: 'Team desc', teamId: 't1' }),
+      ),
+    );
+  });
+
+  it('评审中与获奖状态展示对应中文徽章并隐藏编辑按钮', async () => {
+    vi.mocked(hackathonsApi.getMySubmissions).mockResolvedValue([
+      {
+        id: 's1',
+        hackathonId: 'h1',
+        title: 'Under Review Work',
+        description: 'desc 1',
+        status: 'under_review',
+        createdAt: PAST,
+        updatedAt: PAST,
+      },
+      {
+        id: 's2',
+        hackathonId: 'h1',
+        title: 'Winning Work',
+        description: 'desc 2',
+        status: 'winner',
+        createdAt: PAST,
+        updatedAt: PAST,
+      },
+    ] as never);
+    renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} />);
+
+    expect(await screen.findByText('Under Review Work')).toBeInTheDocument();
+    expect(screen.getByText('Winning Work')).toBeInTheDocument();
+    expect(screen.getByText('评审中')).toBeInTheDocument();
+    expect(screen.getByText('获奖')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /编辑/ })).toBeNull();
+  });
 });
