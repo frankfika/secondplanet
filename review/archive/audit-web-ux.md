@@ -47,4 +47,4 @@
 
 ---
 
-**附录**:读了 24 个文件,`grep` 8 次。完整文件清单 + 命令在 `review/audit-web-ux-long.md`(本文件为 < 800 中文字精简版)。
+**附录**:读了 24 个文件,`grep` 8 次。完整文件清单 + 命令在 `review/archive/audit-web-ux-long.md`(本文件为 < 800 中文字精简版)。

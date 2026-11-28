@@ -72,7 +72,7 @@
 
 ## 输出格式
 
-写到 `/Users/fangchen/Baidu/GitHub/AICourse/review/audit-docs-vs-reality.md`:
+写到 `review/archive/audit-docs-vs-reality.md`:
 
 ```markdown
 # 文档 vs 现实一致性 Audit

@@ -13,7 +13,7 @@
     "build:api": "pnpm --filter @secondplanet/api build",
     "start": "pnpm --filter @secondplanet/api start",
     "lint": "pnpm -r lint",
-    "check": "pnpm lint && pnpm test && pnpm build",
+    "check": "pnpm lint && pnpm test && pnpm build && pnpm docs:check",
     "check:go": "cd apps/api-go && make lint && go build ./... && go test $(go list ./... | grep -v '/test/e2e')",
     "check:full": "pnpm check && pnpm e2e && pnpm e2e:real && pnpm check:go",
     "test": "node --test deploy/*.test.mjs && pnpm -r test",
@@ -41,7 +41,8 @@
     "db:studio": "pnpm --filter @secondplanet/api db:studio",
     "db:seed": "pnpm --filter @secondplanet/api db:seed",
     "db:seed:demo": "pnpm --filter @secondplanet/api db:seed:demo",
-    "setup:demo": "bash scripts/setup-demo.sh"
+    "setup:demo": "bash scripts/setup-demo.sh",
+    "docs:check": "node scripts/check-doc-links.mjs --strict"
   },
   "devDependencies": {
     "@prisma/client": "6.2.0",

@@ -12,10 +12,10 @@
 
 | 报告 | 文件 | P0 缺口 | 涵盖 |
 |------|------|---------|------|
-| **Feature 完整性** | `review/audit-feature-completeness-result.md` | 5 | 30 个文档承诺功能 vs 代码现状 |
-| **UX 状态机** | `review/audit-ux-states-result.md` | 5 | 12 个核心页 × 8 个状态 |
-| **文档 vs 现实** | `review/audit-docs-vs-reality-result.md` | 5 | 14+10+6 条事实声明核查 |
-| **移动端 + 暗色** | `review/audit-mobile-darkmode-result.md` | 4 | 11 页 × 6 维度(响应式/暗色/触摸/a11y) |
+| **Feature 完整性** | `review/archive/audit-feature-completeness-result.md` | 5 | 30 个文档承诺功能 vs 代码现状 |
+| **UX 状态机** | `review/archive/audit-ux-states-result.md` | 5 | 12 个核心页 × 8 个状态 |
+| **文档 vs 现实** | `review/archive/audit-docs-vs-reality-result.md` | 5 | 14+10+6 条事实声明核查 |
+| **移动端 + 暗色** | `review/archive/audit-mobile-darkmode-result.md` | 4 | 11 页 × 6 维度(响应式/暗色/触摸/a11y) |
 
 **汇总 P0 缺口(30+)** 按影响范围:
 

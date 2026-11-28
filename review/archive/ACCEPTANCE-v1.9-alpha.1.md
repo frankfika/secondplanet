@@ -9,24 +9,24 @@
 ## ACCEPT / REJECT per item
 
 ### A-01 — ACCEPT ✅
-- **位置**：[PlatformLearningContainer.tsx:303](../apps/web/src/features/dashboard/PlatformLearningContainer.tsx)
+- **位置**：[PlatformLearningContainer.tsx:303](../../apps/web/src/features/dashboard/PlatformLearningContainer.tsx)
 - **实际**：`CenterTab = 'notes' | 'cc' | 'resources'`，`'qa'` 已删；`tabs` 数组（line 550）剩 3 项；qa 分支渲染块已移除；`HelpCircle` import 已清理。
 - **判断**：类型、数组初始化、tab-bar 渲染、注释 4 处全部一致。删除干净。
 
 ### A-07 — ACCEPT ✅
-- **位置**：[AiCoursePlanPage.tsx:301-313](../apps/web/src/features/ai-courses/AiCoursePlanPage.tsx)
+- **位置**：[AiCoursePlanPage.tsx:301-313](../../apps/web/src/features/ai-courses/AiCoursePlanPage.tsx)
 - **实际**：重试按钮条件 `(job.data?.status === 'failed' && job.data.retryable) || (detail.status === 'failed' && detail.currentJobId)`；onClick 调 `retry.mutate(job.data?.id ?? detail.currentJobId!)`。`!` 非空断言由条件 gating 保证安全。
 - **判断**：与计划完全一致。
 
 ### B-02 — ACCEPT ✅
-- **位置**：[Layout.tsx:154](../apps/web/src/components/Layout.tsx) 仍传 `{ state: { from: 'web-assistant' } }`；[LoginPage.tsx:42](../apps/web/src/features/auth/LoginPage.tsx) 读 `stateFrom`；line 92 检测 `stateFrom === 'web-assistant'` 触发 `openDrawer()`。
-- **测试**：[LoginPage.test.tsx:176-199](../apps/web/src/features/auth/LoginPage.test.tsx) 新增 2 用例覆盖 `state.from === 'web-assistant'`（→ openDrawer）和 `state.from === '/path'`（→ 仅 navigate）。两条都过。
+- **位置**：[Layout.tsx:154](../../apps/web/src/components/Layout.tsx) 仍传 `{ state: { from: 'web-assistant' } }`；[LoginPage.tsx:42](../../apps/web/src/features/auth/LoginPage.tsx) 读 `stateFrom`；line 92 检测 `stateFrom === 'web-assistant'` 触发 `openDrawer()`。
+- **测试**：[LoginPage.test.tsx:176-199](../../apps/web/src/features/auth/LoginPage.test.tsx) 新增 2 用例覆盖 `state.from === 'web-assistant'`（→ openDrawer）和 `state.from === '/path'`（→ 仅 navigate）。两条都过。
 - **判断**：半修复补完，2 行改动的实质到位。
 
 ### B-06 — ACCEPT ✅
-- **位置**：[Toast.tsx:52-59](../apps/web/src/components/auth/Toast.tsx)
+- **位置**：[Toast.tsx:52-59](../../apps/web/src/components/auth/Toast.tsx)
 - **实际**：`effectiveDuration = typeof durationMs === 'number' ? durationMs : variant === 'error' ? 8000 : 5000;`
-- **测试**：[Toast.test.tsx](../apps/web/src/components/auth/Toast.test.tsx)（NEW）4 用例覆盖 success=5000 / error=8000 / info=5000 / 显式 durationMs 覆盖。
+- **测试**：[Toast.test.tsx](../../apps/web/src/components/auth/Toast.test.tsx)（NEW）4 用例覆盖 success=5000 / error=8000 / info=5000 / 显式 durationMs 覆盖。
 - **判断**：默认时长按 variant 分桶，覆盖路径保留，与 UX-AUDIT §2 高频反馈对齐。
 
 ---

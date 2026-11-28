@@ -1,7 +1,7 @@
 # AI 自建课程生产 Go-Live Runbook
 
 > **范围**：把 SecondPlanet Enterprise v1.7.0+ 的「AI 自建课程」从默认关闭推到生产开放。
-> **前提**：已在 [README.md](../../README.md) 单机拓扑上完成首次部署（`bootstrap-host-ubuntu.sh` + `enable-host-tls.sh`），并跑过 `/healthz` / `/api/v1/health/ready` 两道冒烟。
+> **前提**：已在 [README.md](../README.md) 单机拓扑上完成首次部署（`bootstrap-host-ubuntu.sh` + `enable-host-tls.sh`），并跑过 `/healthz` / `/api/v1/health/ready` 两道冒烟。
 
 ---
 
@@ -129,11 +129,11 @@ cp "$ENV_FILE.bak.<时间戳>" "$ENV_FILE"
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --no-build --wait
 ```
 
-数据层无迁移（[prisma/migrations/20260822133500_add_ai_personal_courses/](../../prisma/migrations) 仅在首次部署跑过）；回滚不会改 DB schema。
+数据层无迁移（[prisma/migrations/20260822133500_add_ai_personal_courses/migration.sql](../prisma/migrations/20260822133500_add_ai_personal_courses/migration.sql) 仅在首次部署跑过）；回滚不会改 DB schema。
 
 ## 10. 关联文档
 
-- AI 自建课程前置门禁与设计：[../docs/AI_SELF_COURSE_DEVELOPMENT_PLAN.md](../../docs/AI_SELF_COURSE_DEVELOPMENT_PLAN.md)
+- AI 自建课程前置门禁与设计：[../docs/AI_SELF_COURSE_DEVELOPMENT_PLAN.md](../docs/AI_SELF_COURSE_DEVELOPMENT_PLAN.md)
 - AI Worker 拓扑与心跳：[README.md](README.md#ai-worker-回滚与排障)
-- 功能书 §15：[../../docs/FEATURES.zh-CN.md](../../docs/FEATURES.zh-CN.md)
-- ADR：[../../docs/adr/0001-ai-personal-courses-foundation.md](../../docs/adr/0001-ai-personal-courses-foundation.md)
+- 功能书 §15：[../docs/FEATURES.zh-CN.md](../docs/FEATURES.zh-CN.md)
+- ADR：[../docs/adr/0001-ai-personal-courses-foundation.md](../docs/adr/0001-ai-personal-courses-foundation.md)

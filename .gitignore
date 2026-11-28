@@ -4,7 +4,7 @@ node_modules
 .pnp.js
 
 # testing
-/coverage
+coverage/
 
 # next.js
 /.next/
@@ -18,7 +18,9 @@ node_modules
 *.pem
 
 # debug
+*.log
 npm-debug.log*
+pnpm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
@@ -71,6 +73,7 @@ apps/web/dist/
 .trae-scratch/
 
 # Playwright
+/playwright-report/
 apps/web/test-results/
 apps/web/playwright-report/
 apps/web/blob-report/

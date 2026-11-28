@@ -7,7 +7,8 @@ SecondPlanet 平台（第二星球）是 SecondPlanet 团队的私有仓库，�
 1. 先建 Issue，说明用户问题和预期行为。
 2. 从 `main` 切短生命周期分支，命名 `feature/<scope>` 或 `fix/<scope>`。
 3. 改代码同时补测试和文档；非平凡逻辑至少留一个可运行的检查。
-4. 提 PR 前确认 `pnpm test` 与受影响包的单测通过。
+   - 当用户路径、界面入口或业务规则发生变化时，同步更新 [`docs/features/`](./docs/features/README.md) 对应规格与 [`docs/user-journeys/`](./docs/user-journeys/README.md) 中的步骤及「断点与缺口」表（已修复的断点请移除并在 `CHANGELOG.md` 记一笔）。
+4. 提 PR 前确认 `pnpm test`、受影响包的单测与 `pnpm docs:check` 通过。
 5. 维护者合并。
 
 ## 代码归属
@@ -25,6 +26,7 @@ SecondPlanet 平台（第二星球）是 SecondPlanet 团队的私有仓库，�
 
 ```bash
 pnpm test              # 仓库级门禁（含 deploy 冒烟测试）
+pnpm docs:check        # 文档相对链接与锚点严格体检（node scripts/check-doc-links.mjs --strict）
 bash scripts/scan.sh   # 密钥与依赖协议扫描（需要 node_modules）
 ```
 

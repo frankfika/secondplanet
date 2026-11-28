@@ -37,22 +37,22 @@
    - 已配置 Supabase 云数据库
    - 需执行 `supabase/schema.sql` 初始化（如未执行）
 
-3. **详细配置**：见仓库 `docs/部署指南.md`
+3. **详细配置**：见仓库 `docs/deployment-guide.md`
 
 ### 第二阶段：主站集成（后续）
 
 如需对接主站：
 - 用户系统：SSO 单点登录
 - 支付系统：对接主站支付流程
-- 详见 `docs/系统对接文档.md`
+- 详见 `docs/system-integration.md`
 
 ## 相关文档
 
 | 文档 | 说明 |
 |------|------|
-| `docs/部署指南.md` | Nginx/Docker/Vercel 部署配置 |
-| `docs/系统对接文档.md` | SSO/支付 API 对接方案 |
-| `docs/课程信息收集模板.md` | 课程内容填写规范 |
+| `docs/deployment-guide.md` | Nginx/Docker/Vercel 部署配置 |
+| `docs/system-integration.md` | SSO/支付 API 对接方案 |
+| `docs/course-info-collection-template.md` | 课程内容填写规范 |
 
 ## 期望
 

@@ -67,7 +67,7 @@
 
 ## 输出格式
 
-写到 `/Users/fangchen/Baidu/GitHub/AICourse/review/audit-feature-completeness.md`:
+写到 `review/archive/audit-feature-completeness.md`:
 
 ```markdown
 # Feature Completeness Audit Report

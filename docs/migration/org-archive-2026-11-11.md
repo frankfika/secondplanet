@@ -147,7 +147,7 @@ GET /repos/SecondPlanet/enterprise/actions/runs?head_sha=...
 **口径**
 - 标题与简介去掉「企业版 / Community Edition」分版表述，改成单一产品口径
 - 两份 README 顶部补仓库信息表：Git 地址（私有）、`main` 唯一长期分支 + 不可变 tag、专有许可证、治理文件入口
-- 许可证段从「未声明开源许可证」改成指向仓库里的专有 [LICENSE](./LICENSE)，并补商标声明
+- 许可证段从「未声明开源许可证」改成指向仓库里的专有 [LICENSE](../../LICENSE)，并补商标声明
 - 代码地图补 `scripts/`（setup-demo / scan.sh / gitleaks / ai-course 门禁）与 `.github/workflows/`
 
 **指标（本地实测，不是抄旧值）**

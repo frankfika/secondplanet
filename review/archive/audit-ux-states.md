@@ -54,7 +54,7 @@
 
 ## 输出格式
 
-写到 `/Users/fangchen/Baidu/GitHub/AICourse/review/audit-ux-states.md`:
+写到 `review/archive/audit-ux-states.md`:
 
 ```markdown
 # UX State Machine Audit Report

@@ -87,7 +87,7 @@
 
 ## 输出格式
 
-写到 `/Users/fangchen/Baidu/GitHub/AICourse/review/audit-mobile-darkmode.md`:
+写到 `review/archive/audit-mobile-darkmode.md`:
 
 ```markdown
 # 移动端 + 暗色 Audit

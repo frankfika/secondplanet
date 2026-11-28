@@ -118,7 +118,7 @@
 
 > **First v1.9 release: chat streaming + RAG lesson scope + admin AI 运维 5 tab + ⌘K 命令面板 + 答案键隔离 + 注册 onboarding + YouTube iframe_api 升级.**
 >
-> 完整覆盖 [PLAN-v1.9-batches-5-plus.md](./review/PLAN-v1.9-batches-5-plus.md) §3.4/§3.5/§3.6/§3.7/§1/§3.8 + 复核 [CLAUDE-REVIEW-2026-09-13.md](./review/CLAUDE-REVIEW-2026-09-13.md) D1–D5 全部修复。内部代号 `alpha.2`(沿用 plan §1 路线图)。
+> 完整覆盖 [PLAN-v1.9-batches-5-plus.md](./review/archive/PLAN-v1.9-batches-5-plus.md) §3.4/§3.5/§3.6/§3.7/§1/§3.8 + 复核 [CLAUDE-REVIEW-2026-09-13.md](./review/archive/CLAUDE-REVIEW-2026-09-13.md) D1–D5 全部修复。内部代号 `alpha.2`(沿用 plan §1 路线图)。
 >
 > 累计:7292 行新增 / 267 行删除,零回退。
 
@@ -261,7 +261,7 @@ eada843 feat(api): 多 Provider 统一抽象 + MiniMax transport
 - `apps/web`: `tailwindcss-animate` dependency + `tailwind.config.js` plugin enable.
 - `docs/FEATURES.md` / `FEATURES.zh-CN.md`: feature book refresh.
 - `deploy/AI_GO_LIVE.md`, `deploy/ai-preflight.sh` + test, `deploy/ai-runtime-control.sql`: AI self-build course production runbook, read-only host preflight, idempotent kill-switch seed.
-- `review/UX-AUDIT-2026-09-11.md`, `todos/auth-t7-t9.md`, `todos/go-migration-2026-08-12.md`: working notes.
+- `review/archive/UX-AUDIT-2026-09-11.md`, `todos/auth-t7-t9.md`, `todos/go-migration-2026-08-12.md`: working notes.
 
 ### CI / tests
 
@@ -770,8 +770,8 @@ eada843 feat(api): 多 Provider 统一抽象 + MiniMax transport
 - `AdminDashboardPage` 主题按钮 `aria-label` 跟 Layout 统一(切换为亮色 / 切换为暗色)+ `title` 兜底
 
 ### Audit 报告
-- 新增 `review/audit-ai-features-result.md`(4 段,前后台 AI 整体 audit,3 P0 + 3 P1 + 5 P2)
-- `review/audit-docs-vs-reality-result.md` 追加 v1.4.0 复查段 — 5 个 P0 全部 audit 误判(代码/文档已对齐,见复查 1-5):5s/1s 上报 / 退款 4 规则 / 评分 0-100 / 通知 4 tab+30s / 4 角色 ⚠️ 标注
+- 新增 `review/archive/audit-ai-features-result.md`(4 段,前后台 AI 整体 audit,3 P0 + 3 P1 + 5 P2)
+- `review/archive/audit-docs-vs-reality-result.md` 追加 v1.4.0 复查段 — 5 个 P0 全部 audit 误判(代码/文档已对齐,见复查 1-5):5s/1s 上报 / 退款 4 规则 / 评分 0-100 / 通知 4 tab+30s / 4 角色 ⚠️ 标注
 
 ### 测试
 - 15 个 AI jest test(原 10 + 新加 5:charity `price=0` / 高级 level 覆盖 / external 99 / 外部 URL 抽取 / 高级 vs 高阶关键词都识别)

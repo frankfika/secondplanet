@@ -2,7 +2,7 @@
 
 > 角色:synthesis。输入是 3 份 audit(web-ux / admin / data-api),输出是**可拍板 / 可切片执行**的整体重设计。
 > 目标:Frank 看完直接说"开干",我们切成 N 个 plan 落地。
-> 不动 `apps/web` / `apps/api` 源码,只写 `review/redesign-spec.md` + `review/mocks/*.html`。
+> 不动 `apps/web` / `apps/api` 源码,只写 `review/redesign-spec.md` + `review/archive/mocks/*.html`。
 
 ---
 
@@ -248,7 +248,7 @@ module.exports = {
 
 ## §4 前台关键 page 视觉稿
 
-**所有 mock HTML 已落到 `review/mocks/`**,每个都是单文件 + Tailwind CDN + dark/light toggle + 响应式 + 真实占位文案。
+**所有 mock HTML 已落到 `review/archive/mocks/`**,每个都是单文件 + Tailwind CDN + dark/light toggle + 响应式 + 真实占位文案。
 
 | 文件 | 页 | 关键元素 |
 |---|---|---|
@@ -271,7 +271,7 @@ module.exports = {
 
 ## §5 后台模块规划
 
-下表把 audit-admin.md 的 60+ 缺口映射到新模块,按 P0/P1/P2 标注。
+下表把 `review/archive/audit-admin.md` 的 60+ 缺口映射到新模块,按 P0/P1/P2 标注。
 
 | 模块 | 路径前缀 | 主要功能 | 权限 | 关键数据流 | 优先级 |
 |---|---|---|---|---|---|
@@ -1135,12 +1135,12 @@ export function AuthGuard({ children, requireAdmin = false }: { children: React.
 
 | 文件 | 用途 | 暗色 / 亮色 | 响应式 |
 |---|---|---|---|
-| `review/mocks/mock-home.html` | 首页 | ✅ toggle | ✅ |
-| `review/mocks/mock-course-list.html` | 课程列表 | ✅ toggle | ✅ |
-| `review/mocks/mock-course-detail.html` | 课程详情 | ✅ toggle | ✅ |
-| `review/mocks/mock-learn.html` | 学习中心(三栏) | ✅ toggle | ✅ |
-| `review/mocks/mock-auth.html` | 登录/注册 + 第三方按钮网格(Frank 硬要求) | ✅ toggle | ✅ |
-| `review/mocks/mock-admin-overview.html` | 后台总览 | ✅ toggle | ✅ |
-| `review/mocks/mock-admin-course-edit.html` | 后台课程编辑 | ✅ toggle | ✅ |
+| `review/archive/mocks/mock-home.html` | 首页 | ✅ toggle | ✅ |
+| `review/archive/mocks/mock-course-list.html` | 课程列表 | ✅ toggle | ✅ |
+| `review/archive/mocks/mock-course-detail.html` | 课程详情 | ✅ toggle | ✅ |
+| `review/archive/mocks/mock-learn.html` | 学习中心(三栏) | ✅ toggle | ✅ |
+| `review/archive/mocks/mock-auth.html` | 登录/注册 + 第三方按钮网格(Frank 硬要求) | ✅ toggle | ✅ |
+| `review/archive/mocks/mock-admin-overview.html` | 后台总览 | ✅ toggle | ✅ |
+| `review/archive/mocks/mock-admin-course-edit.html` | 后台课程编辑 | ✅ toggle | ✅ |
 
 **所有 mock 共享**:Tailwind 3.4 CDN + 顶部导航 + 字体 Inter + 真实文案 + §2 视觉 tokens + 移动端 bottom tab 或汉堡。
