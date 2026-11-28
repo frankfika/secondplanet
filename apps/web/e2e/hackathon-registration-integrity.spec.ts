@@ -1,0 +1,229 @@
+/**
+ * 黑客松「报名数据保全」回归 —— 合并 feature/admin-redesign 后的红线验证。
+ *
+ * 背景: 管理页被重构为多工作区(Tabs)设计, 后台任何一次保存都会 PATCH 整个黑客松对象。
+ * 如果 payload 少带 registrationFields, 后端 Prisma 就会把报名表配置写成空数组,
+ * 学员已提交的报名答案就会失去对应的表单定义 —— 表现为「报名数据丢失」。
+ *
+ * 本文件用真实 API + 真实数据库跑完整链路, 不做任何 mock:
+ *   建活动(带 2 个报名字段) → 学员报名(填答案) → 管理员在新版管理页分别执行
+ *   「保存基础信息」「保存报名设置」「审核报名」「取消活动」→ 每次之后都断言
+ *   ① registrationFields 未丢 ② 报名记录仍在 ③ answers / formSnapshot 未被改写。
+ */
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+const ADMIN = {
+  email: process.env.E2E_ADMIN_EMAIL ?? 'admin@opencsg.com',
+  password: process.env.E2E_ADMIN_PASSWORD ?? 'admin123',
+};
+const STUDENT = {
+  email: process.env.E2E_STUDENT_EMAIL ?? 'student@test.com',
+  password: process.env.E2E_STUDENT_PASSWORD ?? '123456',
+};
+
+const TITLE = `报名数据保全回归 ${Date.now()}`;
+const TITLE_EDITED = `${TITLE} · 已改标题`;
+
+/** 报名表字段配置 —— 与 FORM_FIELDS 相同的结构会写进 hackathon_registration_fields */
+const FORM_FIELDS = [
+  { id: 'f_project', type: 'text', label: '参赛项目名', required: true, placeholder: '请填写项目名' },
+  { id: 'f_track', type: 'select', label: '参赛赛道', required: true, options: ['AI 应用', '智能体'] },
+];
+
+/** 学员报名时填写的答案 —— 任何一步之后都必须一字不差 */
+const ANSWERS = { f_project: '第二星球观测站', f_track: '智能体' };
+
+const inDays = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString();
+
+let hackathonId = '';
+let registrationId = '';
+
+async function login(page: Page, email: string, password: string) {
+  await page.goto('/auth/login');
+  await page.getByLabel('邮箱').fill(email);
+  await page.getByLabel(/^密码/).fill(password);
+  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await expect(page).not.toHaveURL(/\/auth\/login/, { timeout: 15_000 });
+}
+
+// 登录态是 Bearer access token (sessionStorage), context.request 不自动携带 —— 手动带 header
+async function authedRequest(
+  context: BrowserContext,
+  page: Page,
+  method: string,
+  url: string,
+  data?: unknown,
+) {
+  const token = await page.evaluate(() => sessionStorage.getItem('aicourse.accessToken'));
+  return context.request.fetch(url, {
+    method,
+    ...(data === undefined ? {} : { data }),
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+/** 读取活动当前状态: 报名表字段配置 */
+async function fetchFields(context: BrowserContext, page: Page) {
+  const res = await authedRequest(context, page, 'GET', `/api/v1/hackathons/${hackathonId}`);
+  expect(res.ok(), `读取黑客松详情失败: ${await res.text()}`).toBeTruthy();
+  return (await res.json()) as { registrationFields?: Array<{ id: string; label: string; type: string; options?: string[] }> | null };
+}
+
+/** 读取报名记录: 报名条数 / 答案 / 提交时快照 / 审核状态 */
+async function fetchRegistrations(context: BrowserContext, page: Page) {
+  const res = await authedRequest(context, page, 'GET', `/api/v1/hackathons/${hackathonId}/registrations?limit=100`);
+  expect(res.ok(), `读取报名列表失败: ${await res.text()}`).toBeTruthy();
+  return (await res.json()) as {
+    total: number;
+    items: Array<{
+      id: string;
+      status: string;
+      answers?: Record<string, unknown> | null;
+      formSnapshot?: Array<{ id: string; label: string }> | null;
+      reviewStatus: string;
+      deletedAt?: string | null;
+    }>;
+  };
+}
+
+/** 红线断言: 报名表字段、报名记录、答案、快照必须全部完好 */
+async function expectRegistrationDataIntact(context: BrowserContext, page: Page, stage: string) {
+  const detail = await fetchFields(context, page);
+  const fields = detail.registrationFields ?? [];
+
+  expect(fields.length, `${stage}: 报名表字段数量不应被清空`).toBe(FORM_FIELDS.length);
+  expect(fields.map((f) => f.id), `${stage}: 报名字段 id 应保持不变`).toEqual(FORM_FIELDS.map((f) => f.id));
+  expect(fields.map((f) => f.label), `${stage}: 报名字段名称应保持不变`).toEqual(FORM_FIELDS.map((f) => f.label));
+  const track = fields.find((f) => f.id === 'f_track');
+  expect(track?.options, `${stage}: 单选字段的选项不应丢失`).toEqual(['AI 应用', '智能体']);
+
+  const registrations = await fetchRegistrations(context, page);
+  expect(registrations.total, `${stage}: 报名记录条数不应减少`).toBe(1);
+
+  const registration = registrations.items[0];
+  expect(registration.id, `${stage}: 报名记录 id 应保持不变`).toBe(registrationId);
+  expect(registration.deletedAt ?? null, `${stage}: 报名记录不应被软删`).toBeNull();
+  expect(registration.answers, `${stage}: 报名答案不应丢失或被改写`).toEqual(ANSWERS);
+  expect(registration.formSnapshot?.map((f) => f.id), `${stage}: 提交时表单快照应保留`).toEqual(
+    FORM_FIELDS.map((f) => f.id),
+  );
+  return registration;
+}
+
+test.describe.serial('黑客松报名数据保全', () => {
+  test.beforeAll(async ({ browser }) => {
+    const adminContext = await browser.newContext();
+    const adminPage = await adminContext.newPage();
+    await login(adminPage, ADMIN.email, ADMIN.password);
+
+    const createRes = await authedRequest(adminContext, adminPage, 'POST', '/api/v1/hackathons', {
+      title: TITLE,
+      description: '报名数据保全回归 fixture',
+      status: 'active',
+      startDate: inDays(1),
+      endDate: inDays(8),
+      // 报名截止必须早于活动开始(服务端校验), 取未来 6 小时保证当前可报名
+      registerDeadline: new Date(Date.now() + 6 * 3_600_000).toISOString(),
+      submissionDeadline: inDays(7),
+      registrationMode: 'internal',
+      registrationFields: FORM_FIELDS,
+    });
+    expect(createRes.ok(), `创建黑客松失败: ${await createRes.text()}`).toBeTruthy();
+    const created = (await createRes.json()) as { id: string };
+    hackathonId = created.id;
+
+    const studentContext = await browser.newContext();
+    const studentPage = await studentContext.newPage();
+    await login(studentPage, STUDENT.email, STUDENT.password);
+    const registerRes = await authedRequest(studentContext, studentPage, 'POST', `/api/v1/hackathons/${hackathonId}/register`, {
+      answers: ANSWERS,
+    });
+    expect(registerRes.ok(), `学员报名失败: ${await registerRes.text()}`).toBeTruthy();
+    const registration = (await registerRes.json()) as { id: string };
+    registrationId = registration.id;
+
+    await studentContext.close();
+    await adminContext.close();
+  });
+
+  test('管理员在新版管理页保存基础信息后, 报名表字段与报名记录完好', async ({ page }) => {
+    await login(page, ADMIN.email, ADMIN.password);
+    const context = page.context();
+
+    await page.goto('/admin/hackathons');
+    await page.getByRole('button', { name: `管理 ${TITLE}` }).click();
+    await expect(page.getByText(`编辑 · ${TITLE}`)).toBeVisible();
+
+    // 只改标题, 不碰报名表 —— 这正是最容易把 registrationFields 覆盖成空数组的操作
+    const titleInput = page.locator('label').filter({ hasText: /^标题/ }).first().locator('input');
+    await titleInput.fill(TITLE_EDITED);
+    await page.getByRole('button', { name: '保存基础信息' }).click();
+    await expect(page.getByText('黑客松设置已保存')).toBeVisible({ timeout: 15_000 });
+
+    await expectRegistrationDataIntact(context, page, '保存基础信息后');
+
+    // 标题确实改成了新值, 证明这次保存真的落库了(不是没保存所以"没丢")
+    const detail = await fetchFields(context, page);
+    expect((detail as { title?: string }).title).toBe(TITLE_EDITED);
+  });
+
+  test('在报名表 tab 直接保存, 报名字段配置不丢', async ({ page }) => {
+    await login(page, ADMIN.email, ADMIN.password);
+    const context = page.context();
+
+    await page.goto('/admin/hackathons');
+    await page.getByRole('button', { name: `管理 ${TITLE_EDITED}` }).click();
+    await page.getByRole('tab', { name: '报名表' }).click();
+
+    // 表单里两个字段都在
+    await expect(page.getByLabel('字段名称')).toHaveCount(FORM_FIELDS.length);
+
+    await page.getByRole('button', { name: '保存报名设置' }).click();
+    await expect(page.getByText('黑客松设置已保存')).toBeVisible({ timeout: 15_000 });
+
+    await expectRegistrationDataIntact(context, page, '保存报名设置后');
+  });
+
+  test('报名审核面板能读到报名详情, 审核通过后答案完好', async ({ page }) => {
+    await login(page, ADMIN.email, ADMIN.password);
+    const context = page.context();
+
+    await page.goto('/admin/hackathons');
+    await page.getByRole('button', { name: `管理 ${TITLE_EDITED}` }).click();
+    await page.getByRole('tab', { name: '报名审核' }).click();
+
+    await page.getByRole('button', { name: '查看报名详情' }).click();
+    // 详情弹窗要能读出「提交时表单快照」里的字段与答案
+    await expect(page.getByText('提交时表单快照')).toBeVisible();
+    await expect(page.getByText('参赛项目名')).toBeVisible();
+    await expect(page.getByText(ANSWERS.f_project)).toBeVisible();
+    await expect(page.getByText(ANSWERS.f_track)).toBeVisible();
+
+    await page.getByRole('button', { name: '通过报名' }).click();
+    // 审核状态徽章: 用 success 徽章定位。不能用 getByText('已通过') ——
+    // 「审核状态筛选」下拉框里有个同名 option(hidden), first() 会命中它。
+    await expect(page.locator('span.bg-success-100').first()).toContainText('已通过', { timeout: 15_000 });
+
+    const registration = await expectRegistrationDataIntact(context, page, '审核通过后');
+    expect(registration.reviewStatus, '审核状态应变为已通过').toBe('approved');
+  });
+
+  test('取消活动后报名记录仍保留', async ({ page }) => {
+    await login(page, ADMIN.email, ADMIN.password);
+    const context = page.context();
+
+    await page.goto('/admin/hackathons');
+    await page.getByRole('button', { name: `取消活动 ${TITLE_EDITED}` }).click();
+    await page.getByRole('button', { name: '确认取消' }).click();
+    // 活动状态改为已取消后, 列表里不再提供「取消活动」按钮(status !== 'cancelled' 才渲染)
+    await expect(page.getByRole('button', { name: `取消活动 ${TITLE_EDITED}` })).toHaveCount(0, {
+      timeout: 15_000,
+    });
+    // 状态确实落到 cancelled(证明这次操作真的执行了, 不是没生效所以"没丢")
+    const detail = await fetchFields(context, page);
+    expect((detail as { status?: string }).status, '活动状态应为已取消').toBe('cancelled');
+
+    const registration = await expectRegistrationDataIntact(context, page, '取消活动后');
+    expect(registration.status, '报名记录状态不应被连带修改').toBe('registered');
+  });
+});
