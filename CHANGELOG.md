@@ -8,6 +8,14 @@
 
 ## Unreleased
 
+### Fixed — 类型门禁、队伍列表契约与依赖审计修复
+
+- **API spec 类型门禁恢复**：`apps/api/jest.config.ts` 开启 ts-jest `isolatedModules` 后，ts-jest 只转译不做类型检查，而配套注释声称「类型安全仍由 `pnpm lint` (tsc --noEmit, tsconfig 未 exclude spec 文件) 全量把关」—— 实际 `apps/api` 的 `lint` 脚本只是 `eslint`（默认不做类型检查），且 `tsconfig.build.json` 明确 `exclude: ["**/*spec.ts"]`，因此 **85 个 spec 的类型错误不会被任何环节拦截**。现已把 `apps/api` 的 `lint` 改为 `eslint && tsc --noEmit -p tsconfig.json`（另提供独立 `typecheck` 脚本），并改写注释说明真实门禁位置（build 用的 tsconfig 排除 spec，不能拿 build 当类型门禁）。
+- **匿名队伍列表契约对齐**：`GET /hackathons/:id/teams` 的匿名分支只返回 `{id, name, memberCount, captainId: null, members: []}`，与已发布的 `Team` 类型（`hackathonId` 必填、`captainId: string`）矛盾，外部调用者拿到的 JSON 与类型不一致。现补齐非 PII 字段（`hackathonId` / `slogan` / `createdAt`）使两个分支同构，`Team.captainId` 放宽为 `string | null`，并移除前端 `as ParticipantTeam[]` 的强制断言（该断言正是类型漂移长期未被发现的原因）。
+- **积分 / 徽章缓存失效修正**：新增的 `['my-points']` / `['my-badges']` 失效调用全仓**没有对应的 query key**（真实 key 为 `['points','me',userId]` / `['badges','me',userId]`），属空操作 —— 注释声称修复的「完成课时后积分显示旧数字」实际并未生效。现统一改为真实 key 前缀。
+- **依赖审计归零**：`pnpm audit` 原本有 15 条 high 公告未修（`fast-uri` / `brace-expansion` / `nanoid` / `browserslist` / `vite`），靠把 CI 阈值从 `high` 降到 `critical` 才转绿 —— 这是放宽门禁而非修复漏洞。现逐条修正 override 版本区间（其中 `vite` 被钉死在 6.4.3，命中 GHSA-587h-7wmj-h5pm），并在 `minimumReleaseAgeExclude` 中显式登记修复版本，确保 `pnpm audit --audit-level=high` 归零。
+- **CI 超时与门禁**：放宽 `quality` / `production-images` / `api-integration` / `e2e-real-flow` / `go-quality` 的 job 超时（`e2e-real-flow` 原 15 分钟在「下载 Chromium + 30 条迁移 + seed demo + 起 API + 跑整套 Playwright」的负载下必然撞顶，且此前因上游失败一直被 skip）；把 Go 编译门禁从 `needs` 链移入 `quality` job，避免上游变红导致「Go 必须持续编译通过」这条承诺静默失效；修正 `pnpm audit --ignore <GHSA>` 在 pnpm 11 下会**短路整个审计**（恒输出「No new vulnerabilities were ignored」并 exit 0）的问题，忽略项改登记到 `auditConfig.ignoreGhsas`；`go-api` 的每日定时任务（连续 17 次全败、累计烧掉 1022 分钟、占私有仓月额度 51%）降为每周。
+
 ### Release Readiness — 全仓 Code Review、清理、安全加固与文档收敛
 
 > **覆盖范围**：7 项 P0 + 14 项 P1 缺陷修复、30 条 MySQL 8.0 真库验证迁移、前端 4,301 行死代码清理与 WCAG AA / Playwright E2E 收敛、黑客松提交闭环加固，以及 20 篇产品/用户旅程文档与 `pnpm docs:check` CI 门禁上线。详见 [合并报告](./review/CODE-REVIEW-REPORT-2026-11-28.md)。

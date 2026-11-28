@@ -13,7 +13,13 @@ on:
       - '.env.production.example'
   workflow_dispatch:
   schedule:
-    - cron: '0 18 * * *'
+    # 2026-11-28: 由每天改为每周。
+    # 该定时任务自 2026-11-12 起连续 17 次全部失败(dockertest 起 MySQL 容器
+    # 时 "reached retry deadline"),每次仍要烧 45~64 分钟 runner 时间,
+    # 11 月累计烧掉 1022 分钟 —— 占 private 仓库每月 2000 分钟额度的 51%,
+    # 且 0 分钟花在成功的运行上,是 CI 拿不到 runner、四个 job 变红的直接诱因。
+    # 降频 + 下调单次超时把损失封顶;需要时仍可用 workflow_dispatch 手动触发。
+    - cron: '0 18 * * 1'
 
 permissions:
   contents: read
@@ -31,7 +37,8 @@ jobs:
   go-quality:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 2026-11-28: 20 → 30。go vet + go test -race 在冷缓存的 runner 上偏慢。
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -61,7 +68,9 @@ jobs:
   go-e2e:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 125
+    # 2026-11-28: 125 → 45。整套 dockertest e2e 实际跑不完 125 分钟,
+    # 上限设这么高等于每次失败都按满额扣额度。封顶后单次最多扣 45 分钟。
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
