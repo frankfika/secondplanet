@@ -33,7 +33,7 @@ Current version: **v1.11.0**.
 
 > Gate numbers are verified automatically by CI; the current values are the ones reported by the latest CI run.
 
-> **AI personal courses:** v1.7.0 can turn a question, keyword, topic, or book into a private editable course with structured lessons, understanding checks, saved explanation variants, and a course-aware tutor. The production capability remains off by default until the target environment passes the real-provider activation gate.
+> **AI personal courses:** introduced in v1.7.0 and hardened through v1.11.0, learners can turn a question, keyword, topic, or book into a private editable course with structured lessons, understanding checks, saved explanation variants, and a course-aware tutor. The production capability remains off by default until the target environment passes the real-provider activation gate.
 
 > **Payments:** mock payment and refund operations are development-only (`ENABLE_MOCK_PAYMENTS=true` when `NODE_ENV !== production`). Production mock endpoints return `503`; paid purchase and refund requests are routed to a traceable enterprise inquiry flow until a real payment provider and verified webhooks are released. Paid courses currently lead buyers to the enterprise inquiry channel.
 
@@ -43,6 +43,7 @@ Current version: **v1.11.0**.
 
 | Resource | What it covers |
 | --- | --- |
+| [**Product Manual (产品说明书)**](./docs/PRODUCT_MANUAL.md) | Complete v1.11.0 platform overview: positioning, RBAC matrix, 10 product domains, core journey flows, safeguards, delivery architecture, and honest product boundaries |
 | [**Feature-domain specifications (`docs/features/`)**](./docs/features/README.md) | 10 domain specs (`identity-and-sso`, `learning-workspace`, `degrees-and-access`, `hackathon-lifecycle`, `payments-and-orders`, `ai-course-generation`, `ai-operations`, `uploads-and-imports`, `admin-console`, `white-label-cms`) |
 | [**User journey documents (`docs/user-journeys/`)**](./docs/user-journeys/README.md) | 10 role-based end-to-end journeys with real breakpoint tracking (`visitor`, `student`, `hackathon-participant`, `instructor`, `admin`, `enterprise`) |
 | [**Product Feature Catalog**](./docs/FEATURES.md) · [**中文功能书**](./docs/FEATURES.zh-CN.md) | Complete per-domain catalog (`name / role / purpose / capabilities / rules / entry points`) |
@@ -269,6 +270,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history.
 | Document | Audience |
 | --- | --- |
 | [Chinese README](./README.zh-CN.md) | Chinese-language setup and product guide |
+| [Product Manual (产品说明书)](./docs/PRODUCT_MANUAL.md) | complete v1.11.0 product manual (positioning, roles, 10 domains, journeys, safeguards, boundaries) |
 | [Product strategy](./docs/PRODUCT_STRATEGY.md) | repository role, licensing boundary, release model |
 | [Contributing](./CONTRIBUTING.md) | branch, test, and merge conventions |
 | [Security](./SECURITY.md) | private disclosure process |
