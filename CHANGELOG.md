@@ -19,6 +19,11 @@
 - **README 中英文版同步单仓口径**：标题与简介去掉「企业版 / Community」分版表述，补仓库信息表（Git 地址、分支策略、许可证、治理文件）、`scripts/` 与 `.github/workflows/` 代码地图、`pnpm setup:demo` 与 `bash scripts/scan.sh` 门禁命令，并按实测回填指标（API 81 suites / 666 tests、Web 64 files / 339 tests、deploy 17/17、Prisma 索引 121、迁移 29、API domain 37）。
 - **安全**：`apps/api-go/docs/phase-1-milestone-report.md` 里误留的 refresh_token 改为 `<redacted>`（由新增的 `scripts/scan.sh` 扫出）。
 
+### Fix — 黑客松数据完整性
+
+- **schema 与迁移漂移修复**：`9d559d0`（黑客松 3:4 海报体系）给 `hackathons` 加了 `tagline` / `portrait_banner_url` / `allow_invitations` / `invite_reward_*` 共 7 个列，并在 `schema.prisma` 新增 `HackathonInvitation` 模型，但**没有生成对应的迁移文件**。结果是生产库里没有这些列、也没有 `hackathon_invitations` 表，任何 `Hackathon` 查询都会报 `Unknown column`（黑客松与报名功能整体 500）。本次补齐迁移 `20261128070000_sync_missing_hackathon_invitation_schema`（全部为加法/扩容变更，不删除任何数据），并新建 `hackathon_invitations` 表。
+- **报名数据保全回归**（`apps/web/e2e/hackathon-registration-integrity.spec.ts`）：管理页重构为多工作区后，后台任何一次保存都会 PATCH 整个黑客松对象；新增真实 API + 真实数据库的回归用例，覆盖「保存基础信息」「保存报名设置」「审核报名」「取消活动」四个动作，每步之后断言报名字段配置、报名记录、`answers` 与提交时表单快照 `formSnapshot` 全部完好。chromium 与 mobile-chrome（Pixel 5）两端各 4 个用例全部通过。
+
 ### Fix — 黑客松报名闭环
 
 - **评审中禁止报名**：`judging` / `finished` / `cancelled` 状态后端拒绝报名，前端详情页同步隐藏报名入口（此前详情页只挡了 `finished`/`cancelled`）。
