@@ -1,7 +1,25 @@
-// SecondPlanet API - Go rewrite (Phase 0 skeleton)
+// SecondPlanet API - Go rewrite (Phase 3, FROZEN)
+//
+// 🧊 FROZEN — this binary is a migration reference implementation that
+// stopped at Phase 3 (last functional change 2026-08-12). It is NOT the
+// production API: apps/api (NestJS) is the only production API and is the
+// sole source of truth for current behaviour.
+//
+//   - Do NOT route production traffic here. deploy/nginx.conf upstreams only
+//     to api:8080, and docker-compose.production.yml has no Go service.
+//   - Do NOT start new feature development in this tree; make changes in
+//     apps/api.
+//   - Do NOT delete this package: `go build ./...` runs in the release gate
+//     (.github/workflows/ci.yml -> scripts/ai-course/run-contracts.mjs), so
+//     removing it would break the publish pipeline.
+//
+// Known drift vs. apps/api is documented in ../README.md — rate limiting is
+// a single in-process tier (not Redis dual tier), hackathon registration
+// does not support registrationMode === 'external', 9 NestJS AI modules are
+// absent, and production payments always return 503.
 //
 // Entry point: wires config, logger, fiber app, middleware, routes.
-// The framework choice (Fiber v2) was decided in docs/go-migration-execution-plan.md
+// The framework choice (Fiber v2) was decided in docs/migration-decisions.md
 // to minimize migration friction from the previous Express/NestJS API.
 package main
 

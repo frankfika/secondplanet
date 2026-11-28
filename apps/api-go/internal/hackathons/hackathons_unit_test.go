@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/frankfika/secondplanet/api-go/internal/errs"
 	"github.com/frankfika/secondplanet/api-go/internal/repo/db"
 	"github.com/stretchr/testify/require"
 )
@@ -32,6 +33,67 @@ func TestEffectiveStatusUsesDatesForNonEditorialStates(t *testing.T) {
 			require.Equal(t, tt.want, effectiveStatus(h, now))
 		})
 	}
+}
+
+// TestRegistrationGuardMatchesNestJSRegisterGuards locks the registration
+// guards to NestJS's register() rules
+// (apps/api/src/modules/hackathons/hackathons.service.ts): cancelled,
+// judging and finished hackathons must refuse registrations, and a passed
+// register deadline must refuse too.
+func TestRegistrationGuardMatchesNestJSRegisterGuards(t *testing.T) {
+	now := time.Date(2026, 8, 12, 12, 0, 0, 0, time.UTC)
+	future := now.Add(time.Hour)
+	past := now.Add(-time.Hour)
+
+	tests := []struct {
+		name       string
+		status     db.HackathonsStatus
+		deadline   sql.NullTime
+		wantErr    bool
+		wantStatus int
+		wantMsg    string
+	}{
+		{"upcoming is open", db.HackathonsStatusUpcoming, sql.NullTime{}, false, 0, ""},
+		{"active is open", db.HackathonsStatusActive, sql.NullTime{}, false, 0, ""},
+		{"cancelled is refused", db.HackathonsStatusCancelled, sql.NullTime{}, true, 403, "该黑客松已取消"},
+		{"judging is refused", db.HackathonsStatusJudging, sql.NullTime{}, true, 403, "该黑客松正在评审中，报名已关闭"},
+		{"finished is refused", db.HackathonsStatusFinished, sql.NullTime{}, true, 403, "该黑客松已结束，报名已关闭"},
+		{"passed deadline is refused", db.HackathonsStatusActive, sql.NullTime{Time: past, Valid: true}, true, 403, "报名已截止"},
+		{"future deadline is still open", db.HackathonsStatusActive, sql.NullTime{Time: future, Valid: true}, false, 0, ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := db.Hackathon{Status: tt.status, RegisterDeadline: tt.deadline}
+			err := registrationGuard(h, now)
+			if !tt.wantErr {
+				require.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			var ae *errs.AppError
+			require.ErrorAs(t, err, &ae)
+			require.Equal(t, tt.wantStatus, ae.StatusCode)
+			require.Equal(t, tt.wantMsg, ae.Message)
+		})
+	}
+}
+
+// TestRegistrationGuardIgnoresEffectiveStatus documents that the guard reads
+// the persisted status, exactly like NestJS reads hackathon.status off the
+// row — the date-derived effectiveStatus is not applied here.
+func TestRegistrationGuardIgnoresEffectiveStatus(t *testing.T) {
+	now := time.Date(2026, 8, 12, 12, 0, 0, 0, time.UTC)
+	// Persisted 'active' but the end date has passed — effectiveStatus would
+	// report 'judging'. NestJS still allows registration for the raw row, so
+	// the Go guard must not refuse here.
+	h := db.Hackathon{
+		Status:    db.HackathonsStatusActive,
+		StartDate: now.Add(-2 * time.Hour),
+		EndDate:   now.Add(-time.Hour),
+	}
+	require.Equal(t, db.HackathonsStatusJudging, effectiveStatus(h, now))
+	require.NoError(t, registrationGuard(h, now))
 }
 
 func TestValidateOptionalHTTPURL(t *testing.T) {
