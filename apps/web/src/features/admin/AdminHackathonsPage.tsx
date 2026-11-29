@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams, useParams, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Edit2, FileText, Gavel, ListChecks, Plus, Save, Sparkles, Trash2, Trophy, UserPlus, Users, X } from 'lucide-react';
+import { Archive, Edit2, FileText, ListChecks, Plus, Save, Sparkles, Trash2, Trophy, Users, X } from 'lucide-react';
 import type { HackathonChannel, HackathonStatus } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { HackathonStatusBadge } from '../hackathons/HackathonStatusBadge';
@@ -45,12 +45,9 @@ const STATUS_LABELS: Record<HackathonStatus, string> = {
 };
 const WORKSPACES = [
   { key: 'basic', label: '基础信息', icon: FileText },
-  { key: 'registration', label: '报名表', icon: ListChecks },
-  { key: 'registrations', label: '报名审核', icon: ListChecks },
-  { key: 'invitations', label: '人员邀请', icon: UserPlus },
-  { key: 'sponsors', label: '赞助商', icon: Users },
-  { key: 'judges', label: '评委', icon: Gavel },
+  { key: 'registration', label: '报名', icon: ListChecks },
   { key: 'submissions', label: '作品/评审', icon: Trophy },
+  { key: 'extras', label: '邀请与协作', icon: Users },
 ] as const;
 type Workspace = (typeof WORKSPACES)[number]['key'];
 
@@ -363,7 +360,7 @@ export function AdminHackathonsPage() {
               onChange={(key) => setWorkspace(key as Workspace)}
               ariaLabel="黑客松工作区"
               idPrefix="admin-hackathon"
-              items={WORKSPACES.map((item) => ({ ...item, disabled: !editingId && ['registrations', 'invitations', 'sponsors', 'judges', 'submissions'].includes(item.key) }))}
+              items={WORKSPACES.map((item) => ({ ...item, disabled: !editingId && ['submissions', 'extras'].includes(item.key) }))}
               className="flex gap-1 overflow-x-auto border-b border-neutral-200/80"
               itemClassName={(_, active) => `shrink-0 px-3.5 py-2.5 text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-colors disabled:opacity-40 ${active ? 'border-brand-700 text-brand-900' : 'border-transparent text-neutral-500 hover:text-neutral-900'}`}
             />
@@ -492,37 +489,41 @@ export function AdminHackathonsPage() {
               </form>
             </TabPanel>
             <TabPanel value={workspace} tabKey="registration" idPrefix="admin-hackathon">
-              <RegistrationFormBuilder mode={form.registrationMode} fields={form.registrationFields} registrationUrl={form.registrationUrl} registrationLabel={form.registrationLabel} saving={saving} onModeChange={(registrationMode) => setForm({ ...form, registrationMode })} onFieldsChange={(registrationFields) => setForm({ ...form, registrationFields })} onUrlChange={(registrationUrl) => setForm({ ...form, registrationUrl })} onLabelChange={(registrationLabel) => setForm({ ...form, registrationLabel })} onSave={handleSave} />
+              <div className="space-y-6">
+                <RegistrationFormBuilder mode={form.registrationMode} fields={form.registrationFields} registrationUrl={form.registrationUrl} registrationLabel={form.registrationLabel} saving={saving} onModeChange={(registrationMode) => setForm({ ...form, registrationMode })} onFieldsChange={(registrationFields) => setForm({ ...form, registrationFields })} onUrlChange={(registrationUrl) => setForm({ ...form, registrationUrl })} onLabelChange={(registrationLabel) => setForm({ ...form, registrationLabel })} onSave={handleSave} />
+                {editingId && <RegistrationsPanel hackathonId={editingId} />}
+              </div>
             </TabPanel>
-            <TabPanel value={workspace} tabKey="registrations" idPrefix="admin-hackathon">{editingId && <RegistrationsPanel hackathonId={editingId} />}</TabPanel>
-            <TabPanel value={workspace} tabKey="invitations" idPrefix="admin-hackathon">
+            <TabPanel value={workspace} tabKey="submissions" idPrefix="admin-hackathon">{editingId ? <SubmissionsPanel hackathonId={editingId} /> : <p>请先保存基础信息</p>}</TabPanel>
+            <TabPanel value={workspace} tabKey="extras" idPrefix="admin-hackathon">
               {editingId ? (
-                <InvitationsPanel
-                  hackathonId={editingId}
-                  hackathonTitle={form.title}
-                  allowInvitations={form.allowInvitations}
-                  inviteRewardEnabled={form.inviteRewardEnabled}
-                  inviteRewardPoints={form.inviteRewardPoints}
-                  inviteRewardText={form.inviteRewardText}
-                  inviteRewardMaxCount={
-                    form.inviteRewardMaxCount.trim() ? Number(form.inviteRewardMaxCount) || 0 : null
-                  }
-                  onConfigSaved={() => {
-                    queryClient.invalidateQueries({ queryKey: ['admin-hackathons'] });
-                  }}
-                />
+                <div className="space-y-6">
+                  <InvitationsPanel
+                    hackathonId={editingId}
+                    hackathonTitle={form.title}
+                    allowInvitations={form.allowInvitations}
+                    inviteRewardEnabled={form.inviteRewardEnabled}
+                    inviteRewardPoints={form.inviteRewardPoints}
+                    inviteRewardText={form.inviteRewardText}
+                    inviteRewardMaxCount={
+                      form.inviteRewardMaxCount.trim() ? Number(form.inviteRewardMaxCount) || 0 : null
+                    }
+                    onConfigSaved={() => {
+                      queryClient.invalidateQueries({ queryKey: ['admin-hackathons'] });
+                    }}
+                  />
+                  <JudgesPanel hackathonId={editingId} />
+                  <SponsorsPanel hackathonId={editingId} />
+                </div>
               ) : (
                 <p>请先保存基础信息</p>
               )}
             </TabPanel>
-            <TabPanel value={workspace} tabKey="sponsors" idPrefix="admin-hackathon">{editingId ? <SponsorsPanel hackathonId={editingId} /> : <p>请先保存基础信息</p>}</TabPanel>
-            <TabPanel value={workspace} tabKey="judges" idPrefix="admin-hackathon">{editingId ? <JudgesPanel hackathonId={editingId} /> : <p>请先保存基础信息</p>}</TabPanel>
-            <TabPanel value={workspace} tabKey="submissions" idPrefix="admin-hackathon">{editingId ? <SubmissionsPanel hackathonId={editingId} /> : <p>请先保存基础信息</p>}</TabPanel>
           </div>
         </section>
       )}
 
-      <AdminPanel title={`全部黑客松 (${hackathons?.length ?? 0})`} subtitle="点击标题或「管理」进入单个黑客松的报名审核、人员邀请、作品评审等面板">
+      <AdminPanel title={`全部黑客松 (${hackathons?.length ?? 0})`} subtitle="点击标题或「管理」进入单个黑客松：报名表、报名名单、作品评审">
         {isError ? (
           <QueryErrorState
             error={error}
@@ -575,10 +576,9 @@ export function AdminHackathonsPage() {
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 text-xs">
                     <span className="text-neutral-400">管理：</span>
                     {([
-                      ['registrations', '报名审核'],
-                      ['invitations', '人员邀请'],
-                      ['registration', '报名表'],
+                      ['registration', '报名'],
                       ['submissions', '作品/评审'],
+                      ['extras', '邀请/评委/赞助商'],
                     ] as const).map(([tab, label]) => (
                       <button
                         key={tab}

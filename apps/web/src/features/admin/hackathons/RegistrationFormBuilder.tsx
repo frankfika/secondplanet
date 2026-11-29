@@ -156,7 +156,7 @@ export function RegistrationFormBuilder({
                     </label>
                   </div>
                 ))}
-                {fields.length === 0 && <div className="rounded-xl py-10 text-center text-sm text-neutral-500 border border-dashed border-neutral-200 bg-neutral-50/60">添加字段以收集报名资料；不添加则仅需账号信息。</div>}
+                {fields.length === 0 && <div className="rounded-xl py-10 text-center text-sm text-neutral-500 border border-dashed border-neutral-200 bg-neutral-50/60">添加字段以收集报名资料；不添加将自动使用默认报名表（姓名 / 联系方式 / 参加原因）。</div>}
               </div>
             </>
           )}
@@ -223,7 +223,7 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
             </label>
           );
         })}
-        {fields.length === 0 && <p className="text-sm text-neutral-500">当前仅收集登录用户的姓名和邮箱。</p>}
+        {fields.length === 0 && <p className="text-sm text-neutral-500">未配置时自动使用默认报名表：姓名、联系方式、参加原因（可选）。作品内容在「作品/评审」里单独提交。</p>}
       </div>
     </div>
   );

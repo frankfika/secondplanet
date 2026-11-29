@@ -73,7 +73,7 @@ export function RegistrationsPanel({ hackathonId }: { hackathonId: string }) {
   };
 
   return (
-    <AdminPanel title={`报名审核 (共 ${total} 条 · 有效报名 ${summary?.active ?? 0} · 已取消 ${summary?.cancelled ?? 0})`}>
+    <AdminPanel title={`报名名单 (共 ${total} 条 · 有效报名 ${summary?.active ?? 0} · 已取消 ${summary?.cancelled ?? 0})`}>
       <div className="flex flex-col lg:flex-row gap-3 mb-5">
         <select aria-label="审核状态筛选" value={status} onChange={(event) => applyStatusFilter(event.target.value)} className={`${ADMIN_INPUT_CLASS} lg:max-w-48`}>
           <option value="">全部状态</option>
