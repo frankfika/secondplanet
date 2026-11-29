@@ -107,19 +107,6 @@ export class CreateHackathonDto {
   @IsDateString()
   registerDeadline?: string;
 
-  @ApiPropertyOptional({ description: '最小团队人数', default: 1 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  minTeamSize?: number;
-
-  @ApiPropertyOptional({ description: '最大团队人数', default: 5 })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(20)
-  maxTeamSize?: number;
-
   @ApiPropertyOptional({ description: '地点' })
   @IsOptional()
   @IsString()
@@ -293,17 +280,6 @@ export class UploadedFileMetaDto {
   uploadedBy?: string;
 }
 
-export class CreateTeamDto {
-  @ApiProperty({ description: '队伍名称' })
-  @IsString()
-  name: string;
-
-  @ApiPropertyOptional({ description: '队伍口号' })
-  @IsOptional()
-  @IsString()
-  slogan?: string;
-}
-
 export class CreateSubmissionDto {
   @ApiProperty({ description: '作品标题' })
   @IsString()
@@ -327,11 +303,6 @@ export class CreateSubmissionDto {
   @IsOptional()
   @SafeUrl({ optional: true, maxLength: 1000 })
   videoUrl?: string;
-
-  @ApiPropertyOptional({ description: '所属队伍 ID，为空则个人参赛' })
-  @IsOptional()
-  @IsString()
-  teamId?: string;
 
   @ApiPropertyOptional({
     enum: [SubmissionStatus.draft, SubmissionStatus.submitted],

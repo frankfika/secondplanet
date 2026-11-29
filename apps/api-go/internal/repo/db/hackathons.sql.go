@@ -43,30 +43,6 @@ func (q *Queries) CountRegistrationsByHackathon(ctx context.Context, hackathonID
 	return count, err
 }
 
-const countTeamMembers = `-- name: CountTeamMembers :one
-SELECT COUNT(*) FROM team_members WHERE team_id = ?
-`
-
-// Submission count placeholder — NestJS uses _count.submissions. The
-// Go port just calls this + a small SQL aggregate for the count.
-func (q *Queries) CountTeamMembers(ctx context.Context, teamID string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countTeamMembers, teamID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
-const countTeamsByHackathon = `-- name: CountTeamsByHackathon :one
-SELECT COUNT(*) FROM teams WHERE hackathon_id = ?
-`
-
-func (q *Queries) CountTeamsByHackathon(ctx context.Context, hackathonID string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, countTeamsByHackathon, hackathonID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const createAnnouncement = `-- name: CreateAnnouncement :execresult
 INSERT INTO announcements (id, hackathon_id, title, content, is_pinned, created_at)
 VALUES (?, ?, ?, ?, ?, ?)
@@ -94,8 +70,8 @@ func (q *Queries) CreateAnnouncement(ctx context.Context, arg CreateAnnouncement
 
 const createHackathon = `-- name: CreateHackathon :execresult
 INSERT INTO hackathons
-  (id, title, description, banner_url, status, start_date, end_date, register_deadline, submission_deadline, max_team_size, min_team_size, location, rules, submission_requirements, prizes, registration_url, registration_label, organizer_id, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  (id, title, description, banner_url, status, start_date, end_date, register_deadline, submission_deadline, location, rules, submission_requirements, prizes, registration_url, registration_label, organizer_id, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type CreateHackathonParams struct {
@@ -108,8 +84,6 @@ type CreateHackathonParams struct {
 	EndDate                time.Time        `json:"end_date"`
 	RegisterDeadline       sql.NullTime     `json:"register_deadline"`
 	SubmissionDeadline     sql.NullTime     `json:"submission_deadline"`
-	MaxTeamSize            int32            `json:"max_team_size"`
-	MinTeamSize            int32            `json:"min_team_size"`
 	Location               sql.NullString   `json:"location"`
 	Rules                  sql.NullString   `json:"rules"`
 	SubmissionRequirements sql.NullString   `json:"submission_requirements"`
@@ -132,8 +106,6 @@ func (q *Queries) CreateHackathon(ctx context.Context, arg CreateHackathonParams
 		arg.EndDate,
 		arg.RegisterDeadline,
 		arg.SubmissionDeadline,
-		arg.MaxTeamSize,
-		arg.MinTeamSize,
 		arg.Location,
 		arg.Rules,
 		arg.SubmissionRequirements,
@@ -212,15 +184,14 @@ func (q *Queries) CreateSponsor(ctx context.Context, arg CreateSponsorParams) (s
 
 const createSubmission = `-- name: CreateSubmission :execresult
 INSERT INTO submissions
-  (id, hackathon_id, team_id, user_id, title, description, demo_url, repo_url,
+  (id, hackathon_id, user_id, title, description, demo_url, repo_url,
    video_url, status, score, feedback, submitted_at, created_at, updated_at, deleted_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
 `
 
 type CreateSubmissionParams struct {
 	ID          string            `json:"id"`
 	HackathonID string            `json:"hackathon_id"`
-	TeamID      sql.NullString    `json:"team_id"`
 	UserID      sql.NullString    `json:"user_id"`
 	Title       string            `json:"title"`
 	Description string            `json:"description"`
@@ -241,7 +212,6 @@ func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionPara
 	return q.db.ExecContext(ctx, createSubmission,
 		arg.ID,
 		arg.HackathonID,
-		arg.TeamID,
 		arg.UserID,
 		arg.Title,
 		arg.Description,
@@ -254,54 +224,6 @@ func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionPara
 		arg.SubmittedAt,
 		arg.CreatedAt,
 		arg.UpdatedAt,
-	)
-}
-
-const createTeam = `-- name: CreateTeam :execresult
-INSERT INTO teams (id, hackathon_id, name, slogan, captain_id, created_at)
-VALUES (?, ?, ?, ?, ?, ?)
-`
-
-type CreateTeamParams struct {
-	ID          string         `json:"id"`
-	HackathonID string         `json:"hackathon_id"`
-	Name        string         `json:"name"`
-	Slogan      sql.NullString `json:"slogan"`
-	CaptainID   string         `json:"captain_id"`
-	CreatedAt   time.Time      `json:"created_at"`
-}
-
-// teams has NO updated_at / deleted_at; only created_at. Caller supplies id.
-func (q *Queries) CreateTeam(ctx context.Context, arg CreateTeamParams) (sql.Result, error) {
-	return q.db.ExecContext(ctx, createTeam,
-		arg.ID,
-		arg.HackathonID,
-		arg.Name,
-		arg.Slogan,
-		arg.CaptainID,
-		arg.CreatedAt,
-	)
-}
-
-const createTeamMember = `-- name: CreateTeamMember :execresult
-INSERT INTO team_members (id, team_id, user_id, role)
-VALUES (?, ?, ?, ?)
-`
-
-type CreateTeamMemberParams struct {
-	ID     string          `json:"id"`
-	TeamID string          `json:"team_id"`
-	UserID string          `json:"user_id"`
-	Role   TeamMembersRole `json:"role"`
-}
-
-// Inserts a team_member row. UNIQUE(team_id, user_id) enforces no dupes.
-func (q *Queries) CreateTeamMember(ctx context.Context, arg CreateTeamMemberParams) (sql.Result, error) {
-	return q.db.ExecContext(ctx, createTeamMember,
-		arg.ID,
-		arg.TeamID,
-		arg.UserID,
-		arg.Role,
 	)
 }
 
@@ -345,79 +267,8 @@ func (q *Queries) DeleteSponsor(ctx context.Context, id string) (int64, error) {
 	return result.RowsAffected()
 }
 
-const deleteTeam = `-- name: DeleteTeam :execrows
-DELETE FROM teams WHERE id = ?
-`
-
-// Hard delete. NestJS uses prisma.team.delete (CASCADE removes members
-// + submissions via FK ON DELETE CASCADE). No soft delete column.
-func (q *Queries) DeleteTeam(ctx context.Context, id string) (int64, error) {
-	result, err := q.db.ExecContext(ctx, deleteTeam, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
-const deleteTeamMember = `-- name: DeleteTeamMember :execrows
-DELETE FROM team_members WHERE id = ?
-`
-
-func (q *Queries) DeleteTeamMember(ctx context.Context, id string) (int64, error) {
-	result, err := q.db.ExecContext(ctx, deleteTeamMember, id)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected()
-}
-
-const findTeamByHackathonAndName = `-- name: FindTeamByHackathonAndName :one
-SELECT id FROM teams WHERE hackathon_id = ? AND name = ? LIMIT 1
-`
-
-type FindTeamByHackathonAndNameParams struct {
-	HackathonID string `json:"hackathon_id"`
-	Name        string `json:"name"`
-}
-
-// Service uses this for the "name already exists in this hackathon" 400.
-func (q *Queries) FindTeamByHackathonAndName(ctx context.Context, arg FindTeamByHackathonAndNameParams) (string, error) {
-	row := q.db.QueryRowContext(ctx, findTeamByHackathonAndName, arg.HackathonID, arg.Name)
-	var id string
-	err := row.Scan(&id)
-	return id, err
-}
-
-const findTeamMembershipForUserInHackathon = `-- name: FindTeamMembershipForUserInHackathon :one
-SELECT tm.id, tm.team_id, tm.user_id, tm.role
-FROM team_members tm
-JOIN teams t ON t.id = tm.team_id
-WHERE tm.user_id = ? AND t.hackathon_id = ?
-LIMIT 1
-`
-
-type FindTeamMembershipForUserInHackathonParams struct {
-	UserID      string `json:"user_id"`
-	HackathonID string `json:"hackathon_id"`
-}
-
-// Used by joinTeam/createTeam to enforce "you can only be in one team
-// per hackathon" — the unique index on (team_id, user_id) doesn't
-// span hackathons, so this query joins teams.
-func (q *Queries) FindTeamMembershipForUserInHackathon(ctx context.Context, arg FindTeamMembershipForUserInHackathonParams) (TeamMember, error) {
-	row := q.db.QueryRowContext(ctx, findTeamMembershipForUserInHackathon, arg.UserID, arg.HackathonID)
-	var i TeamMember
-	err := row.Scan(
-		&i.ID,
-		&i.TeamID,
-		&i.UserID,
-		&i.Role,
-	)
-	return i, err
-}
-
 const getHackathonByID = `-- name: GetHackathonByID :one
-SELECT id, title, description, banner_url, status, start_date, end_date, register_deadline, submission_deadline, max_team_size, min_team_size, location, rules, submission_requirements, prizes, registration_url, registration_label, organizer_id, created_at, updated_at FROM hackathons WHERE id = ?
+SELECT id, title, description, banner_url, status, start_date, end_date, register_deadline, submission_deadline, location, rules, submission_requirements, prizes, registration_url, registration_label, organizer_id, created_at, updated_at FROM hackathons WHERE id = ?
 `
 
 // The hackathons table has NO deleted_at column. The cancelled status
@@ -435,8 +286,6 @@ func (q *Queries) GetHackathonByID(ctx context.Context, id string) (Hackathon, e
 		&i.EndDate,
 		&i.RegisterDeadline,
 		&i.SubmissionDeadline,
-		&i.MaxTeamSize,
-		&i.MinTeamSize,
 		&i.Location,
 		&i.Rules,
 		&i.SubmissionRequirements,
@@ -453,13 +302,12 @@ func (q *Queries) GetHackathonByID(ctx context.Context, id string) (Hackathon, e
 const getHackathonResponseRow = `-- name: GetHackathonResponseRow :one
 SELECT
   h.id, h.title, h.description, h.banner_url, h.status, h.start_date, h.end_date,
-  h.register_deadline, h.submission_deadline, h.max_team_size, h.min_team_size,
+  h.register_deadline, h.submission_deadline,
   h.location, h.rules, h.submission_requirements, h.prizes, h.registration_url,
   h.registration_label, h.organizer_id, h.created_at, h.updated_at,
   ou.id AS organizer_user_id, ou.name AS organizer_name, ou.avatar_url AS organizer_avatar_url,
   (SELECT COUNT(*) FROM hackathon_registrations hr
     WHERE hr.hackathon_id = h.id AND hr.status = 'registered' AND hr.deleted_at IS NULL) AS registration_count,
-  (SELECT COUNT(*) FROM teams t WHERE t.hackathon_id = h.id) AS team_count,
   (SELECT COUNT(*) FROM submissions s WHERE s.hackathon_id = h.id AND s.deleted_at IS NULL) AS submission_count,
   mr.id AS my_registration_id, mr.user_id AS my_registration_user_id,
   mr.status AS my_registration_status, mr.registered_at AS my_registration_registered_at,
@@ -485,8 +333,6 @@ type GetHackathonResponseRowRow struct {
 	EndDate                    time.Time                        `json:"end_date"`
 	RegisterDeadline           sql.NullTime                     `json:"register_deadline"`
 	SubmissionDeadline         sql.NullTime                     `json:"submission_deadline"`
-	MaxTeamSize                int32                            `json:"max_team_size"`
-	MinTeamSize                int32                            `json:"min_team_size"`
 	Location                   sql.NullString                   `json:"location"`
 	Rules                      sql.NullString                   `json:"rules"`
 	SubmissionRequirements     sql.NullString                   `json:"submission_requirements"`
@@ -500,7 +346,6 @@ type GetHackathonResponseRowRow struct {
 	OrganizerName              sql.NullString                   `json:"organizer_name"`
 	OrganizerAvatarUrl         sql.NullString                   `json:"organizer_avatar_url"`
 	RegistrationCount          int64                            `json:"registration_count"`
-	TeamCount                  int64                            `json:"team_count"`
 	SubmissionCount            int64                            `json:"submission_count"`
 	MyRegistrationID           sql.NullString                   `json:"my_registration_id"`
 	MyRegistrationUserID       sql.NullString                   `json:"my_registration_user_id"`
@@ -522,8 +367,6 @@ func (q *Queries) GetHackathonResponseRow(ctx context.Context, arg GetHackathonR
 		&i.EndDate,
 		&i.RegisterDeadline,
 		&i.SubmissionDeadline,
-		&i.MaxTeamSize,
-		&i.MinTeamSize,
 		&i.Location,
 		&i.Rules,
 		&i.SubmissionRequirements,
@@ -537,7 +380,6 @@ func (q *Queries) GetHackathonResponseRow(ctx context.Context, arg GetHackathonR
 		&i.OrganizerName,
 		&i.OrganizerAvatarUrl,
 		&i.RegistrationCount,
-		&i.TeamCount,
 		&i.SubmissionCount,
 		&i.MyRegistrationID,
 		&i.MyRegistrationUserID,
@@ -668,9 +510,22 @@ func (q *Queries) GetSponsorByID(ctx context.Context, id string) (Sponsor, error
 
 const getSubmissionByID = `-- name: GetSubmissionByID :one
 
-SELECT id, hackathon_id, team_id, user_id, title, description, demo_url, repo_url, video_url, status, score, feedback, submitted_at, created_at, updated_at, deleted_at FROM submissions WHERE id = ? AND deleted_at IS NULL
+
+SELECT id, hackathon_id, user_id, title, description, demo_url, repo_url, video_url, status, score, feedback, submitted_at, created_at, updated_at, deleted_at FROM submissions WHERE id = ? AND deleted_at IS NULL
 `
 
+// ============================================================================
+// T19.1 — Submissions / Judges / Sponsors (teams removed: submissions are
+// personal, owned by user_id only)
+// Schema caveats (verified against db/migrations/0001_init.sql):
+//   - submissions: HAS deleted_at (soft delete). columns: ..., demo_url,
+//     repo_url, video_url, status, score, feedback, submitted_at, ...
+//   - judges: NO created_at, NO updated_at, NO deleted_at. columns: id,
+//     hackathon_id, user_id, name, title, avatar_url, bio, order_index, role.
+//   - sponsors: NO deleted_at. columns: id, hackathon_id, name, logo_url,
+//     website_url, tier, order_index, created_at, updated_at.
+//
+// ============================================================================
 // ==================== Submissions ====================
 // submissions has deleted_at; we filter it here so a soft-deleted row
 // can't be referenced by id (matches NestJS findFirst behavior).
@@ -680,7 +535,6 @@ func (q *Queries) GetSubmissionByID(ctx context.Context, id string) (Submission,
 	err := row.Scan(
 		&i.ID,
 		&i.HackathonID,
-		&i.TeamID,
 		&i.UserID,
 		&i.Title,
 		&i.Description,
@@ -699,7 +553,7 @@ func (q *Queries) GetSubmissionByID(ctx context.Context, id string) (Submission,
 }
 
 const getSubmissionIncludingDeleted = `-- name: GetSubmissionIncludingDeleted :one
-SELECT id, hackathon_id, team_id, user_id, title, description, demo_url, repo_url, video_url, status, score, feedback, submitted_at, created_at, updated_at, deleted_at FROM submissions WHERE id = ?
+SELECT id, hackathon_id, user_id, title, description, demo_url, repo_url, video_url, status, score, feedback, submitted_at, created_at, updated_at, deleted_at FROM submissions WHERE id = ?
 `
 
 // Admin / audit path: returns the row even if soft-deleted.
@@ -709,7 +563,6 @@ func (q *Queries) GetSubmissionIncludingDeleted(ctx context.Context, id string) 
 	err := row.Scan(
 		&i.ID,
 		&i.HackathonID,
-		&i.TeamID,
 		&i.UserID,
 		&i.Title,
 		&i.Description,
@@ -723,83 +576,6 @@ func (q *Queries) GetSubmissionIncludingDeleted(ctx context.Context, id string) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
-	)
-	return i, err
-}
-
-const getTeamByID = `-- name: GetTeamByID :one
-
-
-SELECT id, hackathon_id, name, slogan, captain_id, created_at FROM teams WHERE id = ?
-`
-
-// ============================================================================
-// T19.1 — Teams / TeamMembers / Submissions / Judges / Sponsors
-// Schema caveats (verified against db/migrations/0001_init.sql):
-//   - teams: NO slug, NO updated_at, NO deleted_at. columns: id, hackathon_id,
-//     name, slogan, captain_id, created_at.
-//   - team_members: NO joined_at, NO deleted_at. columns: id, team_id, user_id,
-//     role (ENUM 'captain'|'member').
-//   - submissions: HAS deleted_at (soft delete). columns: ..., demo_url,
-//     repo_url, video_url, status, score, feedback, submitted_at, ...
-//   - judges: NO created_at, NO updated_at, NO deleted_at. columns: id,
-//     hackathon_id, user_id, name, title, avatar_url, bio, order_index, role.
-//   - sponsors: NO deleted_at. columns: id, hackathon_id, name, logo_url,
-//     website_url, tier, order_index, created_at, updated_at.
-//
-// ============================================================================
-// ==================== Teams ====================
-// Returns a team by primary key. Used for owner-checks + lookups.
-func (q *Queries) GetTeamByID(ctx context.Context, id string) (Team, error) {
-	row := q.db.QueryRowContext(ctx, getTeamByID, id)
-	var i Team
-	err := row.Scan(
-		&i.ID,
-		&i.HackathonID,
-		&i.Name,
-		&i.Slogan,
-		&i.CaptainID,
-		&i.CreatedAt,
-	)
-	return i, err
-}
-
-const getTeamMemberByID = `-- name: GetTeamMemberByID :one
-
-SELECT id, team_id, user_id, role FROM team_members WHERE id = ?
-`
-
-// ==================== TeamMembers ====================
-func (q *Queries) GetTeamMemberByID(ctx context.Context, id string) (TeamMember, error) {
-	row := q.db.QueryRowContext(ctx, getTeamMemberByID, id)
-	var i TeamMember
-	err := row.Scan(
-		&i.ID,
-		&i.TeamID,
-		&i.UserID,
-		&i.Role,
-	)
-	return i, err
-}
-
-const getTeamMemberForUserAndTeam = `-- name: GetTeamMemberForUserAndTeam :one
-SELECT id, team_id, user_id, role FROM team_members WHERE team_id = ? AND user_id = ? LIMIT 1
-`
-
-type GetTeamMemberForUserAndTeamParams struct {
-	TeamID string `json:"team_id"`
-	UserID string `json:"user_id"`
-}
-
-// Used by leaveTeam to find the (team, user) membership.
-func (q *Queries) GetTeamMemberForUserAndTeam(ctx context.Context, arg GetTeamMemberForUserAndTeamParams) (TeamMember, error) {
-	row := q.db.QueryRowContext(ctx, getTeamMemberForUserAndTeam, arg.TeamID, arg.UserID)
-	var i TeamMember
-	err := row.Scan(
-		&i.ID,
-		&i.TeamID,
-		&i.UserID,
-		&i.Role,
 	)
 	return i, err
 }
@@ -851,13 +627,12 @@ func (q *Queries) ListAnnouncements(ctx context.Context, arg ListAnnouncementsPa
 const listHackathonResponseRows = `-- name: ListHackathonResponseRows :many
 SELECT
   h.id, h.title, h.description, h.banner_url, h.status, h.start_date, h.end_date,
-  h.register_deadline, h.submission_deadline, h.max_team_size, h.min_team_size,
+  h.register_deadline, h.submission_deadline,
   h.location, h.rules, h.submission_requirements, h.prizes, h.registration_url,
   h.registration_label, h.organizer_id, h.created_at, h.updated_at,
   ou.id AS organizer_user_id, ou.name AS organizer_name, ou.avatar_url AS organizer_avatar_url,
   (SELECT COUNT(*) FROM hackathon_registrations hr
     WHERE hr.hackathon_id = h.id AND hr.status = 'registered' AND hr.deleted_at IS NULL) AS registration_count,
-  (SELECT COUNT(*) FROM teams t WHERE t.hackathon_id = h.id) AS team_count,
   (SELECT COUNT(*) FROM submissions s WHERE s.hackathon_id = h.id AND s.deleted_at IS NULL) AS submission_count,
   mr.id AS my_registration_id, mr.user_id AS my_registration_user_id,
   mr.status AS my_registration_status, mr.registered_at AS my_registration_registered_at,
@@ -891,8 +666,6 @@ type ListHackathonResponseRowsRow struct {
 	EndDate                    time.Time                        `json:"end_date"`
 	RegisterDeadline           sql.NullTime                     `json:"register_deadline"`
 	SubmissionDeadline         sql.NullTime                     `json:"submission_deadline"`
-	MaxTeamSize                int32                            `json:"max_team_size"`
-	MinTeamSize                int32                            `json:"min_team_size"`
 	Location                   sql.NullString                   `json:"location"`
 	Rules                      sql.NullString                   `json:"rules"`
 	SubmissionRequirements     sql.NullString                   `json:"submission_requirements"`
@@ -906,7 +679,6 @@ type ListHackathonResponseRowsRow struct {
 	OrganizerName              sql.NullString                   `json:"organizer_name"`
 	OrganizerAvatarUrl         sql.NullString                   `json:"organizer_avatar_url"`
 	RegistrationCount          int64                            `json:"registration_count"`
-	TeamCount                  int64                            `json:"team_count"`
 	SubmissionCount            int64                            `json:"submission_count"`
 	MyRegistrationID           sql.NullString                   `json:"my_registration_id"`
 	MyRegistrationUserID       sql.NullString                   `json:"my_registration_user_id"`
@@ -943,8 +715,6 @@ func (q *Queries) ListHackathonResponseRows(ctx context.Context, arg ListHackath
 			&i.EndDate,
 			&i.RegisterDeadline,
 			&i.SubmissionDeadline,
-			&i.MaxTeamSize,
-			&i.MinTeamSize,
 			&i.Location,
 			&i.Rules,
 			&i.SubmissionRequirements,
@@ -958,7 +728,6 @@ func (q *Queries) ListHackathonResponseRows(ctx context.Context, arg ListHackath
 			&i.OrganizerName,
 			&i.OrganizerAvatarUrl,
 			&i.RegistrationCount,
-			&i.TeamCount,
 			&i.SubmissionCount,
 			&i.MyRegistrationID,
 			&i.MyRegistrationUserID,
@@ -980,7 +749,7 @@ func (q *Queries) ListHackathonResponseRows(ctx context.Context, arg ListHackath
 }
 
 const listHackathons = `-- name: ListHackathons :many
-SELECT id, title, description, banner_url, status, start_date, end_date, register_deadline, submission_deadline, max_team_size, min_team_size, location, rules, submission_requirements, prizes, registration_url, registration_label, organizer_id, created_at, updated_at FROM hackathons
+SELECT id, title, description, banner_url, status, start_date, end_date, register_deadline, submission_deadline, location, rules, submission_requirements, prizes, registration_url, registration_label, organizer_id, created_at, updated_at FROM hackathons
 WHERE (? = '' OR status = ?)
   AND (
     ? = ''
@@ -1034,8 +803,6 @@ func (q *Queries) ListHackathons(ctx context.Context, arg ListHackathonsParams) 
 			&i.EndDate,
 			&i.RegisterDeadline,
 			&i.SubmissionDeadline,
-			&i.MaxTeamSize,
-			&i.MinTeamSize,
 			&i.Location,
 			&i.Rules,
 			&i.SubmissionRequirements,
@@ -1106,35 +873,24 @@ func (q *Queries) ListJudgesByHackathon(ctx context.Context, arg ListJudgesByHac
 }
 
 const listMySubmissions = `-- name: ListMySubmissions :many
-SELECT s.id, s.hackathon_id, s.team_id, s.user_id, s.title, s.description, s.demo_url, s.repo_url, s.video_url, s.status, s.score, s.feedback, s.submitted_at, s.created_at, s.updated_at, s.deleted_at FROM submissions s
-LEFT JOIN team_members tm ON tm.team_id = s.team_id AND tm.user_id = ?
+SELECT s.id, s.hackathon_id, s.user_id, s.title, s.description, s.demo_url, s.repo_url, s.video_url, s.status, s.score, s.feedback, s.submitted_at, s.created_at, s.updated_at, s.deleted_at FROM submissions s
 WHERE s.hackathon_id = ?
   AND s.deleted_at IS NULL
-  AND (s.user_id = ? OR tm.id IS NOT NULL)
-GROUP BY s.id
+  AND s.user_id = ?
 ORDER BY s.created_at DESC
 LIMIT ?
 `
 
 type ListMySubmissionsParams struct {
-	UserID      string         `json:"user_id"`
 	HackathonID string         `json:"hackathon_id"`
-	UserID_2    sql.NullString `json:"user_id_2"`
+	UserID      sql.NullString `json:"user_id"`
 	Limit       int32          `json:"limit"`
 }
 
-// "My submissions" — owned by user OR by a team the user is a member of.
-// Uses OR-clause in SQL. (NestJS does the same via Prisma's
-// `OR: [{ userId }, { team: { members: { some: { userId } } } }]`.)
-// The two `?` slots that hold the user id are positionally identical at
-// runtime; sqlc names them UserID + UserID_2 in the generated params.
+// "My submissions" — owned by the caller (user_id match). Submissions are
+// personal (no team ownership).
 func (q *Queries) ListMySubmissions(ctx context.Context, arg ListMySubmissionsParams) ([]Submission, error) {
-	rows, err := q.db.QueryContext(ctx, listMySubmissions,
-		arg.UserID,
-		arg.HackathonID,
-		arg.UserID_2,
-		arg.Limit,
-	)
+	rows, err := q.db.QueryContext(ctx, listMySubmissions, arg.HackathonID, arg.UserID, arg.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -1145,7 +901,6 @@ func (q *Queries) ListMySubmissions(ctx context.Context, arg ListMySubmissionsPa
 		if err := rows.Scan(
 			&i.ID,
 			&i.HackathonID,
-			&i.TeamID,
 			&i.UserID,
 			&i.Title,
 			&i.Description,
@@ -1220,7 +975,7 @@ func (q *Queries) ListSponsorsByHackathon(ctx context.Context, arg ListSponsorsB
 }
 
 const listSubmissionsByHackathon = `-- name: ListSubmissionsByHackathon :many
-SELECT id, hackathon_id, team_id, user_id, title, description, demo_url, repo_url, video_url, status, score, feedback, submitted_at, created_at, updated_at, deleted_at FROM submissions
+SELECT id, hackathon_id, user_id, title, description, demo_url, repo_url, video_url, status, score, feedback, submitted_at, created_at, updated_at, deleted_at FROM submissions
 WHERE hackathon_id = ? AND deleted_at IS NULL
 ORDER BY status ASC, created_at DESC
 LIMIT ?
@@ -1244,7 +999,6 @@ func (q *Queries) ListSubmissionsByHackathon(ctx context.Context, arg ListSubmis
 		if err := rows.Scan(
 			&i.ID,
 			&i.HackathonID,
-			&i.TeamID,
 			&i.UserID,
 			&i.Title,
 			&i.Description,
@@ -1258,109 +1012,6 @@ func (q *Queries) ListSubmissionsByHackathon(ctx context.Context, arg ListSubmis
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listTeamMembersByTeam = `-- name: ListTeamMembersByTeam :many
-SELECT
-  tm.id           AS tm_id,
-  tm.team_id      AS tm_team_id,
-  tm.user_id      AS tm_user_id,
-  tm.role         AS tm_role,
-  u.id            AS user_id,
-  u.name          AS user_name,
-  u.avatar_url    AS user_avatar_url
-FROM team_members tm
-JOIN users u ON u.id = tm.user_id
-WHERE tm.team_id = ?
-ORDER BY (tm.role = 'captain') DESC, tm.id ASC
-`
-
-type ListTeamMembersByTeamRow struct {
-	TmID          string          `json:"tm_id"`
-	TmTeamID      string          `json:"tm_team_id"`
-	TmUserID      string          `json:"tm_user_id"`
-	TmRole        TeamMembersRole `json:"tm_role"`
-	UserID        string          `json:"user_id"`
-	UserName      string          `json:"user_name"`
-	UserAvatarUrl sql.NullString  `json:"user_avatar_url"`
-}
-
-// Includes user name + avatar via JOIN. The frontend can render the
-// team roster without a second roundtrip.
-func (q *Queries) ListTeamMembersByTeam(ctx context.Context, teamID string) ([]ListTeamMembersByTeamRow, error) {
-	rows, err := q.db.QueryContext(ctx, listTeamMembersByTeam, teamID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListTeamMembersByTeamRow{}
-	for rows.Next() {
-		var i ListTeamMembersByTeamRow
-		if err := rows.Scan(
-			&i.TmID,
-			&i.TmTeamID,
-			&i.TmUserID,
-			&i.TmRole,
-			&i.UserID,
-			&i.UserName,
-			&i.UserAvatarUrl,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listTeamsByHackathon = `-- name: ListTeamsByHackathon :many
-SELECT id, hackathon_id, name, slogan, captain_id, created_at FROM teams
-WHERE hackathon_id = ?
-ORDER BY created_at DESC
-LIMIT ?
-`
-
-type ListTeamsByHackathonParams struct {
-	HackathonID string `json:"hackathon_id"`
-	Limit       int32  `json:"limit"`
-}
-
-// Public list. NestJS includes members + submission count, but the Go
-// port uses a second query (ListTeamMembersByTeam + submission count) so
-// the team row is hydrated in the service layer.
-func (q *Queries) ListTeamsByHackathon(ctx context.Context, arg ListTeamsByHackathonParams) ([]Team, error) {
-	rows, err := q.db.QueryContext(ctx, listTeamsByHackathon, arg.HackathonID, arg.Limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []Team{}
-	for rows.Next() {
-		var i Team
-		if err := rows.Scan(
-			&i.ID,
-			&i.HackathonID,
-			&i.Name,
-			&i.Slogan,
-			&i.CaptainID,
-			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1419,7 +1070,7 @@ func (q *Queries) SoftDeleteSubmission(ctx context.Context, arg SoftDeleteSubmis
 const updateHackathon = `-- name: UpdateHackathon :execrows
 UPDATE hackathons
 SET title = ?, description = ?, status = ?, start_date = ?, end_date = ?,
-    register_deadline = ?, submission_deadline = ?, max_team_size = ?, min_team_size = ?,
+    register_deadline = ?, submission_deadline = ?,
     banner_url = ?, location = ?, rules = ?, submission_requirements = ?, prizes = ?,
     registration_url = ?, registration_label = ?, organizer_id = ?, updated_at = ?
 WHERE id = ?
@@ -1433,8 +1084,6 @@ type UpdateHackathonParams struct {
 	EndDate                time.Time        `json:"end_date"`
 	RegisterDeadline       sql.NullTime     `json:"register_deadline"`
 	SubmissionDeadline     sql.NullTime     `json:"submission_deadline"`
-	MaxTeamSize            int32            `json:"max_team_size"`
-	MinTeamSize            int32            `json:"min_team_size"`
 	BannerUrl              sql.NullString   `json:"banner_url"`
 	Location               sql.NullString   `json:"location"`
 	Rules                  sql.NullString   `json:"rules"`
@@ -1457,8 +1106,6 @@ func (q *Queries) UpdateHackathon(ctx context.Context, arg UpdateHackathonParams
 		arg.EndDate,
 		arg.RegisterDeadline,
 		arg.SubmissionDeadline,
-		arg.MaxTeamSize,
-		arg.MinTeamSize,
 		arg.BannerUrl,
 		arg.Location,
 		arg.Rules,

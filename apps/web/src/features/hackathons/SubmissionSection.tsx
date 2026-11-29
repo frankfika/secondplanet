@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, Edit3, FileCheck2, Plus, Send } from 'lucide-react';
 import type { SubmissionStatus, UploadedFileMeta } from '@secondplanet/shared-types';
 import { useApiMutation } from '../../hooks/useApiMutation';
-import { useAuthStore } from '../../stores/authStore';
 import { useToast } from '../../components/auth/Toast';
 import { Drawer } from '../../components/ui/Drawer';
 import { Button } from '../../components/ui/Button';
@@ -24,29 +23,12 @@ export function SubmissionSection({
   hackathonId,
   deadline,
   embeddedInCanvas = false,
-  teamId,
 }: {
   hackathonId: string;
   deadline: string | Date;
   embeddedInCanvas?: boolean;
-  teamId?: string;
 }) {
-  const user = useAuthStore((state) => state.user);
   const [editor, setEditor] = useState<ParticipantSubmission | 'new' | null>(null);
-  const { data: teams = [] } = useQuery({
-    queryKey: ['hackathon-teams', hackathonId],
-    queryFn: () => participantApi.getTeams(hackathonId),
-    enabled: teamId === undefined && !!user,
-  });
-  const myTeam =
-    user && Array.isArray(teams)
-      ? teams.find(
-          (team) =>
-            team.captainId === user.id ||
-            team.members?.some((member) => member.userId === user.id),
-        )
-      : undefined;
-  const effectiveTeamId = teamId ?? myTeam?.id;
 
   const { data: submissions = [], isLoading } = useQuery({
     queryKey: ['hackathon-submissions', hackathonId],
@@ -119,7 +101,6 @@ export function SubmissionSection({
               key={editor === 'new' ? 'new' : editor.id}
               hackathonId={hackathonId}
               submission={editor === 'new' ? null : editor}
-              teamId={effectiveTeamId}
               saving={saveMutation.isPending}
               onSave={(id, payload) => saveMutation.mutate({ id, payload })}
               onDownload={download}
@@ -182,7 +163,6 @@ export function SubmissionSection({
               key={editor === 'new' ? 'new' : editor.id}
               hackathonId={hackathonId}
               submission={editor === 'new' ? null : editor}
-              teamId={effectiveTeamId}
               saving={saveMutation.isPending}
               onSave={(id, payload) => saveMutation.mutate({ id, payload })}
               onDownload={download}
@@ -194,10 +174,9 @@ export function SubmissionSection({
   );
 }
 
-function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onDownload, onCancel }: {
+function SubmissionEditor({ hackathonId, submission, saving, onSave, onDownload, onCancel }: {
   hackathonId: string;
   submission: ParticipantSubmission | null;
-  teamId?: string;
   saving: boolean;
   onSave: (id: string | undefined, payload: SubmissionPayload) => void;
   onDownload: (submissionId: string, index: number) => void;
@@ -229,7 +208,6 @@ function SubmissionEditor({ hackathonId, submission, teamId, saving, onSave, onD
       demoUrl: demoUrl.trim() || undefined,
       repoUrl: repoUrl.trim() || undefined,
       videoUrl: videoUrl.trim() || undefined,
-      ...(submission?.id || !teamId ? {} : { teamId }),
       attachments,
     });
   };

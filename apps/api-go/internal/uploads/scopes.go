@@ -132,7 +132,7 @@ var UPLOAD_SCOPES = map[UploadScope]ScopeConfig{
 		AllowedMime:   []string{"video/mp4", "video/webm", "video/quicktime"},
 		PresignTTLSec: 15 * 60,
 		PublicRead:    true,
-		Description:   "黑客松作品 demo 视频 (team member 可传, max 200MB)",
+		Description:   "黑客松作品 demo 视频 (作者可传, max 200MB)",
 	},
 	ScopeUserAvatar: {
 		KeyPrefix:     "users/avatars",

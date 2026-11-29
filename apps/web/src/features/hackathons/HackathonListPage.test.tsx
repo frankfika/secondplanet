@@ -20,8 +20,6 @@ const HACKATHONS = [
     endDate: '2026-10-03T00:00:00Z',
     registerDeadline: '2026-09-20T00:00:00Z',
     location: '线上',
-    minTeamSize: 1,
-    maxTeamSize: 4,
   },
   {
     id: 'h2',
@@ -30,8 +28,6 @@ const HACKATHONS = [
     status: 'active',
     startDate: '2026-08-01T00:00:00Z',
     endDate: '2026-08-31T00:00:00Z',
-    minTeamSize: 2,
-    maxTeamSize: 5,
     myRegistration: { status: 'registered' },
   },
   {
@@ -41,8 +37,6 @@ const HACKATHONS = [
     status: 'finished',
     startDate: '2026-05-01T00:00:00Z',
     endDate: '2026-05-03T00:00:00Z',
-    minTeamSize: 1,
-    maxTeamSize: 3,
   },
 ] as never[];
 

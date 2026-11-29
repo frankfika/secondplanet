@@ -125,7 +125,7 @@
 | --- | --- | --- | --- | --- |
 | **赛程浏览** | 访客 | 2 个 tab：正在报名（upcoming + active）/ 往期活动（judging + finished，对外归一展示为已结束） | 状态机流转 `upcoming→active→judging→finished` / `cancelled` | `/hackathons` |
 | **自定义报名与审核** | 学员 / admin | 站内自定义报名表（`text`/`textarea`/`select`/`multiselect`/`number`/`url`/私有 `file`）、邀请链接与邀请积分奖励 | 审核状态 `pending`/`approved`/`waitlisted`/`rejected`；活动取消时重置为 `pending` | `/hackathons/:id` · `/admin/hackathons` |
-| **组队与作品提交** | 学员 | 审核通过后创建/加入/退出队伍，截止前提交作品（标题/描述/demo·repo·video 链接/最多 10 个私有附件） | 队伍人数受 `minTeamSize`–`maxTeamSize` 限制；超时锁定 | `/hackathons/:id` |
+| **个人作品提交** | 学员 | 审核通过后报名截止前直接提交个人作品（标题/描述/demo·repo·video 链接/最多 10 个私有附件） | 超时锁定 | `/hackathons/:id` |
 | **评审与结果** | admin | 后台 7 tab 工作区已含评委(`judges`)与作品评审(`submissions`)，调用评审接口判为 `winner` 即自动签发「黑客松证书」；**公开结果公布 / 排行榜 UI 尚未交付** | 按用户+黑客松幂等发证；获奖者在 `/dashboard/certificates` 查看证书 | `/admin/hackathons` · `POST /api/v1/hackathons/:id/submissions/:submissionId/judge` |
 | **公告 / 赞助商** | admin | 组委会公告与赞助商分级展示 | — | `/api/v1/hackathons` · `/admin/hackathons` |
 
@@ -316,7 +316,7 @@
 | 评估与证书 | `Certificate`(含课程/学位/黑客松 subtype) |
 | 互动 | `Note` / `Review` / `ReviewHelpful` |
 | 学位与讲师 | `NanoDegree` / `DegreeCourse` / `Instructor` / `InstructorExpertise` / `CourseInstructorLink` |
-| 黑客松 | `Hackathon` / `HackathonRegistration` / `HackathonInvitation` / `Team` / `TeamMember` / `Submission` / `Judge` / `Sponsor` / `Announcement` |
+| 黑客松 | `Hackathon` / `HackathonRegistration` / `HackathonInvitation` / `Submission` / `Judge` / `Sponsor` / `Announcement` |
 | 实践项目 | `PracticeProject` / `PracticeCompletion` |
 | 积分徽章 | `PointTransaction` / `Badge` / `UserBadge` |
 | 通知与企业 | `Notification` / `EnterpriseInquiry` |

@@ -26,7 +26,7 @@ Current version: **v1.11.0**.
 | Playwright E2E suite (`pnpm e2e`) | **46 passed / 0 failed / 6 skipped** |
 | Deploy validation tests (`deploy/*.test.mjs`) | **17/17 passed** |
 | Go API checks (`pnpm check:go`) | **Passed** (`go vet`, `go build ./...`, 10 test packages ok) |
-| Prisma schema & migrations | **72 models / 149 indexes & uniques / 30 MySQL-verified migrations** |
+| Prisma schema & migrations | **70 models / 145 indexes & uniques / 30 MySQL-verified migrations** |
 | Lint, TypeScript, design tokens & production builds | **Passed** (0 ESLint errors/warnings, 0 `tsc` errors, 0 token residuals) |
 | Documentation link check (`pnpm docs:check`) | **151 Markdown files / 0 broken links** |
 | Production API | **NestJS only** |
@@ -61,7 +61,7 @@ Current version: **v1.11.0**.
 - Resume the last lesson and reading position across refreshes and authenticated sessions.
 - Browse published courses, nano-degrees, instructors, and hackathons (internal registration or external link, per event).
 - Register for hackathons with an admin-configured custom form (text, multi-line, select, multi-select, number, URL, and private file uploads), then track review status (pending / approved / waitlisted / rejected) inline.
-- After approval, form teams, submit project work with private attachments before the deadline, and track the review status and score recorded for the submission.
+- After approval, submit project work with private attachments before the deadline, and track the review status and score recorded for the submission.
 - Filter free, paid, and charity courses without silently hiding a category.
 - Enroll in free content and track lesson completion.
 - Receive course certificates after completing all lessons.
@@ -74,7 +74,7 @@ Current version: **v1.11.0**.
 
 - Control personal-course availability and platform AI budgets independently, inspect queue/provider/cost metrics, evaluate alerts, and replay eligible DLQ jobs with an audit trail.
 - Manage courses, chapters, lessons, degrees, instructors, users, badges, hackathons, enterprise inquiries, reviews, AI settings (5-tab `/admin/ai`), and site configuration (13-tab `/admin/settings`) across the 12-page admin console.
-- Run hackathons end to end: keep legacy external-link events or run in-site registration with a custom form builder, screen registrations (approve / waitlist / reject with notes and an audit trail), manage sponsors and judges (`judges` tab), and review/score team submissions (`submissions` tab → `POST /api/v1/hackathons/:id/submissions/:submissionId/judge`, which records the score, writes an audit trail, and issues a Hackathon Certificate for a `winner` submission). A public results-publication endpoint and rankings/prize-claim UI are not yet delivered (winners view their certificates in `/dashboard/certificates`). Registration and submission attachments live in a private, non-public bucket with presigned, access-checked downloads.
+- Run hackathons end to end: keep legacy external-link events or run in-site registration with a custom form builder, screen registrations (approve / waitlist / reject with notes and an audit trail), manage sponsors and judges (`judges` tab), and review/score submissions (`submissions` tab → `POST /api/v1/hackathons/:id/submissions/:submissionId/judge`, which records the score, writes an audit trail, and issues a Hackathon Certificate for a `winner` submission). A public results-publication endpoint and rankings/prize-claim UI are not yet delivered (winners view their certificates in `/dashboard/certificates`). Registration and submission attachments live in a private, non-public bucket with presigned, access-checked downloads.
 - Use CMS-backed navigation, page copy, enums, industries, testimonials, search terms, and footer content across 16 CMS tables. CMS admin writes go through an explicit DTO-to-Prisma field mapping, so fields that do not exist in the table are dropped with a warning instead of failing the request.
 - Inspect audit logs and operational dashboards based on real stored events.
 - Configure email/password (`≥12` chars with upper + lower + digit + symbol) and Google/GitHub OAuth. SAML (`sso.saml`) is not fully delivered yet: its provider is filtered out of the login provider list and `GET /auth/sso.saml/start` returns `400`, so it cannot be used as a browser login method today.
@@ -133,7 +133,7 @@ Health endpoints:
 │                              (ink surfaces: bg-neutral-950 + text-ink-fg; see apps/web/DESIGN.md)
 ├── packages/
 │   └── shared-types/        shared TypeScript contracts (dist/ is a committed build artifact)
-├── prisma/                  canonical schema and migrations (72 models, 149 indexes/uniques, 30 migrations)
+├── prisma/                  canonical schema and migrations (70 models, 145 indexes/uniques, 30 migrations)
 ├── deploy/                  production validation and entrypoints
 ├── scripts/                 setup, release gates, secret and license scan, documentation link check
 ├── docs/                    architecture, product, and roadmap documents,

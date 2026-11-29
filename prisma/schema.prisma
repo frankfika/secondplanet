@@ -33,7 +33,6 @@ model User {
   orders               Order[]
   progressRecords      ProgressRecord[]
   auditLogs            AuditLog[]
-  teamMembers          TeamMember[]
   hackathonRegs        HackathonRegistration[]
   reviewedHackathonRegs HackathonRegistration[] @relation("HackathonRegistrationReviewer")
   submissions          Submission[]
@@ -654,8 +653,6 @@ model Hackathon {
   endDate                DateTime        @map("end_date")
   registerDeadline       DateTime?       @map("register_deadline")
   submissionDeadline     DateTime?       @map("submission_deadline")
-  maxTeamSize            Int             @default(5) @map("max_team_size")
-  minTeamSize            Int             @default(1) @map("min_team_size")
   location               String?
   rules                  String?         @db.Text
   submissionRequirements String?         @map("submission_requirements") @db.Text
@@ -675,7 +672,6 @@ model Hackathon {
   updatedAt              DateTime        @updatedAt @map("updated_at")
 
   registrations HackathonRegistration[]
-  teams         Team[]
   judges        Judge[]
   submissions   Submission[]
   announcements Announcement[]
@@ -952,41 +948,6 @@ enum HotKeywordScope {
   all
 }
 
-model Team {
-  id          String   @id @default(uuid())
-  hackathonId String   @map("hackathon_id")
-  name        String
-  slogan      String?
-  captainId   String   @map("captain_id")
-  createdAt   DateTime @default(now()) @map("created_at")
-
-  hackathon   Hackathon    @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
-  members     TeamMember[]
-  submissions Submission[]
-
-  @@index([hackathonId])
-  @@index([captainId])
-  @@map("teams")
-}
-
-model TeamMember {
-  id     String   @id @default(uuid())
-  teamId String   @map("team_id")
-  userId String   @map("user_id")
-  role   TeamRole @default(member)
-
-  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([teamId, userId])
-  @@map("team_members")
-}
-
-enum TeamRole {
-  captain
-  member
-}
-
 model Judge {
   id          String  @id @default(uuid())
   hackathonId String  @map("hackathon_id")
@@ -1026,7 +987,6 @@ model Sponsor {
 model Submission {
   id          String           @id @default(uuid())
   hackathonId String           @map("hackathon_id")
-  teamId      String?          @map("team_id")
   userId      String?          @map("user_id")
   title       String
   description String           @db.Text
@@ -1044,7 +1004,6 @@ model Submission {
   updatedAt   DateTime         @updatedAt @map("updated_at")
 
   hackathon Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
-  team      Team?     @relation(fields: [teamId], references: [id], onDelete: SetNull)
   user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
   scoredBy  User?     @relation("SubmissionScorer", fields: [scoredById], references: [id], onDelete: SetNull)
 
@@ -1053,7 +1012,6 @@ model Submission {
 
   @@index([hackathonId, status])
   @@index([userId])
-  @@index([teamId])
   @@index([scoredById])
   @@index([status, submittedAt])
   @@map("submissions")

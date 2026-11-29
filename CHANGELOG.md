@@ -8,6 +8,13 @@
 
 ## v1.12.0 (2026-11-29)
 
+### Removed — 组队功能下线
+
+- **数据模型**：黑客松组队功能整体下线，移除 `teams` / `team_members` 数据表与黑客松上的 `min_team_size` / `max_team_size` 字段，作品 `submissions.team_id` 一并移除，作品与获奖证书回归个人制（获奖证书发给作品作者本人）。
+- **API 端点**：下线 `GET /hackathons/:id/teams`、`POST /hackathons/:id/teams` 及 `:id/join` / `:id/leave` 相关端点；评审与判奖不再依赖队伍维度。
+- **前端**：删除学员端 `TeamSection`（队伍卡片 / 组队入口），管理端黑客松配置同步移除团队规模（min/max team size）相关字段。
+- **api-go**：同步删除 teams 相关处理器与用例，含生成的 sqlc 查询代码与 `db/migrations/0001_init.sql` / `db/schema.sql` 中的团队表定义。
+
 ### Release Readiness — 全仓 Code Review、清理、安全加固与文档收敛
 
 > 上线前终审（`review/RELEASE-QA-2026-11-29.md`）：Web 400 / API 771 单测全绿、Go 门禁通过、全量构建成功、docs:check 0 断链。发现并修复 1 项 P1：

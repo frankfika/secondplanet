@@ -110,10 +110,10 @@ func TestHackathonListResponseContract(t *testing.T) {
 	row := db.ListHackathonResponseRowsRow{
 		ID: "hackathon-1", Title: "AI Sprint", Description: "Build it",
 		Status: db.HackathonsStatusActive, StartDate: now.Add(-time.Hour), EndDate: now.Add(24 * time.Hour),
-		MaxTeamSize: 5, MinTeamSize: 1, CreatedAt: now, UpdatedAt: now,
+		CreatedAt: now, UpdatedAt: now,
 		OrganizerUserID:   sql.NullString{String: "organizer-1", Valid: true},
 		OrganizerName:     sql.NullString{String: "Organizer", Valid: true},
-		RegistrationCount: 12, TeamCount: 4, SubmissionCount: 3,
+		RegistrationCount: 12, SubmissionCount: 3,
 		MyRegistrationID:     sql.NullString{String: "registration-1", Valid: true},
 		MyRegistrationUserID: sql.NullString{String: "user-1", Valid: true},
 		MyRegistrationStatus: db.NullHackathonRegistrationsStatus{
@@ -128,7 +128,7 @@ func TestHackathonListResponseContract(t *testing.T) {
 	dto := toHackathonDTO(h, effectiveStatus(h, now))
 	decorateHackathonDTO(&dto, responseRelations{
 		organizerID: row.OrganizerUserID, organizerName: row.OrganizerName,
-		registrationCount: row.RegistrationCount, teamCount: row.TeamCount, submissionCount: row.SubmissionCount,
+		registrationCount: row.RegistrationCount, submissionCount: row.SubmissionCount,
 		myRegistrationID: row.MyRegistrationID, myRegistrationUserID: row.MyRegistrationUserID,
 		myRegistrationStatus: row.MyRegistrationStatus, myRegisteredAt: row.MyRegistrationRegisteredAt,
 		myCheckedInAt: row.MyRegistrationCheckedInAt,
@@ -140,7 +140,6 @@ func TestHackathonListResponseContract(t *testing.T) {
 	require.NoError(t, json.Unmarshal(payload, &body))
 	require.Equal(t, "organizer-1", body["organizer"].(map[string]any)["id"])
 	require.Equal(t, float64(12), body["_count"].(map[string]any)["registrations"])
-	require.Equal(t, float64(4), body["_count"].(map[string]any)["teams"])
 	require.Equal(t, float64(3), body["_count"].(map[string]any)["submissions"])
 	require.Equal(t, "registered", body["myRegistration"].(map[string]any)["status"])
 	require.Equal(t, checkedInAt.Format(time.RFC3339), body["myRegistration"].(map[string]any)["checkedInAt"])
@@ -152,7 +151,7 @@ func TestHackathonAnonymousAndDetailJSONContract(t *testing.T) {
 	dto := toHackathonDTO(db.Hackathon{
 		ID: "hackathon-1", Title: "AI Sprint", Description: "Build it",
 		Status: db.HackathonsStatusActive, StartDate: now, EndDate: now.Add(time.Hour),
-		MaxTeamSize: 5, MinTeamSize: 1, CreatedAt: now, UpdatedAt: now,
+		CreatedAt: now, UpdatedAt: now,
 	}, db.HackathonsStatusActive)
 	decorateHackathonDTO(&dto, responseRelations{})
 	judges := []JudgeDTO{}

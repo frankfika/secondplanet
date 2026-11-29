@@ -1,5 +1,5 @@
 // hackathons_sub.go — Fiber HTTP handlers for the hackathons sub-resources
-// (teams, submissions, judges, sponsors). Phase 2 T19.1.
+// (submissions, judges, sponsors). Phase 2 T19.1.
 //
 // All routes are mounted under /api/v1/hackathons/:id/... by the Mount()
 // method in hackathons.go. Auth is enforced at the route level (admin /
@@ -14,78 +14,10 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-// ============ Teams ============
-
-// listTeams returns the public team list for a hackathon.
-//
-//	GET /api/v1/hackathons/:id/teams
-func (h *HackathonsHandler) listTeams(c *fiber.Ctx) error {
-	rows, err := h.svc.ListTeams(c.Context(), c.Params("id"))
-	if err != nil {
-		return err
-	}
-	return c.JSON(rows)
-}
-
-// createTeam creates a team. Caller becomes the captain.
-//
-//	POST /api/v1/hackathons/:id/teams
-func (h *HackathonsHandler) createTeam(c *fiber.Ctx) error {
-	claims := middleware.GetClaims(c)
-	if claims == nil {
-		return errs.Unauthorized("missing auth claims")
-	}
-	var body struct {
-		Name   string `json:"name"`
-		Slogan string `json:"slogan"`
-	}
-	if err := c.BodyParser(&body); err != nil {
-		return errs.BadRequest("invalid request body")
-	}
-	dto, err := h.svc.CreateTeam(c.Context(), claims.UserID, c.Params("id"), hackathons.CreateTeamInput{
-		Name:   body.Name,
-		Slogan: body.Slogan,
-	})
-	if err != nil {
-		return err
-	}
-	return c.Status(fiber.StatusCreated).JSON(dto)
-}
-
-// joinTeam adds the caller to a team.
-//
-//	POST /api/v1/hackathons/:id/teams/:teamId/join
-func (h *HackathonsHandler) joinTeam(c *fiber.Ctx) error {
-	claims := middleware.GetClaims(c)
-	if claims == nil {
-		return errs.Unauthorized("missing auth claims")
-	}
-	dto, err := h.svc.JoinTeam(c.Context(), claims.UserID, c.Params("id"), c.Params("teamId"))
-	if err != nil {
-		return err
-	}
-	return c.Status(fiber.StatusCreated).JSON(dto)
-}
-
-// leaveTeam removes the caller from a team. If captain → disband.
-//
-//	POST /api/v1/hackathons/:id/teams/:teamId/leave
-func (h *HackathonsHandler) leaveTeam(c *fiber.Ctx) error {
-	claims := middleware.GetClaims(c)
-	if claims == nil {
-		return errs.Unauthorized("missing auth claims")
-	}
-	res, err := h.svc.LeaveTeam(c.Context(), claims.UserID, c.Params("id"), c.Params("teamId"))
-	if err != nil {
-		return err
-	}
-	return c.JSON(res)
-}
-
 // ============ Submissions ============
 
 // listMySubmissions returns the caller's own submissions for a
-// hackathon (user-owned + team-member-owned).
+// hackathon (user-owned).
 //
 //	GET /api/v1/hackathons/:id/submissions
 func (h *HackathonsHandler) listMySubmissions(c *fiber.Ctx) error {
@@ -111,8 +43,8 @@ func (h *HackathonsHandler) listAllSubmissions(c *fiber.Ctx) error {
 	return c.JSON(rows)
 }
 
-// createSubmission inserts a new submission. Caller is set as user_id
-// (or NULL if teamId is supplied).
+// createSubmission inserts a new submission. The caller is always the
+// owner (user_id).
 //
 //	POST /api/v1/hackathons/:id/submissions
 func (h *HackathonsHandler) createSubmission(c *fiber.Ctx) error {
@@ -126,7 +58,6 @@ func (h *HackathonsHandler) createSubmission(c *fiber.Ctx) error {
 		DemoURL     string  `json:"demoUrl"`
 		RepoURL     string  `json:"repoUrl"`
 		VideoURL    string  `json:"videoUrl"`
-		TeamID      string  `json:"teamId"`
 		Status      string  `json:"status"`
 		Score       *string `json:"score"`
 		Feedback    string  `json:"feedback"`
@@ -145,7 +76,6 @@ func (h *HackathonsHandler) createSubmission(c *fiber.Ctx) error {
 		DemoURL:     body.DemoURL,
 		RepoURL:     body.RepoURL,
 		VideoURL:    body.VideoURL,
-		TeamID:      body.TeamID,
 		Status:      body.Status,
 	})
 	if err != nil {
@@ -154,8 +84,7 @@ func (h *HackathonsHandler) createSubmission(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusCreated).JSON(dto)
 }
 
-// updateSubmission applies a partial update to a submission. Owner or
-// team-member only.
+// updateSubmission applies a partial update to a submission. Owner only.
 //
 //	PATCH /api/v1/hackathons/:id/submissions/:submissionId
 func (h *HackathonsHandler) updateSubmission(c *fiber.Ctx) error {

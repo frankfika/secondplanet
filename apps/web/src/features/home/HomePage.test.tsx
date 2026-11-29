@@ -49,8 +49,6 @@ const HACKATHON_ACTIVE = {
   endDate: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
   registerDeadline: new Date(Date.now() + 5 * 24 * 3600 * 1000).toISOString(),
   location: '线上',
-  maxTeamSize: 4,
-  minTeamSize: 1,
   _count: { registrations: 30 },
 };
 
@@ -62,8 +60,6 @@ const HACKATHON_UPCOMING = {
   startDate: new Date(Date.now() + 5 * 24 * 3600 * 1000).toISOString(),
   endDate: new Date(Date.now() + 12 * 24 * 3600 * 1000).toISOString(),
   location: '深圳',
-  maxTeamSize: 4,
-  minTeamSize: 1,
   _count: { registrations: 10 },
 };
 

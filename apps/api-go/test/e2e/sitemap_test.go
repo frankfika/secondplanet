@@ -97,12 +97,12 @@ func TestSitemap_IncludesPublicHackathons(t *testing.T) {
 	env := setupCMSEnv(t)
 	now := time.Now().UTC()
 	_, err := env.db.Exec(`
-		INSERT INTO hackathons (id, title, description, status, start_date, end_date, max_team_size, min_team_size, created_at, updated_at)
+		INSERT INTO hackathons (id, title, description, status, start_date, end_date, created_at, updated_at)
 		VALUES
-		  ('hupc01', 'Upcoming',  'x', 'upcoming',  ?, ?, 4, 1, ?, ?),
-		  ('hact01', 'Active',    'x', 'active',    ?, ?, 4, 1, ?, ?),
-		  ('hfin01', 'Finished',  'x', 'finished',  ?, ?, 4, 1, ?, ?),
-		  ('hcan01', 'Cancelled', 'x', 'cancelled', ?, ?, 4, 1, ?, ?)
+		  ('hupc01', 'Upcoming',  'x', 'upcoming',  ?, ?, ?, ?),
+		  ('hact01', 'Active',    'x', 'active',    ?, ?, ?, ?),
+		  ('hfin01', 'Finished',  'x', 'finished',  ?, ?, ?, ?),
+		  ('hcan01', 'Cancelled', 'x', 'cancelled', ?, ?, ?, ?)
 	`, now, now, now, now,
 		now, now, now, now,
 		now, now, now, now,

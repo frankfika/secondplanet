@@ -1,8 +1,8 @@
 /**
- * HackathonDetailPage — 组队入口门禁测试
+ * HackathonDetailPage — 参赛区入口门禁测试
  *
- * 组队 section 挂在详情页,门禁是「报名审核通过(approved)」:
- * 未报名 / 待审核 / 被拒 都看不到入口;已通过才能建队或入队。
+ * 作品 section 挂在详情页参赛区,门禁是「报名审核通过(approved)」:
+ * 未报名 / 待审核 / 被拒 都看不到入口;已通过才能管理作品。
  */
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,11 +29,7 @@ vi.mock('../../lib/hackathonsApi', () => ({
     getById: vi.fn(),
     getAnnouncements: vi.fn(),
     getMyRegistration: vi.fn(),
-    getTeams: vi.fn(),
     getMySubmissions: vi.fn(),
-    createTeam: vi.fn(),
-    joinTeam: vi.fn(),
-    leaveTeam: vi.fn(),
     createSubmission: vi.fn(),
     updateSubmission: vi.fn(),
     getSubmissionAttachmentUrl: vi.fn(),
@@ -68,8 +64,6 @@ const HACKATHON = {
   submissionDeadline: '2099-01-01T00:00:00Z',
   registrationMode: 'internal',
   registrationFields: [],
-  minTeamSize: 1,
-  maxTeamSize: 5,
   allowInvitations: false,
 } as unknown as HackathonWithDetails;
 
@@ -104,51 +98,43 @@ beforeEach(() => {
   useAuthStore.setState({ user: USER });
   vi.mocked(hackathonsApi.getById).mockResolvedValue(HACKATHON);
   vi.mocked(hackathonsApi.getAnnouncements).mockResolvedValue([] as never);
-  vi.mocked(hackathonsApi.getTeams).mockResolvedValue([] as never);
   vi.mocked(hackathonsApi.getMySubmissions).mockResolvedValue([] as never);
 });
 
-describe('HackathonDetailPage 组队入口', () => {
-  it('未报名时看不到组队入口', async () => {
+describe('HackathonDetailPage 参赛区入口', () => {
+  it('未报名时看不到作品入口', async () => {
     vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(null);
 
     renderWithProviders(<HackathonDetailPage />);
 
     expect(await screen.findByRole('heading', { name: '测试黑客松' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: '我的队伍' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /创建队伍/ })).toBeNull();
     expect(screen.queryByRole('heading', { name: '我的作品' })).toBeNull();
   });
 
-  it('报名待审核时看不到组队入口', async () => {
+  it('报名待审核时看不到作品入口', async () => {
     vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(registration('pending') as never);
 
     renderWithProviders(<HackathonDetailPage />);
 
     await screen.findByRole('heading', { name: '测试黑客松' });
-    expect(screen.queryByRole('heading', { name: '我的队伍' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /创建队伍/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: '我的作品' })).toBeNull();
   });
 
-  it('报名被拒时看不到组队入口', async () => {
+  it('报名被拒时看不到作品入口', async () => {
     vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(registration('rejected') as never);
 
     renderWithProviders(<HackathonDetailPage />);
 
     await screen.findByRole('heading', { name: '测试黑客松' });
-    expect(screen.queryByRole('heading', { name: '我的队伍' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /创建队伍/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: '我的作品' })).toBeNull();
   });
 
-  it('报名通过后出现组队入口与建队按钮', async () => {
+  it('报名通过后出现作品入口', async () => {
     vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(registration('approved') as never);
 
     renderWithProviders(<HackathonDetailPage />);
 
-    expect(await screen.findByRole('heading', { name: '我的队伍' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /创建队伍/ })).toBeInTheDocument();
-    expect(await screen.findByText('还没有队伍，创建第一支队伍吧。')).toBeInTheDocument();
-    // 组队与作品同级,都在参赛区里
-    expect(screen.getByRole('heading', { name: '我的作品' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '我的作品' })).toBeInTheDocument();
+    expect(await screen.findByText('还没有作品草稿。')).toBeInTheDocument();
   });
 });

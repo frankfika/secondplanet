@@ -12,6 +12,7 @@
 package e2e
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 	"time"
@@ -19,6 +20,20 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 )
+
+// insertRegistrationDirect writes a hackathon_registrations row directly,
+// bypassing the API. Used for tests that don't care about the registration
+// lifecycle (they just need a user to be "registered" so they can submit).
+// status='registered', deleted_at=NULL — matches the
+// ensureRegistered() service-layer precondition.
+func (e *hackathonTestEnv) insertRegistrationDirect(t *testing.T, userID, hackathonID string) {
+	t.Helper()
+	_, err := e.db.ExecContext(context.Background(), `
+		INSERT INTO hackathon_registrations (id, hackathon_id, user_id, status, registered_at)
+		VALUES (?, ?, ?, 'registered', ?)
+	`, uuid.NewString(), hackathonID, userID, time.Now().UTC())
+	require.NoError(t, err)
+}
 
 func TestHackathonSubmissions_Unauthenticated(t *testing.T) {
 	env := setupHackathonEnv(t)
@@ -221,68 +236,4 @@ func TestHackathonSubmissions_Judge(t *testing.T) {
 		"score": 80.0,
 	})
 	require.Equal(t, 404, status)
-}
-
-func TestHackathonSubmissions_TeamSubmission(t *testing.T) {
-	env := setupHackathonEnv(t)
-	id := env.insertHackathonDirect(t, "Subs-T", "upcoming", 7*24*time.Hour, 14*24*time.Hour)
-	tokA, uidA := env.registerStudent(t, "sub-t-a")
-	tokB, uidB := env.registerStudent(t, "sub-t-b")
-	env.insertRegistrationDirect(t, uidA, id)
-	env.insertRegistrationDirect(t, uidB, id)
-
-	// A creates team
-	status, raw := env.do(t, "POST", "/api/v1/hackathons/"+id+"/teams", tokA, map[string]any{
-		"name": "SubTeam",
-	})
-	require.Equal(t, 201, status, "create team: %s", string(raw))
-	var team map[string]any
-	require.NoError(t, json.Unmarshal(raw, &team))
-	teamID := team["id"].(string)
-
-	// B joins
-	env.do(t, "POST", "/api/v1/hackathons/"+id+"/teams/"+teamID+"/join", tokB, nil)
-
-	// A creates a team-owned submission
-	status, raw = env.do(t, "POST", "/api/v1/hackathons/"+id+"/submissions", tokA, map[string]any{
-		"title": "TeamApp", "description": "team work",
-		"teamId": teamID,
-	})
-	require.Equal(t, 201, status, "create team submission: %s", string(raw))
-	var sub map[string]any
-	require.NoError(t, json.Unmarshal(raw, &sub))
-	subID := sub["id"].(string)
-	require.Equal(t, teamID, sub["teamId"], "submission should be linked to the team")
-	require.Nil(t, sub["userId"], "team submission has userId=NULL")
-
-	// Both A and B see it in "my submissions"
-	status, raw = env.do(t, "GET", "/api/v1/hackathons/"+id+"/submissions", tokA, nil)
-	require.Equal(t, 200, status)
-	var listA []map[string]any
-	require.NoError(t, json.Unmarshal(raw, &listA))
-	require.Len(t, listA, 1, "captain sees team submission")
-	require.Equal(t, subID, listA[0]["id"])
-
-	status, raw = env.do(t, "GET", "/api/v1/hackathons/"+id+"/submissions", tokB, nil)
-	require.Equal(t, 200, status)
-	var listB []map[string]any
-	require.NoError(t, json.Unmarshal(raw, &listB))
-	require.Len(t, listB, 1, "team member sees team submission")
-	require.Equal(t, subID, listB[0]["id"])
-
-	// B (team member) can update the team submission
-	status, raw = env.do(t, "PATCH", "/api/v1/hackathons/"+id+"/submissions/"+subID, tokB, map[string]any{
-		"title": "TeamApp v2",
-	})
-	require.Equal(t, 200, status, "team member update: %s", string(raw))
-	require.NoError(t, json.Unmarshal(raw, &sub))
-	require.Equal(t, "TeamApp v2", sub["title"])
-
-	// Non-member cannot create a submission for this team
-	tokC, uidC := env.registerStudent(t, "sub-t-c")
-	env.insertRegistrationDirect(t, uidC, id)
-	status, _ = env.do(t, "POST", "/api/v1/hackathons/"+id+"/submissions", tokC, map[string]any{
-		"title": "Hijack", "description": "x", "teamId": teamID,
-	})
-	require.Equal(t, 403, status, "non-member cannot submit for this team")
 }

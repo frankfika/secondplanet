@@ -20,13 +20,12 @@ LIMIT ?;
 -- the optional caller registration. The service still computes effectiveStatus.
 SELECT
   h.id, h.title, h.description, h.banner_url, h.status, h.start_date, h.end_date,
-  h.register_deadline, h.submission_deadline, h.max_team_size, h.min_team_size,
+  h.register_deadline, h.submission_deadline,
   h.location, h.rules, h.submission_requirements, h.prizes, h.registration_url,
   h.registration_label, h.organizer_id, h.created_at, h.updated_at,
   ou.id AS organizer_user_id, ou.name AS organizer_name, ou.avatar_url AS organizer_avatar_url,
   (SELECT COUNT(*) FROM hackathon_registrations hr
     WHERE hr.hackathon_id = h.id AND hr.status = 'registered' AND hr.deleted_at IS NULL) AS registration_count,
-  (SELECT COUNT(*) FROM teams t WHERE t.hackathon_id = h.id) AS team_count,
   (SELECT COUNT(*) FROM submissions s WHERE s.hackathon_id = h.id AND s.deleted_at IS NULL) AS submission_count,
   mr.id AS my_registration_id, mr.user_id AS my_registration_user_id,
   mr.status AS my_registration_status, mr.registered_at AS my_registration_registered_at,
@@ -51,13 +50,12 @@ SELECT * FROM hackathons WHERE id = ?;
 -- name: GetHackathonResponseRow :one
 SELECT
   h.id, h.title, h.description, h.banner_url, h.status, h.start_date, h.end_date,
-  h.register_deadline, h.submission_deadline, h.max_team_size, h.min_team_size,
+  h.register_deadline, h.submission_deadline,
   h.location, h.rules, h.submission_requirements, h.prizes, h.registration_url,
   h.registration_label, h.organizer_id, h.created_at, h.updated_at,
   ou.id AS organizer_user_id, ou.name AS organizer_name, ou.avatar_url AS organizer_avatar_url,
   (SELECT COUNT(*) FROM hackathon_registrations hr
     WHERE hr.hackathon_id = h.id AND hr.status = 'registered' AND hr.deleted_at IS NULL) AS registration_count,
-  (SELECT COUNT(*) FROM teams t WHERE t.hackathon_id = h.id) AS team_count,
   (SELECT COUNT(*) FROM submissions s WHERE s.hackathon_id = h.id AND s.deleted_at IS NULL) AS submission_count,
   mr.id AS my_registration_id, mr.user_id AS my_registration_user_id,
   mr.status AS my_registration_status, mr.registered_at AS my_registration_registered_at,
@@ -69,14 +67,14 @@ WHERE h.id = sqlc.arg(id);
 
 -- name: CreateHackathon :execresult
 INSERT INTO hackathons
-  (id, title, description, banner_url, status, start_date, end_date, register_deadline, submission_deadline, max_team_size, min_team_size, location, rules, submission_requirements, prizes, registration_url, registration_label, organizer_id, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+  (id, title, description, banner_url, status, start_date, end_date, register_deadline, submission_deadline, location, rules, submission_requirements, prizes, registration_url, registration_label, organizer_id, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- name: UpdateHackathon :execrows
 -- The hackathons table has NO deleted_at column.
 UPDATE hackathons
 SET title = ?, description = ?, status = ?, start_date = ?, end_date = ?,
-    register_deadline = ?, submission_deadline = ?, max_team_size = ?, min_team_size = ?,
+    register_deadline = ?, submission_deadline = ?,
     banner_url = ?, location = ?, rules = ?, submission_requirements = ?, prizes = ?,
     registration_url = ?, registration_label = ?, organizer_id = ?, updated_at = ?
 WHERE id = ?;
@@ -134,12 +132,9 @@ INSERT INTO announcements (id, hackathon_id, title, content, is_pinned, created_
 VALUES (?, ?, ?, ?, ?, ?);
 
 -- ============================================================================
--- T19.1 — Teams / TeamMembers / Submissions / Judges / Sponsors
+-- T19.1 — Submissions / Judges / Sponsors (teams removed: submissions are
+-- personal, owned by user_id only)
 -- Schema caveats (verified against db/migrations/0001_init.sql):
---   - teams: NO slug, NO updated_at, NO deleted_at. columns: id, hackathon_id,
---     name, slogan, captain_id, created_at.
---   - team_members: NO joined_at, NO deleted_at. columns: id, team_id, user_id,
---     role (ENUM 'captain'|'member').
 --   - submissions: HAS deleted_at (soft delete). columns: ..., demo_url,
 --     repo_url, video_url, status, score, feedback, submitted_at, ...
 --   - judges: NO created_at, NO updated_at, NO deleted_at. columns: id,
@@ -147,86 +142,6 @@ VALUES (?, ?, ?, ?, ?, ?);
 --   - sponsors: NO deleted_at. columns: id, hackathon_id, name, logo_url,
 --     website_url, tier, order_index, created_at, updated_at.
 -- ============================================================================
-
--- ==================== Teams ====================
-
--- name: GetTeamByID :one
--- Returns a team by primary key. Used for owner-checks + lookups.
-SELECT * FROM teams WHERE id = ?;
-
--- name: ListTeamsByHackathon :many
--- Public list. NestJS includes members + submission count, but the Go
--- port uses a second query (ListTeamMembersByTeam + submission count) so
--- the team row is hydrated in the service layer.
-SELECT * FROM teams
-WHERE hackathon_id = ?
-ORDER BY created_at DESC
-LIMIT ?;
-
--- name: CountTeamsByHackathon :one
-SELECT COUNT(*) FROM teams WHERE hackathon_id = ?;
-
--- name: FindTeamByHackathonAndName :one
--- Service uses this for the "name already exists in this hackathon" 400.
-SELECT id FROM teams WHERE hackathon_id = ? AND name = ? LIMIT 1;
-
--- name: CountTeamMembers :one
--- Submission count placeholder — NestJS uses _count.submissions. The
--- Go port just calls this + a small SQL aggregate for the count.
-SELECT COUNT(*) FROM team_members WHERE team_id = ?;
-
--- name: CreateTeam :execresult
--- teams has NO updated_at / deleted_at; only created_at. Caller supplies id.
-INSERT INTO teams (id, hackathon_id, name, slogan, captain_id, created_at)
-VALUES (?, ?, ?, ?, ?, ?);
-
--- name: DeleteTeam :execrows
--- Hard delete. NestJS uses prisma.team.delete (CASCADE removes members
--- + submissions via FK ON DELETE CASCADE). No soft delete column.
-DELETE FROM teams WHERE id = ?;
-
--- ==================== TeamMembers ====================
-
--- name: GetTeamMemberByID :one
-SELECT * FROM team_members WHERE id = ?;
-
--- name: ListTeamMembersByTeam :many
--- Includes user name + avatar via JOIN. The frontend can render the
--- team roster without a second roundtrip.
-SELECT
-  tm.id           AS tm_id,
-  tm.team_id      AS tm_team_id,
-  tm.user_id      AS tm_user_id,
-  tm.role         AS tm_role,
-  u.id            AS user_id,
-  u.name          AS user_name,
-  u.avatar_url    AS user_avatar_url
-FROM team_members tm
-JOIN users u ON u.id = tm.user_id
-WHERE tm.team_id = ?
-ORDER BY (tm.role = 'captain') DESC, tm.id ASC;
-
--- name: FindTeamMembershipForUserInHackathon :one
--- Used by joinTeam/createTeam to enforce "you can only be in one team
--- per hackathon" — the unique index on (team_id, user_id) doesn't
--- span hackathons, so this query joins teams.
-SELECT tm.id, tm.team_id, tm.user_id, tm.role
-FROM team_members tm
-JOIN teams t ON t.id = tm.team_id
-WHERE tm.user_id = ? AND t.hackathon_id = ?
-LIMIT 1;
-
--- name: GetTeamMemberForUserAndTeam :one
--- Used by leaveTeam to find the (team, user) membership.
-SELECT * FROM team_members WHERE team_id = ? AND user_id = ? LIMIT 1;
-
--- name: CreateTeamMember :execresult
--- Inserts a team_member row. UNIQUE(team_id, user_id) enforces no dupes.
-INSERT INTO team_members (id, team_id, user_id, role)
-VALUES (?, ?, ?, ?);
-
--- name: DeleteTeamMember :execrows
-DELETE FROM team_members WHERE id = ?;
 
 -- ==================== Submissions ====================
 
@@ -247,17 +162,12 @@ ORDER BY status ASC, created_at DESC
 LIMIT ?;
 
 -- name: ListMySubmissions :many
--- "My submissions" — owned by user OR by a team the user is a member of.
--- Uses OR-clause in SQL. (NestJS does the same via Prisma's
--- `OR: [{ userId }, { team: { members: { some: { userId } } } }]`.)
--- The two `?` slots that hold the user id are positionally identical at
--- runtime; sqlc names them UserID + UserID_2 in the generated params.
+-- "My submissions" — owned by the caller (user_id match). Submissions are
+-- personal (no team ownership).
 SELECT s.* FROM submissions s
-LEFT JOIN team_members tm ON tm.team_id = s.team_id AND tm.user_id = ?
 WHERE s.hackathon_id = ?
   AND s.deleted_at IS NULL
-  AND (s.user_id = ? OR tm.id IS NOT NULL)
-GROUP BY s.id
+  AND s.user_id = ?
 ORDER BY s.created_at DESC
 LIMIT ?;
 
@@ -265,9 +175,9 @@ LIMIT ?;
 -- submissions HAS updated_at. We set it on insert for consistency with
 -- the UPDATE path (NestJS also sets both on create).
 INSERT INTO submissions
-  (id, hackathon_id, team_id, user_id, title, description, demo_url, repo_url,
+  (id, hackathon_id, user_id, title, description, demo_url, repo_url,
    video_url, status, score, feedback, submitted_at, created_at, updated_at, deleted_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL);
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL);
 
 -- name: UpdateSubmission :exec
 -- Partial update. Service reads the row first and passes the merged

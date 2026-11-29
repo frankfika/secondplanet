@@ -4,8 +4,8 @@
 // /api/v1/hackathons/*. Mirrors apps/api/src/modules/hackathons/
 // (public list/detail, admin CRUD, registration lifecycle, announcements).
 //
-// Teams / submissions / judges / sponsors endpoints (~20 routes) are
-// deferred to T19.1.
+// Submissions / judges / sponsors endpoints were added in T19.1 (teams
+// removed — submissions are personal).
 //
 // Schema reminders exercised by these tests:
 //   - hackathons has NO deleted_at column. Soft-delete is status='cancelled'.
@@ -206,8 +206,8 @@ func (e *hackathonTestEnv) insertHackathonDirect(t *testing.T, title, status str
 	now := time.Now().UTC()
 	_, err := e.db.ExecContext(context.Background(), `
 		INSERT INTO hackathons
-		  (id, title, description, status, start_date, end_date, max_team_size, min_team_size, created_at, updated_at)
-		VALUES (?, ?, 'x', ?, ?, ?, 5, 1, ?, ?)
+		  (id, title, description, status, start_date, end_date, created_at, updated_at)
+		VALUES (?, ?, 'x', ?, ?, ?, ?, ?)
 	`, id, title, status, now.Add(startIn), now.Add(endIn), now, now)
 	require.NoError(t, err)
 	return id

@@ -920,12 +920,6 @@ type Handler interface {
 	//
 	// POST /api/v1/hackathons/{id}/submissions
 	HackathonsControllerCreateSubmissionV1(ctx context.Context, req *CreateSubmissionDto, params HackathonsControllerCreateSubmissionV1Params) error
-	// HackathonsControllerCreateTeamV1 implements HackathonsController_createTeam_v1 operation.
-	//
-	// 创建队伍.
-	//
-	// POST /api/v1/hackathons/{id}/teams
-	HackathonsControllerCreateTeamV1(ctx context.Context, req *CreateTeamDto, params HackathonsControllerCreateTeamV1Params) error
 	// HackathonsControllerCreateV1 implements HackathonsController_create_v1 operation.
 	//
 	// 创建黑客松（管理员）.
@@ -974,30 +968,12 @@ type Handler interface {
 	//
 	// GET /api/v1/hackathons/{id}/submissions
 	HackathonsControllerGetMySubmissionsV1(ctx context.Context, params HackathonsControllerGetMySubmissionsV1Params) error
-	// HackathonsControllerGetTeamsV1 implements HackathonsController_getTeams_v1 operation.
-	//
-	// 获取队伍列表.
-	//
-	// GET /api/v1/hackathons/{id}/teams
-	HackathonsControllerGetTeamsV1(ctx context.Context, params HackathonsControllerGetTeamsV1Params) error
-	// HackathonsControllerJoinTeamV1 implements HackathonsController_joinTeam_v1 operation.
-	//
-	// 加入队伍.
-	//
-	// POST /api/v1/hackathons/{id}/teams/{teamId}/join
-	HackathonsControllerJoinTeamV1(ctx context.Context, params HackathonsControllerJoinTeamV1Params) error
 	// HackathonsControllerJudgeSubmissionV1 implements HackathonsController_judgeSubmission_v1 operation.
 	//
 	// 作品评分（管理员/评委）.
 	//
 	// POST /api/v1/hackathons/{id}/submissions/{submissionId}/judge
 	HackathonsControllerJudgeSubmissionV1(ctx context.Context, req *JudgeSubmissionDto, params HackathonsControllerJudgeSubmissionV1Params) error
-	// HackathonsControllerLeaveTeamV1 implements HackathonsController_leaveTeam_v1 operation.
-	//
-	// 退出队伍.
-	//
-	// POST /api/v1/hackathons/{id}/teams/{teamId}/leave
-	HackathonsControllerLeaveTeamV1(ctx context.Context, params HackathonsControllerLeaveTeamV1Params) error
 	// HackathonsControllerListJudgesV1 implements HackathonsController_listJudges_v1 operation.
 	//
 	// 列出黑客松评委.

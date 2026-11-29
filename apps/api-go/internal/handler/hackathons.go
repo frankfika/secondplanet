@@ -9,6 +9,8 @@
 //	GET    /                                  public list (OptionalAuth)
 //	GET    /:id                               public detail (OptionalAuth)
 //	GET    /:id/announcements                 public list
+//	GET    /:id/judges                       public list
+//	GET    /:id/sponsors                     public list
 //	POST   /                                  admin create
 //	PATCH  /:id                               admin update
 //	DELETE /:id                               admin soft-delete (status='cancelled')
@@ -60,7 +62,6 @@ func (h *HackathonsHandler) Mount(router fiber.Router) {
 	g.Get("/:id/announcements", h.listAnnouncements)
 
 	// Public sub-resource lists.
-	g.Get("/:id/teams", h.listTeams)
 	g.Get("/:id/judges", h.listJudges)
 	g.Get("/:id/sponsors", h.listSponsors)
 
@@ -88,11 +89,6 @@ func (h *HackathonsHandler) Mount(router fiber.Router) {
 	g.Post("/:id/register", append(authed, h.register)...)
 	g.Post("/:id/cancel", append(authed, h.cancel)...)
 	g.Get("/:id/my-registration", append(authed, h.myRegistration)...)
-
-	// Authenticated: teams create/join/leave.
-	g.Post("/:id/teams", append(authed, h.createTeam)...)
-	g.Post("/:id/teams/:teamId/join", append(authed, h.joinTeam)...)
-	g.Post("/:id/teams/:teamId/leave", append(authed, h.leaveTeam)...)
 
 	// Authenticated: my-submissions list + create + update.
 	g.Get("/:id/submissions", append(authed, h.listMySubmissions)...)
@@ -286,8 +282,6 @@ func bindHackathonBody(c *fiber.Ctx) (hackathons.CreateInput, error) {
 		EndDate                *time.Time `json:"endDate"`
 		RegisterDeadline       *time.Time `json:"registerDeadline"`
 		SubmissionDeadline     *time.Time `json:"submissionDeadline"`
-		MaxTeamSize            int32      `json:"maxTeamSize"`
-		MinTeamSize            int32      `json:"minTeamSize"`
 		Location               string     `json:"location"`
 		Rules                  string     `json:"rules"`
 		SubmissionRequirements string     `json:"submissionRequirements"`
@@ -304,8 +298,6 @@ func bindHackathonBody(c *fiber.Ctx) (hackathons.CreateInput, error) {
 		Description:            raw.Description,
 		BannerURL:              raw.BannerURL,
 		Status:                 raw.Status,
-		MaxTeamSize:            raw.MaxTeamSize,
-		MinTeamSize:            raw.MinTeamSize,
 		Location:               raw.Location,
 		Rules:                  raw.Rules,
 		SubmissionRequirements: raw.SubmissionRequirements,

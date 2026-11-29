@@ -7,9 +7,9 @@
 //	PATCH  /api/v1/hackathons/:id/submissions/:sid      auth update (owner only)
 //	POST   /api/v1/hackathons/:id/submissions/:sid/judge admin score
 //
-// Schema notes (see db/migrations/0001_init.sql lines 500-525):
+// Schema notes (see db/migrations/0001_init.sql):
 //   - submissions HAS deleted_at (soft delete; List queries filter it).
-//   - columns: id, hackathon_id, team_id, user_id, title, description,
+//   - columns: id, hackathon_id, user_id, title, description,
 //     demo_url, repo_url, video_url, status, score, feedback, submitted_at,
 //     created_at, updated_at, deleted_at.
 //   - status ENUM: 'draft'|'submitted'|'under_review'|'shortlisted'|'winner'|'rejected'.
@@ -49,7 +49,6 @@ var validSubmissionStatuses = map[string]struct{}{
 type SubmissionDTO struct {
 	ID          string     `json:"id"`
 	HackathonID string     `json:"hackathonId"`
-	TeamID      *string    `json:"teamId,omitempty"`
 	UserID      *string    `json:"userId,omitempty"`
 	Title       string     `json:"title"`
 	Description string     `json:"description"`
@@ -91,14 +90,12 @@ func (r *Repo) ListAllSubmissions(ctx context.Context, hackathonID string, limit
 	return rows, nil
 }
 
-// ListUserSubmissions returns the user's own submissions (user_id match
-// OR team-member match). Limit bound to 100.
+// ListUserSubmissions returns the user's own submissions (user_id
+// match). Limit bound to 100.
 func (r *Repo) ListUserSubmissions(ctx context.Context, userID, hackathonID string, limit int32) ([]db.Submission, error) {
-	userIDArg := sql.NullString{String: userID, Valid: true}
 	rows, err := r.q.ListMySubmissions(ctx, db.ListMySubmissionsParams{
-		UserID:      userID,
 		HackathonID: hackathonID,
-		UserID_2:    userIDArg,
+		UserID:      sql.NullString{String: userID, Valid: true},
 		Limit:       limit,
 	})
 	if err != nil {
@@ -110,7 +107,6 @@ func (r *Repo) ListUserSubmissions(ctx context.Context, userID, hackathonID stri
 // CreateSubmissionRepoInput is the repo payload.
 type CreateSubmissionRepoInput struct {
 	HackathonID string
-	TeamID      sql.NullString
 	UserID      sql.NullString
 	Title       string
 	Description string
@@ -129,7 +125,6 @@ func (r *Repo) CreateSubmission(ctx context.Context, in CreateSubmissionRepoInpu
 	if _, err := r.q.CreateSubmission(ctx, db.CreateSubmissionParams{
 		ID:          id,
 		HackathonID: in.HackathonID,
-		TeamID:      in.TeamID,
 		UserID:      in.UserID,
 		Title:       in.Title,
 		Description: in.Description,
@@ -232,17 +227,15 @@ type CreateSubmissionInput struct {
 	DemoURL     string
 	RepoURL     string
 	VideoURL    string
-	TeamID      string
 	Status      string
 }
 
-// CreateSubmission inserts a new submission. Mirrors NestJS
-// createSubmission (service.ts:441-479):
+// CreateSubmission inserts a new submission. Submissions are personal —
+// the caller is always the owner (user_id):
 //  1. Verify the hackathon exists
 //  2. Verify the user is registered
-//  3. If teamId is provided, verify the user is a member of that team
-//  4. Set submittedAt if status='submitted'
-//  5. Insert; if teamId, the user_id stays NULL (team-owned submission)
+//  3. Set submittedAt if status='submitted'
+//  4. Insert with user_id = caller
 func (s *Service) CreateSubmission(ctx context.Context, userID, hackathonID string, in CreateSubmissionInput) (SubmissionDTO, error) {
 	if strings.TrimSpace(in.Title) == "" {
 		return SubmissionDTO{}, errs.BadRequest("title is required")
@@ -266,31 +259,6 @@ func (s *Service) CreateSubmission(ctx context.Context, userID, hackathonID stri
 	if err := s.ensureRegistered(ctx, userID, hackathonID); err != nil {
 		return SubmissionDTO{}, err
 	}
-	teamID := sql.NullString{Valid: false}
-	userIDNS := sql.NullString{String: userID, Valid: true}
-	if in.TeamID != "" {
-		// Validate the team belongs to this hackathon + user is a member.
-		teamHackathonID, err := s.repo.GetTeamHackathonID(ctx, in.TeamID)
-		if err != nil {
-			if errors.Is(err, ErrNotFound) {
-				return SubmissionDTO{}, errs.NotFound("Team not found")
-			}
-			return SubmissionDTO{}, errs.Internal("lookup team", err)
-		}
-		if teamHackathonID != hackathonID {
-			return SubmissionDTO{}, errs.NotFound("Team not found")
-		}
-		if _, err := s.repo.GetMembershipForUserAndTeam(ctx, in.TeamID, userID); err != nil {
-			if errors.Is(err, ErrNotFound) {
-				return SubmissionDTO{}, errs.Forbidden("你不是该队伍成员")
-			}
-			return SubmissionDTO{}, errs.Internal("check team membership", err)
-		}
-		teamID = sql.NullString{String: in.TeamID, Valid: true}
-		// Team-owned submission: user_id is NULL (the team is the
-		// "owner", members contributed). NestJS does the same.
-		userIDNS = sql.NullString{Valid: false}
-	}
 	status := in.Status
 	if status == "" {
 		status = "draft"
@@ -304,8 +272,7 @@ func (s *Service) CreateSubmission(ctx context.Context, userID, hackathonID stri
 	}
 	id, err := s.repo.CreateSubmission(ctx, CreateSubmissionRepoInput{
 		HackathonID: hackathonID,
-		TeamID:      teamID,
-		UserID:      userIDNS,
+		UserID:      sql.NullString{String: userID, Valid: true},
 		Title:       in.Title,
 		Description: in.Description,
 		DemoURL:     nullableString(in.DemoURL),
@@ -336,8 +303,8 @@ type UpdateSubmissionInput struct {
 	Status      string
 }
 
-// UpdateSubmission applies a partial update. Owner or team-member
-// only. Mirrors NestJS updateSubmission (service.ts:481-515).
+// UpdateSubmission applies a partial update. Owner (the user who
+// created the submission) only.
 //  1. Read existing row
 //  2. Merge new values into the existing payload
 //  3. If transitioning draft→submitted, set submittedAt = now
@@ -365,16 +332,8 @@ func (s *Service) UpdateSubmission(ctx context.Context, userID, hackathonID, sub
 	if existing.HackathonID != hackathonID {
 		return SubmissionDTO{}, errs.NotFound("Submission not found")
 	}
-	// Owner check: user_id match OR team-member match.
-	isOwner := existing.UserID.Valid && existing.UserID.String == userID
-	if !isOwner && existing.TeamID.Valid {
-		if _, err := s.repo.GetMembershipForUserAndTeam(ctx, existing.TeamID.String, userID); err == nil {
-			isOwner = true
-		} else if !errors.Is(err, ErrNotFound) {
-			return SubmissionDTO{}, errs.Internal("check team membership", err)
-		}
-	}
-	if !isOwner {
+	// Owner check: the submission belongs to the caller (user_id).
+	if !(existing.UserID.Valid && existing.UserID.String == userID) {
 		return SubmissionDTO{}, errs.NotFound("Submission not found")
 	}
 	// Merge the new values into the existing payload.
@@ -516,7 +475,6 @@ func toSubmissionDTO(s db.Submission) SubmissionDTO {
 	return SubmissionDTO{
 		ID:          s.ID,
 		HackathonID: s.HackathonID,
-		TeamID:      nullableStringPtr(s.TeamID),
 		UserID:      nullableStringPtr(s.UserID),
 		Title:       s.Title,
 		Description: s.Description,

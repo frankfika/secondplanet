@@ -18,7 +18,6 @@ import { UPLOAD_SCOPES } from '../uploads/uploads.config';
 import {
   CreateHackathonDto,
   UpdateHackathonDto,
-  CreateTeamDto,
   CreateSubmissionDto,
   UpdateSubmissionDto,
   CreateAnnouncementDto,
@@ -57,8 +56,6 @@ export class HackathonsService {
     endDate: true,
     registerDeadline: true,
     submissionDeadline: true,
-    minTeamSize: true,
-    maxTeamSize: true,
     location: true,
     rules: true,
     submissionRequirements: true,
@@ -94,16 +91,11 @@ export class HackathonsService {
     endDate: string | Date;
     registerDeadline?: string | Date | null;
     submissionDeadline?: string | Date | null;
-    minTeamSize: number;
-    maxTeamSize: number;
   }) {
     const start = new Date(input.startDate);
     const end = new Date(input.endDate);
     if (start >= end) {
       throw new BadRequestException('结束时间必须晚于开始时间');
-    }
-    if (input.minTeamSize > input.maxTeamSize) {
-      throw new BadRequestException('最小团队人数不能大于最大团队人数');
     }
     if (input.registerDeadline) {
       const deadline = new Date(input.registerDeadline);
@@ -165,7 +157,6 @@ export class HackathonsService {
         _count: {
           select: {
             registrations: { where: { status: 'registered' } },
-            teams: true,
           },
         },
         registrations: params.userId
@@ -201,7 +192,6 @@ export class HackathonsService {
         _count: {
           select: {
             registrations: { where: { status: 'registered' } },
-            teams: true,
             submissions: { where: { deletedAt: null } },
           },
         },
@@ -226,11 +216,7 @@ export class HackathonsService {
 
   async create(dto: CreateHackathonDto, organizerId: string) {
     this.validateFormFields(dto.registrationFields);
-    this.validateSchedule({
-      ...dto,
-      minTeamSize: dto.minTeamSize ?? 1,
-      maxTeamSize: dto.maxTeamSize ?? 5,
-    });
+    this.validateSchedule(dto);
     const hackathon = await this.prisma.hackathon.create({
       data: {
         ...dto,
@@ -238,8 +224,6 @@ export class HackathonsService {
         portraitBannerUrl: dto.portraitBannerUrl?.trim() || null,
         registrationFields: dto.registrationFields as unknown as Prisma.InputJsonValue,
         organizerId,
-        minTeamSize: dto.minTeamSize ?? 1,
-        maxTeamSize: dto.maxTeamSize ?? 5,
         status: dto.status ?? HackathonStatus.upcoming,
       },
       select: {
@@ -267,8 +251,6 @@ export class HackathonsService {
       endDate: dto.endDate ?? current.endDate,
       registerDeadline: dto.registerDeadline ?? current.registerDeadline,
       submissionDeadline: dto.submissionDeadline ?? current.submissionDeadline,
-      minTeamSize: dto.minTeamSize ?? current.minTeamSize,
-      maxTeamSize: dto.maxTeamSize ?? current.maxTeamSize,
     });
     const hackathon = await this.prisma.hackathon.update({
       where: { id },
@@ -315,13 +297,12 @@ export class HackathonsService {
     await this.ensureExists(id);
     // 已取消的报名不代表真实参赛数据, 随活动删除一并级联清理(外键 onDelete: Cascade),
     // 不阻断删除 —— 否则用户取消报名后活动永远删不掉。
-    const [registrations, teams, submissions] = await Promise.all([
+    const [registrations, submissions] = await Promise.all([
       this.prisma.hackathonRegistration.count({ where: { hackathonId: id, status: { not: 'cancelled' } } }),
-      this.prisma.team.count({ where: { hackathonId: id } }),
       this.prisma.submission.count({ where: { hackathonId: id } }),
     ]);
-    if (registrations + teams + submissions > 0) {
-      throw new BadRequestException('已有报名、队伍或作品的黑客松不能删除');
+    if (registrations + submissions > 0) {
+      throw new BadRequestException('已有报名或作品的黑客松不能删除');
     }
     await this.prisma.hackathon.delete({ where: { id } });
 
@@ -442,61 +423,23 @@ export class HackathonsService {
         throw new BadRequestException('尚未报名该黑客松');
       }
 
-      const membership = await tx.teamMember.findFirst({
-        where: { userId, team: { hackathonId } },
-        include: {
-          team: {
-            include: {
-              members: { orderBy: { id: 'asc' } },
-            },
+      const lockedSubmission = await tx.submission.findFirst({
+        where: {
+          hackathonId,
+          userId,
+          deletedAt: null,
+          status: {
+            in: [
+              SubmissionStatus.submitted,
+              SubmissionStatus.under_review,
+              SubmissionStatus.winner,
+            ],
           },
         },
+        select: { id: true },
       });
-
-      if (membership) {
-        const lockedSubmission = await tx.submission.findFirst({
-          where: {
-            hackathonId,
-            teamId: membership.teamId,
-            deletedAt: null,
-            status: {
-              in: [
-                SubmissionStatus.submitted,
-                SubmissionStatus.under_review,
-                SubmissionStatus.winner,
-              ],
-            },
-          },
-          select: { id: true, status: true },
-        });
-        if (lockedSubmission) {
-          throw new BadRequestException('所在队伍已提交作品，无法取消报名');
-        }
-
-        const members =
-          membership.team?.members ??
-          (await tx.teamMember.findMany({
-            where: { teamId: membership.teamId },
-            orderBy: { id: 'asc' },
-          }));
-        const remainingMembers = members.filter((member) => member.userId !== userId);
-
-        if (remainingMembers.length === 0) {
-          await tx.team.delete({ where: { id: membership.teamId } });
-        } else {
-          await tx.teamMember.delete({ where: { id: membership.id } });
-          if (membership.role === 'captain' || membership.team?.captainId === userId) {
-            const nextCaptain = remainingMembers[0];
-            await tx.teamMember.update({
-              where: { id: nextCaptain.id },
-              data: { role: 'captain' },
-            });
-            await tx.team.update({
-              where: { id: membership.teamId },
-              data: { captainId: nextCaptain.userId },
-            });
-          }
-        }
+      if (lockedSubmission) {
+        throw new BadRequestException('已有提交或评审中的作品，无法取消报名');
       }
 
       return tx.hackathonRegistration.update({
@@ -658,156 +601,15 @@ export class HackathonsService {
     return announcement;
   }
 
-  async getTeams(hackathonId: string) {
-    await this.ensureExists(hackathonId);
-    return this.prisma.team.findMany({
-      where: { hackathonId },
-      include: {
-        members: {
-          include: { user: { select: this.userSelect } },
-        },
-        _count: { select: { submissions: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-  }
-
-  async createTeam(
-    userId: string,
-    hackathonId: string,
-    dto: CreateTeamDto,
-  ) {
-    await this.ensureExists(hackathonId);
-    await this.ensureApproved(userId, hackathonId);
-
-    // 名查 + 成员检查放进同一事务, 避免并发创建同名队伍 / 同一用户同时当两组队长。
-    // Serializable: findFirst→create 之间存在幻读窗口, 隔离级别兜底防超员/重名。
-    return this.prisma.$transaction(
-      async (tx) => {
-      const existingTeam = await tx.team.findFirst({
-        where: { hackathonId, name: dto.name },
-      });
-      if (existingTeam) {
-        throw new BadRequestException('该黑客松下已存在同名队伍');
-      }
-
-      const existingMembership = await tx.teamMember.findFirst({
-        where: { userId, team: { hackathonId } },
-      });
-      if (existingMembership) {
-        throw new BadRequestException('你已经加入了一个队伍');
-      }
-
-      const team = await tx.team.create({
-        data: {
-          hackathonId,
-          name: dto.name,
-          slogan: dto.slogan,
-          captainId: userId,
-        },
-      });
-      await tx.teamMember.create({
-        data: { teamId: team.id, userId, role: 'captain' },
-      });
-      return tx.team.findUnique({
-        where: { id: team.id },
-        include: {
-          members: { include: { user: { select: this.userSelect } } },
-        },
-      });
-    },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
-  }
-
-  async joinTeam(userId: string, hackathonId: string, teamId: string) {
-    const hackathon = await this.ensureExists(hackathonId);
-    await this.ensureApproved(userId, hackathonId);
-
-    // Serializable: 事务内成员资格/容量重查与写入之间存在竞态窗口,
-    // 靠隔离级别兜底防并发超员。
-    return this.prisma.$transaction(
-      async (tx) => {
-      const team = await tx.team.findUnique({
-        where: { id: teamId },
-        include: { members: true, hackathon: { select: { maxTeamSize: true } } },
-      });
-      if (!team || team.hackathonId !== hackathonId) {
-        throw new NotFoundException('Team not found');
-      }
-
-      // 事务内重查成员资格与容量, 防止同一用户并发加入两支队伍 / 超员
-      const existingMembership = await tx.teamMember.findFirst({
-        where: { userId, team: { hackathonId } },
-      });
-      if (existingMembership) {
-        throw new BadRequestException('你已经加入了一个队伍');
-      }
-      if (team.members.length >= (team.hackathon?.maxTeamSize ?? hackathon.maxTeamSize)) {
-        throw new ForbiddenException('队伍已满');
-      }
-
-      return tx.teamMember.create({
-        data: { teamId, userId, role: 'member' },
-        include: { user: { select: this.userSelect }, team: true },
-      });
-    },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
-  }
-
-  async leaveTeam(userId: string, hackathonId: string, teamId: string) {
-    await this.ensureExists(hackathonId);
-
-    const membership = await this.prisma.teamMember.findFirst({
-      where: { userId, teamId, team: { hackathonId } },
-      include: { team: true },
-    });
-
-    if (!membership) {
-      throw new BadRequestException('你不是该队伍成员');
-    }
-
-    if (membership.role === 'captain') {
-      // 队长退出则解散队伍；已提交/评审中/获奖的作品会随 SetNull 成孤儿，必须先阻断
-      return this.prisma.$transaction(async (tx) => {
-        const lockedSubmission = await tx.submission.findFirst({
-          where: {
-            hackathonId,
-            teamId,
-            deletedAt: null,
-            status: {
-              in: [
-                SubmissionStatus.submitted,
-                SubmissionStatus.under_review,
-                SubmissionStatus.winner,
-              ],
-            },
-          },
-          select: { id: true },
-        });
-        if (lockedSubmission) {
-          throw new BadRequestException('所在队伍已提交作品，无法解散队伍');
-        }
-        await tx.team.delete({ where: { id: teamId } });
-        return { message: 'Team disbanded' };
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
-    }
-
-    await this.prisma.teamMember.delete({ where: { id: membership.id } });
-    return { message: 'Left team' };
-  }
-
   async getMySubmissions(userId: string, hackathonId: string) {
     await this.ensureExists(hackathonId);
     const rows = await this.prisma.submission.findMany({
       where: {
         hackathonId,
         deletedAt: null,
-        OR: [{ userId }, { team: { members: { some: { userId } } } }],
+        userId,
       },
       include: {
-        team: { select: { id: true, name: true } },
         user: { select: this.userSelect },
         scoredBy: { select: this.userSelect },
       },
@@ -835,16 +637,6 @@ export class HackathonsService {
     await this.ensureApproved(userId, hackathonId);
     this.assertParticipantSubmissionStatus(dto.status);
 
-    let teamId: string | undefined = dto.teamId;
-    if (teamId) {
-      const membership = await this.prisma.teamMember.findFirst({
-        where: { userId, teamId, team: { hackathonId } },
-      });
-      if (!membership) {
-        throw new ForbiddenException('你不是该队伍成员');
-      }
-    }
-
     const isSubmitted = dto.status === SubmissionStatus.submitted;
     if (isSubmitted) this.validateSubmissionPayload(dto);
     const verifiedAttachments = await this.verifyAttachments(dto.attachments, hackathonId, userId);
@@ -852,8 +644,7 @@ export class HackathonsService {
     const created = await this.prisma.submission.create({
       data: {
         hackathonId,
-        userId: teamId ? undefined : userId,
-        teamId,
+        userId,
         title: dto.title,
         description: dto.description,
         demoUrl: dto.demoUrl,
@@ -864,7 +655,6 @@ export class HackathonsService {
         submittedAt: isSubmitted ? new Date() : undefined,
       },
       include: {
-        team: { select: { id: true, name: true } },
         user: { select: this.userSelect },
       },
     });
@@ -886,7 +676,7 @@ export class HackathonsService {
         id: submissionId,
         hackathonId,
         deletedAt: null,
-        OR: [{ userId }, { team: { members: { some: { userId } } } }],
+        userId,
       },
     });
 
@@ -926,7 +716,6 @@ export class HackathonsService {
         submittedAt: isNowSubmitted && !wasSubmitted ? new Date() : submission.submittedAt,
       },
       include: {
-        team: { select: { id: true, name: true } },
         user: { select: this.userSelect },
       },
     });
@@ -938,7 +727,6 @@ export class HackathonsService {
     const rows = await this.prisma.submission.findMany({
       where: { hackathonId, deletedAt: null },
       include: {
-        team: { select: { id: true, name: true } },
         user: { select: this.userSelect },
         scoredBy: { select: this.userSelect },
       },
@@ -975,7 +763,6 @@ export class HackathonsService {
         scoredAt: new Date(),
       },
       include: {
-        team: { select: { id: true, name: true } },
         user: { select: this.userSelect },
         scoredBy: { select: this.userSelect },
       },
@@ -1019,29 +806,21 @@ export class HackathonsService {
   }
 
   /**
-   * 获奖作品 → 给作品负责人与全体队员签发「黑客松证书」。
+   * 获奖作品 → 给作品作者本人签发「黑客松证书」。
    * 证书幂等: 同一 (userId, hackathon) 只会有一张。
    */
   private async issueHackathonCertificates(
     hackathonId: string,
-    submission: { userId?: string | null; teamId?: string | null },
+    submission: { userId?: string | null },
     judged: { score?: unknown },
   ) {
     const hackathon = await this.prisma.hackathon.findUnique({
       where: { id: hackathonId },
       select: { id: true, title: true },
     });
-    if (!hackathon) return;
+    if (!hackathon || !submission.userId) return;
 
-    const recipients = new Set<string>();
-    if (submission.userId) recipients.add(submission.userId);
-    if (submission.teamId) {
-      const members = await this.prisma.teamMember.findMany({
-        where: { teamId: submission.teamId },
-        select: { userId: true },
-      });
-      members.forEach((member) => recipients.add(member.userId));
-    }
+    const recipients = [submission.userId];
 
     for (const userId of recipients) {
       const existingCertificate = this.prisma.certificate?.findUnique
@@ -1117,9 +896,7 @@ export class HackathonsService {
         id: submissionId,
         hackathonId,
         deletedAt: null,
-        ...(user.role === 'admin'
-          ? {}
-          : { OR: [{ userId: user.userId }, { team: { members: { some: { userId: user.userId } } } }] }),
+        ...(user.role === 'admin' ? {} : { userId: user.userId }),
       },
     });
     if (!submission) throw new NotFoundException('Submission not found');

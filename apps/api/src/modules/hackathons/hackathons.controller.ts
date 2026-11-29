@@ -22,7 +22,6 @@ import { UserRole, HackathonStatus } from '@prisma/client';
 import {
   CreateHackathonDto,
   UpdateHackathonDto,
-  CreateTeamDto,
   CreateSubmissionDto,
   UpdateSubmissionDto,
   CreateAnnouncementDto,
@@ -279,55 +278,6 @@ export class HackathonsController {
       dto,
       this.getUserId(req)!,
     );
-  }
-
-  // 队伍
-  @Get(':id/teams')
-  @ApiOperation({ summary: '获取队伍列表' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  async getTeams(@Param('id') id: string) {
-    return this.hackathonsService.getTeams(id);
-  }
-
-  @Post(':id/teams')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '创建队伍' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  async createTeam(
-    @Param('id') id: string,
-    @Body() dto: CreateTeamDto,
-    @Request() req: any,
-  ) {
-    return this.hackathonsService.createTeam(this.getUserId(req)!, id, dto);
-  }
-
-  @Post(':id/teams/:teamId/join')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '加入队伍' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  @ApiParam({ name: 'teamId', description: '队伍ID' })
-  async joinTeam(
-    @Param('id') id: string,
-    @Param('teamId') teamId: string,
-    @Request() req: any,
-  ) {
-    return this.hackathonsService.joinTeam(this.getUserId(req)!, id, teamId);
-  }
-
-  @Post(':id/teams/:teamId/leave')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '退出队伍' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  @ApiParam({ name: 'teamId', description: '队伍ID' })
-  async leaveTeam(
-    @Param('id') id: string,
-    @Param('teamId') teamId: string,
-    @Request() req: any,
-  ) {
-    return this.hackathonsService.leaveTeam(this.getUserId(req)!, id, teamId);
   }
 
   // 作品

@@ -18,7 +18,6 @@ import { QueryErrorState } from '../../components/QueryErrorState';
 import { useAuthStore } from '../../stores/authStore';
 import { RegistrationFlow } from './RegistrationFlow';
 import { SubmissionSection } from './SubmissionSection';
-import { TeamSection } from './TeamSection';
 import { isActiveRegistration, isApproved, participantApi } from './participantApi';
 
 function parsePrizeDescriptions(raw?: string | null): { title?: string; body: string }[] {
@@ -50,8 +49,6 @@ export function HackathonDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [pendingScrollToParticipation, setPendingScrollToParticipation] = useState(false);
   const inviteToken = searchParams.get('invite')?.trim() || '';
-  /** 邀请链接带的队伍 id:队友点开后直接看到「加入该队伍」 */
-  const joinTeamId = searchParams.get('joinTeam')?.trim() || '';
 
   const { data: hackathon, isLoading, isError, error, refetch } = useQuery<HackathonWithDetails>({
     queryKey: ['hackathon', id],
@@ -333,11 +330,6 @@ export function HackathonDetailPage() {
 
             {user && registered && approved && (
               <div id="participation" ref={participationRef} className="scroll-mt-24 space-y-6">
-                <TeamSection
-                  hackathonId={hackathon.id}
-                  maxTeamSize={hackathon.maxTeamSize}
-                  joinTeamId={joinTeamId || undefined}
-                />
                 <SubmissionSection
                   hackathonId={hackathon.id}
                   deadline={hackathon.submissionDeadline || hackathon.endDate}

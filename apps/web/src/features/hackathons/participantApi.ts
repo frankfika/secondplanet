@@ -1,8 +1,6 @@
 import type {
   HackathonRegistration,
   Submission,
-  Team,
-  TeamMember,
   UploadedFileMeta,
 } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
@@ -14,11 +12,6 @@ export type ParticipantRegistration = Omit<HackathonRegistration, 'answers'> & {
   answers?: RegistrationAnswers | null;
 };
 
-export interface ParticipantTeam extends Team {
-  memberCount?: number;
-  members?: Array<TeamMember & { user?: { id: string; name: string; avatarUrl?: string | null } | null }>;
-}
-
 export interface ParticipantSubmission extends Omit<Submission, 'attachments'> {
   attachments?: UploadedFileMeta[] | null;
 }
@@ -29,7 +22,6 @@ export interface SubmissionPayload {
   demoUrl?: string;
   repoUrl?: string;
   videoUrl?: string;
-  teamId?: string;
   status?: 'draft' | 'submitted';
   attachments?: UploadedFileMeta[];
 }
@@ -47,8 +39,6 @@ export const participantApi = {
 
   getMyRegistration: async (id: string) =>
     (await hackathonsApi.getMyRegistration(id)) as ParticipantRegistration | null,
-
-  getTeams: async (id: string) => (await hackathonsApi.getTeams(id)) as ParticipantTeam[],
 
   getMySubmissions: async (id: string) =>
     (await hackathonsApi.getMySubmissions(id)) as ParticipantSubmission[],

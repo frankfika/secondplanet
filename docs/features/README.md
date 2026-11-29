@@ -23,7 +23,7 @@
 | 身份与登录 | [`identity-and-sso.md`](./identity-and-sso.md) | 注册登录、OAuth、会话、绑定改密、SAML 现状 |
 | 学习工作台 | [`learning-workspace.md`](./learning-workspace.md) | 三栏学习、进度、笔记、AI 助教引用、实践项目 |
 | 学位与访问 | [`degrees-and-access.md`](./degrees-and-access.md) | 学位编排、报名授权账本、课程访问策略、学位证书 |
-| 黑客松全流程 | [`hackathon-lifecycle.md`](./hackathon-lifecycle.md) | 建赛、报名表单、审核、邀请、组队、提交、评审与发证 |
+| 黑客松全流程 | [`hackathon-lifecycle.md`](./hackathon-lifecycle.md) | 建赛、报名表单、审核、邀请、提交、评审与发证 |
 
 ### 交易与 AI
 

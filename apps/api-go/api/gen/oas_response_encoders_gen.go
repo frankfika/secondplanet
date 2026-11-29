@@ -968,12 +968,6 @@ func encodeHackathonsControllerCreateSubmissionV1Response(response *HackathonsCo
 	return nil
 }
 
-func encodeHackathonsControllerCreateTeamV1Response(response *HackathonsControllerCreateTeamV1Created, w http.ResponseWriter, span trace.Span) error {
-	w.WriteHeader(201)
-
-	return nil
-}
-
 func encodeHackathonsControllerCreateV1Response(response *HackathonsControllerCreateV1Created, w http.ResponseWriter, span trace.Span) error {
 	w.WriteHeader(201)
 
@@ -1022,25 +1016,7 @@ func encodeHackathonsControllerGetMySubmissionsV1Response(response *HackathonsCo
 	return nil
 }
 
-func encodeHackathonsControllerGetTeamsV1Response(response *HackathonsControllerGetTeamsV1OK, w http.ResponseWriter, span trace.Span) error {
-	w.WriteHeader(200)
-
-	return nil
-}
-
-func encodeHackathonsControllerJoinTeamV1Response(response *HackathonsControllerJoinTeamV1Created, w http.ResponseWriter, span trace.Span) error {
-	w.WriteHeader(201)
-
-	return nil
-}
-
 func encodeHackathonsControllerJudgeSubmissionV1Response(response *HackathonsControllerJudgeSubmissionV1Created, w http.ResponseWriter, span trace.Span) error {
-	w.WriteHeader(201)
-
-	return nil
-}
-
-func encodeHackathonsControllerLeaveTeamV1Response(response *HackathonsControllerLeaveTeamV1Created, w http.ResponseWriter, span trace.Span) error {
 	w.WriteHeader(201)
 
 	return nil

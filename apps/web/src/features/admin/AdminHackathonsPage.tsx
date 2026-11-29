@@ -71,7 +71,7 @@ function emptyForm() {
     title: '', tagline: '', description: '', bannerUrl: '', portraitBannerUrl: '',
     status: 'upcoming' as HackathonStatus,
     startDate: '', endDate: '', registerDeadline: '', submissionDeadline: '',
-    minTeamSize: 1, maxTeamSize: 5, location: '', rules: '', submissionRequirements: '', prizes: '',
+    location: '', rules: '', submissionRequirements: '', prizes: '',
     registrationMode: 'internal' as RegistrationMode, registrationFields: [] as RegistrationField[],
     registrationUrl: '', registrationLabel: '',
     allowInvitations: false, inviteRewardEnabled: false, inviteRewardPoints: 0,
@@ -229,8 +229,6 @@ export function AdminHackathonsPage() {
       endDate: toDateTimeLocal(hackathon.endDate),
       registerDeadline: toDateTimeLocal(hackathon.registerDeadline),
       submissionDeadline: toDateTimeLocal(hackathon.submissionDeadline),
-      minTeamSize: hackathon.minTeamSize,
-      maxTeamSize: hackathon.maxTeamSize,
       location: hackathon.location || '',
       rules: hackathon.rules || '',
       submissionRequirements: hackathon.submissionRequirements || '',
@@ -265,8 +263,6 @@ export function AdminHackathonsPage() {
       endDate: toISOString(form.endDate)!,
       registerDeadline: toISOString(form.registerDeadline) || null,
       submissionDeadline: toISOString(form.submissionDeadline) || null,
-      minTeamSize: Number(form.minTeamSize),
-      maxTeamSize: Number(form.maxTeamSize),
       allowInvitations: Boolean(form.allowInvitations),
       inviteRewardEnabled: Boolean(form.allowInvitations && form.inviteRewardEnabled),
       inviteRewardPoints: Number(form.inviteRewardPoints) || 0,
@@ -284,10 +280,6 @@ export function AdminHackathonsPage() {
     const end = new Date(form.endDate);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start >= end) {
       showToast('请填写有效时间，结束时间必须晚于开始时间', 'error');
-      return;
-    }
-    if (form.minTeamSize > form.maxTeamSize) {
-      showToast('最小团队人数不能大于最大团队人数', 'error');
       return;
     }
     if (form.registerDeadline && new Date(form.registerDeadline) > start) {
@@ -464,7 +456,6 @@ export function AdminHackathonsPage() {
                   <AdminField label="结束时间" type="datetime-local" value={form.endDate} onChange={(endDate) => setForm({ ...form, endDate })} required />
                   <AdminField label="报名截止" type="datetime-local" value={form.registerDeadline} onChange={(registerDeadline) => setForm({ ...form, registerDeadline })} />
                   <AdminField label="作品提交截止" type="datetime-local" value={form.submissionDeadline} onChange={(submissionDeadline) => setForm({ ...form, submissionDeadline })} />
-                  <div className="grid grid-cols-2 gap-2"><AdminField label="最小团队人数" type="number" min={1} value={String(form.minTeamSize)} onChange={(value) => setForm({ ...form, minTeamSize: Number(value) })} /><AdminField label="最大团队人数" type="number" min={1} value={String(form.maxTeamSize)} onChange={(value) => setForm({ ...form, maxTeamSize: Number(value) })} /></div>
                 </div>
                 <AdminField label="活动介绍" value={form.description} onChange={(description) => setForm({ ...form, description })} multiline required />
                 <AdminField label="比赛规则" value={form.rules} onChange={(rules) => setForm({ ...form, rules })} multiline />

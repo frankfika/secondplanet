@@ -14,7 +14,6 @@ export type EnrollmentSource = 'direct' | 'degree' | 'hackathon' | 'promotion' |
 export type ProgressStatus = 'not_started' | 'in_progress' | 'completed';
 export type HackathonStatus = 'upcoming' | 'active' | 'judging' | 'finished' | 'cancelled';
 export type RegistrationStatus = 'registered' | 'cancelled' | 'checked_in';
-export type TeamRole = 'captain' | 'member';
 export type SubmissionStatus = 'draft' | 'submitted' | 'under_review' | 'shortlisted' | 'winner' | 'rejected';
 export type ProjectDifficulty = 'beginner' | 'intermediate' | 'advanced' | 'expert';
 export type ProjectType = 'model_deployment' | 'model_training' | 'model_inference' | 'api_integration' | 'notebook' | 'sandbox' | 'repository' | 'csghub_space';
@@ -237,8 +236,6 @@ export interface Hackathon {
     endDate: Date | string;
     registerDeadline?: Date | string | null;
     submissionDeadline?: Date | string | null;
-    maxTeamSize: number;
-    minTeamSize: number;
     location?: string | null;
     rules?: string | null;
     submissionRequirements?: string | null;
@@ -275,20 +272,6 @@ export interface HackathonRegistration {
         email: string;
     };
 }
-export interface Team {
-    id: string;
-    hackathonId: string;
-    name: string;
-    slogan?: string | null;
-    captainId: string;
-    createdAt: Date | string;
-}
-export interface TeamMember {
-    id: string;
-    teamId: string;
-    userId: string;
-    role: TeamRole;
-}
 export interface Judge {
     id: string;
     hackathonId: string;
@@ -301,7 +284,6 @@ export interface Judge {
 export interface Submission {
     id: string;
     hackathonId: string;
-    teamId?: string | null;
     userId?: string | null;
     title: string;
     description: string;
@@ -515,8 +497,6 @@ export interface CreateHackathonRequest {
     endDate: Date | string;
     registerDeadline?: Date | string | null;
     submissionDeadline?: Date | string | null;
-    minTeamSize?: number;
-    maxTeamSize?: number;
     location?: string;
     rules?: string;
     submissionRequirements?: string;
@@ -547,17 +527,12 @@ export interface HackathonRegistrationList {
     page: number;
     limit: number;
 }
-export interface CreateTeamRequest {
-    name: string;
-    slogan?: string;
-}
 export interface CreateSubmissionRequest {
     title: string;
     description: string;
     demoUrl?: string;
     repoUrl?: string;
     videoUrl?: string;
-    teamId?: string;
     status?: SubmissionStatus;
     attachments?: UploadedFileMeta[];
 }
@@ -571,7 +546,6 @@ export interface CreateAnnouncementRequest {
 export interface HackathonListItem extends Hackathon {
     _count?: {
         registrations?: number;
-        teams?: number;
     };
     organizer?: {
         id: string;
@@ -582,7 +556,6 @@ export interface HackathonListItem extends Hackathon {
 export interface HackathonWithDetails extends Hackathon {
     _count?: {
         registrations?: number;
-        teams?: number;
         submissions?: number;
     };
     organizer?: {
@@ -592,21 +565,8 @@ export interface HackathonWithDetails extends Hackathon {
     myRegistration?: HackathonRegistration | null;
     judges?: Judge[];
     announcements?: Announcement[];
-    teams?: (Team & {
-        members: (TeamMember & {
-            user: {
-                id: string;
-                name: string;
-                avatarUrl?: string | null;
-            };
-        })[];
-    })[];
     submissions?: (Submission & {
         user?: {
-            id: string;
-            name: string;
-        } | null;
-        team?: {
             id: string;
             name: string;
         } | null;
