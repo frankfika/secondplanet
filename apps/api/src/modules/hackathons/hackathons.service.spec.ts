@@ -52,6 +52,7 @@ const mockPrisma: any = {
   },
   user: {
     findUnique: jest.fn(),
+    updateMany: jest.fn(),
   },
   certificate: {
     findUnique: jest.fn(),
@@ -486,6 +487,30 @@ describe('HackathonsService', () => {
           reviewStatus: ReviewStatus.pending,
           answers: {},
         }),
+      });
+    });
+
+    it('报名成功后应把用户幂等标记为黑客松报名用户', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.upcoming,
+        registerDeadline: null,
+      });
+      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue(null);
+      mockPrisma.hackathonRegistration.create.mockResolvedValue({
+        id: 'r1',
+        hackathonId: 'h1',
+        userId: 'u1',
+        status: 'registered',
+      });
+
+      await service.register('u1', 'h1');
+
+      // 幂等 UPDATE: 仅当标记仍为 false 时才置 1
+      expect(mockPrisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'u1', isHackathonParticipant: false },
+        data: { isHackathonParticipant: true },
       });
     });
 

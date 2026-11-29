@@ -42,6 +42,7 @@ export class UsersService {
     createdAt: true,
     updatedAt: true,
     deletedAt: true,
+    isHackathonParticipant: true,
   };
 
   async findAll(params: {
@@ -50,12 +51,17 @@ export class UsersService {
     page: number;
     limit: number;
     status?: 'active' | 'disabled' | 'all';
+    /** 按黑客松报名用户标记过滤：true=只看黑客松用户，false=只看非黑客松用户，不传=不过滤 */
+    hackathonParticipant?: boolean;
   }) {
     const where: any = {};
     if (params.status !== 'all') {
       where.deletedAt = params.status === 'disabled' ? { not: null } : null;
     }
     if (params.role) where.role = params.role;
+    if (params.hackathonParticipant !== undefined) {
+      where.isHackathonParticipant = params.hackathonParticipant;
+    }
     if (params.search) {
       where.OR = [
         { email: { contains: params.search } },

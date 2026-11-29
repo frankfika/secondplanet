@@ -24,6 +24,8 @@ model User {
   createdAt             DateTime  @default(now()) @map("created_at")
   updatedAt             DateTime  @updatedAt @map("updated_at")
   lastLoginAt           DateTime? @map("last_login_at")
+  // 黑客松报名用户标记（冗余字段，报名/登录时幂等维护；后台列表过滤用）
+  isHackathonParticipant Boolean  @default(false) @map("is_hackathon_participant")
 
   refreshTokens        RefreshToken[]
   providerAccounts     UserProviderAccount[]

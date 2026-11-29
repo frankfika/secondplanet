@@ -38,6 +38,7 @@ CREATE TABLE `users` (
   `created_at`            DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `updated_at`            DATETIME(3) NOT NULL,
   `last_login_at`         DATETIME(3) NULL,
+  `is_hackathon_participant` BOOLEAN   NOT NULL DEFAULT false,
   PRIMARY KEY (`id`),
   UNIQUE INDEX `users_email_key`(`email`),
   INDEX `users_email_deleted_at_idx`(`email`, `deleted_at`),

@@ -74,6 +74,17 @@ export class AuthService {
       data: { lastLoginAt: new Date() },
     });
 
+    // 3.5 登录成功路径同步黑客松报名标记：存在任何 hackathon_registrations 记录
+    // 但标记仍为 0 时补置（幂等 UPDATE，EXISTS 语义，保持登录轻量）。
+    await this.prisma.user.updateMany({
+      where: {
+        id: user.id,
+        isHackathonParticipant: false,
+        hackathonRegs: { some: {} },
+      },
+      data: { isHackathonParticipant: true },
+    });
+
     // 4. 签发 tokens
     return this.generateTokens(user);
   }

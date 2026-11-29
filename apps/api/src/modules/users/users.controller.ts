@@ -48,12 +48,14 @@ export class UsersController {
   @ApiQuery({ name: 'page', required: false, description: '页码（默认 1）' })
   @ApiQuery({ name: 'limit', required: false, description: '每页大小（默认 20）' })
   @ApiQuery({ name: 'status', required: false, enum: ['active', 'disabled', 'all'] })
+  @ApiQuery({ name: 'hackathonParticipant', required: false, enum: ['true', 'false'], description: '按黑客松报名用户标记过滤' })
   async findAll(
     @Query('role') role?: UserRole,
     @Query('search') search?: string,
     @Query('page') page = '1',
     @Query('limit') limit = '20',
     @Query('status') status: 'active' | 'disabled' | 'all' = 'active',
+    @Query('hackathonParticipant') hackathonParticipant?: string,
   ) {
     return this.usersService.findAll({
       role,
@@ -61,6 +63,8 @@ export class UsersController {
       page: parsePage(page, 1),
       limit: parseLimit(limit, 20),
       status: ['active', 'disabled', 'all'].includes(status) ? status : 'active',
+      hackathonParticipant:
+        hackathonParticipant === 'true' ? true : hackathonParticipant === 'false' ? false : undefined,
     });
   }
 

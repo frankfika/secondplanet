@@ -272,6 +272,39 @@ describe('UsersService', () => {
         expect.objectContaining({ skip: 5, take: 5 }),
       );
     });
+
+    it('hackathonParticipant=true → where 带 isHackathonParticipant 过滤', async () => {
+      mockPrisma.user.findMany.mockResolvedValueOnce([
+        { id: 'u1', email: 'h@x.com', name: 'H', role: 'student', isHackathonParticipant: true },
+      ]);
+      mockPrisma.user.count.mockResolvedValueOnce(1);
+
+      const result = await service.findAll({
+        page: 1,
+        limit: 10,
+        hackathonParticipant: true,
+      });
+
+      expect(result.data).toHaveLength(1);
+      expect(mockPrisma.user.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ isHackathonParticipant: true }),
+        }),
+      );
+      expect(mockPrisma.user.count).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ isHackathonParticipant: true }) }),
+      );
+    });
+
+    it('不传 hackathonParticipant → 不加该过滤条件', async () => {
+      mockPrisma.user.findMany.mockResolvedValueOnce([]);
+      mockPrisma.user.count.mockResolvedValueOnce(0);
+
+      await service.findAll({ page: 1, limit: 10 });
+
+      const findArg = mockPrisma.user.findMany.mock.calls[0][0];
+      expect(findArg.where.isHackathonParticipant).toBeUndefined();
+    });
   });
 
   // =============================================================

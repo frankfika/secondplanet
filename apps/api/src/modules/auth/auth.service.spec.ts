@@ -26,6 +26,7 @@ const mockPrisma: any = {
     findUnique: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
+    updateMany: jest.fn(),
   },
   userProviderAccount: {
     findUnique: jest.fn(),
@@ -371,6 +372,36 @@ describe('AuthService', () => {
       expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
       // 不应再 create user
       expect(mockPrisma.user.create).not.toHaveBeenCalled();
+    });
+
+    it('登录成功路径同步黑客松报名标记（幂等 UPDATE EXISTS 语义）', async () => {
+      mockPrisma.userProviderAccount.findUnique.mockResolvedValueOnce({
+        provider: 'oauth.google',
+        providerUserId: 'google-sub-123',
+        user: {
+          id: 'u-existing',
+          email: 'existing@x.com',
+          name: 'Existing',
+          role: 'student',
+        },
+      });
+      mockPrisma.user.update.mockResolvedValueOnce({ id: 'u-existing' });
+      mockPrisma.refreshToken.create.mockResolvedValueOnce({ id: 'rt1' });
+
+      await service.authenticate('oauth.google', {
+        code: 'c',
+        state: 'signed-oauth-state',
+      });
+
+      // 已有 hackathon_registrations 但标记为 0 时补置 1；已置 1 的 UPDATE 命中 0 行
+      expect(mockPrisma.user.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'u-existing',
+          isHackathonParticipant: false,
+          hackathonRegs: { some: {} },
+        },
+        data: { isHackathonParticipant: true },
+      });
     });
 
     it('已解绑的 provider account → 拒绝登录，不会尝试重新创建 account', async () => {

@@ -57,6 +57,7 @@ interface UserSummary {
   name: string;
   role: 'student' | 'instructor' | 'admin';
   avatarUrl?: string | null;
+  isHackathonParticipant?: boolean;
   createdAt: string;
   updatedAt: string;
   lastLoginAt?: string | null;
@@ -144,16 +145,28 @@ export function AdminUsersPage() {
   const { t } = useI18n();
   const [search, setSearch] = useState('');
   const [accountStatus, setAccountStatus] = useState<'active' | 'disabled' | 'all'>('active');
+  const [hackathonFilter, setHackathonFilter] = useState<'all' | 'participant' | 'nonParticipant'>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   // 列表
   const { data: users, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin-users', search, accountStatus],
+    queryKey: ['admin-users', search, accountStatus, hackathonFilter],
     queryFn: async () => {
       const { data } = await api.get<{ data: UserSummary[] }>(
         '/api/v1/users',
-        { params: { search, status: accountStatus, limit: 100 } },
+        {
+          params: {
+            search,
+            status: accountStatus,
+            limit: 100,
+            ...(hackathonFilter === 'participant'
+              ? { hackathonParticipant: 'true' }
+              : hackathonFilter === 'nonParticipant'
+                ? { hackathonParticipant: 'false' }
+                : {}),
+          },
+        },
       );
       return data.data;
     },
@@ -273,6 +286,20 @@ export function AdminUsersPage() {
               <option value="disabled">已停用</option>
               <option value="all">全部</option>
             </select>
+            <label htmlFor="admin-user-hackathon" className="sr-only">
+              黑客松用户
+            </label>
+            <select
+              id="admin-user-hackathon"
+              aria-label="黑客松用户筛选"
+              value={hackathonFilter}
+              onChange={(event) => setHackathonFilter(event.target.value as typeof hackathonFilter)}
+              className={cn(ADMIN_INPUT_CLASS, 'w-auto min-w-[132px]')}
+            >
+              <option value="all">黑客松：全部</option>
+              <option value="participant">只看黑客松用户</option>
+              <option value="nonParticipant">只看非黑客松用户</option>
+            </select>
             <div className="relative flex-1 sm:w-64">
               <label htmlFor="admin-user-search" className="sr-only">搜索用户</label>
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500 pointer-events-none" />
@@ -339,6 +366,14 @@ export function AdminUsersPage() {
                   {user.deletedAt && (
                     <span className="rounded-full bg-danger-100 text-danger-700 px-2.5 py-0.5 text-[11px] font-semibold shrink-0">
                       已停用
+                    </span>
+                  )}
+                  {user.isHackathonParticipant && (
+                    <span
+                      className="rounded-full bg-brand-50 text-brand-900 px-2.5 py-0.5 text-[11px] font-semibold shrink-0"
+                      title="报名过黑客松的用户"
+                    >
+                      黑客松
                     </span>
                   )}
                 </div>
@@ -507,6 +542,17 @@ function UserDetailContent({
             {detail.passwordResetRequired ? (
               <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-warning-100 text-warning-700">
                 <I18nText k="admin.users.flag.yes" default="是" />
+              </span>
+            ) : (
+              <span className="text-neutral-500">
+                <I18nText k="admin.users.flag.no" default="否" />
+              </span>
+            )}
+          </Field>
+          <Field label={t('admin.users.field.hackathon_participant', '黑客松用户')}>
+            {detail.isHackathonParticipant ? (
+              <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-brand-50 text-brand-900">
+                黑客松
               </span>
             ) : (
               <span className="text-neutral-500">
