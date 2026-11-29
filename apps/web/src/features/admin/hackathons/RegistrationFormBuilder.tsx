@@ -94,7 +94,7 @@ export function RegistrationFormBuilder({
             >
               <span className="block text-sm font-semibold">{value === 'internal' ? '站内报名' : '外部链接'}</span>
               <span className={`block mt-1 text-xs ${mode === value ? 'text-brand-900' : 'text-neutral-500'}`}>
-                {value === 'internal' ? '使用下方自定义表单并在站内审核' : '跳转到第三方报名或活动页面'}
+                {value === 'internal' ? '使用下方报名表收集资料，提交后直接通过' : '跳转到第三方报名或活动页面'}
               </span>
             </button>
           ))}
