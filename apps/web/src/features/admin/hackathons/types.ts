@@ -29,6 +29,7 @@ export interface RegistrationField {
 export type AdminHackathon = Hackathon & {
   registrationMode?: RegistrationMode;
   registrationFields?: RegistrationField[];
+  _count?: { registrations?: number };
 };
 
 export type RegistrationAttachment = UploadedFileMeta;
