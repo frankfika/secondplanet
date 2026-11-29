@@ -519,7 +519,7 @@ export function AdminHackathonsPage() {
         </section>
       )}
 
-      <AdminPanel title={`全部黑客松 (${hackathons?.length ?? 0})`}>
+      <AdminPanel title={`全部黑客松 (${hackathons?.length ?? 0})`} subtitle="点击标题或「管理」进入单个黑客松的报名审核、人员邀请、作品评审等面板">
         {isError ? (
           <QueryErrorState
             error={error}
@@ -542,7 +542,13 @@ export function AdminHackathonsPage() {
               <div key={hackathon.id} role="row" className="min-w-[760px] grid grid-cols-12 gap-4 px-3 py-4 items-center text-sm border-b border-neutral-100 last:border-b-0 hover:bg-neutral-50/80 transition-colors">
                 <div role="cell" className="col-span-1 text-xs font-medium text-neutral-500 tabular-nums">{String(index + 1).padStart(2, '0')}</div>
                 <div role="cell" title={hackathon.title} className="col-span-3 min-w-0">
-                  <div className="font-semibold text-neutral-900 truncate">{hackathon.title}</div>
+                  <button
+                    type="button"
+                    onClick={() => startEdit(hackathon)}
+                    className="font-semibold text-neutral-900 truncate hover:text-brand-700 hover:underline underline-offset-2 text-left w-full"
+                  >
+                    {hackathon.title}
+                  </button>
                   {hackathon.tagline && (
                     <p className="text-xs text-brand-900 line-clamp-1 mt-0.5">{hackathon.tagline}</p>
                   )}

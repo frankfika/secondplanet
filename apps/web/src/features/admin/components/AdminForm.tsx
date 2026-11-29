@@ -280,10 +280,12 @@ export function AdminLabel({
 // =============================================================
 export function AdminPanel({
   title,
+  subtitle,
   children,
   action,
 }: {
   title: string;
+  subtitle?: string;
   children: ReactNode;
   action?: ReactNode;
 }) {
@@ -295,6 +297,9 @@ export function AdminPanel({
         </h3>
         {action}
       </div>
+      {subtitle && (
+        <p className="-mt-3 mb-4 text-xs text-neutral-500">{subtitle}</p>
+      )}
       {children}
     </section>
   );
