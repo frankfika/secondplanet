@@ -97,3 +97,9 @@ apps/api-go/coverage.html
 /WORKSPACE.md
 /*.code-workspace
 /test-results/
+
+# 本地 pnpm store（沙箱构建缓存，非源码）
+.pnpm-store/
+
+# 临时 git bundle（本地备份用，非源码）
+*.bundle

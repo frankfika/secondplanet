@@ -6,6 +6,42 @@
 
 ---
 
+## v1.13.0 (2026-11-30)
+
+### Added — 黑客松「提交材料」与「作品材料」链路
+
+- **作品材料走网盘链接**：新增 `Submission.materialsUrl`（分享链接）+ `materialsAccessCode`（可选访问码）两个字段，作品提交不再依赖平台附件上传，参赛者直接填网盘地址。
+- **提交字段可配置**：新增 `Hackathon.submissionConfig`（JSON），按 `demoUrl` / `repoUrl` / `videoUrl` / `attachments` 四个槽位分别配置「是否启用 / 是否必填」，后台活动编辑器可调。
+- **精选与活动形式**：新增 `isFeatured` / `featuredOrder`（精选排序）与 `eventFormat`（`online` / `offline` / `hybrid`）字段。
+- **数据库迁移**：新增 `20261129150000_add_hackathon_submission_config`（hackathons 表加 4 列）与 `20261129160000_add_submission_materials`（submissions 表加 2 列），均为可空 / 带默认值，向前兼容。
+
+### Added — 后台「黑客松人员」独立页
+
+- 新增路由 `admin/hackathons/:id/people` 与页面 `AdminHackathonPeoplePage`，把报名、邀请、作品三类人员信息从活动主页面拆出。
+- 新增邀请记录组件 `InvitationRecords`、作品提交设置组件 `SubmissionSettings`、海报上传组件 `PosterUploadButton`。
+
+### Changed — 报名与邀请流程收敛
+
+- **报名即通过**：报名成功即刻确认，取消人工审核状态机（`ReviewHackathonRegistrationRequest` 从共享类型中移除）。
+- **报名截止时间回退**：未设 `registerDeadline` 时回退用 `endDate` 判定，且改为 `Date.now() >= deadline` 边界语义。
+- **作品附件上传收敛**：`submission-attachment` / `submission-video` 两个上传 scope 改为提示填网盘链接或视频地址，走统一的材料字段。
+
+### Added — 邀请统计接口
+
+- 新增 `GET /hackathons/:id/invitations/statistics`，返回邀请总数 / 已接受 / 待接受 / 已撤销 / 分享链接 / 奖励积分等口径。
+
+### Added — Markdown 编辑与渲染
+
+- 新增 `MarkdownEditor` / `MarkdownContent` 组件与 `markdownSummary` 工具，支持富文本编辑与安全渲染。
+- CSP 放开 `blob:` 图片源（`apps/web/index.html`），本地预览与粘贴图片可用。
+
+### Fixed — 分享链接与深链接状态
+
+- 列表直达报名人员 / 邀请记录时，不再被深链接 effect 重置回基础信息。
+- 报名列表回填邀请人来源，报名名单支持 CSV 导出。
+
+---
+
 ## v1.12.1 (2026-11-29) — Hotfix
 
 ### Fixed — 组队下线迁移在生产库失败（P3009），导致切换后旧版本也无法启动
