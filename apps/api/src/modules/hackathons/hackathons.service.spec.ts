@@ -10,7 +10,7 @@ import { HackathonsService } from './hackathons.service';
 import { CreateSubmissionDto, UpdateSubmissionDto } from './hackathons.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
-import { HackathonStatus, Prisma, ReviewStatus, SubmissionStatus, UserRole } from '@prisma/client';
+import { HackathonChannel, HackathonStatus, Prisma, ReviewStatus, SubmissionStatus, UserRole } from '@prisma/client';
 import { NotificationService } from '../notification/notification.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { PointsService } from '../points/points.service';
@@ -239,6 +239,41 @@ describe('HackathonsService', () => {
           entityId: 'h1',
         }),
       );
+    });
+
+    it('应支持传入 channel=partner，未传入时不写该字段（由数据库默认 open）', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.create.mockResolvedValue({ id: 'h2', title: 'Partner Hack' });
+
+      await service.create(
+        {
+          title: 'Partner Hack',
+          description: 'desc',
+          startDate: '2026-08-01T00:00:00.000Z',
+          endDate: '2026-08-15T00:00:00.000Z',
+          channel: HackathonChannel.partner,
+        } as any,
+        'organizer-1',
+      );
+
+      expect(mockPrisma.hackathon.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ channel: HackathonChannel.partner }),
+        }),
+      );
+
+      mockPrisma.hackathon.create.mockClear();
+      await service.create(
+        {
+          title: 'Open Hack',
+          description: 'desc',
+          startDate: '2026-08-01T00:00:00.000Z',
+          endDate: '2026-08-15T00:00:00.000Z',
+        } as any,
+        'organizer-1',
+      );
+      const callData = mockPrisma.hackathon.create.mock.calls[0][0].data;
+      expect(callData).not.toHaveProperty('channel');
     });
 
     it('应持久化并修剪 tagline 与 portraitBannerUrl，空白或未提供时存为 null', async () => {

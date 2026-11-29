@@ -52,6 +52,7 @@ export class HackathonsService {
     bannerUrl: true,
     portraitBannerUrl: true,
     status: true,
+    channel: true,
     startDate: true,
     endDate: true,
     registerDeadline: true,

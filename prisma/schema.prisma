@@ -649,6 +649,8 @@ model Hackathon {
   bannerUrl              String?         @map("banner_url") @db.Text
   portraitBannerUrl      String?         @map("portrait_banner_url") @db.Text
   status                 HackathonStatus @default(upcoming)
+  // 渠道: open=自由报名, partner=合作黑客松
+  channel                HackathonChannel @default(open)
   startDate              DateTime        @map("start_date")
   endDate                DateTime        @map("end_date")
   registerDeadline       DateTime?       @map("register_deadline")
@@ -727,6 +729,11 @@ enum HackathonStatus {
 enum RegistrationMode {
   internal
   external
+}
+
+enum HackathonChannel {
+  open
+  partner
 }
 
 enum ReviewStatus {

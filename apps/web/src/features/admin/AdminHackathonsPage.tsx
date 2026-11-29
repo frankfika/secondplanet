@@ -2,9 +2,10 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, Edit2, FileText, Gavel, ListChecks, Plus, Save, Sparkles, Trash2, Trophy, UserPlus, Users, X } from 'lucide-react';
-import type { HackathonStatus } from '@secondplanet/shared-types';
+import type { HackathonChannel, HackathonStatus } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { HackathonStatusBadge } from '../hackathons/HackathonStatusBadge';
+import { HackathonChannelBadge } from '../hackathons/HackathonChannelBadge';
 import {
   HACKATHON_PORTRAIT_POSTER_PRESETS,
   HACKATHON_POSTER_PRESETS,
@@ -71,6 +72,7 @@ function emptyForm() {
   return {
     title: '', tagline: '', description: '', bannerUrl: '', portraitBannerUrl: '',
     status: 'upcoming' as HackathonStatus,
+    channel: 'open' as HackathonChannel,
     startDate: '', endDate: '', registerDeadline: '', submissionDeadline: '',
     location: '', rules: '', submissionRequirements: '', prizes: '',
     registrationMode: 'internal' as RegistrationMode, registrationFields: [] as RegistrationField[],
@@ -245,6 +247,7 @@ export function AdminHackathonsPage() {
       bannerUrl: hackathon.bannerUrl || '',
       portraitBannerUrl: hackathon.portraitBannerUrl || '',
       status: hackathon.status,
+      channel: hackathon.channel ?? 'open',
       startDate: toDateTimeLocal(hackathon.startDate),
       endDate: toDateTimeLocal(hackathon.endDate),
       registerDeadline: toDateTimeLocal(hackathon.registerDeadline),
@@ -365,10 +368,11 @@ export function AdminHackathonsPage() {
           <div className="p-5 md:p-6">
             <TabPanel value={workspace} tabKey="basic" idPrefix="admin-hackathon">
               <form onSubmit={(event: FormEvent) => { event.preventDefault(); handleSave(); }} className="space-y-5">
-                <div className="grid md:grid-cols-3 gap-4">
+                <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
                   <AdminField label="标题" value={form.title} onChange={(title) => setForm({ ...form, title })} required />
                   <AdminField label="地点" value={form.location} onChange={(location) => setForm({ ...form, location })} />
                   <AdminSelect label="流程状态" value={form.status} onChange={(status) => setForm({ ...form, status: status as HackathonStatus })} options={STATUS_OPTIONS.map((status) => ({ value: status, label: STATUS_LABELS[status] }))} />
+                  <AdminSelect label="渠道" value={form.channel} onChange={(channel) => setForm({ ...form, channel: channel as HackathonChannel })} options={[{ value: 'open', label: '自由报名' }, { value: 'partner', label: '合作' }]} />
                 </div>
 
                 <div className="rounded-xl border border-brand-300 bg-brand-50/60 p-4 space-y-2.5">
@@ -527,7 +531,8 @@ export function AdminHackathonsPage() {
           <div role="table" aria-label="黑客松列表" className="overflow-x-auto -mx-5 md:-mx-6 px-5 md:px-6">
             <div role="row" className="min-w-[760px] grid grid-cols-12 gap-4 px-3 py-3 rounded-t-xl bg-neutral-50 border-y border-neutral-200/80 text-xs font-semibold text-neutral-500">
               <div role="columnheader" className="col-span-1">#</div>
-              <div role="columnheader" className="col-span-4">标题</div>
+              <div role="columnheader" className="col-span-3">标题</div>
+              <div role="columnheader" className="col-span-1">渠道</div>
               <div role="columnheader" className="col-span-2">状态</div>
               <div role="columnheader" className="col-span-2">时间</div>
               <div role="columnheader" className="col-span-2">邀请设置</div>
@@ -536,7 +541,7 @@ export function AdminHackathonsPage() {
             {hackathons.map((hackathon, index) => (
               <div key={hackathon.id} role="row" className="min-w-[760px] grid grid-cols-12 gap-4 px-3 py-4 items-center text-sm border-b border-neutral-100 last:border-b-0 hover:bg-neutral-50/80 transition-colors">
                 <div role="cell" className="col-span-1 text-xs font-medium text-neutral-500 tabular-nums">{String(index + 1).padStart(2, '0')}</div>
-                <div role="cell" title={hackathon.title} className="col-span-4 min-w-0">
+                <div role="cell" title={hackathon.title} className="col-span-3 min-w-0">
                   <div className="font-semibold text-neutral-900 truncate">{hackathon.title}</div>
                   {hackathon.tagline && (
                     <p className="text-xs text-brand-900 line-clamp-1 mt-0.5">{hackathon.tagline}</p>
@@ -559,6 +564,7 @@ export function AdminHackathonsPage() {
                     ))}
                   </div>
                 </div>
+                <div role="cell" className="col-span-1"><HackathonChannelBadge channel={hackathon.channel} /></div>
                 <div role="cell" className="col-span-2"><HackathonStatusBadge status={hackathon.status} /></div>
                 <div role="cell" className="col-span-2 text-xs text-neutral-600 tabular-nums">{new Date(hackathon.startDate).toLocaleDateString('zh-CN')} - {new Date(hackathon.endDate).toLocaleDateString('zh-CN')}</div>
                 <div role="cell" className="col-span-2">
