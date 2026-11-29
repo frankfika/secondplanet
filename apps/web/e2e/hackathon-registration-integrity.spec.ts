@@ -223,7 +223,8 @@ test.describe.serial('黑客松报名数据保全', () => {
     await page.getByRole('button', { name: '通过报名' }).click();
     // 审核状态徽章: 用 success 徽章定位。不能用 getByText('已通过') ——
     // 「审核状态筛选」下拉框里有个同名 option(hidden), first() 会命中它。
-    await expect(page.locator('span.bg-success-100').first()).toContainText('已通过', { timeout: 15_000 });
+    // 再加 hasText 兜底: 表格里还有「报名状态」徽章, 只靠 class 选不够精确。
+    await expect(page.locator('span.bg-success-100', { hasText: '已通过' }).first()).toContainText('已通过', { timeout: 15_000 });
 
     const registration = await expectRegistrationDataIntact(context, page, '审核通过后');
     expect(registration.reviewStatus, '审核状态应变为已通过').toBe('approved');

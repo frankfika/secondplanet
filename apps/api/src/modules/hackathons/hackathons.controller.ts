@@ -161,6 +161,24 @@ export class HackathonsController {
     );
   }
 
+  @Get(':id/invitations/summary')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '获取黑客松邀请统计（已接受/待接受/邀请人数/已发积分）' })
+  @ApiParam({ name: 'id', description: '黑客松ID' })
+  async getInvitationSummary(
+    @Param('id') id: string,
+    @Query('scope') scope?: string,
+    @Request() req?: any,
+  ) {
+    return this.hackathonsService.getInvitationSummary(
+      id,
+      this.getUserId(req)!,
+      this.isAdmin(req),
+      scope,
+    );
+  }
+
   @Post(':id/invitations')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
@@ -223,6 +241,15 @@ export class HackathonsController {
   @ApiOperation({ summary: '报名审核列表（管理员）' })
   async listRegistrations(@Param('id') id: string, @Query() query: ListRegistrationsDto) {
     return this.hackathonsService.listRegistrations(id, query);
+  }
+
+  @Get(':id/registrations/summary')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.admin)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '报名统计概览（管理员）：总数/有效报名/已取消/各审核状态' })
+  async getRegistrationSummary(@Param('id') id: string) {
+    return this.hackathonsService.getRegistrationSummary(id);
   }
 
   @Patch(':id/registrations/:registrationId/review')

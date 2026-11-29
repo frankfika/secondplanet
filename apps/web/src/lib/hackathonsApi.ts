@@ -16,6 +16,8 @@ import type {
   RegisterHackathonRequest,
   ReviewHackathonRegistrationRequest,
   HackathonRegistrationList,
+  HackathonRegistrationSummary,
+  HackathonInvitationSummary,
   ReviewStatus,
   SubmissionStatus,
 } from '@secondplanet/shared-types';
@@ -161,6 +163,25 @@ export const hackathonsApi = {
     params?: { status?: ReviewStatus; search?: string; page?: number; limit?: number },
   ): Promise<HackathonRegistrationList> => {
     const { data } = await api.get(`${PREFIX}/${id}/registrations`, { params });
+    return data;
+  },
+
+  /**
+   * 报名统计概览 —— 后台「报名审核」面板展示真实总数用。
+   * 分页接口的 items.length 只是当前页条数(默认 limit=20), 直接拿它当总数
+   * 会在报名超过 20 人时与前台「N 人已报名」对不上。
+   */
+  getRegistrationSummary: async (id: string): Promise<HackathonRegistrationSummary> => {
+    const { data } = await api.get(`${PREFIX}/${id}/registrations/summary`);
+    return data;
+  },
+
+  /** 邀请统计概览 —— 已接受/待接受/邀请人数/已发积分 */
+  getInvitationSummary: async (
+    id: string,
+    scope: 'mine' | 'all' = 'all',
+  ): Promise<HackathonInvitationSummary> => {
+    const { data } = await api.get(`${PREFIX}/${id}/invitations/summary`, { params: { scope } });
     return data;
   },
 

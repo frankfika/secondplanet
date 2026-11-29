@@ -610,6 +610,54 @@ export interface HackathonRegistrationList {
     page: number;
     limit: number;
 }
+/**
+ * 报名统计概览 —— 后台「报名审核」面板用。
+ *
+ * 口径与前台一致: active 对应 hackathon._count.registrations(status='registered'),
+ * 前台详情页显示的「N 人已报名」就是它。cancelled 是用户主动取消的记录,
+ * 仍留在库里(带 answers / formSnapshot), total = active + cancelled。
+ */
+export interface HackathonRegistrationSummary {
+    /** 全部报名记录数(含已取消) */
+    total: number;
+    /** 有效报名数 —— 与前台「N 人已报名」同口径 */
+    active: number;
+    /** 已取消报名数 */
+    cancelled: number;
+    /** 待审核 */
+    pending: number;
+    /** 已通过 */
+    approved: number;
+    /** 候补 */
+    waitlisted: number;
+    /** 已拒绝 */
+    rejected: number;
+}
+/**
+ * 邀请统计概览 —— 后台「人员邀请」面板用。
+ *
+ * 注意口径: 通用分享链接被受邀者接受时, 系统会为每位受邀者新建一条
+ * status='accepted' 的记录(通用链接本身保持可复用), 所以「邀请记录条数」
+ * 不等于「邀请人数」。invitees 才是真正通过邀请报名成功的去重人数。
+ */
+export interface HackathonInvitationSummary {
+    /** 邀请记录条数(不含已撤销), 与邀请列表口径一致 */
+    total: number;
+    /** 已接受 */
+    accepted: number;
+    /** 待接受 */
+    pending: number;
+    /** 已撤销 */
+    revoked: number;
+    /** 通用分享链接数(未指定邮箱的待接受记录) */
+    shareLinks: number;
+    /** 已发放过奖励的记录数 */
+    rewarded: number;
+    /** 已发放积分总额 */
+    awardedPoints: number;
+    /** 通过邀请报名成功的去重人数 */
+    invitees: number;
+}
 export interface CreateTeamRequest {
     name: string;
     slogan?: string;

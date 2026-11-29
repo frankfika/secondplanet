@@ -1,4 +1,9 @@
-import type { Hackathon, UploadedFileMeta } from '@secondplanet/shared-types';
+import type {
+  Hackathon,
+  UploadedFileMeta,
+  HackathonRegistrationSummary,
+  HackathonInvitationSummary,
+} from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../../lib/hackathonsApi';
 
 export type RegistrationMode = 'internal' | 'external';
@@ -39,15 +44,32 @@ export interface AdminRegistration {
   reviewNote?: string | null;
   attachments?: RegistrationAttachment[];
   registeredAt: Date | string;
+  /** 报名状态: registered(有效) / cancelled(用户已取消) / checked_in */
+  status?: string | null;
+  deletedAt?: string | null;
 }
 
-type Page<T> = T[] | { items?: T[]; data?: T[]; registrations?: T[]; submissions?: T[] };
+type Page<T> = T[] | {
+  items?: T[];
+  data?: T[];
+  registrations?: T[];
+  submissions?: T[];
+  /** 记录总数 —— 分页接口返回, 与 items.length(当前页条数)不是一回事 */
+  total?: number;
+};
 
 interface AdminApi {
   getRegistrations: (
     hackathonId: string,
-    params: { status?: string; search?: string },
+    params: { status?: string; search?: string; page?: number; limit?: number },
   ) => Promise<Page<AdminRegistration>>;
+  /** 报名统计概览 —— 真实总数/有效报名/已取消, 不受分页影响 */
+  getRegistrationSummary: (hackathonId: string) => Promise<HackathonRegistrationSummary>;
+  /** 邀请统计概览 —— 已接受/待接受/邀请人数/已发积分 */
+  getInvitationSummary: (
+    hackathonId: string,
+    scope?: 'mine' | 'all',
+  ) => Promise<HackathonInvitationSummary>;
   reviewRegistration: (
     hackathonId: string,
     registrationId: string,
@@ -71,4 +93,14 @@ export const adminHackathonsApi = hackathonsApi as unknown as typeof hackathonsA
 export function pageItems<T>(page: Page<T>): T[] {
   if (Array.isArray(page)) return page;
   return page.items ?? page.data ?? page.registrations ?? page.submissions ?? [];
+}
+
+/**
+ * 记录总数 —— 与 pageItems 返回的「当前页条数」不是一个东西。
+ * 分页接口会额外带 total, 直接拿 items.length 当总数会在超过一页时对不上。
+ */
+export function pageTotal<T>(page: Page<T> | undefined): number {
+  if (!page) return 0;
+  if (Array.isArray(page)) return page.length;
+  return page.total ?? page.items?.length ?? 0;
 }

@@ -2112,4 +2112,194 @@ describe('HackathonsService', () => {
       expect(mockNotifications.create).not.toHaveBeenCalled();
     });
   });
+
+  // ============================================================
+  // 报名统计 / 邀请统计 —— 前后台口径一致性回归
+  //
+  // 这两个方法是新加的统计端点的落地实现, 它们存在的唯一理由是:
+  //   ① getRegistrationSummary —— 后台「报名审核 (N)」的 N 不能取自分页列表的
+  //      items.length(默认 limit=20 / 后台 PAGE_SIZE=50)。报名超过一页时,
+  //      后台会停在 20/50 而前台显示真实人数 → 管理员误判报名数据丢失。
+  //      active 必须与前台 hackathon._count.registrations 同条件(status='registered')。
+  //   ② getInvitationSummary —— 邀请记录条数 ≠ 邀请人数(通用分享链接被接受时,
+  //      会给每位受邀者新建一条 accepted 记录)。invitees 才是真正的
+  //      「邀请成功人数」= 已接受且 inviteeUserId 非空的**去重用户数**。
+  // ============================================================
+  describe('getRegistrationSummary — 报名统计口径(缺陷①的回归)', () => {
+    it('active/cancelled/total 分组计数正确: 已取消的记录仍计入 total 但不计入 active', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1', title: 'RAG 黑客松' });
+
+      // 数据集: 3 条有效报名 + 2 条已取消(记录仍在库里, 带 answers/formSnapshot)
+      // 审核状态分布: pending 2 / approved 1 / waitlisted 1 / rejected 1
+      const counts: Record<string, number> = {
+        total: 5,
+        registered: 3,
+        cancelled: 2,
+        pending: 2,
+        approved: 1,
+        waitlisted: 1,
+        rejected: 1,
+      };
+      mockPrisma.hackathonRegistration.count.mockImplementation(async ({ where }: any) => {
+        if (where.reviewStatus) return counts[where.reviewStatus] ?? 0;
+        if (where.status) return counts[where.status] ?? 0;
+        return counts.total;
+      });
+
+      const summary = await service.getRegistrationSummary('h1');
+
+      expect(summary).toEqual({
+        total: 5,
+        active: 3,
+        cancelled: 2,
+        pending: 2,
+        approved: 1,
+        waitlisted: 1,
+        rejected: 1,
+      });
+      // 核心口径: 用户取消报名只是把 status 改成 cancelled, 记录不删
+      // (外键 Cascade 会连带清空 answers/formSnapshot), 所以 total 必须含已取消,
+      // active 必须不含 —— 否则「取消」会被当成「数据丢失」。
+      expect(summary.total).toBe(summary.active + summary.cancelled);
+      expect(summary.active).toBe(3); // active 只数 status=registered 的记录
+      expect(summary.cancelled).toBe(2); // 已取消的记录仍应被统计到
+    });
+
+    it('active 的查询条件必须与前台 _count.registrations 一致(status=registered), 统计不能走分页列表', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1', title: 'RAG 黑客松' });
+      mockPrisma.hackathonRegistration.count.mockResolvedValue(0);
+
+      await service.getRegistrationSummary('h1');
+
+      // active 必须用 status='registered' —— 前台详情页的 _count.registrations
+      // 用的就是同一个条件(status: 'registered'), 两边不同条件就会再次对不上。
+      expect(mockPrisma.hackathonRegistration.count).toHaveBeenCalledWith({
+        where: { hackathonId: 'h1', status: 'registered' },
+      });
+      expect(mockPrisma.hackathonRegistration.count).toHaveBeenCalledWith({
+        where: { hackathonId: 'h1', status: 'cancelled' },
+      });
+      // 统计必须走 count, 不能复用分页列表(findMany + skip/take)——
+      // 那正是「报名超过 20/50 人时后台数字停在当前页条数」的根因。
+      expect(mockPrisma.hackathonRegistration.findMany).not.toHaveBeenCalled();
+      // count 查询不允许带分页参数(有人用 count + take 来"省事"会静默截断)
+      for (const call of mockPrisma.hackathonRegistration.count.mock.calls) {
+        expect(call[0]).not.toHaveProperty('take');
+        expect(call[0]).not.toHaveProperty('skip');
+      }
+    });
+
+    it('报名数超过一页(>50)时, 统计仍返回真实总数, 不受后台列表分页影响', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1', title: '大数据黑客松' });
+
+      // 137 条报名: 120 有效 + 17 已取消 —— 远超后台列表的 PAGE_SIZE=50
+      mockPrisma.hackathonRegistration.count.mockImplementation(async ({ where }: any) => {
+        if (where.status === 'registered') return 120;
+        if (where.status === 'cancelled') return 17;
+        if (where.reviewStatus === 'pending') return 130;
+        if (where.reviewStatus === 'approved') return 7;
+        if (where.reviewStatus) return 0;
+        // 既没有 status 也没有 reviewStatus 的那条 = 总记录数
+        return 137;
+      });
+
+      const summary = await service.getRegistrationSummary('h1');
+
+      expect(summary.total).toBe(137); // 总记录数必须是真实的 137, 不是当前页条数
+      expect(summary.active).toBe(120); // 有效报名数必须是真实的 120
+      expect(summary.cancelled).toBe(17);
+      expect(summary.active + summary.cancelled).toBe(summary.total); // total 恒等于 active + cancelled
+    });
+  });
+
+  describe('getInvitationSummary — 邀请统计口径(缺陷②的回归)', () => {
+    it('invitees 是去重用户数(同一 userId 多条 accepted 只算 1 人), awardedPoints 是求和, 通用链接不计进 invitees', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1', title: 'RAG 黑客松' });
+
+      // 记录集:
+      //   inv-1 通用分享链接 (pending, inviteeEmail=null, inviteeUserId=null)
+      //   inv-2 受邀者 B 的 accepted 记录 (inviteeUserId=u-b, 已发 50 积分)
+      //   inv-3 同一位受邀者 B 的另一条 accepted 记录 (inviteeUserId=u-b, 未发奖) ← 去重陷阱
+      //   inv-4 受邀者 C 的 accepted 记录 (inviteeUserId=u-c, 已发 30 积分)
+      //   inv-5 已撤销的记录 (revoked)
+      mockPrisma.hackathonInvitation.count.mockImplementation(async ({ where }: any) => {
+        if (where.inviteeEmail === null) return 1; // shareLinks: 通用链接
+        if (where.status?.not === 'revoked') return 4; // total: inv-1..inv-4
+        if (where.status === 'accepted') return 3; // inv-2/3/4
+        if (where.status === 'pending') return 1; // inv-1
+        if (where.status === 'revoked') return 1; // inv-5
+        if (where.rewardPointsAwarded?.gt === 0) return 2; // rewarded: inv-2/inv-4
+        return 0;
+      });
+      mockPrisma.hackathonInvitation.findMany.mockImplementation(async ({ where }: any) => {
+        if (where.rewardPointsAwarded) {
+          return [{ rewardPointsAwarded: 50 }, { rewardPointsAwarded: 30 }];
+        }
+        // inviteeRows: accepted 且 inviteeUserId 非空 —— 通用链接(inv-1)不在这里
+        return [{ inviteeUserId: 'u-b' }, { inviteeUserId: 'u-b' }, { inviteeUserId: 'u-c' }];
+      });
+
+      const summary = await service.getInvitationSummary('h1', 'admin-1', true, 'all');
+
+      // 核心口径: 邀请成功人数 = 去重用户数(u-b 有两条 accepted, 只算 1 人) = 2
+      expect(summary.invitees).toBe(2); // invitees 必须是去重用户数, 同一 userId 多条 accepted 只算 1 人
+      // 记录条数口径与人数口径必须分开, 后台才不会再把「记录数」当「人数」
+      expect(summary.accepted).toBe(3); // accepted 是记录条数(3 条), 不是人数
+      expect(summary.total).toBe(4); // total 是未撤销的记录条数
+      expect(summary.pending).toBe(1); // 通用分享链接本身仍是 pending
+      expect(summary.revoked).toBe(1);
+      expect(summary.shareLinks).toBe(1); // 通用分享链接记 1 条
+      expect(summary.rewarded).toBe(2); // 发过奖励的记录数
+      expect(summary.awardedPoints).toBe(80); // awardedPoints 是各条已发积分的求和(50+30)
+      expect(summary.total).toBeGreaterThanOrEqual( // 记录条数必然 ≥ 邀请人数(通用链接本身也是一条记录)
+        summary.invitees,
+      );
+    });
+
+    it('invitees 的查询条件排除通用分享链接(只取 accepted 且 inviteeUserId 非空)', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1', title: 'RAG 黑客松' });
+      mockPrisma.hackathonInvitation.count.mockResolvedValue(0);
+      mockPrisma.hackathonInvitation.findMany.mockResolvedValue([]);
+
+      await service.getInvitationSummary('h1', 'admin-1', true, 'all');
+
+      const inviteeQuery = mockPrisma.hackathonInvitation.findMany.mock.calls.find(
+        (call: any) => (call[0] as any)?.where?.inviteeUserId,
+      );
+      expect(inviteeQuery).toBeTruthy(); // 必须有一条只取 accepted 且 inviteeUserId 非空的查询来算 invitees
+      expect((inviteeQuery![0] as any).where).toEqual({
+        hackathonId: 'h1',
+        status: 'accepted',
+        inviteeUserId: { not: null },
+      });
+      // 通用分享链接的口径: 没有指定邮箱的 pending 记录
+      expect(mockPrisma.hackathonInvitation.count).toHaveBeenCalledWith({
+        where: { hackathonId: 'h1', status: 'pending', inviteeEmail: null },
+      });
+    });
+
+    it('管理员 scope=all 统计全部邀请, 普通选手只能统计自己发起的邀请', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1', title: 'RAG 黑客松' });
+      mockPrisma.hackathonInvitation.count.mockResolvedValue(0);
+      mockPrisma.hackathonInvitation.findMany.mockResolvedValue([]);
+
+      await service.getInvitationSummary('h1', 'admin-1', true, 'all');
+      expect(mockPrisma.hackathonInvitation.count).toHaveBeenCalledWith({
+        where: { hackathonId: 'h1', status: { not: 'revoked' } },
+      });
+
+      mockPrisma.hackathonInvitation.count.mockClear();
+      await service.getInvitationSummary('h1', 'u-alice', false);
+      // 选手视角必须按 inviterId 收窄, 否则能读到别人发起的邀请数据
+      expect(mockPrisma.hackathonInvitation.count).toHaveBeenCalledWith({
+        where: { hackathonId: 'h1', inviterId: 'u-alice', status: { not: 'revoked' } },
+      });
+    });
+  });
 });

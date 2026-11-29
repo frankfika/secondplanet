@@ -8,6 +8,18 @@
 
 ## Unreleased
 
+### Fixed — 黑客松邀请 / 报名前后台人数口径不一致
+
+- **后台报名人数停在 20，且把已取消的算进去**：后台「报名审核 (N)」的 N 取自列表接口的 `items.length`，而 `listRegistrations` 是分页接口（默认 `limit=20`），前端也没传 `page` / `limit` —— 报名超过 20 人时后台标题永远显示 20，与前台「N 人已报名」对不上，管理员会误判报名数据丢失。更糟的是那个数字**包含已取消的报名**，前台口径不含，两边永远不可能相等。
+- **新增独立统计端点**（不改现有列表接口的返回形状，避免破坏 `api-go` 等既有消费方）：
+  - `GET /hackathons/:id/registrations/summary`（管理员）—— `total` / `active`（`status='registered'`，与前台 `_count.registrations` **同口径**）/ `cancelled` / `pending` / `approved` / `waitlisted` / `rejected`。
+  - `GET /hackathons/:id/invitations/summary`（JWT，支持 `scope=all`）—— `total` / `accepted` / `pending` / `revoked` / `shareLinks` / `rewarded` / `awardedPoints` / `invitees`。
+- **邀请记录条数 ≠ 邀请人数**：通用分享链接被受邀者接受时，系统会为**每位受邀者新建一条** `accepted` 记录（链接本身保持可复用），所以记录条数天然大于人数。统计端点把两个口径都算出来：`invitees` = `accepted` 且 `inviteeUserId` 非空的**去重人数**，才是真正「邀请成功的人数」。
+- **后台 UI 同步**：
+  - 报名审核面板标题改为「共 N 条 · 有效报名 M · 已取消 K」，新增各审核状态概览条与「报名状态」列（有效报名 / 已取消 / 已签到），分页提到 50 条/页，筛选与搜索重置回第一页。**报名状态徽章与审核状态徽章配色刻意分离**（有效报名用 brand 色而非 success 绿），根治靠 class 定位的测试撞车。
+  - 人员邀请面板新增「邀请与报名概览」统计区，邀请成功人数突出显示，与记录条数并列，并标注口径说明；统计请求失败时不影响列表渲染，创建 / 撤销邀请后同步失效缓存。
+- **测试**：新增 6 个统计口径服务层单测（jest 风格断言）与 6 个端到端用例（`apps/web/e2e/hackathon-invitation-tracking.spec.ts`），覆盖分享链接追踪、邀请奖励与同人去重、前后台人数一致、取消报名后同步 −1、后台审核 UI 数字一致、分享与提交不断链 —— chromium 6/6 + mobile-chrome 4/6 全绿；既有 `hackathon-registration-integrity.spec.ts` 回归 6 passed。
+
 ### Fixed — 类型门禁、队伍列表契约与依赖审计修复
 
 - **API spec 类型门禁恢复**：`apps/api/jest.config.ts` 开启 ts-jest `isolatedModules` 后，ts-jest 只转译不做类型检查，而配套注释声称「类型安全仍由 `pnpm lint` (tsc --noEmit, tsconfig 未 exclude spec 文件) 全量把关」—— 实际 `apps/api` 的 `lint` 脚本只是 `eslint`（默认不做类型检查），且 `tsconfig.build.json` 明确 `exclude: ["**/*spec.ts"]`，因此 **85 个 spec 的类型错误不会被任何环节拦截**。现已把 `apps/api` 的 `lint` 改为 `eslint && tsc --noEmit -p tsconfig.json`（另提供独立 `typecheck` 脚本），并改写注释说明真实门禁位置（build 用的 tsconfig 排除 spec，不能拿 build 当类型门禁）。

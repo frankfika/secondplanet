@@ -1,9 +1,27 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Gift, Link2, Save, Send, Settings2, Trash2, UserPlus } from 'lucide-react';
+import {
+  BarChart3,
+  Check,
+  Copy,
+  Gift,
+  Link2,
+  Save,
+  Send,
+  Settings2,
+  Trash2,
+  UserPlus,
+  Users,
+} from 'lucide-react';
 import { hackathonsApi } from '../../../lib/hackathonsApi';
 import { useToast } from '../../../components/auth/Toast';
 import { ADMIN_ACTION_BUTTON_CLASS } from '../components/AdminForm';
+import { adminHackathonsApi } from './types';
+
+/**
+ * 管理员看全活动的邀请统计(不只是自己发起的那些)。
+ */
+const INVITATION_SCOPE = 'all' as const;
 
 interface InvitationsPanelProps {
   hackathonId: string;
@@ -67,6 +85,22 @@ export function InvitationsPanel({
     enabled: !!hackathonId,
   });
 
+  // 邀请统计概览 —— 走独立端点, 不从下方表格反推。
+  //
+  // 口径提醒: 「邀请记录条数」≠「邀请人数」。通用分享链接被受邀者接受时,
+  // 系统会为每位受邀者新建一条 status='accepted' 的记录(通用链接本身保持可复用),
+  // 所以真正「通过邀请报名成功的人数」= 已接受 且 inviteeUserId 非空的去重用户数,
+  // 也就是 summary.invitees; 表格行数只是记录条数。
+  //
+  // 失败隔离: 统计接口挂了(网络错误/旧版后端没有这个端点)时, useQuery 只把错误
+  // 收进 query 状态, 不会抛到渲染层 —— 表现仅仅是统计区不显示, 下方邀请列表照常渲染。
+  const { data: summary } = useQuery({
+    queryKey: ['admin-hackathon-invitation-summary', hackathonId, INVITATION_SCOPE],
+    queryFn: () => adminHackathonsApi.getInvitationSummary(hackathonId, INVITATION_SCOPE),
+    // 接口不存在时直接不发请求, 避免拿一个必然失败的 promise 去刷错误日志
+    enabled: !!hackathonId && typeof adminHackathonsApi.getInvitationSummary === 'function',
+  });
+
   const saveConfigMutation = useMutation({
     mutationFn: () =>
       hackathonsApi.update(hackathonId, {
@@ -100,6 +134,10 @@ export function InvitationsPanel({
       setInviteeName('');
       setMessage('');
       queryClient.invalidateQueries({ queryKey: ['admin-hackathon-invitations', hackathonId] });
+      // 统计区跟着列表一起刷新, 否则新建的邀请不会计入上方数字
+      queryClient.invalidateQueries({
+        queryKey: ['admin-hackathon-invitation-summary', hackathonId, INVITATION_SCOPE],
+      });
     },
     onError: (err: { response?: { data?: { message?: string | string[] } } }) => {
       const msg = err?.response?.data?.message;
@@ -112,6 +150,10 @@ export function InvitationsPanel({
     onSuccess: () => {
       showToast('已撤销邀请', 'success');
       queryClient.invalidateQueries({ queryKey: ['admin-hackathon-invitations', hackathonId] });
+      // 撤销会让记录移出列表(列表不含已撤销), 统计区的「已撤销」数要跟着变
+      queryClient.invalidateQueries({
+        queryKey: ['admin-hackathon-invitation-summary', hackathonId, INVITATION_SCOPE],
+      });
     },
     onError: () => showToast('撤销失败', 'error'),
   });
@@ -298,10 +340,76 @@ export function InvitationsPanel({
         </div>
       )}
 
+      {summary && (
+        <div className="rounded-xl border border-neutral-200 bg-neutral-0 p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+              <BarChart3 className="w-4 h-4 text-brand-900" />
+              <span>邀请与报名概览</span>
+            </div>
+            <span className="text-xs text-neutral-500">全活动范围</span>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-3 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-medium text-neutral-700">
+                <Users className="w-3.5 h-3.5 text-brand-900" />
+                邀请成功人数
+              </div>
+              <div className="mt-0.5 flex items-baseline gap-1">
+                <span className="text-xl font-bold text-neutral-900 tabular-nums">
+                  {summary.invitees}
+                </span>
+                <span className="text-xs text-neutral-500">人</span>
+              </div>
+            </div>
+            <div>
+              <div className="text-xs font-medium text-neutral-700">邀请记录条数</div>
+              <div className="mt-0.5 flex items-baseline gap-1">
+                <span className="text-xl font-bold text-neutral-900 tabular-nums">
+                  {summary.total}
+                </span>
+                <span className="text-xs text-neutral-500">条</span>
+              </div>
+            </div>
+            <p className="min-w-[240px] flex-1 text-xs leading-relaxed text-neutral-500">
+              通用分享链接被受邀者接受时，系统会为每位受邀者新建一条「已接受」记录（链接本身仍可复用），
+              所以「记录条数」不等于「邀请人数」——上面「邀请成功人数」才是真正通过邀请报名成功的去重人数。
+              已撤销记录不在下方列表中（列表只显示未撤销记录），仅在此处计数。
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+            {[
+              { label: '已接受', value: summary.accepted, unit: '条' },
+              { label: '待接受', value: summary.pending, unit: '条' },
+              { label: '已撤销', value: summary.revoked, unit: '条' },
+              { label: '通用分享链接', value: summary.shareLinks, unit: '条' },
+              { label: '已发奖励', value: summary.rewarded, unit: '笔' },
+              { label: '已发积分', value: summary.awardedPoints, unit: '分' },
+            ].map((metric) => (
+              <div
+                key={metric.label}
+                className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2"
+              >
+                <div className="text-xs font-medium text-neutral-700">{metric.label}</div>
+                <div className="mt-0.5 flex items-baseline gap-1">
+                  <span className="text-sm font-semibold text-neutral-900 tabular-nums">
+                    {metric.value}
+                  </span>
+                  <span className="text-xs text-neutral-500">{metric.unit}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-semibold text-neutral-600">
-            全部邀请记录 ({invitations.length})
+            全部邀请记录 ({invitations.length} 条
+            {summary ? ` · 邀请成功 ${summary.invitees} 人` : ''})
           </h4>
         </div>
         {isLoading ? (
