@@ -296,7 +296,7 @@ function InviteFriendsBlock({
         )}
       </div>
       <p className="text-xs text-neutral-600 leading-relaxed">
-        把下方专属链接或海报分享给好友，好友报名成功后会自动关联到你。
+        把下方专属链接分享给好友，好友报名成功后会自动关联到你。
       </p>
 
       {isLoading ? (
