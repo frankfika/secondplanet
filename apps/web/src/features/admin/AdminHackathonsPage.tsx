@@ -176,10 +176,12 @@ export function AdminHackathonsPage() {
   useEffect(() => {
     if (editId && hackathons) {
       const hackathon = hackathons.find((item) => item.id === editId);
-      if (hackathon) startEdit(hackathon);
+      // 列表里点「报名人员 / 邀请记录」时 startEdit 已切好页签并写入 editId,
+      // 这里只处理直接打开 /admin/hackathons/:id 的深链接, 避免把页签重置回基础信息
+      if (hackathon && editingId !== hackathon.id) startEdit(hackathon);
       setSearchParams({}, { replace: true });
     }
-  }, [editId, hackathons, setSearchParams]);
+  }, [editId, hackathons, editingId, setSearchParams]);
 
   const createMutation = useMutation({
     mutationFn: (payload: ReturnType<typeof buildPayload>) => hackathonsApi.create(payload),
