@@ -769,9 +769,29 @@ export class HackathonsService {
     }
 
     if (membership.role === 'captain') {
-      // 队长退出则解散队伍
-      await this.prisma.team.delete({ where: { id: teamId } });
-      return { message: 'Team disbanded' };
+      // 队长退出则解散队伍；已提交/评审中/获奖的作品会随 SetNull 成孤儿，必须先阻断
+      return this.prisma.$transaction(async (tx) => {
+        const lockedSubmission = await tx.submission.findFirst({
+          where: {
+            hackathonId,
+            teamId,
+            deletedAt: null,
+            status: {
+              in: [
+                SubmissionStatus.submitted,
+                SubmissionStatus.under_review,
+                SubmissionStatus.winner,
+              ],
+            },
+          },
+          select: { id: true },
+        });
+        if (lockedSubmission) {
+          throw new BadRequestException('所在队伍已提交作品，无法解散队伍');
+        }
+        await tx.team.delete({ where: { id: teamId } });
+        return { message: 'Team disbanded' };
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     }
 
     await this.prisma.teamMember.delete({ where: { id: membership.id } });

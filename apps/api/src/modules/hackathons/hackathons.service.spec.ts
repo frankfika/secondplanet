@@ -899,6 +899,96 @@ describe('HackathonsService', () => {
   });
 
   // ============================================================
+  // leaveTeam
+  // ============================================================
+  describe('leaveTeam', () => {
+    it('队长在队伍已有 submitted 作品时解散应抛 BadRequestException，不删队伍', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.teamMember.findFirst.mockResolvedValue({
+        id: 'tm-1',
+        teamId: 't1',
+        userId: 'u1',
+        role: 'captain',
+        team: { id: 't1', captainId: 'u1' },
+      });
+      mockPrisma.submission.findFirst.mockResolvedValue({
+        id: 's1',
+        status: SubmissionStatus.submitted,
+      });
+
+      await expect(service.leaveTeam('u1', 'h1', 't1')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockPrisma.team.delete).not.toHaveBeenCalled();
+    });
+
+    it('队长在队伍已有 winner 作品时解散应抛 BadRequestException', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.teamMember.findFirst.mockResolvedValue({
+        id: 'tm-1',
+        teamId: 't1',
+        userId: 'u1',
+        role: 'captain',
+        team: { id: 't1', captainId: 'u1' },
+      });
+      mockPrisma.submission.findFirst.mockResolvedValue({
+        id: 's2',
+        status: SubmissionStatus.winner,
+      });
+
+      await expect(service.leaveTeam('u1', 'h1', 't1')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockPrisma.team.delete).not.toHaveBeenCalled();
+    });
+
+    it('队长在无锁定作品时退出应解散队伍', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.teamMember.findFirst.mockResolvedValue({
+        id: 'tm-1',
+        teamId: 't1',
+        userId: 'u1',
+        role: 'captain',
+        team: { id: 't1', captainId: 'u1' },
+      });
+      mockPrisma.submission.findFirst.mockResolvedValue(null);
+      mockPrisma.team.delete.mockResolvedValue({ id: 't1' });
+
+      await expect(service.leaveTeam('u1', 'h1', 't1')).resolves.toMatchObject({
+        message: 'Team disbanded',
+      });
+      expect(mockPrisma.submission.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ teamId: 't1', deletedAt: null }),
+        }),
+      );
+      expect(mockPrisma.team.delete).toHaveBeenCalledWith({ where: { id: 't1' } });
+    });
+
+    it('普通成员退出应仅移除成员记录，不解散队伍', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.teamMember.findFirst.mockResolvedValue({
+        id: 'tm-2',
+        teamId: 't1',
+        userId: 'u2',
+        role: 'member',
+        team: { id: 't1', captainId: 'u1' },
+      });
+
+      await expect(service.leaveTeam('u2', 'h1', 't1')).resolves.toMatchObject({
+        message: 'Left team',
+      });
+      expect(mockPrisma.teamMember.delete).toHaveBeenCalledWith({ where: { id: 'tm-2' } });
+      expect(mockPrisma.submission.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.team.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  // ============================================================
   // reviewRegistration
   // ============================================================
   describe('listRegistrations', () => {
