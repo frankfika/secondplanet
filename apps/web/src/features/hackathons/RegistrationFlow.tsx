@@ -1,23 +1,20 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, ArrowUpRight, Check, CheckCircle2, Copy, Loader2, RotateCcw, Sparkles, UserPlus } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
 import type { HackathonFormField, HackathonWithDetails } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { useAuthStore } from '../../stores/authStore';
+import { QueryErrorState } from '../../components/QueryErrorState';
 import { Drawer } from '../../components/ui/Drawer';
-import { useToast } from '../../components/auth/Toast';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { AttachmentUpload } from './AttachmentUpload';
-import { useMyHackathonInviteLink } from './useMyHackathonInviteLink';
 import { cn } from '../../lib/cn';
 import {
   isActiveRegistration,
-  isApproved,
   participantApi,
-  REVIEW_LABELS,
   type ParticipantRegistration,
   type RegistrationAnswer,
   type RegistrationAnswers,
@@ -38,8 +35,8 @@ export function RegistrationFlow({
 }: RegistrationFlowProps) {
   const user = useAuthStore((state) => state.user);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const { data: registration, isLoading } = useQuery({
-    queryKey: ['hackathon-registration', hackathon.id],
+  const { data: registration, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['hackathon-registration', hackathon.id, user?.id],
     queryFn: () => participantApi.getMyRegistration(hackathon.id),
     enabled: !!user && !!hackathon.id,
   });
@@ -56,6 +53,8 @@ export function RegistrationFlow({
   const closed = !!hackathon.registerDeadline && new Date(hackathon.registerDeadline).getTime() < Date.now();
   // 已取消/已结束/评审中的活动不再开放任何报名入口(避免外部 CTA 把用户带去失效页面)
   const openForRegistration = hackathon.status !== 'cancelled' && hackathon.status !== 'finished' && hackathon.status !== 'judging';
+  const submissionOpen = hackathon.submissionConfig?.enabled !== false &&
+    openForRegistration && Date.now() <= new Date(hackathon.submissionDeadline || hackathon.endDate).getTime();
   const location = useLocation();
   const [, setSearchParams] = useSearchParams();
   const initialPrefill = useMemo(() => {
@@ -79,23 +78,25 @@ export function RegistrationFlow({
   const loginHref = `/auth/login?from=${encodeURIComponent(location.pathname + registerSearch)}`;
   useEffect(() => {
     const wantRegister = new URLSearchParams(location.search).get('register') === '1';
-    if (!wantRegister || !user || isLoading) return;
+    if (!wantRegister || !user || isLoading || isError) return;
     const next = new URLSearchParams(location.search);
     next.delete('register');
     setSearchParams(next, { replace: true });
     if (!activeRegistration && !closed && openForRegistration) onOpenChange(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.search, user, isLoading]);
+  }, [location.search, user, isLoading, isError]);
 
   return (
     <>
       <div className="flex flex-col gap-3">
-        {isLoading ? (
+        {isError ? (
+          <QueryErrorState error={error} onRetry={refetch} title="报名状态加载失败" />
+        ) : isLoading ? (
           <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-xs text-neutral-600">正在读取报名状态…</div>
         ) : activeRegistration ? (
           <RegistrationStatus
-            hackathon={hackathon}
             registration={activeRegistration}
+            submissionOpen={submissionOpen}
             onCancelRegistration={activeRegistration.status !== 'cancelled' ? () => setConfirmCancel(true) : undefined}
           />
         ) : user ? (
@@ -123,6 +124,13 @@ export function RegistrationFlow({
           </Link>
         )}
 
+        {!isLoading && !isError && !activeRegistration && !closed && openForRegistration && (
+          <p className="text-xs leading-relaxed text-neutral-600">
+            {registration?.status === 'cancelled'
+              ? '你已取消报名，可重新填写并提交报名信息。'
+              : user ? '填写并提交报名信息后，可在这里查看报名状态。' : '登录后填写报名信息，提交后可在这里查看报名状态。'}
+          </p>
+        )}
         {openForRegistration && hackathon.registrationUrl && (
           <a href={hackathon.registrationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 px-4 py-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors">
             <span>{hackathon.registrationLabel || '访问活动外部页面'}</span><ArrowUpRight className="w-3.5 h-3.5" />
@@ -130,13 +138,15 @@ export function RegistrationFlow({
         )}
       </div>
 
-      <Drawer open={open} onClose={() => onOpenChange(false)} title={`拿票报名 · ${hackathon.title}`} width={520}>
+      <Drawer open={open && !!user && !activeRegistration && !isLoading && !isError && !closed && openForRegistration} onClose={() => onOpenChange(false)} title={`报名 · ${hackathon.title}`} width={520}>
         <RegistrationForm
+          key={`${hackathon.id}:${user?.id ?? 'anonymous'}`}
           hackathonId={hackathon.id}
           fields={hackathon.registrationFields ?? []}
           variant="quick"
           initialPrefill={initialPrefill}
           inviteToken={inviteToken}
+          allowInvitations={Boolean(hackathon.allowInvitations)}
           enableDraft
           onSuccess={() => onOpenChange(false)}
           onCancel={() => onOpenChange(false)}
@@ -155,18 +165,15 @@ export function RegistrationFlow({
 }
 
 function RegistrationStatus({
-  hackathon,
   registration,
   onCancelRegistration,
+  submissionOpen = true,
 }: {
-  hackathon: HackathonWithDetails;
   registration: ParticipantRegistration;
   onCancelRegistration?: () => void;
+  submissionOpen?: boolean;
 }) {
   const [showDetails, setShowDetails] = useState(false);
-  const approved = isApproved(registration);
-  const review = registration.reviewStatus;
-  const label = review ? REVIEW_LABELS[review] : '报名成功';
   const entries = useMemo(() => {
     const fields = registration.formSnapshot ?? [];
     return fields
@@ -186,11 +193,11 @@ function RegistrationStatus({
   }, [registration.answers, registration.formSnapshot]);
 
   return (
-    <div className="rounded-2xl bg-brand-50/80 border border-brand-100 px-4 py-3.5 space-y-3">
+    <div className="rounded-2xl bg-neutral-0 border border-neutral-200 border-l-2 border-l-brand-500 px-4 py-3.5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 font-semibold text-sm text-neutral-900">
           <CheckCircle2 className="w-4 h-4 text-brand-900 shrink-0" />
-          <span>{approved ? '已拿到入场票' : `已报名 · ${label}`}</span>
+          <span>{registration.status === 'checked_in' ? '已签到' : '报名成功'}</span>
         </div>
 
         {(entries.length > 0 || onCancelRegistration) && (
@@ -202,7 +209,7 @@ function RegistrationStatus({
                 aria-expanded={showDetails}
                 className="font-medium text-neutral-600 hover:text-neutral-900 transition-colors"
               >
-                {showDetails ? '收起' : '详情'}
+                {showDetails ? '收起报名信息' : '查看报名信息'}
               </button>
             )}
             {onCancelRegistration && (
@@ -211,24 +218,18 @@ function RegistrationStatus({
                 onClick={onCancelRegistration}
                 className="text-neutral-500 dark:text-neutral-600 hover:text-neutral-900 underline underline-offset-4 transition-colors"
               >
-                取消
+                取消报名
               </button>
             )}
           </div>
         )}
       </div>
 
-      {registration.reviewNote && (
-        <p className="border-l-2 border-brand-300 pl-3 text-xs text-neutral-700">
-          审核备注：{registration.reviewNote}
-        </p>
-      )}
-
-      {approved && (
-        <p className="text-xs text-neutral-600">
-          报名成功，可在下方「参赛作品」提交你的作品，截止前可随时修改。
-        </p>
-      )}
+      <p className="text-xs leading-relaxed text-neutral-600">
+        {submissionOpen
+          ? '在下方「参赛作品」查看进度或提交作品。'
+          : '作品提交目前已关闭。已有作品可在下方查看。'}
+      </p>
 
       {showDetails && entries.length > 0 && (
         <dl className="pt-2.5 border-t border-brand-100 space-y-2 text-xs">
@@ -241,134 +242,7 @@ function RegistrationStatus({
         </dl>
       )}
 
-      {hackathon.allowInvitations && hackathon.status !== 'cancelled' && (
-        <InviteFriendsBlock hackathon={hackathon} />
-      )}
     </div>
-  );
-}
-
-/**
- * 报名成功后的「邀请好友」区块
- * —— 专属分享链接(含本人 invite token) + 复制, 链接缺失时自动创建。
- */
-function InviteFriendsBlock({
-  hackathon,
-}: {
-  hackathon: HackathonWithDetails;
-}) {
-  const { showToast } = useToast();
-  const user = useAuthStore((state) => state.user);
-  const [copied, setCopied] = useState(false);
-
-  const {
-    linkInvite,
-    shareUrl,
-    isLoading,
-    isError,
-    isEnsuring,
-    isCreateError,
-    ensureLink,
-    retry,
-  } = useMyHackathonInviteLink({
-    hackathonId: hackathon.id,
-    enabled: !!user && !!hackathon.id && !!hackathon.allowInvitations && hackathon.status !== 'cancelled',
-  });
-
-  const rewardPoints = hackathon.inviteRewardPoints ?? 0;
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      showToast('邀请链接已复制', 'success');
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      showToast('请手动全选复制链接', 'error');
-    }
-  }
-
-  return (
-    <section className="rounded-2xl border border-neutral-200/80 bg-neutral-0 px-3.5 py-3 space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
-          <UserPlus className="w-4 h-4 text-brand-900 shrink-0" />
-          <span>邀请好友</span>
-        </div>
-        {hackathon.inviteRewardEnabled && rewardPoints > 0 && (
-          <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-medium text-brand-900">
-            好友报名成功 +{rewardPoints} 积分
-          </span>
-        )}
-      </div>
-      <p className="text-xs text-neutral-600 leading-relaxed">
-        把下方专属链接分享给好友，好友报名成功后会自动关联到你。
-      </p>
-
-      {isLoading ? (
-        <div className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-xs text-neutral-500">
-          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-          <span>正在生成专属邀请链接…</span>
-        </div>
-      ) : isError ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-danger-500/30 bg-danger-100/70 px-3 py-2 text-xs text-danger-700">
-          <span>邀请链接加载失败，请稍后重试。</span>
-          <button
-            type="button"
-            onClick={retry}
-            className="shrink-0 font-semibold underline underline-offset-2 hover:text-neutral-900"
-          >
-            重试
-          </button>
-        </div>
-      ) : (
-        <>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              readOnly
-              aria-label="专属邀请链接"
-              value={isEnsuring && !linkInvite ? '正在生成邀请链接…' : shareUrl}
-              onFocus={(e) => e.currentTarget.select()}
-              className="flex-1 min-w-0 h-10 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-xs font-mono text-neutral-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
-            />
-            <button
-              type="button"
-              onClick={handleCopy}
-              disabled={!linkInvite}
-              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-neutral-900 text-neutral-0 px-4 text-xs font-semibold hover:bg-neutral-800 transition-colors disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed"
-            >
-              {copied ? (
-                <>
-                  <Check className="w-3.5 h-3.5" />
-                  <span>已复制</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>复制</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {isCreateError && !linkInvite && (
-            <div className="flex items-center justify-between gap-3 rounded-xl border border-danger-500/30 bg-danger-100/70 px-3 py-2 text-xs text-danger-700">
-              <span>专属邀请链接生成失败，请稍后重试。</span>
-              <button
-                type="button"
-                onClick={ensureLink}
-                className="shrink-0 font-semibold underline underline-offset-2 hover:text-neutral-900"
-              >
-                重试生成
-              </button>
-            </div>
-          )}
-
-          <p className="text-[11px] text-neutral-500">好友通过该链接报名后会自动关联到你。</p>
-        </>
-      )}
-    </section>
   );
 }
 
@@ -408,6 +282,7 @@ export function RegistrationForm({
   variant = 'default',
   initialPrefill,
   inviteToken,
+  allowInvitations = false,
   enableDraft = false,
   onAskAiAssist,
 }: {
@@ -418,10 +293,22 @@ export function RegistrationForm({
   variant?: 'default' | 'canvas' | 'quick';
   initialPrefill?: RegistrationAnswers;
   inviteToken?: string;
+  allowInvitations?: boolean;
   enableDraft?: boolean;
   onAskAiAssist?: (fieldLabel: string) => void;
 }) {
-  const draftKey = `${DRAFT_PREFIX}${hackathonId}`;
+  const userId = useAuthStore((state) => state.user?.id);
+  const draftKey = `${DRAFT_PREFIX}${hackathonId}:${userId ?? 'anonymous'}`;
+  const recommendationDraftKey = `${draftKey}:recommendation`;
+  const [recommendationCode, setRecommendationCode] = useState(() => {
+    if (!allowInvitations) return '';
+    if (inviteToken?.trim()) return inviteToken.trim();
+    try {
+      return enableDraft ? localStorage.getItem(recommendationDraftKey) ?? '' : '';
+    } catch {
+      return '';
+    }
+  });
   const [{ initialAnswers, restoredFromDraft, prefilledAny }] = useState(() => {
     const saved = enableDraft ? readDraftAnswers(draftKey) : null;
     const base: RegistrationAnswers = {};
@@ -455,9 +342,19 @@ export function RegistrationForm({
     }
   }, [answers, draftKey, enableDraft]);
 
+  useEffect(() => {
+    if (!enableDraft || !allowInvitations) return;
+    try {
+      if (recommendationCode.trim()) localStorage.setItem(recommendationDraftKey, recommendationCode);
+      else localStorage.removeItem(recommendationDraftKey);
+    } catch {
+      // Registration also works when browser storage is unavailable.
+    }
+  }, [allowInvitations, enableDraft, recommendationCode, recommendationDraftKey]);
+
   const mutation = useApiMutation({
     mutationFn: (payload: RegistrationAnswers) =>
-      participantApi.register(hackathonId, payload, inviteToken),
+      participantApi.register(hackathonId, payload, allowInvitations ? recommendationCode.trim() || undefined : undefined),
     successMessage: '报名已提交',
     invalidateKeys: [
       ['hackathon-registration', hackathonId],
@@ -470,6 +367,7 @@ export function RegistrationForm({
       if (enableDraft) {
         try {
           localStorage.removeItem(draftKey);
+          localStorage.removeItem(recommendationDraftKey);
         } catch {
           // ignore
         }
@@ -493,11 +391,13 @@ export function RegistrationForm({
 
   const resetFormDraft = () => {
     setAnswers({});
+    setRecommendationCode('');
     setErrors({});
     setShowDraftNote(false);
     if (enableDraft) {
       try {
         localStorage.removeItem(draftKey);
+        localStorage.removeItem(recommendationDraftKey);
       } catch {
         // ignore
       }
@@ -582,6 +482,24 @@ export function RegistrationForm({
           onChange={(value) => setAnswer(field.id, value)}
         />
       ))}
+      {allowInvitations && (
+        <label className="block space-y-2 text-xs font-semibold text-neutral-800">
+          <span>推荐码（选填）</span>
+          <input
+            type="text"
+            value={recommendationCode}
+            onChange={(event) => setRecommendationCode(event.target.value)}
+            maxLength={128}
+            autoComplete="off"
+            spellCheck={false}
+            className={inputClass}
+            placeholder="填写邀请人的推荐码"
+          />
+          <span className="block text-xs font-normal leading-relaxed text-neutral-600">
+            从邀请链接进入时已自动填写。报名后推荐关系固定，请确认推荐码无误。
+          </span>
+        </label>
+      )}
       <div className="pt-1 space-y-2">
         <Button type="submit" fullWidth size="lg" isLoading={mutation.isPending}>
           {isQuick ? '确认报名' : '提交报名'}

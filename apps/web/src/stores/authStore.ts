@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { setAccessToken } from '../lib/api';
+import { queryClient } from '../lib/queryClient';
 
 export interface AuthUser {
   id: string;
@@ -37,16 +38,29 @@ interface AuthState {
 // setAuth 写 store, 体验跟之前一致。
 //
 // 安全收益: 与 "never localStorage" 哲学一致 (comment 原本就写, 但 persist 矛盾)。
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   setAuth: (user, accessToken) => {
+    const previous = get().user;
+    // Clear synchronously before publishing the new identity. Legacy query keys
+    // may omit userId, and OAuth/SAML callbacks call this store directly.
+    if (previous?.id !== user.id || previous?.role !== user.role) {
+      queryClient.clear();
+    }
     setAccessToken(accessToken);
     set({ user });
   },
-  updateUser: (patch) => set((state) => ({
-    user: state.user ? { ...state.user, ...patch } : null,
-  })),
+  updateUser: (patch) => {
+    const previous = get().user;
+    if (!previous) return;
+    const user = { ...previous, ...patch };
+    if (previous.id !== user.id || previous.role !== user.role) {
+      queryClient.clear();
+    }
+    set({ user });
+  },
   clearAuth: () => {
+    queryClient.clear();
     setAccessToken(null);
     set({ user: null });
   },

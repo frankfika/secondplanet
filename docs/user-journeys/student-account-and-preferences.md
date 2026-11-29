@@ -46,7 +46,7 @@
 
 **用户目标**：找到订单、证书、通知、AI 设置。
 
-**操作步骤**：1) 进 `/profile`。2) 顶部编辑姓名（`apps/web/src/features/profile/ProfilePage.tsx:354`）。3) 侧栏「个人中心」列出 6 个入口：学习中心 / 通知中心 / 我的订单 / 我的证书 / 账号与安全 / AI 助手设置（`apps/web/src/features/profile/ProfilePage.tsx:73`）。4) 下方是报名课程、已报名黑客松（含 `waitlisted`「候补中」徽章）、收到的黑客松邀请、徽章、积分、进度的聚合展示（`apps/web/src/features/profile/ProfilePage.tsx:127,176-190`）。
+**操作步骤**：1) 进 `/profile`。2) 顶部编辑姓名（`apps/web/src/features/profile/ProfilePage.tsx:354`）。3) 侧栏「个人中心」列出 6 个入口：学习中心 / 通知中心 / 我的订单 / 我的证书 / 账号与安全 / AI 助手设置（`apps/web/src/features/profile/ProfilePage.tsx:73`）。4) 下方是报名课程、已报名黑客松、收到的黑客松邀请、徽章、积分、进度的聚合展示（`apps/web/src/features/profile/ProfilePage.tsx:127,176-190`）。
 
 **用户看到什么**：角色徽章准确区分「管理员 / 讲师 / 学员」（`ProfilePage.tsx:283-284`）；编辑资料按钮「编辑资料」/「取消编辑」；保存后「个人资料已更新」（`ProfilePage.tsx:306`）。
 
@@ -114,7 +114,7 @@
 | 个人资料改不了角色与积分 | 权限边界（符合预期） | `apps/api/src/modules/users/users.service.ts:197-225` | 自改只接受 `name` / `avatarUrl`，页面不解释为何积分不能改 |
 | 订单与证书入口在 profile 侧栏，不在 header | 导航一致性 | `apps/web/src/features/profile/ProfilePage.tsx:75` | 两个高频入口在个人中心二级菜单里，header 只有 `/dashboard` 与 `/profile` |
 
-> **近期收口**：Wave 1 已修复注册后默认落入未开放 AI 引导页（`RegisterPage.tsx:105-111` 改为按能力门禁跳 `/ai-courses/new?onboarding=1` 或 `/dashboard`）、`BindingsPage` 强制改密引导文案与内部路径泄露（`BindingsPage.tsx:91,367-392`），以及 `ProfilePage` 的讲师角色标签、`waitlisted` 徽章与分区错误态（`ProfilePage.tsx:127,283-284,519`）。
+> **近期收口**：Wave 1 已修复注册后默认落入未开放 AI 引导页（`RegisterPage.tsx:105-111` 改为按能力门禁跳 `/ai-courses/new?onboarding=1` 或 `/dashboard`）、`BindingsPage` 强制改密引导文案与内部路径泄露（`BindingsPage.tsx:91,367-392`），以及 `ProfilePage` 的讲师角色标签与分区错误态（`ProfilePage.tsx:127,283-284,519`）。
 
 ## 相关文档
 

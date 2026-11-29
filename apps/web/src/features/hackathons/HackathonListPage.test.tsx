@@ -1,7 +1,7 @@
 /**
  * HackathonListPage — 2 栏简明黑客松活动墙测试
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -66,10 +66,14 @@ function renderList() {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-08-15T00:00:00Z'));
   vi.mocked(hackathonsApi.getAll).mockReset();
   vi.mocked(hackathonsApi.getAll).mockResolvedValue(HACKATHONS);
   useAuthStore.setState({ user: null });
 });
+
+afterEach(() => vi.useRealTimers());
 
 describe('HackathonListPage', () => {
   it('默认渲染全部 tab（含正在报名与往期活动），且进行中赛事优先', async () => {
@@ -173,4 +177,18 @@ describe('HackathonListPage', () => {
     expect(screen.queryByText('没有找到符合条件的黑客松')).toBeNull();
     expect(screen.getByRole('button', { name: /重试/ })).toBeInTheDocument();
   });
+});
+
+
+it('does not offer registration for a past deadline and routes checked-in users to their registration', async () => {
+  vi.mocked(hackathonsApi.getAll).mockResolvedValue([
+    { id: 'closed', title: '截止活动', status: 'upcoming', startDate: '2026-09-01', endDate: '2026-09-03', registerDeadline: '2026-08-01' },
+    { id: 'checked', title: '已签到活动', status: 'active', startDate: '2026-08-01', endDate: '2026-08-31', myRegistration: { status: 'checked_in' } },
+  ] as never[]);
+  renderList();
+  expect(await screen.findByText('报名已截止')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: '立即报名' })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '已报名 · 查看详情' })).toHaveAttribute('href', '/hackathons/checked?tab=participation');
+  fireEvent.click(screen.getByRole('tab', { name: '正在报名' }));
+  expect(screen.queryByRole('heading', { name: '截止活动' })).not.toBeInTheDocument();
 });

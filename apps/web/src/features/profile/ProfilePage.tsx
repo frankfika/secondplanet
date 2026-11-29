@@ -387,7 +387,6 @@ export function ProfilePage() {
           isError={hackathonsError}
           error={hackathonsErrObj ?? invitationsErrObj}
           onRetry={() => void refetchHackathons()}
-          buildHref={(hackathonId) => `/hackathons/${hackathonId}?tab=participation`}
         >
           {invitationsError ? (
             <div

@@ -691,6 +691,22 @@ describe('AuthService', () => {
   });
 
   describe('OAuth state flow', () => {
+    it('preserves the activity query in signed state and verified callback context', async () => {
+      const returnTo = '/hackathons/h1?invite=abc&register=1';
+      await service.createAuthorization('oauth.google', returnTo);
+      expect(mockJwtService.sign).toHaveBeenCalledWith(
+        expect.objectContaining({ returnTo }), expect.anything(),
+      );
+      mockJwtService.verify.mockReturnValueOnce({ purpose: 'oauth-state', providerId: 'oauth.google', returnTo });
+      expect((service as any).verifyOAuthState('oauth.google', 'signed')).toBe(returnTo);
+    });
+
+    it.each(['https://evil.example', '//evil.example', '/%2fevil.example', '/%5cevil.example', '/path\n', '/\\evil.example', '/%00evil', '/%1fevil', '/%7fevil', ' /safe', '/' + 'x'.repeat(4096)])(
+      'rejects unsafe return path %s', async (returnTo) => {
+        await expect(service.createAuthorization('oauth.google', returnTo)).rejects.toThrow('Invalid login return path');
+      },
+    );
+
     it('creates a short-lived signed authorization URL', async () => {
       mockJwtService.sign.mockReturnValueOnce('signed-state');
       const result = await service.createAuthorization('oauth.google');

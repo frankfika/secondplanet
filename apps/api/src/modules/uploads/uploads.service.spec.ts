@@ -309,76 +309,14 @@ describe('UploadsService', () => {
     ).rejects.toThrow('报名已截止');
   });
 
-  it('submission-attachment sign enforces submission window and status (P1-8)', async () => {
-    const now = Date.now();
-    const dto = {
-      scope: 'submission-attachment' as const,
-      filename: 'demo.zip',
-      mimeType: 'application/zip',
-      size: 1024,
-      refId: 'h-1',
-    };
-
-    for (const status of ['finished', 'cancelled']) {
-      mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
-        id: 'h-1',
-        status,
-        startDate: new Date(now - 86_400_000),
-        endDate: new Date(now + 86_400_000),
-        submissionDeadline: null,
-      });
-      await expect(service.sign(dto, user)).rejects.toThrow(ForbiddenException);
-    }
-
-    // 参赛与报名分开: 活动开始前也允许上传作品附件, 只受截止时间约束
-    mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
-      id: 'h-1',
-      status: 'upcoming',
-      startDate: new Date(now + 86_400_000),
-      endDate: new Date(now + 172_800_000),
-      submissionDeadline: null,
-    });
-    mockPrisma.hackathonRegistration.findUnique.mockResolvedValueOnce({
-      status: 'registered',
-      reviewStatus: 'approved',
-    });
-    mockStorage.presignUpload.mockResolvedValueOnce({
-      uploadUrl: 'https://signed/put-early',
-      key: 'hackathons/submissions/attachments/h-1/user-1/early.zip',
-      expiresIn: 600,
-    });
-    await expect(service.sign(dto, user)).resolves.toMatchObject({ scope: 'submission-attachment' });
-
-    // Uses endDate when submissionDeadline is null
-    mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
-      id: 'h-1',
-      status: 'active',
-      startDate: new Date(now - 172_800_000),
-      endDate: new Date(now - 60_000),
-      submissionDeadline: null,
-    });
-    await expect(service.sign(dto, user)).rejects.toThrow('提交已截止');
-
-    // Open window + approved registration succeeds
-    mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
-      id: 'h-1',
-      status: 'active',
-      startDate: new Date(now - 86_400_000),
-      endDate: new Date(now + 172_800_000),
-      submissionDeadline: new Date(now + 86_400_000),
-    });
-    mockPrisma.hackathonRegistration.findUnique.mockResolvedValueOnce({
-      status: 'registered',
-      reviewStatus: 'approved',
-    });
-    mockStorage.presignUpload.mockResolvedValueOnce({
-      uploadUrl: 'https://signed/put',
-      key: 'hackathons/submissions/attachments/h-1/user-1/123-demo.zip',
-      expiresIn: 600,
-    });
-
-    const signed = await service.sign(dto, user);
-    expect(signed.scope).toBe('submission-attachment');
+  it.each(['submission-attachment', 'submission-video'] as const)('rejects new writes for retired %s', async (scope) => {
+    await expect(service.sign({
+      scope, filename: 'demo.zip', mimeType: 'application/zip', size: 1024, refId: 'h-1',
+    }, user)).rejects.toThrow('作品材料请填写网盘分享链接或视频地址');
+    await expect(service.complete({
+      scope, key: 'unused', refId: 'h-1',
+    }, user)).rejects.toThrow('作品材料请填写网盘分享链接或视频地址');
+    expect(mockStorage.presignUpload).not.toHaveBeenCalled();
   });
 
   it('complete converts Prisma P2025 during writeback into NotFoundException (P1-8)', async () => {

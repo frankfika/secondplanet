@@ -42,10 +42,10 @@ export function MyLearningHomePage() {
           <div>
             <p className="text-xs font-semibold text-brand-700">我的学习</p>
             <h1 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
-              继续上次的思考。
+              让学习变成你的下一个作品。
             </h1>
             <p className="mt-1.5 max-w-2xl text-sm text-neutral-500">
-              {aiCoursesEnabled ? '平台课程和你自己创建的 AI 课程，都从这里接着学。' : '你的平台课程都从这里接着学。'}
+              继续课程学习，查看活动报名与参赛进度。
             </p>
           </div>
           {aiCoursesEnabled && (
@@ -66,6 +66,7 @@ export function MyLearningHomePage() {
           />
         </div>
 
+        <h2 className="mt-10 text-lg font-semibold text-neutral-900">我的课程</h2>
         {home.isPending ? (
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             {Array.from({ length: 4 }).map((_, index) => (
@@ -106,7 +107,7 @@ export function MyLearningHomePage() {
                   <Link
                     key={`${item.kind}:${item.id}`}
                     to={item.continueHref}
-                    className="group rounded-2xl border border-neutral-200/80 bg-neutral-0 p-4 sm:p-5 transition-all hover:border-neutral-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
+                    className="group rounded-2xl border border-neutral-200/80 bg-neutral-0 p-4 sm:p-5 transition-colors motion-reduce:transition-none hover:border-neutral-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
                   >
                     <div className="flex items-start gap-3.5 sm:gap-4">
                       <div className="w-24 h-16 shrink-0 rounded-xl overflow-hidden">
@@ -127,7 +128,7 @@ export function MyLearningHomePage() {
                           >
                             {item.kind === 'ai_personal' ? 'AI 自建课程' : '平台课程'}
                           </span>
-                          <ArrowRight className="h-4 w-4 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:text-neutral-900" aria-hidden="true" />
+                          <ArrowRight className="h-4 w-4 text-neutral-400 transition-colors motion-reduce:transition-none group-hover:text-neutral-900" aria-hidden="true" />
                         </div>
                         <h2 className="mt-2 text-base sm:text-lg font-semibold tracking-tight text-neutral-900 group-hover:text-brand-700 transition-colors line-clamp-2">
                           {item.title}

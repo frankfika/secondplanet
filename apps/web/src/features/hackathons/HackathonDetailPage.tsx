@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowUpRight, Gift, Share2, Sparkles, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Share2, UserPlus, X } from 'lucide-react';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { AnnouncementList } from './AnnouncementList';
 import { HackathonInviteDrawer } from './HackathonInviteDrawer';
@@ -13,13 +13,17 @@ import {
 import type { HackathonWithDetails } from '@secondplanet/shared-types';
 import { useI18n } from '../../lib/cms';
 import { useLocaleDate } from '../../hooks/useLocaleDate';
+import { MarkdownContent } from '../../components/MarkdownContent';
+import { markdownSummary } from '../../lib/markdownSummary';
 import { Seo } from '../../components/Seo';
 import { QueryErrorState } from '../../components/QueryErrorState';
 import { useAuthStore } from '../../stores/authStore';
+import { useToast } from '../../components/auth/Toast';
 import { RegistrationFlow } from './RegistrationFlow';
+import { formatHackathonLocation } from './HackathonPosterTicket';
 import { SubmissionSection } from './SubmissionSection';
 import { HackathonChannelBadge } from './HackathonChannelBadge';
-import { isActiveRegistration, isApproved, participantApi } from './participantApi';
+import { isActiveRegistration, participantApi } from './participantApi';
 
 function parsePrizeDescriptions(raw?: string | null): { title?: string; body: string }[] {
   const lines = (raw ?? '')
@@ -41,6 +45,7 @@ function splitLines(raw?: string | null): string[] {
 
 export function HackathonDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { showToast } = useToast();
   const [registrationOpen, setRegistrationOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [posterFallback, setPosterFallback] = useState(false);
@@ -56,11 +61,18 @@ export function HackathonDetailPage() {
       textarea.value = url;
       document.body.appendChild(textarea);
       textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
+      try {
+        if (!document.execCommand('copy')) throw new Error();
+      } catch {
+        showToast('复制失败，请检查剪贴板权限', 'error');
+        return;
+      } finally {
+        textarea.remove();
+      }
     }
     setLinkCopied(true);
     window.setTimeout(() => setLinkCopied(false), 2000);
+    showToast('活动链接已复制', 'success');
   };
   const [zoomVariant, setZoomVariant] = useState<'portrait' | 'landscape'>('portrait');
   const participationRef = useRef<HTMLDivElement>(null);
@@ -93,12 +105,11 @@ export function HackathonDetailPage() {
 
   const user = useAuthStore((state) => state.user);
   const { data: registration } = useQuery({
-    queryKey: ['hackathon-registration', id],
+    queryKey: ['hackathon-registration', id, user?.id],
     queryFn: () => participantApi.getMyRegistration(id!),
     enabled: !!user && !!id,
   });
   const registered = isActiveRegistration(registration);
-  const approved = isApproved(registration);
 
   useEffect(() => {
     const tab = searchParams.get('tab');
@@ -164,6 +175,7 @@ export function HackathonDetailPage() {
     );
   }
 
+  const canInvite = Boolean(hackathon.allowInvitations && hackathon.registrationMode !== 'external' && hackathon.status !== 'cancelled');
   const startDate = new Date(hackathon.startDate);
   const endDate = new Date(hackathon.endDate);
   const regUrl = hackathon.registrationUrl;
@@ -188,7 +200,7 @@ export function HackathonDetailPage() {
   const dateRange = `${startDate.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })} – ${endDate.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}`;
   const metaParts = [
     dateRange,
-    hackathon.location || '线上',
+    formatHackathonLocation(hackathon),
     registrations > 0 ? `${registrations} 人已报名` : null,
   ].filter(Boolean);
 
@@ -196,7 +208,7 @@ export function HackathonDetailPage() {
     <div className="bg-neutral-50 text-neutral-900 min-h-screen">
       <Seo
         title={hackathon.title}
-        description={hackathon.description?.slice(0, 200) ?? '黑客松详情'}
+        description={hackathon.description ? markdownSummary(hackathon.description).slice(0, 200) : '黑客松详情'}
         path={`/hackathons/${hackathon.id}`}
         image={hackathon.bannerUrl || undefined}
         type="article"
@@ -222,7 +234,7 @@ export function HackathonDetailPage() {
           className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-neutral-900 transition-colors mb-4"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>返回</span>
+          <span>全部黑客松</span>
         </Link>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-start">
@@ -235,7 +247,7 @@ export function HackathonDetailPage() {
                 setPosterZoomOpen(true);
               }}
               aria-label={`查看大图海报：${hackathon.title}`}
-              className="group relative block w-full max-w-[320px] aspect-[3/4] max-h-[360px] rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-200/70 text-left focus:outline-none focus:ring-2 focus:ring-brand-500/40 shadow-sm"
+              className="group relative block w-full md:max-w-[320px] aspect-[16/9] md:aspect-[3/4] max-h-[220px] md:max-h-[400px] rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-200/70 text-left focus:outline-none focus:ring-2 focus:ring-brand-500/40 shadow-sm"
             >
               <img
                 src={posterSrc}
@@ -243,7 +255,7 @@ export function HackathonDetailPage() {
                 onError={() => {
                   if (!posterFallback && customPortrait) setPosterFallback(true);
                 }}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                className="w-full h-full object-contain md:object-cover transition-transform duration-300 group-hover:scale-[1.02]"
               />
               <span className="absolute right-2.5 bottom-2.5 rounded-full bg-neutral-950/75 text-ink-fg px-3 py-1 text-[11px] font-medium transition-opacity">
                 查看横 / 竖海报
@@ -277,23 +289,16 @@ export function HackathonDetailPage() {
                 <HackathonChannelBadge channel={hackathon.channel} />
                 <button
                   type="button"
-                  onClick={copyShareLink}
+                  onClick={() => canInvite ? setInviteOpen(true) : void copyShareLink()}
+                  title={canInvite ? '分享与邀请' : '复制活动链接'}
                   className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-brand-500 hover:text-brand-700 transition-colors"
                 >
                   <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  {linkCopied ? '链接已复制' : '分享'}
+                  {linkCopied ? '链接已复制' : canInvite ? '分享 / 邀请' : '分享'}
                 </button>
               </div>
               {hackathon.tagline?.trim() && (
-                <div className="mt-3.5 rounded-2xl bg-neutral-950 text-ink-fg border border-neutral-800 border-l-4 border-l-brand-500 px-4 sm:px-5 py-3.5 shadow-sm">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-300 mb-1">
-                    <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>一句话看点</span>
-                  </div>
-                  <p className="text-base sm:text-lg font-bold text-ink-fg leading-snug">
-                    「{hackathon.tagline.trim()}」
-                  </p>
-                </div>
+                <p className="mt-3 text-base text-neutral-700 leading-relaxed">{hackathon.tagline.trim()}</p>
               )}
               <p className="mt-3 text-sm text-neutral-500 tabular-nums">{metaParts.join(' · ')}</p>
 
@@ -306,7 +311,7 @@ export function HackathonDetailPage() {
                       onOpenChange={setRegistrationOpen}
                       inviteToken={inviteToken || undefined}
                     />
-                  ) : regUrl ? (
+                  ) : regUrl && registrationOpenNow ? (
                     <a
                       href={regUrl}
                       target="_blank"
@@ -318,28 +323,13 @@ export function HackathonDetailPage() {
                     </a>
                   ) : (
                     <p className="rounded-2xl bg-neutral-0 border border-neutral-200 px-4 py-3 text-sm text-neutral-600">
-                      报名入口暂未开放，请留意公告。
+                      {!registrationOpenNow
+                        ? deadline && deadline.getTime() < Date.now() ? '报名已截止，请留意后续活动安排。' : '报名已关闭，请留意主办方公告。'
+                        : '报名入口暂未开放，请留意公告。'}
                     </p>
                   )}
 
-                  {hackathon.status !== 'cancelled' && hackathon.allowInvitations && (
-                    <button
-                      type="button"
-                      onClick={() => setInviteOpen(true)}
-                      className={
-                        hackathon.inviteRewardEnabled
-                          ? 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-brand-300 bg-brand-50/80 px-5 text-sm font-semibold text-brand-900 hover:bg-brand-100/70 transition-colors'
-                          : 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-neutral-300 bg-neutral-0 px-5 text-sm font-medium text-neutral-900 hover:bg-neutral-50 transition-colors'
-                      }
-                    >
-                      {hackathon.inviteRewardEnabled ? (
-                        <Gift className="w-4 h-4" />
-                      ) : (
-                        <UserPlus className="w-4 h-4" />
-                      )}
-                      <span>{hackathon.inviteRewardEnabled ? '邀请有奖' : '邀请好友'}</span>
-                    </button>
-                  )}
+
                 </div>
 
                 {!registered && registrationOpenNow && deadline && (
@@ -350,11 +340,14 @@ export function HackathonDetailPage() {
               </div>
             </div>
 
-            {user && registered && approved && (
+            {user && registered && (
               <div id="participation" ref={participationRef} className="scroll-mt-24 space-y-6">
                 <SubmissionSection
+                  key={user.id}
                   hackathonId={hackathon.id}
                   deadline={hackathon.submissionDeadline || hackathon.endDate}
+                  submissionConfig={hackathon.submissionConfig}
+                  activityStatus={hackathon.status}
                 />
               </div>
             )}
@@ -362,9 +355,7 @@ export function HackathonDetailPage() {
             <div className="border-t border-neutral-200/70 pt-6 space-y-6">
               <section>
                 <h2 className="text-base font-semibold text-neutral-900 mb-2">活动说明</h2>
-                <p className="text-sm sm:text-[15px] text-neutral-600 whitespace-pre-line leading-relaxed">
-                  {hackathon.description}
-                </p>
+                <MarkdownContent>{hackathon.description}</MarkdownContent>
               </section>
 
               {(rulesItems.length > 0 || submissionItems.length > 0) && (
@@ -398,7 +389,7 @@ export function HackathonDetailPage() {
 
           {/* 3. 奖项说明（桌面端左栏下方，手机端页面底部） */}
           {prizeItems.length > 0 && (
-            <aside className="md:col-span-5 md:col-start-1 md:row-start-2 border-t border-neutral-200/70 pt-6 md:border-t-0 md:pt-0">
+            <aside className="md:col-span-4 md:col-start-1 md:row-start-2 border-t border-neutral-200/70 pt-6 md:border-t-0 md:pt-0">
               <section>
                 <h2 className="text-sm font-semibold text-neutral-900 mb-3">奖项说明</h2>
                 <div className="space-y-3">
@@ -419,7 +410,7 @@ export function HackathonDetailPage() {
         </div>
       </div>
 
-      {hackathon.allowInvitations && (
+      {canInvite && (
         <HackathonInviteDrawer
           hackathon={hackathon}
           open={inviteOpen}

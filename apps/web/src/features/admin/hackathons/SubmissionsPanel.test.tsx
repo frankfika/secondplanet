@@ -10,6 +10,7 @@ vi.mock('../../../lib/hackathonsApi', () => ({
   hackathonsApi: {
     getAllSubmissions: vi.fn(),
     judgeSubmission: vi.fn(),
+    getSubmissionAttachmentUrl: vi.fn(),
   },
 }));
 
@@ -76,4 +77,63 @@ describe('SubmissionsPanel — 作品评审', () => {
     expect(await screen.findByText('作品加载失败')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument();
   });
+  it('展开完整作品信息、外链、评语并使用签名地址下载附件', async () => {
+    vi.mocked(hackathonsApi.getAllSubmissions).mockResolvedValue([{
+      ...submission,
+      description: '第一段完整介绍\n第二段完整介绍',
+      demoUrl: 'https://example.com/demo',
+      repoUrl: 'https://example.com/repo',
+      videoUrl: 'https://example.com/video',
+      feedback: '详细评语第一行\n详细评语第二行',
+      submittedAt: '2026-10-01T00:00:00Z',
+      attachments: [{ key: 'private/file.pdf', name: '方案.pdf', size: 10, mimeType: 'application/pdf' }],
+      user: { id: 'u1', name: '张同学' },
+    } as Submission]);
+    vi.mocked(hackathonsApi.getSubmissionAttachmentUrl).mockResolvedValue({ downloadUrl: 'https://example.com/signed-file' });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: '查看作品' }));
+    expect(screen.getByText('第一段完整介绍 第二段完整介绍')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'https://example.com/repo' })).toHaveAttribute('href', 'https://example.com/repo');
+    expect(screen.getByRole('region', { name: '作品详情 · 作品 A' })).toHaveTextContent('详细评语第二行');
+    fireEvent.click(screen.getByRole('button', { name: '方案.pdf' }));
+    await waitFor(() => expect(hackathonsApi.getSubmissionAttachmentUrl).toHaveBeenCalledWith('h1', 's1', 0));
+    expect(click).toHaveBeenCalled();
+    click.mockRestore();
+  });
+
+  it('草稿明确标记未提交，可查看但不允许评审', async () => {
+    vi.mocked(hackathonsApi.getAllSubmissions).mockResolvedValue([{ ...submission, status: 'draft' }]);
+    renderPanel();
+    expect(await screen.findByText('草稿 · 未提交')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '查看作品' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '评审' })).toBeNull();
+  });
+
+  it('shows a safe external material link and readable access code alongside historical attachments', async () => {
+    vi.mocked(hackathonsApi.getAllSubmissions).mockResolvedValue([{
+      ...submission,
+      materialsUrl: 'https://pan.example.com/share/project',
+      materialsAccessCode: 'aB19',
+      attachments: [{ key: 'old.pdf', name: '旧材料.pdf', size: 10, mimeType: 'application/pdf' }],
+    }]);
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: '查看作品' }));
+    const link = screen.getByRole('link', { name: '打开网盘下载' });
+    expect(link).toHaveAttribute('href', 'https://pan.example.com/share/project');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText('aB19')).toBeInTheDocument();
+    expect(screen.getByText('历史附件')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '旧材料.pdf' })).toBeInTheDocument();
+  });
+
+  it('does not turn an unsafe material URL into a clickable link', async () => {
+    vi.mocked(hackathonsApi.getAllSubmissions).mockResolvedValue([{ ...submission, materialsUrl: 'javascript:alert(1)' }]);
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: '查看作品' }));
+    expect(screen.queryByRole('link', { name: '打开网盘下载' })).not.toBeInTheDocument();
+    expect(screen.getByText('链接格式无效：javascript:alert(1)')).toBeInTheDocument();
+  });
+
 });

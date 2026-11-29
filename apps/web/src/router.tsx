@@ -50,6 +50,7 @@ const AdminUsersPage = lazy(() => import('./features/admin/AdminUsersPage').then
 const AdminBadgesPage = lazy(() => import('./features/admin/AdminBadgesPage').then(m => ({ default: m.AdminBadgesPage })));
 const AdminDashboardPage = lazy(() => import('./features/admin/AdminDashboardPage').then(m => ({ default: m.AdminDashboardPage })));
 const AdminHackathonsPage = lazy(() => import('./features/admin/AdminHackathonsPage').then(m => ({ default: m.AdminHackathonsPage })));
+const AdminHackathonPeoplePage = lazy(() => import('./features/admin/AdminHackathonPeoplePage').then(m => ({ default: m.AdminHackathonPeoplePage })));
 const AdminInstructorsPage = lazy(() => import('./features/admin/AdminInstructorsPage').then(m => ({ default: m.AdminInstructorsPage })));
 const AdminEnterprisePage = lazy(() => import('./features/admin/AdminEnterprisePage').then(m => ({ default: m.AdminEnterprisePage })));
 const AdminAuditLogsPage = lazy(() => import('./features/admin/AdminAuditLogsPage').then(m => ({ default: m.AdminAuditLogsPage })));
@@ -133,6 +134,7 @@ export const router = createBrowserRouter([
           { path: 'badges', element: <PublicSuspense><AdminBadgesPage /></PublicSuspense> },
           { path: 'hackathons', element: <PublicSuspense><AdminHackathonsPage /></PublicSuspense> },
           { path: 'hackathons/:id', element: <PublicSuspense><AdminHackathonsPage /></PublicSuspense> },
+          { path: 'hackathons/:id/people', element: <PublicSuspense><AdminHackathonPeoplePage /></PublicSuspense> },
           { path: 'enterprise', element: <PublicSuspense><AdminEnterprisePage /></PublicSuspense> },
           { path: 'reviews', element: <PublicSuspense><AdminReviewsPage /></PublicSuspense> },
           { path: 'audit', element: <PublicSuspense><AdminAuditLogsPage /></PublicSuspense> },

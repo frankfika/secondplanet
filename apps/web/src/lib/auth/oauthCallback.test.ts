@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clearOAuthLink,
+  safeLoginReturnTo,
   consumeOAuthLink,
   isOAuthLinkState,
   markOAuthLink,
@@ -47,4 +48,11 @@ describe('providerFromOAuthState', () => {
     expect(consumeOAuthLink('oauth.google')).toBe(true);
     expect(consumeOAuthLink('oauth.google')).toBe(false);
   });
+});
+
+it('accepts full activity paths while rejecting external return destinations', () => {
+  expect(safeLoginReturnTo('/hackathons/h1?invite=tok&register=1#participation')).toBe('/hackathons/h1?invite=tok&register=1#participation');
+  expect(safeLoginReturnTo('https://example.com')).toBeNull();
+  expect(safeLoginReturnTo('//example.com')).toBeNull();
+  expect(safeLoginReturnTo('/\\example.com')).toBeNull();
 });

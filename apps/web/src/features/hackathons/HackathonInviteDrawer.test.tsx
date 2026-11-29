@@ -46,7 +46,7 @@ function makeInvitation(overrides: Partial<HackathonInvitationItem> = {}): Hacka
   };
 }
 
-function renderDrawer(open = true) {
+function renderDrawer(open = true, hackathon = HACKATHON) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -55,7 +55,7 @@ function renderDrawer(open = true) {
       <ToastProvider>
         <MemoryRouter initialEntries={['/hackathons/h1']}>
           <HackathonInviteDrawer
-            hackathon={HACKATHON}
+            hackathon={hackathon}
             open={open}
             onClose={vi.fn()}
           />
@@ -113,62 +113,58 @@ describe('HackathonInviteDrawer — 黑客松分享与邀请', () => {
     expect(hackathonsApi.createInvitation).toHaveBeenCalledTimes(2);
   });
 
-  it('支持按邮箱发送邀请并撤销待接受的邀请', async () => {
-    const linkInvite = makeInvitation({ id: 'inv-link', token: 'tok-link' });
-    const emailInvite = makeInvitation({
-      id: 'inv-email-1',
-      token: 'tok-email-1',
-      inviteeEmail: 'bob@example.com',
-      inviteeName: 'Bob',
-    });
-    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([linkInvite, emailInvite]);
-    vi.mocked(hackathonsApi.createInvitation).mockResolvedValue(
-      makeInvitation({ id: 'inv-email-2', inviteeEmail: 'carol@example.com' }),
-    );
-    vi.mocked(hackathonsApi.revokeInvitation).mockResolvedValue(
-      makeInvitation({ id: 'inv-email-1', status: 'revoked' }),
-    );
-
+  it('微信文案包含活动名称、说明及本人邀请码，且没有邮箱表单', async () => {
+    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([makeInvitation()]);
     renderDrawer();
-
-    expect(await screen.findByText('Bob')).toBeInTheDocument();
-    expect(screen.getByText('bob@example.com')).toBeInTheDocument();
-
-    fireEvent.change(screen.getByPlaceholderText('friend@example.com'), {
-      target: { value: 'carol@example.com' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('例如：张三'), {
-      target: { value: 'Carol' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('一起做个有趣的作品吧！'), {
-      target: { value: '来组队' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '发送邀请' }));
-
-    await waitFor(() =>
-      expect(hackathonsApi.createInvitation).toHaveBeenCalledWith('h1', {
-        inviteeEmail: 'carol@example.com',
-        inviteeName: 'Carol',
-        message: '来组队',
-      }),
-    );
-
-    fireEvent.click(screen.getByTitle('撤销邀请'));
-    await waitFor(() => expect(hackathonsApi.revokeInvitation).toHaveBeenCalledWith('h1', 'inv-email-1'));
+    const text = screen.getByLabelText('微信邀请文案') as HTMLTextAreaElement;
+    await waitFor(() => expect(text.value).toContain('?invite=tok-link-1'));
+    expect(text.value).toContain(HACKATHON.title);
+    expect(text.value).toContain('推荐码：tok-link-1');
+    expect(screen.getByLabelText('推荐码')).toHaveValue('tok-link-1');
+    expect(text.value).toContain(HACKATHON.tagline);
+    expect(screen.queryByPlaceholderText('friend@example.com')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '复制微信邀请文案' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(text.value));
+    expect(await screen.findByText('已复制，打开微信粘贴发送')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '复制推荐码' }));
+    await waitFor(() => expect(writeText).toHaveBeenLastCalledWith('tok-link-1'));
   });
 
-  it('未登录访客仅展示活动基础分享链接与登录引导，不请求私有邀请接口', async () => {
+  it('剪贴板失败时展示可手动复制的完整文案', async () => {
+    writeText.mockRejectedValue(new Error('denied'));
+    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([makeInvitation()]);
+    renderDrawer();
+    const text = screen.getByLabelText('微信邀请文案') as HTMLTextAreaElement;
+    await waitFor(() => expect(text.value).toContain('?invite=tok-link-1'));
+    fireEvent.click(screen.getByRole('button', { name: '复制微信邀请文案' }));
+    expect(await screen.findByText('自动复制失败，文案已选中，请手动复制后在微信粘贴。')).toBeInTheDocument();
+    expect(text.selectionStart).toBe(0);
+    expect(text.selectionEnd).toBe(text.value.length);
+  });
+
+  it('邀请未开启时提供普通活动文案，登录用户不会等待不存在的邀请码', async () => {
+    renderDrawer(true, { ...HACKATHON, allowInvitations: false });
+    const text = screen.getByLabelText('微信邀请文案') as HTMLTextAreaElement;
+    expect(text.value).toContain('/hackathons/h1');
+    expect(text.value).not.toContain('?invite=');
+    expect(screen.queryByText(/专属/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '复制微信邀请文案' }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(text.value));
+    expect(hackathonsApi.createInvitation).not.toHaveBeenCalled();
+  });
+
+  it('未登录访客先登录生成专属文案，不复制裸链接', async () => {
     useAuthStore.setState({ user: null });
 
     renderDrawer();
 
-    expect(screen.getByText('分享活动链接')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '复制微信邀请文案' })).toBeDisabled();
     expect(screen.getByRole('link', { name: /登录后生成专属邀请链接与报名追踪/ })).toHaveAttribute(
       'href',
       '/auth/login?from=%2Fhackathons%2Fh1',
     );
     const input = screen.getByLabelText('邀请链接') as HTMLInputElement;
-    expect(input.value).toMatch(/\/hackathons\/h1$/);
+    expect(input.value).toBe('');
     expect(hackathonsApi.listInvitations).not.toHaveBeenCalled();
     expect(hackathonsApi.createInvitation).not.toHaveBeenCalled();
   });

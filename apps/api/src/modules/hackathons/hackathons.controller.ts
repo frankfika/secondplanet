@@ -32,7 +32,6 @@ import {
   UpdateSponsorDto,
   RegisterHackathonDto,
   ListRegistrationsDto,
-  ReviewRegistrationDto,
   CreateHackathonInvitationDto,
   JudgeSubmissionDto,
   CreateJudgeDto,
@@ -170,6 +169,15 @@ export class HackathonsController {
     );
   }
 
+  @Get(':id/invitations/statistics')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.admin)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '按邀请人汇总报名及历史积分发放（管理员）' })
+  async getInvitationStatistics(@Param('id') id: string) {
+    return this.hackathonsService.getInvitationStatistics(id);
+  }
+
   @Get(':id/invitations/summary')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
@@ -191,7 +199,7 @@ export class HackathonsController {
   @Post(':id/invitations')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: '发起黑客松邀请（生成链接或邮件邀请）' })
+  @ApiOperation({ summary: '生成黑客松专属邀请链接' })
   @ApiParam({ name: 'id', description: '黑客松ID' })
   async createInvitation(
     @Param('id') id: string,
@@ -270,28 +278,9 @@ export class HackathonsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.admin)
   @ApiBearerAuth()
-  @ApiOperation({ summary: '报名统计概览（管理员）：总数/有效报名/已取消/各审核状态' })
+  @ApiOperation({ summary: '报名统计概览（管理员）：总数、有效报名和已取消' })
   async getRegistrationSummary(@Param('id') id: string) {
     return this.hackathonsService.getRegistrationSummary(id);
-  }
-
-  @Patch(':id/registrations/:registrationId/review')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.admin)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '审核报名（管理员）' })
-  async reviewRegistration(
-    @Param('id') id: string,
-    @Param('registrationId') registrationId: string,
-    @Body() dto: ReviewRegistrationDto,
-    @Request() req: any,
-  ) {
-    return this.hackathonsService.reviewRegistration(
-      id,
-      registrationId,
-      dto,
-      this.getUserId(req)!,
-    );
   }
 
   @Get(':id/registrations/:registrationId/attachments/:fieldId')

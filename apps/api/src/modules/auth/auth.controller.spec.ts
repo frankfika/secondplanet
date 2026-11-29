@@ -72,6 +72,17 @@ describe('AuthController', () => {
     );
   });
 
+  it('returns the verified login destination with the local session', async () => {
+    const returnTo = '/hackathons/h1?invite=abc&register=1';
+    authService.authenticate.mockResolvedValue({
+      accessToken: 'access-token', refreshToken: 'refresh-token',
+      user: { id: 'user-1' }, returnTo,
+    });
+    const response = { cookie: jest.fn() };
+    await expect(controller.callback('oauth.google', { code: 'code', state: 'state' } as never, response as never))
+      .resolves.toEqual({ accessToken: 'access-token', user: { id: 'user-1' }, returnTo });
+  });
+
   describe('SAML 单点登录', () => {
     it('ACS 校验断言后签发一次性票据,并 302 回前端完成页', async () => {
       authService.authenticate.mockResolvedValue({
@@ -112,6 +123,26 @@ describe('AuthController', () => {
 
       expect(samlTickets.issue).not.toHaveBeenCalled();
       expect(response.redirect).toHaveBeenCalledWith(expect.stringContaining('sso=failed'));
+    });
+
+    it('将已验证的活动路径从 SAML 断言传递到会话兑换', async () => {
+      const returnTo = '/hackathons/h1?invite=abc&register=1';
+      authService.authenticate.mockResolvedValue({
+        accessToken: 'access-token', refreshToken: 'refresh-token',
+        user: { id: 'user-1' }, returnTo,
+      });
+      samlTickets.issue.mockResolvedValue('ticket-context');
+      await controller.samlAssertionConsumerService(
+        { SAMLResponse: 'assertion', RelayState: 'signed-state' },
+        { redirect: jest.fn() } as never,
+      );
+      expect(samlTickets.issue).toHaveBeenCalledWith(expect.objectContaining({ returnTo }));
+      samlTickets.redeem.mockResolvedValue({
+        accessToken: 'access-token', refreshToken: 'refresh-token', userId: 'user-1', returnTo,
+      });
+      authService.getUserForSession.mockResolvedValue({ id: 'user-1' });
+      await expect(controller.samlComplete({ ticket: 'ticket-context' }, { cookie: jest.fn() } as never))
+        .resolves.toEqual({ accessToken: 'access-token', user: { id: 'user-1' }, returnTo });
     });
 
     it('缺少断言时直接回到登录页', async () => {

@@ -659,6 +659,10 @@ model Hackathon {
   submissionDeadline     DateTime?       @map("submission_deadline")
   location               String?
   rules                  String?         @db.Text
+  isFeatured             Boolean         @default(false) @map("is_featured")
+  featuredOrder          Int             @default(0) @map("featured_order")
+  eventFormat            String?         @map("event_format")
+  submissionConfig       Json?           @map("submission_config")
   submissionRequirements String?         @map("submission_requirements") @db.Text
   prizes                 String?         @db.Text
   // 外部 CTA 链接(基础信息在 tab 里, 详情页只挂 1 个外链: 报名 / 了解更多)
@@ -1002,6 +1006,8 @@ model Submission {
   demoUrl     String?          @map("demo_url")
   repoUrl     String?          @map("repo_url")
   videoUrl    String?          @map("video_url")
+  materialsUrl String?         @map("materials_url") @db.VarChar(1000)
+  materialsAccessCode String?  @map("materials_access_code") @db.VarChar(100)
   attachments Json?
   status      SubmissionStatus @default(draft)
   score       Decimal?         @db.Decimal(5, 2)

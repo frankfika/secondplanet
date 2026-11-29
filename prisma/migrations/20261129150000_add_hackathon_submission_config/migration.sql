@@ -1,0 +1,1 @@
+ALTER TABLE `hackathons` ADD COLUMN `submission_config` JSON NULL, ADD COLUMN `is_featured` BOOLEAN NOT NULL DEFAULT false, ADD COLUMN `featured_order` INTEGER NOT NULL DEFAULT 0, ADD COLUMN `event_format` VARCHAR(191) NULL;

@@ -1,11 +1,3 @@
-/**
- * RegistrationFlow —— 报名成功后的「邀请好友」区块
- *
- * 关注:
- *   - 成功态渲染专属分享链接(带本人 invite token)与复制按钮
- *   - 「一键可得」: 没有通用链接时自动创建, 且恰好一次
- *   - allowInvitations 关闭时不渲染该区块
- */
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -73,14 +65,14 @@ const REGISTRATION = {
   formSnapshot: [],
 };
 
-function renderFlow(hackathon: HackathonWithDetails) {
+function renderFlow(hackathon: HackathonWithDetails, open = false) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   const ui: ReactNode = (
     <RegistrationFlow
       hackathon={hackathon}
-      open={false}
+      open={open}
       onOpenChange={vi.fn()}
     />
   );
@@ -120,116 +112,74 @@ function renderBlockAndDrawer(hackathon: HackathonWithDetails) {
   );
 }
 
-describe('RegistrationFlow — 报名成功后的邀请好友区块', () => {
-  const writeText = vi.fn();
-
+describe('RegistrationFlow — 报名后状态与分享入口', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     useAuthStore.setState({ user: USER });
-    writeText.mockResolvedValue(undefined);
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText },
-      configurable: true,
-    });
     vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(REGISTRATION as never);
-  });
-
-  it('渲染邀请好友区块并展示带 invite token 的专属分享链接', async () => {
     vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([makeInvitation()]);
-    vi.mocked(hackathonsApi.createInvitation).mockResolvedValue(makeInvitation());
-
-    renderFlow(makeHackathon());
-
-    expect(await screen.findByText('邀请好友')).toBeInTheDocument();
-    const input = (await screen.findByLabelText('专属邀请链接')) as HTMLInputElement;
-    await waitFor(() => expect(input.value).toContain('/hackathons/h1?invite=tok-share-1'));
   });
 
-  it('没有既有链接时自动创建一次专属链接(无需用户点击)', async () => {
-    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([]);
-    vi.mocked(hackathonsApi.createInvitation).mockResolvedValue(
-      makeInvitation({ id: 'inv-auto', token: 'tok-auto-1' }),
-    );
-
+  it('报名状态使用明确文案，取消报名可达，卡片不再重复生成分享链接', async () => {
     renderFlow(makeHackathon());
-
-    await waitFor(() => expect(hackathonsApi.createInvitation).toHaveBeenCalledTimes(1));
-    expect(hackathonsApi.createInvitation).toHaveBeenCalledWith('h1', {});
-
-    const input = screen.getByLabelText('专属邀请链接') as HTMLInputElement;
-    await waitFor(() => expect(input.value).toContain('/hackathons/h1?invite=tok-auto-1'));
-
-    // 「一键可得」回归锁: 不应因为缓存刷新而重复创建
-    await waitFor(() => expect(hackathonsApi.listInvitations).toHaveBeenCalled());
-    expect(hackathonsApi.createInvitation).toHaveBeenCalledTimes(1);
-  });
-
-  it('点击复制把带 token 的完整链接写入剪贴板', async () => {
-    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([makeInvitation()]);
-    vi.mocked(hackathonsApi.createInvitation).mockResolvedValue(makeInvitation());
-
-    renderFlow(makeHackathon());
-
-    const input = (await screen.findByLabelText('专属邀请链接')) as HTMLInputElement;
-    await waitFor(() => expect(input.value).toContain('invite=tok-share-1'));
-
-    fireEvent.click(screen.getByRole('button', { name: '复制' }));
-
-    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/hackathons/h1?invite=tok-share-1'));
-  });
-
-  it('未开启邀请功能(allowInvitations=false)时不渲染邀请好友区块', async () => {
-    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([]);
-    vi.mocked(hackathonsApi.createInvitation).mockResolvedValue(makeInvitation());
-
-    renderFlow(makeHackathon({ allowInvitations: false }));
-
-    await screen.findByText('已拿到入场票');
-    expect(screen.queryByText('邀请好友')).toBeNull();
+    expect(await screen.findByText('报名成功')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '取消报名' })).toBeInTheDocument();
     expect(screen.queryByLabelText('专属邀请链接')).toBeNull();
     expect(hackathonsApi.createInvitation).not.toHaveBeenCalled();
   });
 
-  it('活动已取消时不渲染邀请好友区块', async () => {
-    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([]);
-    vi.mocked(hackathonsApi.createInvitation).mockResolvedValue(makeInvitation());
-
-    renderFlow(makeHackathon({ status: 'cancelled' }));
-
-    await screen.findByText('已拿到入场票');
-    expect(screen.queryByText('邀请好友')).toBeNull();
-    expect(hackathonsApi.createInvitation).not.toHaveBeenCalled();
-  });
-
-  it('抽屉与报名区块同时存在时,「一键可得」只创建一次链接', async () => {
-    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([]);
-    vi.mocked(hackathonsApi.createInvitation).mockResolvedValue(
-      makeInvitation({ id: 'inv-shared', token: 'tok-shared-1' }),
-    );
-
+  it('打开统一邀请抽屉后仍可取得带邀请码的链接', async () => {
     renderBlockAndDrawer(makeHackathon());
-
-    await waitFor(() => expect(hackathonsApi.createInvitation).toHaveBeenCalledTimes(1));
-    expect(hackathonsApi.createInvitation).toHaveBeenCalledWith('h1', {});
-    await waitFor(() => expect(hackathonsApi.createInvitation).toHaveBeenCalledTimes(1));
+    const input = await screen.findByLabelText('邀请链接') as HTMLInputElement;
+    await waitFor(() => expect(input.value).toContain('?invite=tok-share-1'));
   });
 
-  it('链接生成失败时给出错误提示与重试入口', async () => {
-    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([]);
-    vi.mocked(hackathonsApi.createInvitation)
-      .mockRejectedValueOnce(new Error('network error'))
-      .mockResolvedValueOnce(makeInvitation({ id: 'inv-retry', token: 'tok-retry-1' }));
-
+  it('可以展开报名信息并确认取消报名', async () => {
+    vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue({
+      ...REGISTRATION,
+      formSnapshot: [{ id: 'name', label: '姓名', type: 'text', required: true }],
+      answers: { name: 'Alice' },
+    } as never);
     renderFlow(makeHackathon());
-
-    expect(await screen.findByText(/专属邀请链接生成失败/)).toBeInTheDocument();
-    expect(hackathonsApi.createInvitation).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole('button', { name: '重试生成' }));
-
-    const input = screen.getByLabelText('专属邀请链接') as HTMLInputElement;
-    await waitFor(() => expect(input.value).toContain('/hackathons/h1?invite=tok-retry-1'));
-    expect(hackathonsApi.createInvitation).toHaveBeenCalledTimes(2);
+    fireEvent.click(await screen.findByRole('button', { name: '查看报名信息' }));
+    expect(screen.getByText('Alice')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '取消报名' }));
+    expect(await screen.findByText('确认取消报名？')).toBeInTheDocument();
   });
+});
+
+describe('RegistrationFlow — 下一步指引', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    useAuthStore.setState({ user: USER });
+  });
+  it('approved registration does not promise submission when the organizer disabled it', async () => {
+    vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(REGISTRATION as never);
+    renderFlow(makeHackathon({ submissionConfig: { enabled: false, fields: {
+      demoUrl: { enabled: true, required: false }, repoUrl: { enabled: true, required: false },
+      videoUrl: { enabled: true, required: false }, attachments: { enabled: true, required: false },
+    } } }));
+    expect(await screen.findByText('作品提交目前已关闭。已有作品可在下方查看。')).toBeInTheDocument();
+    expect(screen.queryByText(/截止前可随时修改/)).toBeNull();
+  });
+  it('historical pending status does not affect registered participants', async () => {
+    vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue({ ...REGISTRATION, reviewStatus: 'pending' } as never);
+    renderFlow(makeHackathon({ endDate: new Date('2099-01-01') }));
+    expect(await screen.findByText('在下方「参赛作品」查看进度或提交作品。')).toBeInTheDocument();
+  });
+  it('failed status queries show retry instead of an unregistered action', async () => {
+    vi.mocked(hackathonsApi.getMyRegistration).mockRejectedValue(new Error('读取失败'));
+    renderFlow(makeHackathon());
+    expect(await screen.findByText('报名状态加载失败')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '报名参赛' })).toBeNull();
+  });
+});
+
+it('keeps the recommendation form closed for an already registered participant', async () => {
+  vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(REGISTRATION as never);
+  useAuthStore.setState({ user: USER });
+  renderFlow(makeHackathon(), true);
+  expect(await screen.findByText('报名成功')).toBeInTheDocument();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.queryByLabelText(/推荐码（选填）/)).toBeNull();
 });

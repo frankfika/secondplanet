@@ -82,6 +82,7 @@ const studentUser = {
 };
 
 beforeEach(() => {
+  window.sessionStorage.clear();
   vi.clearAllMocks();
   mockNavigate.mockReset();
   post.mockReset();
@@ -160,4 +161,27 @@ describe('SamlCompletePage', () => {
     );
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
   });
+});
+
+it('restores the activity and invitation after enterprise sign-in', async () => {
+  const destination = '/hackathons/h1?invite=tok1&register=1#participation';
+  window.sessionStorage.setItem('secondplanet.oauth-login-from', destination);
+  renderComplete();
+  await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(destination, { replace: true }));
+  expect(window.sessionStorage.getItem('secondplanet.oauth-login-from')).toBeNull();
+});
+
+it('preserves the invitation when returning to login after a failed exchange', async () => {
+  const destination = '/hackathons/h1?invite=tok1&register=1';
+  window.sessionStorage.setItem('secondplanet.oauth-login-from', destination);
+  post.mockRejectedValue(new Error('expired'));
+  renderComplete();
+  expect(await screen.findByRole('link', { name: '返回登录' })).toHaveAttribute('href', '/auth/login?from=' + encodeURIComponent(destination));
+});
+
+it('uses the verified server return path even when browser storage is unavailable', async () => {
+  const destination = '/hackathons/h1?invite=tok1&register=1';
+  post.mockResolvedValue({ data: { accessToken: 'access-1', user: studentUser, returnTo: destination } });
+  renderComplete();
+  await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith(destination, { replace: true }));
 });

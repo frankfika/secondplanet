@@ -1,6 +1,6 @@
 # SecondPlanet Enterprise — 产品功能书
 
-> **版本**：v1.11.0 · 2026-11-28
+> **版本**：v1.12.0 · 2026-11-29
 > **定位**：AI 原生学习与知识探索平台 —— 平台课程 / AI 自建课程 / 学位 / 黑客松 / 实践项目 / 证书 / AI 助教，端到端可上线。
 > **这是什么**：系统性、按产品域的功能清单。每个功能以「功能名 · 面向角色 · 用途 · 功能点 · 业务规则 · 入口」形式描述，供产品、研发、QA、销售、客户查阅。
 > **英文版**：[FEATURES.md](./FEATURES.md) ｜ 中文版：[本文](./FEATURES.zh-CN.md)
@@ -124,9 +124,9 @@
 | 功能 | 角色 | 用途 / 功能点 | 业务规则 | 入口 |
 | --- | --- | --- | --- | --- |
 | **赛程浏览** | 访客 | 2 个 tab：正在报名（upcoming + active）/ 往期活动（judging + finished，对外归一展示为已结束） | 状态机流转 `upcoming→active→judging→finished` / `cancelled` | `/hackathons` |
-| **自定义报名与审核** | 学员 / admin | 站内自定义报名表（`text`/`textarea`/`select`/`multiselect`/`number`/`url`/私有 `file`）、邀请链接与邀请积分奖励 | 审核状态 `pending`/`approved`/`waitlisted`/`rejected`；活动取消时重置为 `pending` | `/hackathons/:id` · `/admin/hackathons` |
-| **个人作品提交** | 学员 | 审核通过后报名截止前直接提交个人作品（标题/描述/demo·repo·video 链接/最多 10 个私有附件） | 超时锁定 | `/hackathons/:id` |
-| **评审与结果** | admin | 后台 7 tab 工作区已含评委(`judges`)与作品评审(`submissions`)，调用评审接口判为 `winner` 即自动签发「黑客松证书」；**公开结果公布 / 排行榜 UI 尚未交付** | 按用户+黑客松幂等发证；获奖者在 `/dashboard/certificates` 查看证书 | `/admin/hackathons` · `POST /api/v1/hackathons/:id/submissions/:submissionId/judge` |
+| **站内报名与微信邀请** | 学员 / admin | 自定义站内表单、微信邀请文案与选填推荐码 | 提交成功即生效；首次归因；有效报名、取消和已发积分可分别核对 | `/hackathons/:id` · `/admin/hackathons/:id/people` |
+| **个人作品提交** | 学员 | 保存草稿或正式提交；按活动要求提供演示、仓库、视频和网盘链接 | 材料必填项在正式提交时校验；评审阶段锁定编辑 | `/hackathons/:id` |
+| **作品评审与获奖证书** | admin | 「活动管理 → 参赛作品」查看材料、记录评分和结果 | 获奖后自动发证，现无公开排行榜和领奖页 | `/admin/hackathons/:id/people?tab=submissions` |
 | **公告 / 赞助商** | admin | 组委会公告与赞助商分级展示 | — | `/api/v1/hackathons` · `/admin/hackathons` |
 
 ---
@@ -328,5 +328,5 @@
 
 ---
 
-**文档版本**：v1.11.0 · 2026-11-28
+**文档版本**：v1.12.0 · 2026-11-29
 **来源**：[README.zh-CN](../README.zh-CN.md) / [README](../README.md) / [用户手册](USER_MANUAL.md) / [管理员手册](ADMIN_MANUAL.md)

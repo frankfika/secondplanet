@@ -13,6 +13,7 @@
  *   - 所有请求走同一个 axios instance (withCredentials: true,401 自动 refresh)
  *   - 401 由 api.ts 的 response interceptor 处理,这里不重复实现
  */
+import { readOAuthLoginFrom, safeLoginReturnTo } from './oauthCallback';
 import { api, refreshSession } from '../api';
 import type {
   AuthAdapter,
@@ -62,6 +63,7 @@ export class LocalAuthAdapter implements AuthAdapter {
     if (input.kind === 'oauth-redirect') {
       const { data } = await api.get<{ authorizationUrl: string }>(
         `/api/v1/auth/${encodeURIComponent(input.provider)}/start`,
+        { params: { returnTo: safeLoginReturnTo(input.returnTo) ?? readOAuthLoginFrom() ?? undefined } },
       );
       window.location.assign(data.authorizationUrl);
       // Navigation normally interrupts this promise; keep a typed fallback for

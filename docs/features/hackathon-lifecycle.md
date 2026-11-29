@@ -1,121 +1,48 @@
 # 黑客松全流程 · Hackathon Lifecycle
 
-> 版本 v1.12.0 · 2026-11-29 · 适用代码：`apps/api/src/modules/hackathons/` · `apps/web/src/features/hackathons/` · `apps/web/src/features/admin/hackathons/`
->
-> 一句话定位：从报名、提交作品到评审发证的一次性活动生命周期。
+> 适用范围：v1.12.0 开发版。目标环境需要部署对应前端、API 和数据库迁移。
 
----
+## 入口与职责
 
-## 1. 定位
-
-黑客松是平台上唯一带「名额竞争」属性的功能域：报名要过审核，作品有提交截止，评审结果决定谁拿证书（作品回归个人制，一人一份作品、一张证书）。
-
-它横跨三张核心表：`hackathons`（活动与状态）、`hackathon_registrations`（报名与审核结论）、`submissions`（作品与评分）。活动编排与评审（后台 7 页签工作区）、学员报名 / 邀请 / 提交（详情页）已在本域闭环，尚缺公开获奖榜单与独立评委前端工作台。
-
-与「通知」域的边界：审核结论、获奖证书都以通知为载体投递，发送方在本域，被投递方在通知域。
-
-## 2. 角色与权限
-
-| 角色 | 可执行动作 | 明确不可执行 |
+| 角色 | 入口 | 可完成的任务 |
 | --- | --- | --- |
-| 游客 | 浏览活动列表 / 详情、公告 | 报名、提交作品 |
-| 学员 | 报名、取消报名、发起/接受邀请、提交与修改草稿/已提交作品 | 评审作品、管理活动、修改已进入评审/出结果的作品 |
-| 管理员 | 活动 CRUD、公告、报名审核、评委/赞助商 CRUD、作品评审与发证 | — |
-| 评委 | 评审作品、管理该活动评委名单（后端按 `judges.userId` 放行） | 前端 `/admin/*` 受 `requireAdmin` 守卫拦截，非 admin 评委暂无独立前端工作台 |
+| 游客 | `/hackathons`、`/hackathons/:id` | 查找活动、阅读规则，进入登录或外部报名 |
+| 参赛者 | `/hackathons/:id`、`/dashboard` | 报名、查状态、取消报名、分享推荐码、管理个人作品 |
+| 管理员 | `/admin/hackathons/:id` | 编辑活动信息、报名表、作品要求、邀请设置 |
+| 管理员 | `/admin/hackathons/:id/people` | 查报名与邀请、导出数据、评审作品 |
 
-## 3. 能力清单
+## 报名与归因
 
-| 能力 | 说明 | 状态 |
-| --- | --- | --- |
-| 活动生命周期 | `upcoming / active / judging / finished / cancelled` 五态（`prisma/schema.prisma:723`） | 已上线 |
-| 自定义报名表 | 字段类型 `text / textarea / select / multiselect / number / url / file`（`apps/api/src/modules/hackathons/hackathons.dto.ts:37`） | 已上线 |
-| 私有文件题 | `file` 类型答案走对象存储核对并盖 `uploadedBy` 章（`apps/api/src/modules/hackathons/hackathons.service.ts:1279`） | 已上线 |
-| 报名审核 | `pending / approved / waitlisted / rejected` 四态 + 通知（`prisma/schema.prisma:736`） | 已上线 |
-| 作品提交 | 标题 + 描述必填，demo / repo / video 链接与最多 10 个附件；展示全部 6 种评审状态徽章并在进入评审/终态后锁定编辑（`apps/api/src/modules/hackathons/hackathons.service.ts`、`apps/web/src/features/hackathons/SubmissionSection.tsx`） | 已上线 |
-| 邀请与邀请奖励 | 邀请链接、定向邮箱邀请、撤销邀请、每邀请 1 人奖励积分（`apps/api/src/modules/hackathons/hackathons.service.ts:1526-1930`、`apps/web/src/features/hackathons/HackathonInviteDrawer.tsx:22`） | 已上线 |
-| 评委管理 | `GET/POST/PATCH/DELETE /api/v1/hackathons/:id/judges` + 后台「评委」tab（`apps/api/src/modules/hackathons/hackathons.controller.ts:429-482`、`apps/web/src/features/admin/hackathons/JudgesSponsorsPanel.tsx:50`） | 已上线 |
-| 评审作品 | `POST /api/v1/hackathons/:id/submissions/:submissionId/judge` + 后台「作品/评审」tab（`apps/api/src/modules/hackathons/hackathons.controller.ts:388`、`apps/web/src/features/admin/hackathons/SubmissionsPanel.tsx:52`） | 已上线（admin 后台可用；非 admin 评委暂无独立前端工作台） |
-| 黑客松证书 | 作品判为 `winner` 时给作品作者本人签发证书，已持证者跳过重复通知（`apps/api/src/modules/hackathons/hackathons.service.ts`） | 已上线 |
+- 站内报名提交成功即生效。参赛资格检查报名是否有效，不读取历史报名审核字段。旧报名审核接口已移除。
+- 报名截止默认使用活动结束时间。已结束、评审中或取消的活动关闭报名。外部报名活动将参赛者引导至外部页面，站内不统计外部报名结果或邀请积分。
+- 开启邀请的站内活动显示可选推荐码。分享链接参数 `invite` 与手填推荐码使用同一个码。登录返回原活动后可继续报名。首次成功报名验证活动归属、有效性和自邀限制，记录唯一邀请归属。
+- 取消及重报保留首次归因。已报名和已签到计入有效报名，已取消单列。已发积分、余额和奖励流水按实际交易记录核对。
 
-## 4. 业务规则
+## 作品与评审
 
-| 规则 | 判定/阈值 | 生效位置 |
-| --- | --- | --- |
-| 对外状态按日期推导 | `now < startDate` → upcoming；`now ≤ endDate` → active；否则 finished | `apps/api/src/modules/hackathons/hackathons.service.ts:141` |
-| judging 被折叠为 finished | 库里的 `judging` 对外一律呈现为 finished（前端徽章同样归一）；后台编辑保留 `judging`（「评审中」） | `apps/api/src/modules/hackathons/hackathons.service.ts:137-138`、`apps/web/src/features/admin/AdminHackathonsPage.tsx:36-40` |
-| 报名闸门 | 外部报名模式 / 已取消 / judging / finished / 超过报名截止 → 403 | `apps/api/src/modules/hackathons/hackathons.service.ts:345-365` |
-| 报名幂等 | 答案与表单快照未变且未取消 → 直接返回既有记录，不覆盖审核结论 | `apps/api/src/modules/hackathons/hackathons.service.ts:385-388` |
-| 取消后重报重置审核 | 状态从 cancelled 恢复或内容变化 → 审核结论重置为 pending | `apps/api/src/modules/hackathons/hackathons.service.ts:398-401` |
-| 取消报名 | 取消时提示已提交作品可能受影响，确认后取消报名；取消后重报重置审核状态 | `apps/api/src/modules/hackathons/hackathons.service.ts` |
-| 审核列表过滤已删 | `listRegistrations` 强制过滤 `deletedAt: null`（含 JSON 搜索路径） | `apps/api/src/modules/hackathons/hackathons.service.ts:530,540` |
-| 审核终态保护 | 已通过 / 已拒绝是终态，改态需显式 `force` | `apps/api/src/modules/hackathons/hackathons.service.ts:579-585` |
-| 审核通知 | 审核后向学员发通知；发送失败只写日志，不回滚审核 | `apps/api/src/modules/hackathons/hackathons.service.ts:606-623` |
-| 表单答案校验 | 未定义字段直接拒；必填项缺失报错；select 必须在 options 内；multiselect 不可重复 | `apps/api/src/modules/hackathons/hackathons.service.ts:1138-1200` |
-| file 题必须先传对象 | 答案 key 必须匹配 `前缀/hackathonId/userId/`，大小与 MIME 与存储一致 | `apps/api/src/modules/uploads/uploads.service.ts:521-543` |
-| 提交窗口 | 报名审核通过后即可提交作品（不受活动开始时间限制）；超过 endDate 或 submissionDeadline → 「提交已截止」 | `apps/api/src/modules/hackathons/hackathons.service.ts:1199-1213` |
-| 参赛者作品状态锁 | 参赛者创建/更新仅允许 `draft` / `submitted`；进入 `under_review` / `winner` / `rejected` 后前后端同步锁定禁止选手修改 | `apps/api/src/modules/hackathons/hackathons.service.ts:799-807,877-882`、`apps/web/src/features/hackathons/SubmissionSection.tsx` |
-| 作品附件上限 | 最多 10 个，key 不可重复，需与对象存储核对 | `apps/api/src/modules/hackathons/hackathons.service.ts:1254-1276` |
-| 非 admin 邀请脱敏 | 非管理员创建/列出/撤销邀请时剥离 `inviteeUser` 与 `inviteeUserId`，不泄露受邀人账号信息 | `apps/api/src/modules/hackathons/hackathons.service.ts:1509-1524,1619` |
-| 邀请 token 邮箱绑定 | 定向邀请仅允许匹配 `inviteeUserId` 或 `inviteeEmail` 的当前登录用户核销；通用分享链接保持可复用并按人落 accepted 记录 | `apps/api/src/modules/hackathons/hackathons.service.ts:1816-1863` |
-| 评审权限 | admin 或该活动的评委（`judges.userId` 命中），拿不到评审人身份一律拒绝 | `apps/api/src/modules/hackathons/hackathons.service.ts:983-999` |
-| 获奖发证与去重通知 | 判为 `winner` 时给作品作者本人签一张「黑客松证书」；已有未撤销证书者跳过重复通知 | `apps/api/src/modules/hackathons/hackathons.service.ts` |
+- 参赛者在详情页创建作品，保存草稿或正式提交。活动可关闭提交、设置截止，并配置演示、仓库、视频和网盘材料的展示及必填。正式提交校验材料，草稿可暂缺这些材料。
+- 新材料使用网盘 HTTP(S) 共享链接与可选提取码。报名题中的私有附件与历史作品附件保留权限校验及下载能力。
+- 作品进入评审或已有评审结果后锁定编辑。后台可评审已正式提交的作品。获奖结果签发个人黑客松证书，当前没有公开排名或领奖页面。
 
-## 5. 用户旅程
+## 常用 API
 
-1. 打开 `/hackathons` → 列表按状态分页（正在报名 / 往期活动）。
-2. 进入 `/hackathons/:id` → 查看详情、公告与报名入口；若开启邀请可在「邀请好友 / 邀请有奖」抽屉生成链接 / 邮箱邀请 / 邀请海报（`apps/web/src/features/hackathons/HackathonDetailPage.tsx`、`apps/web/src/features/hackathons/HackathonInviteDrawer.tsx:22`）。
-3. 填写报名表（含 file 题时先走预签名上传）→ 提交 → 状态变为「待审核」。
-4. 审核通过后即可在详情页「我的作品」区提交作品：填标题 / 描述 / 链接，上传附件后选「提交」（`apps/web/src/features/hackathons/HackathonDetailPage.tsx`、`apps/web/src/features/hackathons/SubmissionSection.tsx`）。
-5. 管理员在 `/admin/hackathons` 的 7 个工作区 tab（基础信息 / 报名表 / 报名审核 / 人员邀请 / 赞助商 / 评委 / 作品评审）完成审核、评委指派、作品打分与 `winner` 发证（`apps/web/src/features/admin/AdminHackathonsPage.tsx:44-52`）。
+下列路径以 `/api/v1/hackathons` 为前缀。接口字段以应用实际契约为准。
 
-失败/降级态：列表加载失败走 `QueryErrorState` 重试（`apps/web/src/features/hackathons/HackathonListPage.tsx:162-163`）；报名截止后提交返回「报名已截止」；未通过审核不能提交作品；重复报名返回既有报名而不是报错；附件上传失败保留已填表单内容。
+| 方法与路径 | 用途 |
+| --- | --- |
+| GET `/`、`/:id` | 活动列表和详情 |
+| POST `/:id/register`、`/:id/cancel` | 报名和取消报名。报名可携带 `inviteToken` |
+| GET `/:id/registrations`、`/:id/registrations/export` | 管理员查看、导出报名名单 |
+| GET `/:id/invitations/statistics` | 管理员按邀请人核对统计和明细 |
+| POST `/:id/invitations` | 登录后生成分享链接 |
+| GET / POST `/:id/submissions` | 读取本人作品、创建作品 |
+| PATCH `/:id/submissions/:submissionId` | 修改现有作品 |
+| GET `/:id/submissions/all` | 管理员查看全部作品 |
+| POST `/:id/submissions/:submissionId/judge` | 有权限的管理员或活动评委记录评审结果 |
 
-## 6. 接口
+## 相关文档
 
-| 方法 | 路径 | 权限 | 说明 |
-| --- | --- | --- | --- |
-| GET | `/api/v1/hackathons` | 公开（可选登录） | 活动列表（对外状态已折叠） |
-| GET | `/api/v1/hackathons/:id` | 公开（可选登录） | 活动详情 |
-| POST / PATCH / DELETE | `/api/v1/hackathons` · `/:id` | admin | 活动 CRUD |
-| POST | `/api/v1/hackathons/:id/register` | 登录 | 报名（可带邀请 token） |
-| POST | `/api/v1/hackathons/:id/cancel` | 登录 | 取消报名 |
-| GET | `/api/v1/hackathons/:id/my-registration` | 登录 | 我的报名状态 |
-| GET | `/api/v1/hackathons/:id/registrations` | admin | 报名审核列表（支持答案 JSON 搜索） |
-| PATCH | `/api/v1/hackathons/:id/registrations/:registrationId/review` | admin | 审核报名 |
-| GET | `/api/v1/hackathons/:id/registrations/:registrationId/attachments/:fieldId` | 本人 / admin | 报名私有附件下载地址 |
-| GET / POST | `/api/v1/hackathons/:id/announcements` | 公开 / admin | 公告列表 / 发布 |
-| GET / POST | `/api/v1/hackathons/:id/submissions` | 登录 | 我的作品 / 创建作品 |
-| GET | `/api/v1/hackathons/:id/submissions/all` | admin | 全部作品 |
-| PATCH | `/api/v1/hackathons/:id/submissions/:submissionId` | 登录 | 更新作品 |
-| POST | `/api/v1/hackathons/:id/submissions/:submissionId/judge` | 该活动评委 / admin | 评审作品（见第 8 节） |
-| GET | `/api/v1/hackathons/:id/submissions/:submissionId/attachments/:index` | 作品相关人 / admin | 作品附件下载地址 |
-| GET / POST / DELETE | `/api/v1/hackathons/:id/invitations` | 登录 | 邀请列表 / 发起 / 撤销 |
-| GET | `/api/v1/hackathons/invitations/mine` · `/invitations/token/:token` | 登录 / 公开 | 我收到的邀请 / 按 token 查看 |
-| GET / POST / PATCH / DELETE | `/api/v1/hackathons/:id/judges` · `/:judgeId` | 该活动评委 / admin | 评委名单 CRUD（含绑定评委 `userId`） |
-
-## 7. 数据模型
-
-| 表 | 关键字段 | 用途 |
-| --- | --- | --- |
-| `hackathons` | `status`、`startDate`、`endDate`、`registerDeadline`、`submissionDeadline`、`registrationMode`、`registrationFields` | 活动主体与时间闸门 |
-| `hackathon_registrations` | `answers` JSON、`formSnapshot`、`reviewStatus`、`reviewNote`、`reviewedAt` | 报名与审核结论 |
-| `submissions` | `title`、`description`、`demoUrl` / `repoUrl` / `videoUrl`、`attachments` JSON、`status`、`scoredBy` | 作品与评审结果 |
-| `judges` | `hackathonId`、`userId`、`name`、`role`（judge / advisor / host） | 评委名单 |
-| `announcements` / `sponsors` | `isPinned`、`tier` | 公告与赞助商 |
-
-## 8. 边界与当前限制
-
-- **`judging` 状态对外不可见**：服务端 `effectiveStatus` 把 `judging` 折叠成 `finished`（`apps/api/src/modules/hackathons/hackathons.service.ts:137-138`），前台徽章也把两者归一为「已结束」（`apps/web/src/features/hackathons/HackathonStatusBadge.tsx:28`）；后台编辑页已恢复保留 `judging` 选项（`apps/web/src/features/admin/AdminHackathonsPage.tsx:36-40`）。
-- **非 admin 评委无独立前端入口**：评委名单 CRUD 与 `SubmissionsPanel` 评审面板已在 `/admin/hackathons/:id` 上线（`apps/web/src/features/admin/hackathons/JudgesSponsorsPanel.tsx:50`、`apps/web/src/features/admin/hackathons/SubmissionsPanel.tsx:52`），但 `/admin/*` 受 `AuthGuard requireAdmin` 拦截，非管理员评委尚无独立前端工作台。
-- **无公开结果公布区与后台公告面板**：详情页没有专门的获奖榜单区块，后台暂无公告发布 tab（`createAnnouncement` 仅有 API 封装，无后台表单调用）。
-- 私有附件下载只有「本人 / admin」（`apps/api/src/modules/uploads/uploads.service.ts`）。
-- 报名审核的通知失败只写日志，学员可能收不到审核结果（`apps/api/src/modules/hackathons/hackathons.service.ts:618-623`）。
-
-> **已收口**：全 6 种作品评审状态徽章展示、进入 `under_review` / `winner` / `rejected` 后的前端编辑锁定（与服务端状态锁对齐）已全部落地。
-
-## 9. 相关文档
-
-- [产品功能总览](../FEATURES.zh-CN.md)
-- [用户手册：黑客松](../USER_MANUAL.md)
-- [后台手册](../ADMIN_MANUAL.md)
-- [术语表](../GLOSSARY.md)
+- [用户手册](../USER_MANUAL.md)
+- [管理员手册](../ADMIN_MANUAL.md)
+- [参赛者旅程](../user-journeys/hackathon-participant.md)
+- [主办方旅程](../user-journeys/admin-hackathon-operations.md)

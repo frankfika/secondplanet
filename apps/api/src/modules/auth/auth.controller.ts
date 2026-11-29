@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Req, Res, Get, Delete, HttpCode, HttpStatus, Param, BadRequestException, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { Controller, Query, Post, Body, Req, Res, Get, Delete, HttpCode, HttpStatus, Param, BadRequestException, UnauthorizedException, UseGuards } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
@@ -76,8 +76,8 @@ export class AuthController {
   }
 
   @Get(':providerId/start')
-  async start(@Param('providerId') providerId: string) {
-    return this.authService.createAuthorization(providerId);
+  async start(@Param('providerId') providerId: string, @Query('returnTo') returnTo?: string) {
+    return this.authService.createAuthorization(providerId, returnTo);
   }
 
   /**
@@ -89,7 +89,7 @@ export class AuthController {
    *   - 也不能指望 Refresh Cookie 跟着走(生产是 SameSite=Strict)。
    *
    * 所以这里只签发一个一次性票据,然后 302 回前端的完成页,由前端用票据在
-   * **同站** XHR 里换回正常的会话。票据本身不是凭据:一次性、2 分钟过期。
+   * **同站** XHR 里换回正常的会话。票据是一次性的会话兑换凭据，2 分钟过期。
    *
    * CSRF 防护靠 `RelayState` —— 它是 `GET /auth/sso.saml/start` 时签出来的
    * state token(带 providerId 与 nonce、10 分钟过期),由 IdP 原样回传。
@@ -118,6 +118,7 @@ export class AuthController {
         accessToken: result.accessToken,
         refreshToken: result.refreshToken,
         userId: result.user.id,
+        ...(result.returnTo ? { returnTo: result.returnTo } : {}),
       });
       res.redirect(`${webBase}/auth/sso/saml/complete?ticket=${encodeURIComponent(ticket)}`);
     } catch {
@@ -143,7 +144,7 @@ export class AuthController {
     }
     const user = await this.authService.getUserForSession(payload.userId);
     this.setRefreshCookie(res, payload.refreshToken);
-    return { accessToken: payload.accessToken, user };
+    return { accessToken: payload.accessToken, user, ...(payload.returnTo ? { returnTo: payload.returnTo } : {}) };
   }
 
   /** 前端站点地址 —— 生产用 PUBLIC_URL,本地回落到 CORS_ORIGIN */
@@ -270,7 +271,7 @@ export class AuthController {
     }
     const result = await this.authService.authenticate(providerId, body);
     this.setRefreshCookie(res, result.refreshToken);
-    return { accessToken: result.accessToken, user: result.user };
+    return { accessToken: result.accessToken, user: result.user, ...(result.returnTo ? { returnTo: result.returnTo } : {}) };
   }
 
   @Post(':providerId/callback')
@@ -283,7 +284,7 @@ export class AuthController {
   ) {
     const result = await this.authService.authenticate(providerId, { ...dto });
     this.setRefreshCookie(res, result.refreshToken);
-    return { accessToken: result.accessToken, user: result.user };
+    return { accessToken: result.accessToken, user: result.user, ...(result.returnTo ? { returnTo: result.returnTo } : {}) };
   }
 
   private refreshCookieOptions() {

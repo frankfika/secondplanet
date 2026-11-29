@@ -19,11 +19,12 @@ export interface ParticipantSubmission extends Omit<Submission, 'attachments'> {
 export interface SubmissionPayload {
   title: string;
   description: string;
-  demoUrl?: string;
-  repoUrl?: string;
-  videoUrl?: string;
+  demoUrl?: string | null;
+  repoUrl?: string | null;
+  videoUrl?: string | null;
+  materialsUrl?: string | null;
+  materialsAccessCode?: string | null;
   status?: 'draft' | 'submitted';
-  attachments?: UploadedFileMeta[];
 }
 
 // Local adapters keep this feature compatible while the shared API contract rolls out.
@@ -71,18 +72,6 @@ export const participantApi = {
     ) => Promise<{ downloadUrl: string }>)(hackathonId, submissionId, index),
 };
 
-export function isApproved(registration?: ParticipantRegistration | null) {
-  if (!registration || registration.status === 'cancelled') return false;
-  return registration.reviewStatus === 'approved';
-}
-
 export function isActiveRegistration(registration?: ParticipantRegistration | null) {
   return !!registration && registration.status !== 'cancelled';
 }
-
-export const REVIEW_LABELS = {
-  pending: '待审核',
-  approved: '已通过',
-  waitlisted: '候补',
-  rejected: '未通过',
-} as const;

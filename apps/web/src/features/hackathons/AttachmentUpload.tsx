@@ -12,7 +12,7 @@ interface PendingUpload {
 
 interface AttachmentUploadProps {
   hackathonId: string;
-  scope: 'hackathon-application-file' | 'submission-attachment';
+  scope: 'hackathon-application-file';
   label: string;
   files: UploadedFileMeta[];
   onUploaded: (file: UploadedFileMeta) => void;

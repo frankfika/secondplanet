@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, TriangleAlert } from 'lucide-react';
 import { AuthShell } from '../../components/auth/AuthShell';
+import { consumeOAuthLoginFrom, readOAuthLoginFrom, safeLoginReturnTo } from '../../lib/auth/oauthCallback';
 import { api } from '../../lib/api';
 import { useAuthStore, type AuthUser } from '../../stores/authStore';
 
 interface SamlCompleteResponse {
+  returnTo?: string | null;
   accessToken: string;
   user: AuthUser;
 }
@@ -24,6 +26,7 @@ export function SamlCompletePage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const started = useRef(false);
+  const [returnTo] = useState(readOAuthLoginFrom);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -40,7 +43,12 @@ export function SamlCompletePage() {
       .post<SamlCompleteResponse>('/api/v1/auth/sso/saml/complete', { ticket })
       .then(({ data }) => {
         useAuthStore.getState().setAuth(data.user, data.accessToken);
-        navigate(data.user.role === 'admin' ? '/admin' : '/', { replace: true });
+        const storedFrom = consumeOAuthLoginFrom();
+        const from = safeLoginReturnTo(data.returnTo) ?? storedFrom;
+        const target = data.user.passwordResetRequired
+          ? '/dashboard/settings/bindings?change-password=required'
+          : from ?? (data.user.role === 'admin' ? '/admin' : '/');
+        navigate(target, { replace: true });
       })
       .catch((err: unknown) => {
         const message = (err as { response?: { data?: { message?: string } } })
@@ -58,7 +66,7 @@ export function SamlCompletePage() {
             <h1 className="mt-4 text-xl font-bold text-neutral-900">企业单点登录失败</h1>
             <p className="mt-2 text-sm text-neutral-600">{error}</p>
             <Link
-              to="/auth/login"
+              to={returnTo ? `/auth/login?from=${encodeURIComponent(returnTo)}` : '/auth/login'}
               className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-brand-700 px-6 py-2.5 text-sm font-semibold text-ink-fg hover:bg-brand-900 transition-colors"
             >
               返回登录

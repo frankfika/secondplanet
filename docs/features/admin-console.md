@@ -37,7 +37,7 @@
 | 讲师管理 | `/admin/instructors` | 讲师 CRUD、专长（expertise）、课程关联 | 已上线 |
 | 学习路径 | `/admin/degrees` | 学位 CRUD、选课编排 | 已上线 |
 | 用户管理 | `/admin/users` | 用户列表 / 详情、改角色、重置密码、发放课程与开通学位（`grant-degree`）、积分流水展示、删除与恢复 | 已上线 |
-| 黑客松管理 | `/admin/hackathons`、`/admin/hackathons/:id` | 建赛（保留 `judging` 态）、报名审核、人员邀请、评委 / 赞助商、作品评审与发证 | 已上线 |
+| 黑客松管理 | `/admin/hackathons`、`/admin/hackathons/:id` | 基础信息与报名表配置、邀请规则、报名名单和统计导出、作品评审与发证 | 已上线 |
 | 企业咨询 | `/admin/enterprise` | 咨询列表、改状态、删除 | 已上线 |
 | 徽章管理 | `/admin/badges` | 徽章 CRUD、发放统计（支持简单规则与嵌套 DSL） | 已上线 |
 | 评价管理 | `/admin/reviews` | 评价列表、管理员删除 | 已上线 |

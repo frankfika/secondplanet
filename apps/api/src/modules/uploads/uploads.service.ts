@@ -57,6 +57,9 @@ export class UploadsService {
     dto: SignUploadDto,
     user: { userId: string; role: string },
   ): Promise<PresignResult & { scope: UploadScope }> {
+    if (dto.scope === 'submission-attachment' || dto.scope === 'submission-video') {
+      throw new BadRequestException('作品材料请填写网盘分享链接或视频地址');
+    }
     const cfg = UPLOAD_SCOPES[dto.scope];
     if (!cfg) {
       throw new BadRequestException(`Unknown upload scope: ${dto.scope}`);
@@ -171,35 +174,10 @@ export class UploadsService {
         if (h.status === 'cancelled') throw new ForbiddenException('该黑客松已取消');
         if (h.status === 'judging') throw new ForbiddenException('该黑客松正在评审中，报名已关闭');
         if (h.status === 'finished') throw new ForbiddenException('该黑客松已结束，报名已关闭');
-        if (h.registerDeadline && new Date() > new Date(h.registerDeadline)) {
+        const deadline = h.registerDeadline ?? h.endDate;
+        if (deadline && Date.now() >= new Date(deadline).getTime()) {
           throw new ForbiddenException('报名已截止');
         }
-        return;
-      }
-      case 'submission-attachment': {
-        const h = await this.prisma.hackathon.findUnique({ where: { id: refId } });
-        if (!h) throw new NotFoundException(`Hackathon ${refId} 不存在`);
-        if (h.status === 'cancelled') throw new ForbiddenException('该黑客松已取消');
-        if (h.status === 'finished') throw new ForbiddenException('该黑客松已结束');
-        const now = new Date();
-        // 参赛与报名分开: 审核通过后即可上传作品附件, 只受截止时间约束
-        const deadline = h.submissionDeadline ?? h.endDate;
-        if (deadline && now > new Date(deadline)) {
-          throw new BadRequestException('提交已截止');
-        }
-        if (!isAdmin) {
-          const registration = await this.prisma.hackathonRegistration.findUnique({
-            where: { hackathonId_userId: { hackathonId: refId, userId: user.userId } },
-          });
-          if (registration?.status === 'cancelled' || registration?.reviewStatus !== 'approved') {
-            throw new ForbiddenException('请先完成报名审核');
-          }
-        }
-        return;
-      }
-      case 'submission-video': {
-        const sub = await this.findOwnedSubmission(refId, user);
-        if (!sub) throw new NotFoundException(`Submission ${refId} 不存在`);
         return;
       }
       case 'user-avatar': {
@@ -227,6 +205,9 @@ export class UploadsService {
     mimeType: string;
     writtenBack: boolean;
   }> {
+    if (dto.scope === 'submission-attachment' || dto.scope === 'submission-video') {
+      throw new BadRequestException('作品材料请填写网盘分享链接或视频地址');
+    }
     const cfg = UPLOAD_SCOPES[dto.scope];
     if (!cfg) {
       throw new BadRequestException(`Unknown upload scope: ${dto.scope}`);
@@ -425,15 +406,6 @@ export class UploadsService {
           });
           return !!r;
         }
-        case 'submission-video': {
-          const owned = await this.findOwnedSubmission(refId, user);
-          if (!owned) return false;
-          const r = await this.prisma.submission.update({
-            where: { id: refId },
-            data: { videoUrl: publicUrl },
-          });
-          return !!r;
-        }
         case 'user-avatar': {
           // user 改自己 / admin 改任何人
           if (!isAdmin && refId !== user.userId) return false;
@@ -547,17 +519,4 @@ export class UploadsService {
     return this.storage.presignDownload(key, 5 * 60);
   }
 
-  private findOwnedSubmission(
-    submissionId: string,
-    user: { userId: string; role: string },
-  ) {
-    return this.prisma.submission.findFirst({
-      where: {
-        id: submissionId,
-        deletedAt: null,
-        ...(user.role === 'admin' ? {} : { userId: user.userId }),
-      },
-      select: { id: true },
-    });
-  }
 }

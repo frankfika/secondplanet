@@ -58,9 +58,9 @@ export class AuthService {
     if (!(await this.isCmsProviderActive(providerId))) {
       throw new UnauthorizedException(`Provider ${providerId} is not enabled`);
     }
-    if (provider.type === 'oauth' || provider.type === 'sso') {
-      this.verifyOAuthState(providerId, credentials.state);
-    }
+    const returnTo = provider.type === 'oauth' || provider.type === 'sso'
+      ? this.verifyOAuthState(providerId, credentials.state)
+      : undefined;
 
     // 1. 让 provider 验证凭据 → 标准化 identity
     const identity = await provider.verify(credentials);
@@ -86,7 +86,8 @@ export class AuthService {
     });
 
     // 4. 签发 tokens
-    return this.generateTokens(user);
+    const tokens = await this.generateTokens(user);
+    return { ...tokens, ...(returnTo ? { returnTo } : {}) };
   }
 
   /**
@@ -309,7 +310,10 @@ export class AuthService {
     });
   }
 
-  async createAuthorization(providerId: string) {
+  async createAuthorization(providerId: string, returnTo?: string) {
+    if (returnTo !== undefined && !this.isSafeReturnTo(returnTo)) {
+      throw new BadRequestException('Invalid login return path');
+    }
     const provider = this.providers.get(providerId);
     if (!provider?.enabled || !provider.createAuthorizationUrl) {
       throw new BadRequestException('OAuth provider is not available');
@@ -318,6 +322,7 @@ export class AuthService {
       {
         purpose: 'oauth-state',
         providerId,
+        ...(returnTo ? { returnTo } : {}),
         nonce: randomBytes(16).toString('hex'),
       },
       { audience: 'oauth', expiresIn: '10m' },
@@ -362,6 +367,13 @@ export class AuthService {
     return { linked: true, providerId };
   }
 
+  private isSafeReturnTo(value: unknown): value is string {
+    return typeof value === 'string' && value.length <= 4096 &&
+      value.startsWith('/') && !value.startsWith('//') &&
+      !/[\\\u0000-\u0020\u007f]/.test(value) &&
+      !/%(?:2f|5c|0[0-9a-f]|1[0-9a-f]|7f)/i.test(value.split(/[?#]/)[0]);
+  }
+
   private verifyOAuthState(providerId: string, state: unknown) {
     if (typeof state !== 'string' || !state) {
       throw new UnauthorizedException('Missing OAuth state');
@@ -370,6 +382,7 @@ export class AuthService {
       const payload = this.jwtService.verify<{
         purpose?: string;
         providerId?: string;
+        returnTo?: unknown;
       }>(state, { audience: 'oauth' });
       if (
         payload.purpose !== 'oauth-state' ||
@@ -377,6 +390,7 @@ export class AuthService {
       ) {
         throw new Error('state mismatch');
       }
+      return this.isSafeReturnTo(payload.returnTo) ? payload.returnTo : undefined;
     } catch {
       throw new UnauthorizedException('Invalid or expired OAuth state');
     }

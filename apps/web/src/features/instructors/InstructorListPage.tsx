@@ -118,10 +118,10 @@ export function InstructorListPage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
-                来自一线的讲师
+                讲师
               </h1>
               <p className="mt-1 text-sm text-neutral-500">
-                不是 PPT 复读机，是正在写代码、正在做产品的人。按专长筛选，找到你下一段学习的引路人。
+                按专长查找讲师，查看教学经历与公开课程。
               </p>
             </div>
 

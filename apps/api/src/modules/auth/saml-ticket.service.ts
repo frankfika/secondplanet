@@ -20,8 +20,9 @@
  *   → 前端用 ticket 调 `POST /auth/sso/saml/complete`(同站 XHR)→ 换回
  *     accessToken + user,并在同站响应里种下 Refresh Cookie
  *
- * ticket 本身不是凭据:它是一次性的、2 分钟过期、存放在 Redis 里。
+ * ticket 是一次性的会话兑换凭据，2 分钟过期，载荷存放在 Redis 里。
  */
+import { randomBytes } from 'crypto';
 import { Injectable } from '@nestjs/common';
 import { RedisService } from '../../common/redis/redis.service';
 
@@ -29,6 +30,7 @@ export interface SamlTicketPayload {
   accessToken: string;
   refreshToken: string;
   userId: string;
+  returnTo?: string;
 }
 
 const TICKET_PREFIX = 'auth:sso:saml:ticket:';
@@ -40,9 +42,7 @@ export class SamlTicketService {
   constructor(private readonly redis: RedisService) {}
 
   async issue(payload: SamlTicketPayload): Promise<string> {
-    const ticket = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random()
-      .toString(36)
-      .slice(2)}`;
+    const ticket = randomBytes(32).toString('base64url');
     await this.redis.getClient().set(
       `${TICKET_PREFIX}${ticket}`,
       JSON.stringify(payload),

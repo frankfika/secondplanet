@@ -127,9 +127,9 @@ describe('MyLearningHomePage', () => {
     expect(await screen.findByRole('heading', { name: 'RAG 黑客松' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Agent 黑客松' })).toBeInTheDocument();
 
-    // 审核状态 + 活动时间
-    expect(screen.getByText('已通过')).toBeInTheDocument();
-    expect(screen.getByText('待审核')).toBeInTheDocument();
+    // 仅展示报名状态和活动时间
+    expect(screen.queryByText('已通过')).not.toBeInTheDocument();
+    expect(screen.queryByText('待审核')).not.toBeInTheDocument();
     expect(screen.getAllByText('活动时间')).toHaveLength(2);
     expect(screen.getAllByText('10月1日 – 10月3日')).toHaveLength(2);
     expect(screen.getAllByText('报名状态：已报名')).toHaveLength(2);
@@ -139,6 +139,24 @@ describe('MyLearningHomePage', () => {
 
     // 课程列表的空态与黑客松区块互不影响
     expect(screen.getByRole('heading', { name: '还没有进行中的学习' })).toBeInTheDocument();
+  });
+
+  it('keeps registration answers collapsed and exposes every answer without navigating away', async () => {
+    mockApiGet();
+    vi.spyOn(aiCoursesApi, 'getLearningHome').mockResolvedValue({ items: [], nextCursor: null });
+    const registration = makeRegistration('1', '创作挑战', 'approved');
+    registration.answers = { team: 'A 队', first: '第一项', second: '第二项', third: '第三项', last: '最后一项完整答案' };
+    vi.spyOn(hackathonsApi, 'getMyRegistrations').mockResolvedValue([registration]);
+    const { container } = renderPage();
+
+    const summary = await screen.findByText('查看完整报名信息（5 项）');
+    const details = summary.closest('details');
+    expect(details).not.toHaveAttribute('open');
+    expect(screen.getByRole('link', { name: /查看活动与报名/ })).toHaveAttribute('href', '/hackathons/h-1');
+    expect(container.querySelector('a summary')).toBeNull();
+    fireEvent.click(summary);
+    expect(details).toHaveAttribute('open');
+    expect(screen.getByText('最后一项完整答案')).toBeVisible();
   });
 
   it('没有报名黑客松时展示空态与「去看看 →」链接', async () => {

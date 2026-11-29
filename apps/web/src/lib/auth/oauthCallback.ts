@@ -71,12 +71,31 @@ export function markOAuthLoginFrom(from: string) {
   }
 }
 
-/** 读取并清除登录前落地的路径; 仅接受 / 开头的同源路径。 */
-export function consumeOAuthLoginFrom(): string | null {
+export function safeLoginReturnTo(from: unknown): string | null {
+  return typeof from === 'string' && from.length <= 4096 &&
+    from.startsWith('/') && !from.startsWith('//') &&
+    !/[\\\u0000-\u0020\u007f]/.test(from) &&
+    !/%(?:2f|5c|0[0-9a-f]|1[0-9a-f]|7f)/i.test(from.split(/[?#]/)[0])
+    ? from
+    : null;
+}
+
+/** Preserve the destination while an authorization error is being retried. */
+export function readOAuthLoginFrom(): string | null {
   try {
     const from = window.sessionStorage.getItem(OAUTH_LOGIN_FROM_KEY);
+    return safeLoginReturnTo(from);
+  } catch {
+    return null;
+  }
+}
+
+/** Read and clear the destination after successful authentication. */
+export function consumeOAuthLoginFrom(): string | null {
+  try {
+    const from = readOAuthLoginFrom();
     window.sessionStorage.removeItem(OAUTH_LOGIN_FROM_KEY);
-    return from && from.startsWith('/') && !from.startsWith('//') ? from : null;
+    return from;
   } catch {
     return null;
   }

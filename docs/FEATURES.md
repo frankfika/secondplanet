@@ -1,6 +1,6 @@
 # SecondPlanet Enterprise — Product Feature Catalog
 
-> **Version**: v1.11.0 · 2026-11-28
+> **Version**: v1.12.0 · 2026-11-29
 > **Positioning**: AI-native learning & knowledge exploration platform — platform courses / AI self-created courses / degrees / hackathons / practice projects / certificates / AI tutor, end-to-end shippable.
 > **What this is**: A systematic, per-domain catalog of capabilities. Each feature is described as `name · audience · purpose · capabilities · business rules · entry points`, for product, engineering, QA, sales and customers.
 > **English**: [FEATURES.md](./FEATURES.md) ｜ 中文版: [FEATURES.zh-CN.md](./FEATURES.zh-CN.md)
@@ -124,9 +124,9 @@
 | Feature | Audience | Purpose / capabilities | Business rules | Entry points |
 | --- | --- | --- | --- | --- |
 | **Event browsing** | visitor | 2 tabs: open (`upcoming` + `active`) / past (`judging` + `finished`, folded to finished) | state machine `upcoming→active→judging→finished` / `cancelled` | `/hackathons` |
-| **Custom registration & review** | student / admin | internal registration with admin-configured custom form (`text`, `textarea`, `select`, `multiselect`, `number`, `url`, private `file`), plus invitations & invite point rewards | review statuses `pending` / `approved` / `waitlisted` / `rejected`; cancelling resets registrations to `pending` | `/hackathons/:id` · `/admin/hackathons` |
-| **Individual submissions** | student | after approval, submit individual projects (title, description, demo/repo/video URLs, up to 10 private attachments) | locked after deadline | `/hackathons/:id` |
-| **Judging & results** | admin | admin 7-tab workspace includes `judges` (`GET/POST/PATCH/DELETE /api/v1/hackathons/:id/judges`) and `submissions` (`POST .../judge`); **no public results-publication / leaderboard UI yet** | judging a submission as `winner` auto-issues a "Hackathon Certificate" (idempotent per user + hackathon); winners see issued certificates in `/dashboard/certificates` | `/admin/hackathons` · `POST /api/v1/hackathons/:id/submissions/:submissionId/judge` |
+| **Registration and WeChat invitations** | student / admin | Custom on-site form, shareable WeChat text and optional referral code | Registration is effective on submission. First successful registration determines attribution | `/hackathons/:id` · `/admin/hackathons/:id/people` |
+| **Project submission** | student | Save a draft or submit organizer-configured demo, repository, video and cloud share links | Required materials are checked on formal submission. Editing locks during judging | `/hackathons/:id` |
+| **Judging & results** | admin | Review submitted work under **Event Management → Submissions**. A winner receives a hackathon certificate in **My Certificates** | Public rankings and prize claims are unavailable | `/admin/hackathons/:id/people?tab=submissions` |
 | **Announcements / sponsors** | admin | committee announcements & sponsor tiers | — | `/api/v1/hackathons` · `/admin/hackathons` |
 
 ---
@@ -328,5 +328,5 @@ All **12** admin console pages (`AdminLayout.tsx` & `router.tsx`; legacy `/admin
 
 ---
 
-**Document version**: v1.11.0 · 2026-11-28
+**Document version**: v1.12.0 · 2026-11-29
 **Sources**: [README](../README.md) / [README.zh-CN](../README.zh-CN.md) / [User Manual](USER_MANUAL.md) / [Admin Manual](ADMIN_MANUAL.md)

@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { HackathonWithDetails } from '@secondplanet/shared-types';
@@ -27,6 +27,8 @@ vi.mock('react-router-dom', async (importOriginal) => {
 vi.mock('../../lib/hackathonsApi', () => ({
   hackathonsApi: {
     getById: vi.fn(),
+    listInvitations: vi.fn(),
+    createInvitation: vi.fn(),
     getAnnouncements: vi.fn(),
     getMyRegistration: vi.fn(),
     getMySubmissions: vi.fn(),
@@ -111,25 +113,25 @@ describe('HackathonDetailPage 参赛区入口', () => {
     expect(screen.queryByRole('heading', { name: '参赛作品' })).toBeNull();
   });
 
-  it('报名待审核时看不到作品入口', async () => {
+  it('旧记录为待审核时仍可提交作品', async () => {
     vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(registration('pending') as never);
 
     renderWithProviders(<HackathonDetailPage />);
 
     await screen.findByRole('heading', { name: '测试黑客松' });
-    expect(screen.queryByRole('heading', { name: '参赛作品' })).toBeNull();
+    expect(await screen.findByRole('heading', { name: '参赛作品' })).toBeInTheDocument();
   });
 
-  it('报名被拒时看不到作品入口', async () => {
+  it('旧记录有拒绝标记但报名有效时可提交作品', async () => {
     vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(registration('rejected') as never);
 
     renderWithProviders(<HackathonDetailPage />);
 
     await screen.findByRole('heading', { name: '测试黑客松' });
-    expect(screen.queryByRole('heading', { name: '参赛作品' })).toBeNull();
+    expect(await screen.findByRole('heading', { name: '参赛作品' })).toBeInTheDocument();
   });
 
-  it('报名通过后出现作品入口', async () => {
+  it('报名成功后出现作品入口', async () => {
     vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(registration('approved') as never);
 
     renderWithProviders(<HackathonDetailPage />);
@@ -137,4 +139,45 @@ describe('HackathonDetailPage 参赛区入口', () => {
     expect(await screen.findByRole('heading', { name: '参赛作品' })).toBeInTheDocument();
     expect(await screen.findByText('还没有参赛作品。')).toBeInTheDocument();
   });
+});
+
+it('does not copy an unattributed URL while the personal invitation is loading', async () => {
+  vi.mocked(hackathonsApi.getById).mockResolvedValue({ ...HACKATHON, allowInvitations: true });
+  vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(null);
+  vi.mocked(hackathonsApi.listInvitations).mockReturnValue(new Promise(() => {}));
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  renderWithProviders(<HackathonDetailPage />);
+  fireEvent.click(await screen.findByRole('button', { name: '分享 / 邀请' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: '复制链接' })).toBeDisabled());
+  expect(writeText).not.toHaveBeenCalled();
+});
+
+it('loads the new account registration when switching users in the same browser session', async () => {
+  vi.mocked(hackathonsApi.getMyRegistration).mockImplementation(async () =>
+    useAuthStore.getState().user?.id === 'visitor'
+      ? { ...registration('approved'), userId: 'visitor' } as never
+      : null,
+  );
+  renderWithProviders(<HackathonDetailPage />);
+  await screen.findByRole('heading', { name: '测试黑客松' });
+  await waitFor(() => expect(hackathonsApi.getMyRegistration).toHaveBeenCalled());
+  expect(screen.queryByRole('heading', { name: '参赛作品' })).toBeNull();
+  act(() => useAuthStore.setState({ user: { ...USER, id: 'visitor' } }));
+  expect(await screen.findByRole('heading', { name: '参赛作品' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '报名参赛' })).toBeNull();
+  act(() => useAuthStore.setState({ user: { ...USER, id: 'another-visitor' } }));
+  await waitFor(() => expect(screen.queryByRole('heading', { name: '参赛作品' })).toBeNull());
+  expect(await screen.findByRole('button', { name: '报名参赛' })).toBeInTheDocument();
+});
+
+it('shows a closed notice instead of an external registration action after the deadline', async () => {
+  vi.mocked(hackathonsApi.getById).mockResolvedValue({
+    ...HACKATHON, registrationMode: 'external', registrationUrl: 'https://external.example.com/signup',
+    registerDeadline: new Date('2020-01-01'),
+  });
+  vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(null);
+  renderWithProviders(<HackathonDetailPage />);
+  expect(await screen.findByText('报名已截止，请留意后续活动安排。')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: '前往外部页面报名' })).toBeNull();
 });

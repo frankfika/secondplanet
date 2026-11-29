@@ -6,12 +6,15 @@ import { api } from '../../lib/api';
 import {
   consumeOAuthLink,
   consumeOAuthLoginFrom,
+  readOAuthLoginFrom,
+  safeLoginReturnTo,
   isOAuthLinkState,
   providerFromOAuthState,
 } from '../../lib/auth/oauthCallback';
 import { useAuthStore, type AuthUser } from '../../stores/authStore';
 
 interface OAuthCallbackResponse {
+  returnTo?: string | null;
   accessToken: string;
   user: AuthUser;
 }
@@ -20,6 +23,7 @@ export function OAuthCallbackPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const started = useRef(false);
+  const [returnTo] = useState(readOAuthLoginFrom);
   const [error, setError] = useState<string | null>(null);
   const currentUser = useAuthStore((state) => state.user);
 
@@ -58,7 +62,8 @@ export function OAuthCallbackPage() {
         }
         const loginData = data as OAuthCallbackResponse;
         useAuthStore.getState().setAuth(loginData.user, loginData.accessToken);
-        const from = consumeOAuthLoginFrom();
+        const storedFrom = consumeOAuthLoginFrom();
+        const from = safeLoginReturnTo(loginData.returnTo) ?? storedFrom;
         const target = loginData.user.passwordResetRequired
           ? '/dashboard/settings/bindings?change-password=required'
           : loginData.user.role === 'admin' && !from ? '/admin' : from ?? '/';
@@ -80,7 +85,7 @@ export function OAuthCallbackPage() {
             <h1 className="mt-4 text-xl font-bold text-neutral-900">第三方登录失败</h1>
             <p className="mt-2 text-sm text-neutral-600">{error}</p>
             <Link
-              to={currentUser ? '/dashboard/settings/bindings' : '/auth/login'}
+              to={currentUser ? '/dashboard/settings/bindings' : returnTo ? `/auth/login?from=${encodeURIComponent(returnTo)}` : '/auth/login'}
               className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-brand-700 px-6 py-2.5 text-sm font-semibold text-ink-fg hover:bg-brand-900 transition-colors"
             >
               返回

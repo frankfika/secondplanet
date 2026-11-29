@@ -45,7 +45,7 @@ export interface ProviderInfo {
 /** signIn 入参的 discriminated union */
 export type SignInInput =
   | { kind: 'local'; email: string; password: string }
-  | { kind: 'oauth-redirect'; provider: string };
+  | { kind: 'oauth-redirect'; provider: string; returnTo?: string };
 
 /** 登录/refresh 成功后返回的会话 */
 export interface AuthSession {

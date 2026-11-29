@@ -74,6 +74,13 @@ describe('SamlTicketService', () => {
     await expect(service.redeem(ticket)).resolves.toEqual(payload);
   });
 
+  it('保留活动邀请码并仅允许一次兑换', async () => {
+    const context = { ...payload, returnTo: '/hackathons/h1?invite=abc&register=1' };
+    const ticket = await service.issue(context);
+    await expect(service.redeem(ticket)).resolves.toEqual(context);
+    await expect(service.redeem(ticket)).resolves.toBeNull();
+  });
+
   it('票据是一次性的:第二次兑换返回 null', async () => {
     const ticket = await service.issue(payload);
 

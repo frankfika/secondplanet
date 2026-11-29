@@ -10,7 +10,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { ToastProvider } from '../../components/auth/Toast';
 import { AdminHackathonsPage } from './AdminHackathonsPage';
 
@@ -57,6 +57,11 @@ const HACKATHON = {
   registrationLabel: '',
 };
 
+function BackButton() {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate(-1)}>浏览器后退</button>;
+}
+
 function renderPage() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -65,7 +70,10 @@ function renderPage() {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/admin/hackathons']}>
         <ToastProvider>
-          <AdminHackathonsPage />
+          <BackButton />
+          <Routes>
+            <Route path="/admin/hackathons/:id?" element={<AdminHackathonsPage />} />
+          </Routes>
         </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -137,4 +145,79 @@ describe('AdminHackathonsPage 删除入口', () => {
     expect(await screen.findByText('删除黑客松失败，请稍后重试')).toBeInTheDocument();
     expect(screen.queryByText(/Request failed with status code/)).toBeNull();
   });
+});
+
+
+it('returns to the activity list when navigating back from the editor', async () => {
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: HACKATHON.title }));
+  expect(await screen.findByText('编辑 · AI Agent 黑客松')).toBeInTheDocument();
+  expect(screen.queryByRole('table', { name: '黑客松列表' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: '浏览器后退' }));
+  expect(await screen.findByRole('table', { name: '黑客松列表' })).toBeInTheDocument();
+  expect(screen.queryByText('编辑 · AI Agent 黑客松')).not.toBeInTheDocument();
+});
+
+it('keeps the registration form tab selected after saving its settings', async () => {
+  mockUpdate.mockResolvedValue(HACKATHON);
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: HACKATHON.title }));
+  fireEvent.click(await screen.findByRole('tab', { name: '报名表' }));
+  fireEvent.click(screen.getByRole('button', { name: '保存报名设置' }));
+  await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+  await screen.findByText('黑客松设置已保存');
+  expect(screen.getByRole('tab', { name: '报名表' })).toHaveAttribute('aria-selected', 'true');
+});
+
+it('saves configurable submission materials without overwriting separate invitation settings', async () => {
+  mockUpdate.mockResolvedValue(HACKATHON);
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: HACKATHON.title }));
+  fireEvent.click(await screen.findByRole('tab', { name: '作品设置' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Demo 链接必填' }));
+  fireEvent.click(screen.getByRole('button', { name: '保存作品设置' }));
+  await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+  const payload = mockUpdate.mock.calls[0][1];
+  expect(payload.submissionConfig.fields.demoUrl).toEqual({ enabled: true, required: true });
+  expect(payload.eventFormat).toBeNull();
+  expect(payload.location).toBe(HACKATHON.location);
+  expect(payload.allowInvitations).toBeUndefined();
+  expect(payload.inviteRewardEnabled).toBeUndefined();
+  expect(screen.getByRole('tab', { name: '作品设置' })).toHaveAttribute('aria-selected', 'true');
+});
+
+it('exposes one basic save action and direct registration/work navigation above the form', async () => {
+  mockUpdate.mockResolvedValue(HACKATHON);
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: HACKATHON.title }));
+  expect(screen.getByRole('tablist', { name: '活动配置' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: '查看报名与邀请统计' })).toHaveAttribute('href', '/admin/hackathons/hack-1/people');
+  expect(screen.getByRole('link', { name: '查看参赛作品' })).toHaveAttribute('href', '/admin/hackathons/hack-1/people?tab=submissions');
+  expect(screen.getAllByRole('button', { name: '保存基础信息' })).toHaveLength(1);
+  expect(screen.getByLabelText('报名截止（选填）')).not.toBeRequired();
+  fireEvent.click(screen.getByRole('button', { name: '保存基础信息' }));
+  await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+});
+
+it('preserves newly saved invitation settings when switching tabs and saving again', async () => {
+  const updated = { ...HACKATHON, allowInvitations: true, inviteRewardEnabled: true, inviteRewardPoints: 42, inviteRewardMaxCount: 7, inviteRewardText: '邀请奖励说明' };
+  mockUpdate.mockResolvedValue(updated);
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: HACKATHON.title }));
+  fireEvent.click(screen.getByRole('tab', { name: '邀请设置' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /开启人员邀请功能/ }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /开启邀请激励奖励/ }));
+  fireEvent.change(screen.getByLabelText('每位好友报名成功即时奖励积分'), { target: { value: '42' } });
+  fireEvent.change(screen.getByLabelText(/单人奖励人数上限/), { target: { value: '7' } });
+  fireEvent.click(screen.getByRole('button', { name: '保存邀请设置' }));
+  await screen.findByText('邀请与奖励设置已保存');
+  fireEvent.click(screen.getByRole('tab', { name: '基础信息' }));
+  fireEvent.click(screen.getByRole('tab', { name: '邀请设置' }));
+  expect(screen.getByRole('checkbox', { name: /开启人员邀请功能/ })).toBeChecked();
+  expect(screen.getByRole('checkbox', { name: /开启邀请激励奖励/ })).toBeChecked();
+  expect(screen.getByLabelText('每位好友报名成功即时奖励积分')).toHaveValue(42);
+  expect(screen.getByLabelText(/单人奖励人数上限/)).toHaveValue(7);
+  fireEvent.click(screen.getByRole('button', { name: '保存邀请设置' }));
+  await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(2));
+  expect(mockUpdate.mock.calls[1][1]).toMatchObject({ allowInvitations: true, inviteRewardEnabled: true, inviteRewardPoints: 42, inviteRewardMaxCount: 7 });
 });

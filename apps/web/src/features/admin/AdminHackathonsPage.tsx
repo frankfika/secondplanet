@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { useSearchParams, useParams, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams, useParams, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Edit2, FileText, ListChecks, Plus, Save, Sparkles, Trash2, UserPlus, X } from 'lucide-react';
+import { Archive, FileText, ListChecks, Plus, Save, Trash2, UserPlus, X } from 'lucide-react';
 import type { HackathonChannel, HackathonStatus } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { HackathonStatusBadge } from '../hackathons/HackathonStatusBadge';
@@ -15,7 +15,8 @@ import { useApiMutation } from '../../hooks/useApiMutation';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { QueryErrorState } from '../../components/QueryErrorState';
 import { extractErrorMessage } from '../../lib/apiError';
-import { FileUploadButton } from '../../components/admin/FileUploadButton';
+import { MarkdownEditor } from '../../components/MarkdownEditor';
+import { PosterUploadButton } from './hackathons/PosterUploadButton';
 import { Tabs, TabPanel } from '../../components/ui/Tabs';
 import { useToast } from '../../components/auth/Toast';
 import {
@@ -24,12 +25,10 @@ import {
   AdminPanel,
   AdminSelect,
   ADMIN_CARD_CLASS,
-  ADMIN_INPUT_CLASS,
   ADMIN_ACTION_BUTTON_CLASS,
-  ADMIN_OUTLINE_BUTTON_CLASS,
 } from './components/AdminForm';
 import { RegistrationFormBuilder, validateRegistrationFields } from './hackathons/RegistrationFormBuilder';
-import { RegistrationsPanel } from './hackathons/RegistrationsPanel';
+import { SubmissionSettings, defaultSubmissionConfig } from './hackathons/SubmissionSettings';
 import { InvitationsPanel } from './hackathons/InvitationsPanel';
 import type { AdminHackathon, RegistrationField, RegistrationMode } from './hackathons/types';
 
@@ -43,8 +42,9 @@ const STATUS_LABELS: Record<HackathonStatus, string> = {
 };
 const WORKSPACES = [
   { key: 'basic', label: '基础信息', icon: FileText },
-  { key: 'registration', label: '报名', icon: ListChecks },
-  { key: 'invitations', label: '邀请', icon: UserPlus },
+  { key: 'registration', label: '报名表', icon: ListChecks },
+  { key: 'submission', label: '作品设置', icon: FileText },
+  { key: 'invitations', label: '邀请设置', icon: UserPlus },
 ] as const;
 type Workspace = (typeof WORKSPACES)[number]['key'];
 
@@ -67,10 +67,13 @@ function emptyForm() {
     title: '', tagline: '', description: '', bannerUrl: '', portraitBannerUrl: '',
     status: 'upcoming' as HackathonStatus,
     channel: 'open' as HackathonChannel,
+    eventFormat: 'online' as '' | 'online' | 'offline' | 'hybrid',
+    isFeatured: false, featuredOrder: 0,
     startDate: '', endDate: '', registerDeadline: '', submissionDeadline: '',
     location: '', rules: '', submissionRequirements: '', prizes: '',
     registrationMode: 'internal' as RegistrationMode, registrationFields: [] as RegistrationField[],
     registrationUrl: '', registrationLabel: '',
+    submissionConfig: defaultSubmissionConfig(),
     allowInvitations: false, inviteRewardEnabled: false, inviteRewardPoints: 0,
     inviteRewardText: '', inviteRewardMaxCount: '' as string,
   };
@@ -114,11 +117,10 @@ function PosterSlotEditor({
     <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 space-y-3">
       <div className="text-xs font-bold tracking-tight text-neutral-900">{title}</div>
       <AdminField label={fieldLabel} value={value} onChange={onChange} />
-      <FileUploadButton
+      <PosterUploadButton
         scope={scope}
         refId={refId}
         label={uploadLabel}
-        accept="image/*"
         existingUrl={value}
         onUploaded={onChange}
         onClear={() => onChange('')}
@@ -157,7 +159,7 @@ function PosterSlotEditor({
 export function AdminHackathonsPage() {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const [isCreating, setIsCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [workspace, setWorkspace] = useState<Workspace>('basic');
@@ -174,14 +176,20 @@ export function AdminHackathonsPage() {
   });
 
   useEffect(() => {
+    if (!editId && editingId) {
+      setEditingId(null);
+      setIsCreating(false);
+      setWorkspace('basic');
+      setForm(emptyForm());
+      return;
+    }
     if (editId && hackathons) {
       const hackathon = hackathons.find((item) => item.id === editId);
       // 列表里点「报名人员 / 邀请记录」时 startEdit 已切好页签并写入 editId,
       // 这里只处理直接打开 /admin/hackathons/:id 的深链接, 避免把页签重置回基础信息
       if (hackathon && editingId !== hackathon.id) startEdit(hackathon);
-      setSearchParams({}, { replace: true });
     }
-  }, [editId, hackathons, editingId, setSearchParams]);
+  }, [editId, hackathons, editingId]);
 
   const createMutation = useMutation({
     mutationFn: (payload: ReturnType<typeof buildPayload>) => hackathonsApi.create(payload),
@@ -200,7 +208,7 @@ export function AdminHackathonsPage() {
       queryClient.invalidateQueries({ queryKey: ['admin-hackathons'] });
       queryClient.invalidateQueries({ queryKey: ['hackathons'] });
       queryClient.invalidateQueries({ queryKey: ['hackathon', id] });
-      startEdit(updated);
+      startEdit(updated, workspace);
       showToast('黑客松设置已保存', 'success');
     },
     onError: (error: { response?: { data?: { message?: string } } }) => showToast(error?.response?.data?.message ?? '保存失败', 'error'),
@@ -237,7 +245,7 @@ export function AdminHackathonsPage() {
     setEditingId(hackathon.id);
     setIsCreating(true);
     setWorkspace(tab);
-    navigate(`/admin/hackathons/${hackathon.id}`);
+    if (routeParams.id !== hackathon.id) navigate(`/admin/hackathons/${hackathon.id}`);
     setForm({
       title: hackathon.title,
       tagline: hackathon.tagline || '',
@@ -246,6 +254,9 @@ export function AdminHackathonsPage() {
       portraitBannerUrl: hackathon.portraitBannerUrl || '',
       status: hackathon.status,
       channel: hackathon.channel ?? 'open',
+      eventFormat: hackathon.eventFormat ?? '',
+      isFeatured: Boolean(hackathon.isFeatured),
+      featuredOrder: hackathon.featuredOrder ?? 0,
       startDate: toDateTimeLocal(hackathon.startDate),
       endDate: toDateTimeLocal(hackathon.endDate),
       registerDeadline: toDateTimeLocal(hackathon.registerDeadline),
@@ -253,6 +264,7 @@ export function AdminHackathonsPage() {
       location: hackathon.location || '',
       rules: hackathon.rules || '',
       submissionRequirements: hackathon.submissionRequirements || '',
+      submissionConfig: hackathon.submissionConfig ?? defaultSubmissionConfig(),
       prizes: hackathon.prizes || '',
       registrationMode: hackathon.registrationMode ?? (hackathon.registrationUrl ? 'external' : 'internal'),
       registrationFields: (hackathon.registrationFields ?? []).map((field) => ({ ...field, options: field.options ? [...field.options] : undefined })),
@@ -279,6 +291,7 @@ export function AdminHackathonsPage() {
     const maxCountRaw = form.inviteRewardMaxCount.trim();
     return {
       ...form,
+      eventFormat: form.eventFormat || null,
       tagline: form.tagline.trim() || null,
       portraitBannerUrl: form.portraitBannerUrl.trim() || null,
       startDate: toISOString(form.startDate)!,
@@ -290,6 +303,13 @@ export function AdminHackathonsPage() {
       inviteRewardPoints: Number(form.inviteRewardPoints) || 0,
       inviteRewardText: form.inviteRewardText.trim() || null,
       inviteRewardMaxCount: maxCountRaw ? Number(maxCountRaw) || 0 : null,
+      ...(editingId ? {
+        allowInvitations: undefined,
+        inviteRewardEnabled: undefined,
+        inviteRewardPoints: undefined,
+        inviteRewardText: undefined,
+        inviteRewardMaxCount: undefined,
+      } : {}),
     };
   }
 
@@ -343,21 +363,30 @@ export function AdminHackathonsPage() {
             className={ADMIN_ACTION_BUTTON_CLASS}
           >
             {isCreating ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-            {isCreating ? '关闭编辑器' : '新增黑客松'}
+            {isCreating ? '返回活动列表' : '新增黑客松'}
           </button>
         }
       />
 
       {isCreating && (
-        <section className={`${ADMIN_CARD_CLASS} overflow-hidden mb-8`}>
-          <div className="px-5 md:px-6 pt-5">
-            <div className="text-sm font-semibold text-neutral-900 mb-3">
-              {editingId ? `编辑 · ${form.title}` : '新增黑客松'}
+        <section className={`${ADMIN_CARD_CLASS} mb-8`}>
+          <div className="sticky top-16 z-10 rounded-t-2xl bg-neutral-0 px-5 pt-4 md:px-6 border-b border-neutral-200">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-neutral-900 line-clamp-2">{editingId ? `编辑 · ${form.title}` : '新增黑客松'}</div>
+                {editingId ? (
+                  <div className="mt-2 flex flex-wrap gap-3 text-xs font-medium text-brand-700">
+                    <Link to={`/admin/hackathons/${editingId}/people`} className="hover:underline">查看报名与邀请统计</Link>
+                    <Link to={`/admin/hackathons/${editingId}/people?tab=submissions`} className="hover:underline">查看参赛作品</Link>
+                  </div>
+                ) : <p className="mt-1 text-xs text-neutral-500">先填写活动信息并创建，再配置报名、作品和邀请规则。</p>}
+              </div>
+              {workspace === 'basic' && <button type="submit" form="hackathon-basic-form" disabled={saving} className={ADMIN_ACTION_BUTTON_CLASS}><Save className="h-4 w-4" />{saving ? '保存中…' : editingId ? '保存基础信息' : '创建黑客松'}</button>}
             </div>
             <Tabs
               value={workspace}
               onChange={(key) => setWorkspace(key as Workspace)}
-              ariaLabel="黑客松工作区"
+              ariaLabel="活动配置"
               idPrefix="admin-hackathon"
               items={WORKSPACES.map((item) => ({ ...item, disabled: !editingId && item.key === 'invitations' }))}
               className="flex gap-1 overflow-x-auto border-b border-neutral-200/80"
@@ -366,60 +395,50 @@ export function AdminHackathonsPage() {
           </div>
           <div className="p-5 md:p-6">
             <TabPanel value={workspace} tabKey="basic" idPrefix="admin-hackathon">
-              <form onSubmit={(event: FormEvent) => { event.preventDefault(); handleSave(); }} className="space-y-5">
+              <form id="hackathon-basic-form" onSubmit={(event: FormEvent) => { event.preventDefault(); handleSave(); }} className="space-y-5">
                 <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
                   <AdminField label="标题" value={form.title} onChange={(title) => setForm({ ...form, title })} required />
+                  <AdminSelect label="举办方式" value={form.eventFormat} onChange={(eventFormat) => setForm((current) => ({ ...current, eventFormat: eventFormat as typeof form.eventFormat }))} options={[{ value: '', label: '未设置（沿用地点）' }, { value: 'online', label: '线上' }, { value: 'offline', label: '线下' }, { value: 'hybrid', label: '线上 + 线下' }]} />
                   <AdminField label="地点" value={form.location} onChange={(location) => setForm({ ...form, location })} />
                   <AdminSelect label="流程状态" value={form.status} onChange={(status) => setForm({ ...form, status: status as HackathonStatus })} options={STATUS_OPTIONS.map((status) => ({ value: status, label: STATUS_LABELS[status] }))} />
                   <AdminSelect label="渠道" value={form.channel} onChange={(channel) => setForm({ ...form, channel: channel as HackathonChannel })} options={[{ value: 'open', label: '自由报名' }, { value: 'partner', label: '合作' }]} />
                 </div>
 
-                <div className="rounded-xl border border-brand-300 bg-brand-50/60 p-4 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <label htmlFor="hackathon-tagline-input" className="text-xs font-semibold text-brand-900 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-brand-900" />
-                      一句话超强吸引台词（Hook / Slogan）
-                    </label>
-                    <span className="text-[11px] font-mono font-semibold text-brand-900">
-                      {form.tagline.length} / 120
-                    </span>
-                  </div>
-                  <input
-                    id="hackathon-tagline-input"
-                    type="text"
-                    maxLength={120}
-                    value={form.tagline}
-                    onChange={(event) => setForm((current) => ({ ...current, tagline: event.target.value }))}
-                    placeholder="例如：48 小时写一个能自主调用工具的 AI Agent，把你的想法直接推向生产！"
-                    className={ADMIN_INPUT_CLASS}
-                  />
-                  <div className="rounded-xl bg-neutral-950 text-ink-fg border-l-4 border-l-brand-500 px-4 py-2.5">
-                    <div className="text-[11px] font-semibold text-brand-300 mb-1">
-                      主舞台实时预览
-                    </div>
-                    <p className={`text-sm leading-relaxed ${form.tagline.trim() ? 'text-ink-fg font-medium' : 'text-ink-fg/60'}`}>
-                      {form.tagline.trim() || '在上方输入一句话台词，实时预览首页与活动主舞台的视觉呈现效果'}
-                    </p>
-                  </div>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <AdminField label="开始时间" type="datetime-local" value={form.startDate} onChange={(startDate) => setForm({ ...form, startDate })} required />
+                  <AdminField label="结束时间" type="datetime-local" value={form.endDate} onChange={(endDate) => setForm({ ...form, endDate })} required />
+                  <AdminField label="报名截止（选填）" type="datetime-local" value={form.registerDeadline} onChange={(registerDeadline) => setForm({ ...form, registerDeadline })} />
                 </div>
+                <p className="text-xs text-neutral-500">时间仅活动开始、结束必填。报名截止留空时，报名开放至活动结束；作品截止在「作品设置」中配置。</p>
+                <MarkdownEditor label="活动介绍" value={form.description} onChange={(description) => setForm((current) => ({ ...current, description }))} required disabled={saving} />
+
+                <div className="flex flex-wrap items-center gap-4 rounded-xl border border-neutral-200 p-4">
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <input type="checkbox" checked={form.isFeatured} onChange={(event) => setForm((current) => ({ ...current, isFeatured: event.target.checked }))} />
+                    在首页精选展示
+                  </label>
+                  {form.isFeatured && <AdminField label="精选排序（数字越小越靠前）" type="number" value={String(form.featuredOrder)} onChange={(value) => setForm((current) => ({ ...current, featuredOrder: Math.max(0, Math.trunc(Number(value) || 0)) }))} />}
+                </div>
+                <AdminField label="活动简短介绍" value={form.tagline} onChange={(tagline) => setForm((current) => ({ ...current, tagline: tagline.slice(0, 120) }))} placeholder="用一句话介绍活动，最多 120 字" />
 
                 <div className="rounded-xl border border-neutral-200/80 bg-neutral-0 p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h4 className="text-sm font-semibold text-neutral-900">
-                        双尺寸活动海报配置（横版 16:10 + 竖版 3:4）
+                        活动海报
                       </h4>
                       <p className="text-xs text-neutral-500 mt-0.5">
-                        横版用于桌面卡片与首页焦距，竖版用于详情页主视觉、移动端与二维码邀请海报。
+                        横版用于活动列表，竖版用于活动详情和邀请海报。
                       </p>
                     </div>
                   </div>
                   <div className="grid md:grid-cols-2 gap-4">
                     <PosterSlotEditor
-                      title="横版主海报（16:10 · 桌面卡片与首页焦距）"
+                      title="横版海报（16:10）"
                       fieldLabel="横版海报 URL (16:10)"
                       uploadLabel="上传横版海报"
                       previewAlt="横版活动海报预览"
+                      key={`landscape-${editingId ?? "new"}`}
                       scope="hackathon-banner"
                       refId={editingId ?? undefined}
                       value={form.bannerUrl}
@@ -455,10 +474,11 @@ export function AdminHackathonsPage() {
                       }
                     />
                     <PosterSlotEditor
-                      title="竖版海报（3:4 · 详情页主视觉 / 移动端 / 二维码邀请海报）"
+                      title="竖版海报（3:4）"
                       fieldLabel="竖版海报 URL (3:4)"
                       uploadLabel="上传竖版海报"
                       previewAlt="竖版活动海报预览"
+                      key={`portrait-${editingId ?? "new"}`}
                       scope="hackathon-portrait-banner"
                       refId={editingId ?? undefined}
                       value={form.portraitBannerUrl}
@@ -474,27 +494,38 @@ export function AdminHackathonsPage() {
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-4">
-                  <AdminField label="开始时间" type="datetime-local" value={form.startDate} onChange={(startDate) => setForm({ ...form, startDate })} required />
-                  <AdminField label="结束时间" type="datetime-local" value={form.endDate} onChange={(endDate) => setForm({ ...form, endDate })} required />
-                  <AdminField label="报名截止（留空则活动全程可报名）" type="datetime-local" value={form.registerDeadline} onChange={(registerDeadline) => setForm({ ...form, registerDeadline })} />
-                  <AdminField label="作品提交截止" type="datetime-local" value={form.submissionDeadline} onChange={(submissionDeadline) => setForm({ ...form, submissionDeadline })} />
-                </div>
-                <AdminField label="活动介绍" value={form.description} onChange={(description) => setForm({ ...form, description })} multiline required />
                 <AdminField label="比赛规则" value={form.rules} onChange={(rules) => setForm({ ...form, rules })} multiline />
-                <AdminField label="提交要求（逐行填写）" value={form.submissionRequirements} onChange={(submissionRequirements) => setForm({ ...form, submissionRequirements })} multiline placeholder="作品 Demo 链接\n代码仓库链接\n3 分钟以内演示视频" />
                 <AdminField label="奖项说明" value={form.prizes} onChange={(prizes) => setForm({ ...form, prizes })} multiline placeholder={"描述获奖权益与激励内容，例如：\n最佳工程奖：云端算力额度、官方专访与首页推荐\n优秀入围项目：官方电子证书与社区纪念周边"} />
-                <div className="flex gap-2 pt-2"><button type="submit" disabled={saving} className={ADMIN_ACTION_BUTTON_CLASS}><Save className="w-4 h-4" />{editingId ? '保存基础信息' : '创建黑客松'}</button><button type="button" onClick={resetForm} className={ADMIN_OUTLINE_BUTTON_CLASS}>取消</button></div>
+
               </form>
             </TabPanel>
             <TabPanel value={workspace} tabKey="registration" idPrefix="admin-hackathon">
               <div className="space-y-6">
+                {form.registrationMode === 'internal' && (
+                  <p className="text-sm text-neutral-600">
+                    开启邀请后，报名表会自动提供「推荐码（选填）」。邀请链接中的推荐码会自动带入。
+                  </p>
+                )}
                 <RegistrationFormBuilder mode={form.registrationMode} fields={form.registrationFields} registrationUrl={form.registrationUrl} registrationLabel={form.registrationLabel} saving={saving} onModeChange={(registrationMode) => setForm({ ...form, registrationMode })} onFieldsChange={(registrationFields) => setForm({ ...form, registrationFields })} onUrlChange={(registrationUrl) => setForm({ ...form, registrationUrl })} onLabelChange={(registrationLabel) => setForm({ ...form, registrationLabel })} onSave={handleSave} />
-                {editingId && <RegistrationsPanel hackathonId={editingId} />}
+
               </div>
             </TabPanel>
+            <TabPanel value={workspace} tabKey="submission" idPrefix="admin-hackathon">
+              <SubmissionSettings
+                config={form.submissionConfig}
+                deadline={form.submissionDeadline}
+                requirements={form.submissionRequirements}
+                saving={saving}
+                onConfigChange={(submissionConfig) => setForm((current) => ({ ...current, submissionConfig }))}
+                onDeadlineChange={(submissionDeadline) => setForm((current) => ({ ...current, submissionDeadline }))}
+                onRequirementsChange={(submissionRequirements) => setForm((current) => ({ ...current, submissionRequirements }))}
+                onSave={handleSave}
+              />
+            </TabPanel>
             <TabPanel value={workspace} tabKey="invitations" idPrefix="admin-hackathon">
-              {editingId ? (
+              {editingId && form.registrationMode === 'external' ? (
+                <p className="text-sm text-neutral-600">外部报名无法同步报名结果。使用站内报名后可设置推荐码、邀请统计和积分奖励。</p>
+              ) : editingId ? (
                 <InvitationsPanel
                   hackathonId={editingId}
                   hackathonTitle={form.title}
@@ -505,8 +536,15 @@ export function AdminHackathonsPage() {
                   inviteRewardMaxCount={
                     form.inviteRewardMaxCount.trim() ? Number(form.inviteRewardMaxCount) || 0 : null
                   }
-                  onConfigSaved={() => {
-                    queryClient.invalidateQueries({ queryKey: ['admin-hackathons'] });
+                  onConfigSaved={(updated) => {
+                    setForm((current) => ({
+                      ...current,
+                      allowInvitations: Boolean(updated.allowInvitations),
+                      inviteRewardEnabled: Boolean(updated.inviteRewardEnabled),
+                      inviteRewardPoints: updated.inviteRewardPoints ?? 0,
+                      inviteRewardText: updated.inviteRewardText ?? '',
+                      inviteRewardMaxCount: updated.inviteRewardMaxCount == null ? '' : String(updated.inviteRewardMaxCount),
+                    }));
                   }}
                 />
               ) : (
@@ -517,7 +555,7 @@ export function AdminHackathonsPage() {
         </section>
       )}
 
-      <AdminPanel title={`全部黑客松 (${hackathons?.length ?? 0})`} subtitle="点击标题或「管理」进入单个黑客松：报名表、报名名单、邀请">
+      {!isCreating && <AdminPanel title={`全部黑客松 (${hackathons?.length ?? 0})`} subtitle="点击活动标题编辑配置，或直接查看报名、邀请统计和参赛作品。">
         {isError ? (
           <QueryErrorState
             error={error}
@@ -528,17 +566,15 @@ export function AdminHackathonsPage() {
         ) : isLoading ? <div className="p-12 text-center text-sm text-neutral-500">加载中...</div> : hackathons?.length ? (
           <div role="table" aria-label="黑客松列表" className="overflow-x-auto -mx-5 md:-mx-6 px-5 md:px-6">
             <div role="row" className="min-w-[760px] grid grid-cols-12 gap-4 px-3 py-3 rounded-t-xl bg-neutral-50 border-y border-neutral-200/80 text-xs font-semibold text-neutral-500">
-              <div role="columnheader" className="col-span-1">#</div>
               <div role="columnheader" className="col-span-3">标题</div>
-              <div role="columnheader" className="col-span-1">渠道</div>
+              <div role="columnheader" className="col-span-2">渠道</div>
               <div role="columnheader" className="col-span-2">状态</div>
               <div role="columnheader" className="col-span-2">时间</div>
               <div role="columnheader" className="col-span-2">邀请设置</div>
               <div role="columnheader" className="col-span-1 text-right">操作</div>
             </div>
-            {hackathons.map((hackathon, index) => (
+            {hackathons.map((hackathon) => (
               <div key={hackathon.id} role="row" className="min-w-[760px] grid grid-cols-12 gap-4 px-3 py-4 items-center text-sm border-b border-neutral-100 last:border-b-0 hover:bg-neutral-50/80 transition-colors">
-                <div role="cell" className="col-span-1 text-xs font-medium text-neutral-500 tabular-nums">{String(index + 1).padStart(2, '0')}</div>
                 <div role="cell" title={hackathon.title} className="col-span-3 min-w-0">
                   <button
                     type="button"
@@ -547,44 +583,19 @@ export function AdminHackathonsPage() {
                   >
                     {hackathon.title}
                   </button>
-                  {hackathon.tagline && (
-                    <p className="text-xs text-brand-900 line-clamp-1 mt-0.5">{hackathon.tagline}</p>
-                  )}
-                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                    {[
-                      { ok: isRealCoverImage(hackathon.bannerUrl), yes: '横版✓', no: '横版未配' },
-                      { ok: isRealCoverImage(hackathon.portraitBannerUrl), yes: '竖版✓', no: '竖版未配' },
-                    ].map((badge) => (
-                      <span
-                        key={badge.yes}
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          badge.ok
-                            ? 'bg-success-100 text-success-700'
-                            : 'bg-neutral-100 text-neutral-500'
-                        }`}
-                      >
-                        {badge.ok ? badge.yes : badge.no}
-                      </span>
-                    ))}
-                    {typeof hackathon._count?.registrations === 'number' && (
-                      <span className="inline-flex items-center rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-900">
-                        已报名 {hackathon._count.registrations} 人
-                      </span>
-                    )}
-                  </div>
                   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 text-xs">
-                    <span className="text-neutral-400">管理：</span>
                     {([
-                      ['registration', '报名人员'],
-                      ['invitations', '邀请记录'],
-                    ] as const).map(([tab, label]) => (
+                      ['', '报名人员'],
+                      ['?tab=invitations', '邀请统计'],
+                      ['?tab=submissions', '参赛作品'],
+                    ] as const).map(([query, label]) => (
                       <button
-                        key={tab}
+                        key={label}
                         type="button"
-                        onClick={() => startEdit(hackathon, tab)}
+                        onClick={() => navigate(`/admin/hackathons/${hackathon.id}/people${query}`)}
                         className="font-medium text-brand-700 hover:text-brand-800 hover:underline underline-offset-2"
                       >
-                        {label}
+                        {label}{!query && typeof hackathon._count?.registrations === 'number' && ` (${hackathon._count.registrations})`}
                       </button>
                     ))}
                     <a
@@ -597,7 +608,7 @@ export function AdminHackathonsPage() {
                     </a>
                   </div>
                 </div>
-                <div role="cell" className="col-span-1"><HackathonChannelBadge channel={hackathon.channel} /></div>
+                <div role="cell" className="col-span-2 whitespace-nowrap"><HackathonChannelBadge channel={hackathon.channel} /></div>
                 <div role="cell" className="col-span-2"><HackathonStatusBadge status={hackathon.status} /></div>
                 <div role="cell" className="col-span-2 text-xs text-neutral-600 tabular-nums">{new Date(hackathon.startDate).toLocaleDateString('zh-CN')} - {new Date(hackathon.endDate).toLocaleDateString('zh-CN')}</div>
                 <div role="cell" className="col-span-2">
@@ -610,15 +621,6 @@ export function AdminHackathonsPage() {
                   )}
                 </div>
                 <div role="cell" className="col-span-1 flex justify-end gap-1">
-                  <button
-                    type="button"
-                    onClick={() => startEdit(hackathon)}
-                    className="p-2 min-w-[32px] min-h-[32px] rounded-lg flex items-center justify-center text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
-                    title="管理"
-                    aria-label={`管理 ${hackathon.title}`}
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
                   {hackathon.status !== 'cancelled' && (
                     <button
                       type="button"
@@ -644,7 +646,7 @@ export function AdminHackathonsPage() {
             ))}
           </div>
         ) : <div className="p-16 text-center text-sm text-neutral-500">暂无黑客松</div>}
-      </AdminPanel>
+      </AdminPanel>}
 
       <ConfirmDialog
         open={!!pendingCancel}

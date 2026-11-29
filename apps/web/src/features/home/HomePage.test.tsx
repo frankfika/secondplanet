@@ -105,8 +105,8 @@ describe('HomePage', () => {
   it('展示黑客松与课程两个视觉区分的板块且不显示冗余标签', async () => {
     renderHome();
     expect(await screen.findByRole('heading', { level: 1, name: '黑客松' })).toBeInTheDocument();
-    expect(screen.getByText('LIVE EVENTS')).toBeInTheDocument();
-    expect(screen.getByText('CURRICULUM')).toBeInTheDocument();
+    expect(screen.queryByText('LIVE EVENTS')).toBeNull();
+    expect(screen.queryByText('CURRICULUM')).toBeNull();
     expect(await screen.findByRole('heading', { level: 3, name: 'AI Agent 极客周' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'RAG 系统构建赛' })).toBeInTheDocument();
 
@@ -150,8 +150,8 @@ describe('HomePage', () => {
     renderHome();
     // 等站点设置解析后模块重排完成再断言顺序(LIVE EVENTS 在加载期就会渲染, 不能作为就绪信号)
     await waitFor(() => {
-      const curriculum = screen.getByText('CURRICULUM');
-      const live = screen.getByText('LIVE EVENTS');
+      const curriculum = screen.getByRole('heading', { name: '课程' });
+      const live = screen.getByRole('heading', { name: '黑客松' });
       expect(
         curriculum.compareDocumentPosition(live) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
@@ -180,4 +180,44 @@ describe('HomePage', () => {
       '/hackathons/h1?tab=participation',
     );
   });
+  it('报名截止的活动提供详情入口，开放报名活动优先', async () => {
+    vi.mocked(hackathonsApi.getAll).mockImplementation(async (params?: { status?: string }) => {
+      if (params?.status === 'active') return [{
+        ...HACKATHON_ACTIVE,
+        registerDeadline: new Date(Date.now() - 1000).toISOString(),
+      }] as never;
+      if (params?.status === 'upcoming') return [HACKATHON_UPCOMING] as never;
+      return [] as never;
+    });
+    renderHome();
+    const registerLink = await screen.findByRole('link', { name: '立即报名' });
+    expect(registerLink).toHaveAttribute('href', '/hackathons/h2?register=1');
+    expect(await screen.findByRole('link', { name: '查看活动' })).toHaveAttribute('href', '/hackathons/h1');
+    expect(screen.getByText('报名已截止')).toBeInTheDocument();
+    expect(screen.queryByText(/距截止|仅剩/)).toBeNull();
+  });
+
+  it('已签到用户继续查看自己的报名，并可进入个人学习页', async () => {
+    useAuthStore.setState({ user: { id: 'u1', name: '张同学', email: 'a@test.com', role: 'student' } as never });
+    vi.mocked(hackathonsApi.getAll).mockImplementation(async (params?: { status?: string }) =>
+      params?.status === 'active' ? [{ ...HACKATHON_ACTIVE, myRegistration: { status: 'checked_in' } }] as never : [] as never);
+    renderHome();
+    expect(await screen.findByRole('link', { name: '已报名 · 查看详情' })).toHaveAttribute('href', '/hackathons/h1?tab=participation');
+    expect(screen.getByRole('link', { name: '我的学习与报名' })).toHaveAttribute('href', '/dashboard');
+  });
+
+  it('按后台精选排序展示多个活动，保留全部活动入口', async () => {
+    vi.mocked(hackathonsApi.getAll).mockImplementation(async (params?: { status?: string }) => {
+      if (params?.status === 'active') return [{ ...HACKATHON_ACTIVE, isFeatured: true, featuredOrder: 20, eventFormat: 'hybrid', location: '上海' }] as never;
+      if (params?.status === 'upcoming') return [{ ...HACKATHON_UPCOMING, isFeatured: true, featuredOrder: 5 }] as never;
+      return [] as never;
+    });
+    renderHome();
+    await screen.findByRole('heading', { name: HACKATHON_UPCOMING.title });
+    const eventHeadings = screen.getAllByRole('heading', { level: 3 }).filter((element) => element.textContent?.includes('极客周') || element.textContent?.includes('构建赛'));
+    expect(eventHeadings.map((element) => element.textContent)).toEqual([HACKATHON_UPCOMING.title, HACKATHON_ACTIVE.title]);
+    expect(screen.getByRole('link', { name: '全部活动' })).toHaveAttribute('href', '/hackathons');
+    expect(screen.getByText(/线上 \+ 线下 · 上海/)).toBeInTheDocument();
+  });
+
 });

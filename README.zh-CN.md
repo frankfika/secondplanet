@@ -14,21 +14,9 @@
 | 许可证 | 专有授权，保留所有权利，见 [LICENSE](./LICENSE) |
 | 治理 | [产品策略](./docs/PRODUCT_STRATEGY.md) · [贡献指南](./CONTRIBUTING.md) · [安全策略](./SECURITY.md) · [商标声明](./TRADEMARKS.md) |
 
-| 指标 | 数字 |
-| --- | --- |
-| 当前版本 | **v1.11.0** |
-| NestJS API 单元测试（`@secondplanet/api`） | **84 suites / 771 tests 通过**（1 suite / 9 tests 跳过） |
-| Web 单元测试（`@secondplanet/web`） | **70 files / 392 tests 通过**（1 file / 9 tests 跳过） |
-| Playwright E2E（`pnpm e2e`） | **46 passed / 0 failed / 6 skipped** |
-| Deploy 校验测试（`deploy/*.test.mjs`） | **17/17 通过** |
-| Go API 检查（`pnpm check:go`） | **通过**（`go vet`、`go build ./...`、10 个测试包 ok） |
-| Lint、TypeScript、Design Tokens 与生产构建 | **通过**（0 ESLint 错误/警告、0 `tsc` 错误、0 token 残留） |
-| 文档链接体检（`pnpm docs:check`） | **151 篇 Markdown / 0 失效链接** |
-| API modules | **37 个域目录**（见 §4 完整映射） |
-| Prisma schema | **70 models** / **145** 索引与唯一约束（`@@index` 124 + `@@unique` 21）/ **30** MySQL 真库验证迁移 |
-| Go API | **已冻结**：迁移停在 Phase 3，从未接生产流量；但 `go build ./...` 仍在生产发布门禁链上，删除该目录会直接阻断镜像发布 |
+当前仓库为 **v1.12.0 开发版本**，最新 Git 发布标签为 **v1.11.0**。以下黑客松流程以当前代码为准，目标环境需同时更新前端、API 并执行数据库迁移。实际线上能力以环境部署版本为准。
 
-> 门禁数字由 CI 自动核对，当前值见最新一次 CI 运行。
+运行 `pnpm docs:check` 检查文档链接，开发、测试和部署命令见本文对应章节。
 
 > **AI 自建课程（v1.7.0 起）**：用户可以从一个问题、关键词、主题或一本书创建自己的私人课程，先编辑课程蓝图，再生成结构化讲义、理解测评、不同解释版本，并由课程级 AI Tutor 持续辅助学习。生产环境默认关闭，必须完成真实 Provider staging 门禁后再开启。
 
@@ -38,7 +26,7 @@
 
 | 文档 | 覆盖范围 |
 | --- | --- |
-| [**产品说明书（`PRODUCT_MANUAL.md`）**](./docs/PRODUCT_MANUAL.md) | 面向产品、研发、QA、售前与客户的完整 `v1.11.0` 平台说明书（定位、角色权限、10 大功能域、旅程闭环、安全与成本保障、部署架构及边界） |
+| [**产品说明书（`PRODUCT_MANUAL.md`）**](./docs/PRODUCT_MANUAL.md) | 面向产品、研发、QA、售前与客户的完整平台说明书（定位、角色权限、10 大功能域、旅程闭环、安全与成本保障、部署架构及边界） |
 | [**功能域产品规格（`docs/features/`）**](./docs/features/README.md) | 10 篇按产品域拆分的规格文档（身份与登录、学习工作台、学位与访问、黑客松全流程、订单与支付、AI 自建课程、AI 运维、上传与导入、管理后台、白标与 CMS） |
 | [**端到端用户旅程（`docs/user-journeys/`）**](./docs/user-journeys/README.md) | 10 篇按角色拆分的用户旅程（游客、学员、参赛者、讲师、管理员、企业采购），每篇末尾附真实断点与缺口追踪 |
 | [**产品功能书（中文）**](./docs/FEATURES.zh-CN.md) · [**Product Feature Catalog (EN)**](./docs/FEATURES.md) | 全站能力一句话总览（功能名 / 角色 / 用途 / 功能点 / 业务规则 / 入口） |
@@ -74,8 +62,8 @@
 - AI 助教的引用是 `src` 标签 `TYPE:ID:TITLE:URL`(course / degree / hackathon / site / lesson),指向来源页面,不带视频时间戳 —— 时间戳(`positionSec`)只属于笔记
 - 跨刷新与登录态恢复上次课时与阅读位置
 - 浏览已发布课程、学位、讲师与黑客松(站内报名或外部链接,按活动配置)
-- 用管理员配置的自定义表单报名黑客松(文本 / 多行 / 下拉 / 多选 / 数字 / URL / 私有文件上传),页内跟踪审核状态(待审 / 通过 / 候补 / 拒绝)
-- 通过后截止前提交作品与私有附件,跟踪作品评审状态与分数
+- 在活动详情填写站内报名表，提交成功即为「已报名」。开启邀请的活动支持选填推荐码，邀请链接会自动带入。
+- 在「我的学习 → 我的黑客松」查看状态。在活动详情的「参赛作品」里保存草稿或正式提交，按活动要求提供演示、仓库、视频和网盘分享链接。
 - 免费 / 付费 / 公益三类课程都可见,不静默隐藏某一类
 - 报名免费内容并跟踪课时完成
 - 完成全部课时后拿课程证书;完成学位下全部课程后拿学位证书
@@ -87,7 +75,7 @@
 
 - 独立控制个人课程可用性与平台 AI 预算,查看队列 / Provider / 成本指标,处理告警,带审计地重放符合条件的 DLQ 任务
 - 通过 12 个后台管理页面管理课程、模块、课时、学位、讲师、用户、徽章、黑客松、企业咨询、评价、AI 配置（5 页签 `/admin/ai`）与系统设置（13 页签白标 CMS `/admin/settings`）
-- 端到端运营黑客松:保留旧的外部链接活动,或用自定义表单开站内报名;审核报名(通过 / 候补 / 拒绝,带备注与审计);在 7 页签工作区管理赞助商、评委(`judges`)与作品评审(`submissions`,调用 `POST /api/v1/hackathons/:id/submissions/:submissionId/judge` 记录分数、写审计并对 `winner` 作品自动签发黑客松证书);公开结果公布与排名页尚无入口(获奖者在 `/dashboard/certificates` 查看证书)。报名与作品附件放在非公开的私有桶,用预签名 + 访问校验下载
+- 在活动编辑页配置精选排序、举办方式、海报、报名表、作品材料和邀请积分。进入「活动管理」查看报名名单、导出邀请统计、查看和评审作品。获奖者在「我的证书」查看黑客松证书。
 - 用 16 张 CMS 配置表驱动导航、页面文案、枚举、行业、证言、搜索词与页脚内容;CMS 后台写路径收口在显式 DTO→Prisma 字段映射,表里没有的字段丢弃并告警而不是报 500
 - 基于真实存储事件查看审计日志与运营看板
 - 配置邮箱密码（≥12 位，含大小写字母 + 数字 + 特殊符号）与 Google/GitHub OAuth。**SAML 尚未完整交付**:provider 被登录列表过滤掉,`GET /auth/sso.saml/start` 恒 400,当前不能当浏览器登录方式用
@@ -101,7 +89,7 @@
 - 支付永远不作为课程或学位完成的证明
 - 证书撤销后仍可审计;唯一键 `(userId, type, refId)` 意味着撤销的证书仍占着这个位置,重复完成同一内容不会再签发新证书
 - 报名授权走 `EnrollmentGrant` 账本:同一目标可并存 order / degree / direct 多条来源授权,退款只撤销对应来源那一条,不再互相覆盖
-- 黑客松取消后把报名审核状态重置为 `pending`,重报要重新走审核
+- 邀请归因以首次成功报名为准。取消单独统计，已发积分保留，重报不会重复发奖。
 - 通知链接只指向真实存在的后台路由
 - 弹窗与抽屉具备可访问名称、Esc 关闭、焦点陷阱与焦点还原
 - 生产请求体大小限制在反向代理层就生效,请求到 API 前已被裁剪
@@ -254,7 +242,7 @@ secondplanet/                              pnpm monorepo（仓库根目录）
 - 订单状态机:`pending → paid → (refunded)`,并发 pay 走 `updateMany + status guard` 原子化
 - 授权账本:报名授权走 `EnrollmentGrant`,唯一键 `eg_user_target_source_ref_key`(user + 目标 + 来源 + refId)。同一个目标可以同时持有 order / degree / direct 多条来源授权,退款只撤销对应来源那一条,不再互相覆盖
 - 证书唯一:`@@unique([userId, type, refId])` —— 同一 (用户, 类型, 关联对象) 最多一张证书。撤销后不因重复完成课时再生成新证书,撤销语义 =「资格已被使用过」
-- 黑客松取消后重报:活动状态置为 cancelled 时,报名审核状态重置为 `pending` 并清空审核意见与审核人,重报要重新走审核
+- 黑客松取消后重报保留原邀请归因和积分流水。
 - 证书下载:列表页下载的是 `.svg` 文件;详情页的「下载 PDF」走浏览器原生打印对话框,用户自己选「另存为 PDF」
 - 笔记:lesson 级 + 可选 `positionSec`(视频时间点) —— 视频时间戳只属于笔记,AI 助教引用不带时间戳
 - AI 助教引用:`[[src:TYPE:ID:TITLE:URL]]`(TYPE 只能是 course / degree / hackathon / site / lesson),指向来源页面,不含视频秒数
@@ -277,7 +265,7 @@ API 前缀 `/api/v1`,Swagger 在 `/api/docs`。下表覆盖 `apps/api/src/module
 | **notes** | lesson 笔记 CRUD(本人编辑,可选 `positionSec`) | Bearer |
 | **reviews** | 评价 CRUD / helpful 投票去重 | 公开 + Bearer + admin |
 | **orders** | 创建 / 模拟支付 `POST /:id/pay`(开发,生产 503) / 取消 / 模拟退款 `POST /:id/refund`(开发,生产 503) | Bearer |
-| **hackathons** | 赛程 CRUD / 自定义报名表单与审核 / 邀请 / 团队 / 作品提交 / 评委 CRUD / 评审打分 / 公告 / 赞助商 | 公开 + Bearer + admin |
+| **hackathons** | 活动配置 / 站内与外部报名 / 微信邀请与推荐码 / 报名和邀请统计 / 网盘材料提交 / 作品评审 | 公开 + Bearer + admin |
 | **instructors** | 公开讲师墙(`instructors` + `expertises`,仅 published) / 统计 / 专长管理 | 公开 + admin |
 | **badges** | 学员徽章 / 规则 DSL / admin CRUD / 积分排行榜 | 公开 + Bearer + admin |
 | **points** | 积分流水 / 本人积分查询 | Bearer |
@@ -688,7 +676,7 @@ pnpm deploy:validate   # 生产 env 校验
 
 | 文档 | 适用 | 内容 |
 | --- | --- | --- |
-| [产品说明书](./docs/PRODUCT_MANUAL.md) | 全员 / 客户 / 售前 | 完整 `v1.11.0` 平台产品说明书：定位、角色、10 大功能域、旅程与边界 |
+| [产品说明书](./docs/PRODUCT_MANUAL.md) | 全员 / 客户 / 售前 | 完整平台产品说明书：定位、角色、10 大功能域、旅程与边界 |
 | [产品与仓库策略](./docs/PRODUCT_STRATEGY.md) | 全员 | 仓库角色 / 单仓口径 / 许可证边界 / 版本与发布 |
 | [贡献指南](./CONTRIBUTING.md) | 开发者 | 分支、测试、合并约定 |
 | [安全策略](./SECURITY.md) | 开发者 / 报告者 | 漏洞私下披露流程 |

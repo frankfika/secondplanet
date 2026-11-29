@@ -1,0 +1,39 @@
+.home-page {
+  font-family: var(--font-sans);
+}
+
+.home-page a:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+}
+
+.home-stage-title {
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.home-event-title {
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+}
+
+.home-spotlight-poster {
+  aspect-ratio: 16 / 10;
+  border-radius: 0;
+}
+
+@media (min-width: 768px) {
+  .home-spotlight-poster {
+    height: 100%;
+    min-height: 300px;
+    max-height: 380px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page *,
+  .home-page *::before,
+  .home-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

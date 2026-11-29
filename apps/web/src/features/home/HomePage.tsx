@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, BookOpen, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import { Seo } from '../../components/Seo';
 import { Card } from '../../components/ui/Card';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -14,14 +14,15 @@ import {
   CourseCoverArt,
   isRealCoverImage,
   resolveHackathonArtwork,
-  resolveHackathonPortraitArtwork,
 } from './WorkspaceCovers';
-import type { HackathonPosterItem } from '../hackathons/HackathonPosterTicket';
+import { formatHackathonLocation, isHackathonRegistrationOpen, type HackathonPosterItem } from '../hackathons/HackathonPosterTicket';
 import api from '../../lib/api';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { useAuthStore } from '../../stores/authStore';
 import { useSiteSettings, useI18n, pickSite } from '../../lib/cms';
 import { cn } from '../../lib/cn';
+import './HomePage.css';
+import { markdownSummary } from '../../lib/markdownSummary';
 
 interface Course {
   id: string;
@@ -50,16 +51,12 @@ function formatDateRange(start: string | Date, end: string | Date): string {
   return `${s.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })} – ${e.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}`;
 }
 
-function formatCalendarStub(input: string | Date): { month: string; day: string } {
-  const d = new Date(input);
-  return {
-    month: `${d.getMonth() + 1}月`,
-    day: String(d.getDate()).padStart(2, '0'),
-  };
+function hasEventRegistration(hackathon: HackathonPosterItem): boolean {
+  return ['registered', 'checked_in', 'approved'].includes(hackathon.myRegistration?.status ?? '');
 }
 
-function formatCountdownTag(deadline?: string | Date | null, fallbackStart?: string | Date): string | null {
-  const target = deadline ? new Date(deadline) : fallbackStart ? new Date(fallbackStart) : null;
+function formatCountdownTag(deadline?: string | Date | null): string | null {
+  const target = deadline ? new Date(deadline) : null;
   if (!target || Number.isNaN(target.getTime())) return null;
   const diffMs = target.getTime() - Date.now();
   if (diffMs <= 0) return null;
@@ -70,28 +67,28 @@ function formatCountdownTag(deadline?: string | Date | null, fallbackStart?: str
 }
 
 function HackathonEventStatusPill({ hackathon }: { hackathon: HackathonPosterItem }) {
-  const registered = hackathon.myRegistration?.status === 'registered';
+  const registered = hasEventRegistration(hackathon);
   if (registered) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 text-ink-fg px-2.5 py-0.5 text-[11px] font-semibold shadow-sm">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 text-ink-fg dark:text-neutral-950 px-2.5 py-0.5 text-[11px] font-semibold shadow-sm">
         <span className="w-1.5 h-1.5 rounded-full bg-ink-fg/90" aria-hidden="true" />
         已报名
       </span>
     );
   }
-  if (hackathon.status === 'active') {
+  if (isHackathonRegistrationOpen(hackathon)) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 text-ink-fg px-2.5 py-0.5 text-[11px] font-semibold shadow-sm">
-        <span className="w-1.5 h-1.5 rounded-full bg-ink-fg animate-pulse" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 text-ink-fg dark:text-neutral-950 px-2.5 py-0.5 text-[11px] font-semibold shadow-sm">
+        <span className="w-1.5 h-1.5 rounded-full bg-ink-fg motion-safe:animate-pulse" aria-hidden="true" />
         报名中
       </span>
     );
   }
-  if (hackathon.status === 'upcoming') {
+  if (hackathon.status === 'active' || hackathon.status === 'upcoming') {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-info-700 text-ink-fg px-2.5 py-0.5 text-[11px] font-semibold shadow-sm">
-        <span className="w-1.5 h-1.5 rounded-full bg-ink-fg animate-pulse" aria-hidden="true" />
-        即将开赛
+        <span className="w-1.5 h-1.5 rounded-full bg-ink-fg motion-safe:animate-pulse" aria-hidden="true" />
+        报名已截止
       </span>
     );
   }
@@ -123,30 +120,25 @@ function EventPosterImage({
 
   const customBanner = isRealCoverImage(bannerUrl) ? bannerUrl.trim() : null;
   const customPortrait = isRealCoverImage(portraitBannerUrl) ? portraitBannerUrl.trim() : null;
-  const landscapeSrc = !fallback && customBanner ? customBanner : resolveHackathonArtwork(title, seed);
-  const portraitSrc =
-    !fallback && customPortrait
-      ? customPortrait
-      : resolveHackathonPortraitArtwork(title, seed);
+  const source = !fallback && (customBanner || customPortrait)
+    ? customBanner || customPortrait!
+    : resolveHackathonArtwork(title, seed);
 
   return (
-    <picture className="block w-full h-full">
-      <source media="(max-width: 639px)" srcSet={portraitSrc} />
-      <img
-        src={landscapeSrc}
-        alt={title}
-        onError={() => {
-          if (!fallback && (customBanner || customPortrait)) setFallback(true);
-        }}
-        className={className}
-      />
-    </picture>
+    <img
+      src={source}
+      alt={title}
+      onError={() => {
+        if (!fallback && (customBanner || customPortrait)) setFallback(true);
+      }}
+      className={className}
+    />
   );
 }
 
 function SpotlightEventBanner({ hackathon }: { hackathon: HackathonPosterItem }) {
-  const registered = hackathon.myRegistration?.status === 'registered';
-  const isOpen = hackathon.status === 'active' || hackathon.status === 'upcoming';
+  const registered = hasEventRegistration(hackathon);
+  const isOpen = isHackathonRegistrationOpen(hackathon);
   const detailHref = `/hackathons/${hackathon.id}`;
   const ctaHref = registered
     ? `${detailHref}?tab=participation`
@@ -154,60 +146,52 @@ function SpotlightEventBanner({ hackathon }: { hackathon: HackathonPosterItem })
       ? `${detailHref}?register=1`
       : detailHref;
   const registrations = hackathon._count?.registrations ?? 0;
-  const cal = formatCalendarStub(hackathon.startDate);
-  const countdown = isOpen ? formatCountdownTag(hackathon.registerDeadline, hackathon.startDate) : null;
+  const countdown = isOpen ? formatCountdownTag(hackathon.registerDeadline) : null;
   const metaParts = [
     formatDateRange(hackathon.startDate, hackathon.endDate),
-    hackathon.location || '线上',
+    formatHackathonLocation(hackathon),
     registrations > 0 ? `${registrations} 人已加入` : null,
   ].filter(Boolean);
 
   return (
-    <article className="group rounded-3xl bg-neutral-950 text-ink-fg border border-neutral-800 overflow-hidden grid grid-cols-1 md:grid-cols-12 shadow-lg">
+    <article className="home-spotlight group overflow-hidden rounded-xl border border-neutral-200 bg-neutral-0 grid grid-cols-1 md:grid-cols-12">
       <Link
         to={detailHref}
-        className="md:col-span-6 relative w-full h-52 sm:h-60 md:h-auto md:min-h-[280px] bg-neutral-900 overflow-hidden block"
+        className="home-spotlight-poster md:col-span-6 relative w-full bg-neutral-950 overflow-hidden block"
       >
         <EventPosterImage
           title={hackathon.title}
           bannerUrl={hackathon.bannerUrl}
           portraitBannerUrl={hackathon.portraitBannerUrl}
           seed={0}
-          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          className="home-poster w-full h-full object-contain motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:scale-[1.02]"
         />
-        <div className="absolute left-3.5 top-3.5 rounded-xl bg-neutral-0/95 backdrop-blur-sm px-2.5 py-1.5 text-center shadow-md">
-          <div className="text-[10px] font-bold text-brand-700 leading-none">{cal.month}</div>
-          <div className="text-base font-extrabold font-mono text-neutral-900 leading-tight mt-0.5">{cal.day}</div>
-        </div>
         <div className="absolute right-3.5 top-3.5">
           <HackathonEventStatusPill hackathon={hackathon} />
         </div>
       </Link>
 
-      <div className="md:col-span-6 p-6 sm:p-8 flex flex-col justify-between gap-6">
+      <div className="home-spotlight-copy md:col-span-6 p-6 sm:p-8 lg:p-10 flex flex-col justify-center gap-6">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             {countdown && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-700 text-ink-fg px-2.5 py-0.5 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-700 text-ink-fg dark:text-neutral-950 px-2.5 py-0.5 text-[11px] font-semibold">
                 {countdown}
               </span>
             )}
-            <p className="text-xs font-medium text-ink-fg/75 tabular-nums">{metaParts.join(' · ')}</p>
+            <p className="text-sm font-medium text-neutral-600 tabular-nums">{metaParts.join(' · ')}</p>
           </div>
           <Link to={detailHref} className="block mt-3">
-            <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink-fg group-hover:text-brand-300 transition-colors leading-snug">
+            <h3 className="home-event-title font-bold tracking-tight text-neutral-900 group-hover:text-brand-700 transition-colors leading-snug">
               {hackathon.title}
             </h3>
           </Link>
           {hackathon.tagline?.trim() && (
-            <p className="mt-3 rounded-xl border border-brand-500/30 border-l-4 border-l-brand-500 bg-neutral-900 px-4 py-2.5 text-sm sm:text-base font-bold text-ink-fg leading-snug flex items-start gap-2">
-              <Sparkles className="w-4 h-4 text-brand-300 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>「{hackathon.tagline.trim()}」</span>
-            </p>
+            <p className="mt-3 text-sm sm:text-base text-neutral-700 leading-relaxed">{hackathon.tagline.trim()}</p>
           )}
           {hackathon.description && (
-            <p className="mt-2.5 text-sm text-ink-fg/75 line-clamp-2 leading-relaxed">
-              {hackathon.description}
+            <p className="mt-4 text-base text-neutral-600 line-clamp-3 leading-relaxed">
+              {markdownSummary(hackathon.description)}
             </p>
           )}
         </div>
@@ -216,23 +200,18 @@ function SpotlightEventBanner({ hackathon }: { hackathon: HackathonPosterItem })
           <Link
             to={ctaHref}
             className={cn(
-              'inline-flex w-full sm:w-auto sm:min-w-[176px] h-11 items-center justify-center gap-1.5 rounded-full px-6 text-sm font-semibold transition-colors',
+              'home-primary-action inline-flex w-full sm:w-auto sm:min-w-[176px] h-12 items-center justify-center gap-2 rounded-lg px-6 text-base font-semibold transition-colors',
               registered
                 ? 'bg-brand-50 text-brand-700 hover:bg-brand-100'
                 : isOpen
-                  ? 'bg-brand-700 text-ink-fg hover:bg-brand-500'
-                  : 'bg-neutral-800 text-ink-fg hover:bg-neutral-700',
+                  ? 'bg-brand-700 text-ink-fg dark:text-neutral-950 hover:bg-brand-500'
+                  : 'bg-neutral-800 text-neutral-0 hover:bg-neutral-700',
             )}
           >
-            <span>{registered ? '已报名 · 查看详情' : isOpen ? '立即报名' : '查看回顾'}</span>
+            <span>{registered ? '已报名 · 查看详情' : isOpen ? '立即报名' : '查看活动'}</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
-          <Link
-            to={detailHref}
-            className="inline-flex items-center px-2 py-1 text-xs font-medium text-ink-fg/75 hover:text-ink-fg transition-colors"
-          >
-            活动详情 →
-          </Link>
+
         </div>
       </div>
     </article>
@@ -240,59 +219,50 @@ function SpotlightEventBanner({ hackathon }: { hackathon: HackathonPosterItem })
 }
 
 function SecondaryEventStrip({ hackathon, seed }: { hackathon: HackathonPosterItem; seed: number }) {
-  const registered = hackathon.myRegistration?.status === 'registered';
-  const isOpen = hackathon.status === 'active' || hackathon.status === 'upcoming';
+  const registered = hasEventRegistration(hackathon);
+  const isOpen = isHackathonRegistrationOpen(hackathon);
   const detailHref = `/hackathons/${hackathon.id}`;
   const ctaHref = registered
     ? `${detailHref}?tab=participation`
     : isOpen
       ? `${detailHref}?register=1`
       : detailHref;
-  const cal = formatCalendarStub(hackathon.startDate);
   const metaParts = [
     formatDateRange(hackathon.startDate, hackathon.endDate),
-    hackathon.location || '线上',
+    formatHackathonLocation(hackathon),
   ].filter(Boolean);
 
   return (
     <article
-      className={cn(
-        'group rounded-2xl bg-neutral-0 border border-neutral-200/90 p-3 flex items-center gap-3 shadow-sm hover:border-neutral-300 hover:shadow transition-all',
-        !isOpen && 'hidden lg:flex',
-      )}
+      className="home-secondary group border-t border-neutral-200 py-6 flex items-start gap-4"
     >
-      <div className="w-11 h-14 rounded-xl bg-neutral-950 text-ink-fg flex flex-col items-center justify-center shrink-0">
-        <span className="text-[10px] font-semibold text-brand-300 leading-none">{cal.month}</span>
-        <span className="text-base font-extrabold font-mono leading-tight mt-0.5">{cal.day}</span>
-      </div>
-
       <Link
         to={detailHref}
-        className="w-20 h-16 sm:w-24 sm:h-20 rounded-xl overflow-hidden bg-neutral-100 shrink-0 block"
+        className="w-24 h-24 sm:w-32 sm:h-24 rounded-lg overflow-hidden bg-neutral-950 shrink-0 block"
       >
         <EventPosterImage
           title={hackathon.title}
           bannerUrl={hackathon.bannerUrl}
           portraitBannerUrl={hackathon.portraitBannerUrl}
           seed={seed}
-          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+          className="w-full h-full object-cover motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:scale-[1.03]"
         />
       </Link>
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <HackathonEventStatusPill hackathon={hackathon} />
-          <span className="text-[11px] text-neutral-500 truncate tabular-nums">{metaParts.join(' · ')}</span>
+          <span className="text-xs text-neutral-600 tabular-nums">{metaParts.join(' · ')}</span>
         </div>
 
         <Link to={detailHref} className="block mt-1">
-          <h3 className="text-sm sm:text-base font-bold tracking-tight text-neutral-900 group-hover:text-brand-700 transition-colors truncate">
+          <h3 className="text-base font-semibold tracking-tight text-neutral-900 group-hover:text-brand-700 transition-colors line-clamp-2">
             {hackathon.title}
           </h3>
         </Link>
 
         {hackathon.tagline?.trim() && (
-          <p className="mt-0.5 text-xs font-medium text-brand-700 line-clamp-1">
+          <p className="mt-2 text-sm text-neutral-600 line-clamp-1">
             {hackathon.tagline.trim()}
           </p>
         )}
@@ -301,7 +271,7 @@ function SecondaryEventStrip({ hackathon, seed }: { hackathon: HackathonPosterIt
           <Link
             to={ctaHref}
             className={cn(
-              'inline-flex h-7 items-center justify-center gap-1 rounded-full px-3 text-[11px] font-semibold transition-colors',
+              'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors',
               registered
                 ? 'bg-brand-50 text-brand-700 hover:bg-brand-100'
                 : isOpen
@@ -309,7 +279,7 @@ function SecondaryEventStrip({ hackathon, seed }: { hackathon: HackathonPosterIt
                   : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200',
             )}
           >
-            {registered ? '已报名 · 查看详情' : isOpen ? '立即报名' : '查看回顾'}
+            {registered ? '已报名 · 查看详情' : isOpen ? '立即报名' : '查看活动'}
           </Link>
         </div>
       </div>
@@ -334,22 +304,26 @@ function useHackathonsFeed(userId?: string) {
             new Date(b.registerDeadline ?? b.startDate).getTime(),
         );
       const upcoming = upcomingRaw.filter((h) => h.status === 'upcoming');
-      const open = [...active, ...upcoming];
+      const open = [...active, ...upcoming].sort((a, b) =>
+        Number(isHackathonRegistrationOpen(b)) - Number(isHackathonRegistrationOpen(a)) ||
+        new Date(a.registerDeadline ?? a.startDate).getTime() - new Date(b.registerDeadline ?? b.startDate).getTime(),
+      );
 
       const seen = new Set(open.map((h) => h.id));
-      const combined: HackathonPosterItem[] = [...open];
+      const combined = [...open];
 
-      if (combined.length < 3) {
+      {
         const finishedRaw = await hackathonsApi.getAll({ status: 'finished' });
         for (const h of finishedRaw) {
           if ((h.status === 'finished' || h.status === 'judging') && !seen.has(h.id)) {
             seen.add(h.id);
             combined.push(h);
           }
-          if (combined.length >= 3) break;
         }
       }
-      return combined.slice(0, 3);
+      const featured = combined.filter((item) => item.isFeatured).sort((a, b) => (a.featuredOrder ?? 0) - (b.featuredOrder ?? 0));
+      if (!featured.length) return combined.slice(0, 3);
+      return [...featured, ...combined.filter((item) => !item.isFeatured)].slice(0, Math.max(3, Math.min(featured.length, 5)));
     },
     retry: 1,
     staleTime: 60_000,
@@ -367,22 +341,19 @@ function HackathonsSection() {
   if (!isLoading && !isError && !spotlight) return null;
 
   return (
-    <section className="bg-neutral-0 border-b border-neutral-200/80 pt-6 pb-8 sm:pt-8 sm:pb-10">
+    <section className="home-events bg-neutral-50 pt-8 pb-4 sm:pt-10 sm:pb-6">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between gap-3 mb-5">
+        <div className="flex items-end justify-between gap-4 mb-8">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-700 mb-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse" aria-hidden="true" />
-              <span>LIVE EVENTS</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900">黑客松</h1>
-            <p className="mt-0.5 text-xs sm:text-sm text-neutral-500">限时共创 · 拿票开干</p>
+            <h1 className="home-stage-title font-bold tracking-tight text-neutral-900">黑客松</h1>
+            <p className="mt-2 text-base text-neutral-600">把想法，做成作品。</p>
+
           </div>
           <Link
             to="/hackathons"
-            className="text-sm font-medium text-neutral-600 hover:text-neutral-900 inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+            className="text-neutral-600 hover:text-brand-700 text-sm font-medium inline-flex min-h-11 items-center gap-2 transition-colors whitespace-nowrap"
           >
-            全部 <ArrowRight className="w-4 h-4" />
+            全部活动 <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
@@ -396,12 +367,12 @@ function HackathonsSection() {
             </div>
           </div>
         ) : isError ? (
-          <QueryErrorState error={error} onRetry={() => void refetch()} />
+          <QueryErrorState error={error} onRetry={() => void refetch()} className="!bg-neutral-0" />
         ) : (
           <div>
             <SpotlightEventBanner hackathon={spotlight} />
             {secondary.length > 0 && (
-              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-x-8">
                 {secondary.map((h, idx) => (
                   <SecondaryEventStrip key={h.id} hackathon={h} seed={idx + 1} />
                 ))}
@@ -429,27 +400,23 @@ function CoursesSection() {
   const courses = data ?? [];
 
   return (
-    <section className="bg-neutral-50 pt-9 sm:pt-12 pb-16">
+    <section className="home-courses bg-neutral-50 py-12 sm:py-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-end justify-between gap-3 mb-5">
+        <div className="flex items-end justify-between gap-4 mb-8">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-500 mb-1">
-              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>CURRICULUM</span>
-            </div>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-neutral-900">课程</h2>
-            <p className="mt-0.5 text-xs sm:text-sm text-neutral-500">体系化 AI 工程实战课</p>
+            <p className="mt-2 text-base text-neutral-500">体系化 AI 工程实战课</p>
           </div>
           <Link
             to="/courses"
-            className="text-sm font-medium text-neutral-600 hover:text-neutral-900 inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+            className="text-neutral-600 hover:text-neutral-900 text-sm font-medium inline-flex min-h-11 items-center gap-2 transition-colors whitespace-nowrap"
           >
-            全部 <ArrowRight className="w-4 h-4" />
+            全部课程 <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
             {[0, 1, 2].map((i) => (
               <Card key={i} padding="none" className="rounded-2xl overflow-hidden border border-neutral-200/70 bg-neutral-0 p-3 shadow-none">
                 <Skeleton variant="rectangle" className="aspect-[16/10] rounded-xl" />
@@ -468,12 +435,12 @@ function CoursesSection() {
             description={t('course.empty.desc', '课程正在准备中，稍后再来看看吧。')}
           />
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
             {courses.slice(0, 6).map((course) => (
               <Link
                 key={course.id}
                 to={`/courses/${course.id}`}
-                className="group rounded-2xl bg-neutral-0 border border-neutral-200/70 p-3 hover:border-neutral-300 hover:shadow-sm transition-all flex flex-col"
+                className="home-course group flex flex-col"
               >
                 <CourseCoverArt
                   variant="card"
@@ -481,10 +448,10 @@ function CoursesSection() {
                   thumbnail={course.thumbnail}
                   tags={course.tags}
                   priceLabel={formatCoursePrice(course.costType, course.price)}
-                  className="aspect-[16/10] h-auto max-h-40 sm:max-h-44 rounded-xl"
+                  className="aspect-[16/10] h-auto rounded-lg"
                 />
-                <div className="pt-3 px-1 flex-1 flex flex-col justify-between gap-2">
-                  <h3 className="text-[15px] font-semibold text-neutral-900 group-hover:text-brand-700 transition-colors leading-snug line-clamp-2">
+                <div className="pt-4 flex-1 flex flex-col justify-between gap-4">
+                  <h3 className="text-lg font-semibold text-neutral-900 group-hover:text-brand-700 transition-colors leading-snug line-clamp-2">
                     {course.title}
                   </h3>
                   <div className="flex items-center justify-between gap-2 text-xs text-neutral-500">
@@ -533,7 +500,7 @@ function parseHomeModuleOrder(raw: unknown): HomeModuleKey[] {
   }
   if (!Array.isArray(parsed)) return [...HOME_MODULE_DEFAULTS];
   const valid = new Set<string>(HOME_MODULE_DEFAULTS);
-  const order = parsed.filter((k): k is string => typeof k === 'string' && valid.has(k));
+  const order = [...new Set(parsed.filter((k): k is string => typeof k === 'string' && valid.has(k)))];
   for (const key of HOME_MODULE_DEFAULTS) {
     if (!order.includes(key)) order.push(key);
   }
@@ -541,6 +508,7 @@ function parseHomeModuleOrder(raw: unknown): HomeModuleKey[] {
 }
 
 export function HomePage() {
+  const user = useAuthStore((state) => state.user);
   const { data: heroSite } = useSiteSettings([
     'brand.hero.headline',
     'brand.hero.subheadline',
@@ -551,14 +519,24 @@ export function HomePage() {
     heroSite,
     'brand.hero.subheadline',
     'zh-CN',
-    '一线工程师实战课程与黑客松，不用组队，拿票开干。',
+    '学习 AI 实战课程，参加黑客松活动。',
   );
   // 直接取原始值: 该配置可能是 JSON 数组(后端已解析) 或字符串, pickSite 只认字符串
   const moduleOrder = parseHomeModuleOrder(heroSite?.['home.moduleOrder']);
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900">
+    <div className="home-page min-h-screen bg-neutral-50 text-neutral-900">
       <Seo title={`SecondPlanet — ${headline}`} description={subheadline} path="/" />
+      {user && (
+        <div className="border-b border-neutral-200 bg-neutral-0">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-medium text-neutral-700">{user.name || '欢迎回来'}</p>
+            <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">
+              我的学习与报名 <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      )}
       {moduleOrder.map((key) =>
         key === 'hackathons' ? <HackathonsSection key={key} /> : <CoursesSection key={key} />,
       )}

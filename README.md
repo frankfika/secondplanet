@@ -17,21 +17,9 @@ SecondPlanet is an AI-native learning and knowledge-exploration platform: person
 
 ## Release status
 
-Current version: **v1.11.0**.
+The repository describes the **v1.12.0 development build**. The latest Git release tag is **v1.11.0**. The hackathon changes described below require the updated web app, API and database migrations together. Check the running environment for its deployed version.
 
-| Check | Current result |
-| --- | --- |
-| NestJS API unit tests (`@secondplanet/api`) | **84 suites / 771 tests passed** (1 suite / 9 tests skipped) |
-| Web unit tests (`@secondplanet/web`) | **70 files / 392 tests passed** (1 file / 9 tests skipped) |
-| Playwright E2E suite (`pnpm e2e`) | **46 passed / 0 failed / 6 skipped** |
-| Deploy validation tests (`deploy/*.test.mjs`) | **17/17 passed** |
-| Go API checks (`pnpm check:go`) | **Passed** (`go vet`, `go build ./...`, 10 test packages ok) |
-| Prisma schema & migrations | **70 models / 145 indexes & uniques / 30 MySQL-verified migrations** |
-| Lint, TypeScript, design tokens & production builds | **Passed** (0 ESLint errors/warnings, 0 `tsc` errors, 0 token residuals) |
-| Documentation link check (`pnpm docs:check`) | **151 Markdown files / 0 broken links** |
-| Production API | **NestJS only** |
-
-> Gate numbers are verified automatically by CI; the current values are the ones reported by the latest CI run.
+Run `pnpm docs:check` to validate documentation links. See [Common commands](#common-commands) for tests and release checks.
 
 > **AI personal courses:** introduced in v1.7.0 and hardened through v1.11.0, learners can turn a question, keyword, topic, or book into a private editable course with structured lessons, understanding checks, saved explanation variants, and a course-aware tutor. The production capability remains off by default until the target environment passes the real-provider activation gate.
 
@@ -43,7 +31,7 @@ Current version: **v1.11.0**.
 
 | Resource | What it covers |
 | --- | --- |
-| [**Product Manual (产品说明书)**](./docs/PRODUCT_MANUAL.md) | Complete v1.11.0 platform overview: positioning, RBAC matrix, 10 product domains, core journey flows, safeguards, delivery architecture, and honest product boundaries |
+| [**Product Manual (产品说明书)**](./docs/PRODUCT_MANUAL.md) | Current platform overview: positioning, RBAC matrix, 10 product domains, core journey flows, safeguards, delivery architecture, and honest product boundaries |
 | [**Feature-domain specifications (`docs/features/`)**](./docs/features/README.md) | 10 domain specs (`identity-and-sso`, `learning-workspace`, `degrees-and-access`, `hackathon-lifecycle`, `payments-and-orders`, `ai-course-generation`, `ai-operations`, `uploads-and-imports`, `admin-console`, `white-label-cms`) |
 | [**User journey documents (`docs/user-journeys/`)**](./docs/user-journeys/README.md) | 10 role-based end-to-end journeys with real breakpoint tracking (`visitor`, `student`, `hackathon-participant`, `instructor`, `admin`, `enterprise`) |
 | [**Product Feature Catalog**](./docs/FEATURES.md) · [**中文功能书**](./docs/FEATURES.zh-CN.md) | Complete per-domain catalog (`name / role / purpose / capabilities / rules / entry points`) |
@@ -60,8 +48,8 @@ Current version: **v1.11.0**.
 - Get AI tutor answers that cite their sources with `src` tags of the form `TYPE:ID:TITLE:URL` (course / degree / hackathon / site / lesson). A citation carries no video timestamp — `positionSec` belongs to lesson notes.
 - Resume the last lesson and reading position across refreshes and authenticated sessions.
 - Browse published courses, nano-degrees, instructors, and hackathons (internal registration or external link, per event).
-- Register for hackathons with an admin-configured custom form (text, multi-line, select, multi-select, number, URL, and private file uploads), then track review status (pending / approved / waitlisted / rejected) inline.
-- After approval, submit project work with private attachments before the deadline, and track the review status and score recorded for the submission.
+- Register for an on-site hackathon with its custom form. Successful submission confirms registration immediately. An optional referral code is available when invitations are enabled.
+- Open **My Learning → My Hackathons** to see your registration. In the event’s **Submissions** section, save a draft or submit your project using the materials requested by the organizer, including a cloud share link and optional access code.
 - Filter free, paid, and charity courses without silently hiding a category.
 - Enroll in free content and track lesson completion.
 - Receive course certificates after completing all lessons.
@@ -74,7 +62,7 @@ Current version: **v1.11.0**.
 
 - Control personal-course availability and platform AI budgets independently, inspect queue/provider/cost metrics, evaluate alerts, and replay eligible DLQ jobs with an audit trail.
 - Manage courses, chapters, lessons, degrees, instructors, users, badges, hackathons, enterprise inquiries, reviews, AI settings (5-tab `/admin/ai`), and site configuration (13-tab `/admin/settings`) across the 12-page admin console.
-- Run hackathons end to end: keep legacy external-link events or run in-site registration with a custom form builder, screen registrations (approve / waitlist / reject with notes and an audit trail), manage sponsors and judges (`judges` tab), and review/score submissions (`submissions` tab → `POST /api/v1/hackathons/:id/submissions/:submissionId/judge`, which records the score, writes an audit trail, and issues a Hackathon Certificate for a `winner` submission). A public results-publication endpoint and rankings/prize-claim UI are not yet delivered (winners view their certificates in `/dashboard/certificates`). Registration and submission attachments live in a private, non-public bucket with presigned, access-checked downloads.
+- Configure events, featured ordering, posters, registration questions and submission requirements in the event editor. Open **Event Management** to view registrations, export referral statistics and evaluate submitted work. Event winners receive a hackathon certificate in their dashboard.
 - Use CMS-backed navigation, page copy, enums, industries, testimonials, search terms, and footer content across 16 CMS tables. CMS admin writes go through an explicit DTO-to-Prisma field mapping, so fields that do not exist in the table are dropped with a warning instead of failing the request.
 - Inspect audit logs and operational dashboards based on real stored events.
 - Configure email/password (`≥12` chars with upper + lower + digit + symbol) and Google/GitHub OAuth. SAML (`sso.saml`) is not fully delivered yet: its provider is filtered out of the login provider list and `GET /auth/sso.saml/start` returns `400`, so it cannot be used as a browser login method today.
@@ -88,7 +76,7 @@ Current version: **v1.11.0**.
 - Payment never acts as proof of course or degree completion.
 - Revoked certificates remain auditable, and the unique key `(userId, type, refId)` means a revoked certificate still occupies its slot — re-completing the same content does not issue a second certificate for it.
 - Enrollment access is granted through the `EnrollmentGrant` ledger: one target can hold `order`, `degree`, and `direct` grants side by side, and a refund revokes only the grant that came from that source instead of overwriting the others.
-- A cancelled hackathon resets its registrations to `pending` review status, so a re-registration is reviewed from scratch.
+- Referral attribution is recorded on the first successful registration. Repeat registrations keep the original attribution. Cancelling a registration reduces the active count, while the points ledger retains rewards already issued.
 - Notification links are constrained to real dashboard routes.
 - Dialogs and drawers include accessible names, Escape handling, focus trapping, and focus restoration.
 - Production request-body limits are applied at the reverse proxy before requests reach the API.
@@ -133,7 +121,7 @@ Health endpoints:
 │                              (ink surfaces: bg-neutral-950 + text-ink-fg; see apps/web/DESIGN.md)
 ├── packages/
 │   └── shared-types/        shared TypeScript contracts (dist/ is a committed build artifact)
-├── prisma/                  canonical schema and migrations (70 models, 145 indexes/uniques, 30 migrations)
+├── prisma/                  canonical schema and migrations
 ├── deploy/                  production validation and entrypoints
 ├── scripts/                 setup, release gates, secret and license scan, documentation link check
 ├── docs/                    architecture, product, and roadmap documents,
@@ -291,7 +279,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history.
 | Document | Audience |
 | --- | --- |
 | [Chinese README](./README.zh-CN.md) | Chinese-language setup and product guide |
-| [Product Manual (产品说明书)](./docs/PRODUCT_MANUAL.md) | complete v1.11.0 product manual (positioning, roles, 10 domains, journeys, safeguards, boundaries) |
+| [Product Manual (产品说明书)](./docs/PRODUCT_MANUAL.md) | current product manual (positioning, roles, 10 domains, journeys, safeguards, boundaries) |
 | [Product strategy](./docs/PRODUCT_STRATEGY.md) | repository role, licensing boundary, release model |
 | [Contributing](./CONTRIBUTING.md) | branch, test, and merge conventions |
 | [Security](./SECURITY.md) | private disclosure process |

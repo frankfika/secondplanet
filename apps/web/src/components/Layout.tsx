@@ -7,7 +7,7 @@
  * 新增:
  *   - 右上角:theme toggle 按钮(☀️/🌙) — 切 <html class="dark"> + localStorage('theme')
  *   - 底部:全局 AI 助手 FAB（平板及桌面显示）
- *   - 移动端:3 宫格 bottom tab（发现/课程/我的）
+ *   - 移动端:4 宫格 bottom tab（发现/黑客松/课程/我的）
  *
  * 响应式:
  *   - < 768px (md-):bottom tab 显示，不重复显示 FAB
@@ -21,6 +21,7 @@ import {
   Settings,
   Sparkles,
   Home,
+  Trophy,
   BookOpen,
   Search,
 } from 'lucide-react';
@@ -51,7 +52,7 @@ function useNavItems(aiCoursesEnabled: boolean): Array<{ label: string; path: st
   const items = [
     { label: '黑客松', path: '/hackathons' },
     { label: '课程', path: '/courses' },
-    { label: '路径', path: '/degrees' },
+    { label: '学习路径', path: '/degrees' },
     { label: 'AI 私教课', path: '/ai-courses' },
   ];
   return filterAiCourseNavigation(items, aiCoursesEnabled);
@@ -83,7 +84,7 @@ function useFooterColumns(aiCoursesEnabled: boolean): Array<{ title: string; lin
         { label: '课程', path: '/courses' },
         { label: '学习路径', path: '/degrees' },
         { label: '黑客松', path: '/hackathons' },
-        { label: 'AI 定制课', path: '/ai-courses' },
+        { label: 'AI 私教课', path: '/ai-courses' },
       ],
     },
     {
@@ -150,6 +151,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
   }, [location.pathname]);
 
   const navItems = useNavItems(aiCoursesEnabled);
+  const returnPath = location.pathname + location.search + location.hash;
+  const authReturnPath = location.pathname.startsWith('/auth/') || location.pathname === '/login'
+    ? new URLSearchParams(location.search).get('from') ?? '/'
+    : returnPath;
+  const authQuery = `?from=${encodeURIComponent(authReturnPath)}`;
 
   const handleLogout = async () => {
     // signOut 内部: await adapter.signOut() (POST /auth/logout 清 cookie) → setAccessToken(null) → clearAuth
@@ -185,7 +191,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-50 bg-neutral-50/85 dark:bg-neutral-50/85 backdrop-blur-xl border-b border-neutral-200/40">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <Link to="/" className="inline-flex shrink-0 items-center gap-2 text-base tracking-tight group">
-            <span className="w-7 h-7 bg-brand-500 flex items-center justify-center text-ink-fg rounded-full transition-transform group-hover:scale-105">
+            <span className="w-7 h-7 bg-brand-500 flex items-center justify-center text-ink-fg rounded-full motion-safe:transition-transform motion-safe:group-hover:scale-105">
               <Sparkles className="w-3.5 h-3.5" />
             </span>
             <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-neutral-900">
@@ -240,7 +246,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </Link>
                 <Link
                   to="/profile"
-                  className="flex shrink-0 whitespace-nowrap items-center gap-2 text-xs font-medium pl-1 pr-2 py-1 min-h-[36px] rounded-full hover:bg-neutral-100/80 transition-colors"
+                  className="flex shrink-0 whitespace-nowrap items-center gap-2 text-xs font-medium pl-1 pr-2 py-1 min-h-[44px] rounded-full hover:bg-neutral-100/80 transition-colors"
                   aria-label={`个人中心:${user.name}`}
                 >
                   <div className="w-6 h-6 bg-brand-700 flex items-center justify-center text-ink-fg text-xs font-semibold rounded-full shrink-0">
@@ -253,7 +259,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {user.role === 'admin' && (
                   <Link
                     to="/admin"
-                    className="p-2 min-h-[36px] min-w-[36px] rounded-full flex items-center justify-center hover:bg-neutral-100 transition-colors text-neutral-600 hover:text-neutral-900"
+                    className="p-2 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center hover:bg-neutral-100 transition-colors text-neutral-600 hover:text-neutral-900"
                     title="管理后台"
                     aria-label="管理后台"
                   >
@@ -273,20 +279,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
             ) : (
               <div className="flex items-center gap-2 ml-1">
                 <Link
-                  to="/login"
-                  className="inline-flex sm:hidden items-center text-xs font-medium bg-neutral-900 text-neutral-0 px-3.5 py-1.5 min-h-[32px] hover:bg-neutral-800 transition-colors rounded-full whitespace-nowrap"
+                  to={`/auth/login${authQuery}`}
+                  className="inline-flex sm:hidden items-center text-xs font-medium bg-neutral-900 text-neutral-0 px-3.5 py-1.5 min-h-[44px] hover:bg-neutral-800 transition-colors rounded-full whitespace-nowrap"
                 >
                   登录
                 </Link>
                 <Link
-                  to="/login"
+                  to={`/auth/login${authQuery}`}
                   className="hidden sm:inline-flex items-center px-2.5 py-1.5 text-sm text-neutral-600 hover:text-neutral-900 transition-colors whitespace-nowrap"
                 >
                   登录
                 </Link>
                 <Link
-                  to="/auth/register"
-                  className="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium bg-neutral-900 text-neutral-0 px-4 py-1.5 min-h-[36px] hover:bg-neutral-800 transition-colors rounded-full whitespace-nowrap"
+                  to={`/auth/register${authQuery}`}
+                  className="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium bg-neutral-900 text-neutral-0 px-4 py-1.5 min-h-[44px] hover:bg-neutral-800 transition-colors rounded-full whitespace-nowrap"
                   aria-label="免费注册"
                 >
                   <span>免费注册</span>
@@ -336,7 +342,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* ============================================================
        * 移动端 bottom tab(< 768px 显示)
-       * 3 宫格:发现(首页+黑客松) / 课程 / 我的
+       * 4 宫格:发现 / 黑客松 / 课程 / 我的
        * 当前路由高亮 #171717 (brutalist 主色)
        * ============================================================ */}
       <nav
@@ -350,12 +356,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
         aria-label="主导航"
         aria-hidden={isAssistantOpen || undefined}
       >
-        <div className="grid grid-cols-3 py-2 pb-[env(safe-area-inset-bottom)]">
+        <div className="grid grid-cols-4 py-2 pb-[env(safe-area-inset-bottom)]">
           <BottomTabLink
             to="/"
             label="发现"
             icon={Home}
-            active={isActive('/') || isActive('/hackathons')}
+            active={isActive('/')}
+          />
+          <BottomTabLink
+            to="/hackathons"
+            label="黑客松"
+            icon={Trophy}
+            active={isActive('/hackathons')}
           />
           <BottomTabLink
             to="/courses"
@@ -367,7 +379,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             to="/profile"
             label="我的"
             icon={UserIcon}
-            active={isActive('/profile') || isActive('/dashboard') || isActive('/login')}
+            active={isActive('/profile') || isActive('/dashboard') || isActive('/login') || isActive('/auth')}
           />
         </div>
       </nav>

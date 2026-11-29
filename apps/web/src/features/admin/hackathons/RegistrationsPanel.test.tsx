@@ -8,7 +8,7 @@ import { adminHackathonsApi, type AdminRegistration } from './types';
 vi.mock('../../../lib/hackathonsApi', () => ({
   hackathonsApi: {
     getRegistrations: vi.fn(),
-    reviewRegistration: vi.fn(),
+    getRegistrationSummary: vi.fn(),
     getRegistrationAttachmentUrl: vi.fn(),
   },
 }));
@@ -24,26 +24,73 @@ const registration: AdminRegistration = {
   formSnapshot: [{ id: 'motivation', label: '参赛动机', type: 'textarea', required: true }],
 };
 
-function renderPanel() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+function renderPanel(client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })) {
   return render(<QueryClientProvider client={client}><ToastProvider><RegistrationsPanel hackathonId="h1" /></ToastProvider></QueryClientProvider>);
 }
 
 describe('RegistrationsPanel', () => {
   beforeEach(() => {
     vi.mocked(adminHackathonsApi.getRegistrations).mockReset();
-    vi.mocked(adminHackathonsApi.reviewRegistration).mockReset();
+    vi.mocked(adminHackathonsApi.getRegistrationSummary).mockReset().mockResolvedValue({
+      total: 120, active: 100, cancelled: 20,
+    });
   });
 
-  it('reads paginated results, displays snapshot answers, and submits a review', async () => {
+  it('reads paginated results, displays snapshot answers without review controls', async () => {
     vi.mocked(adminHackathonsApi.getRegistrations).mockResolvedValue({ items: [registration] });
-    vi.mocked(adminHackathonsApi.reviewRegistration).mockResolvedValue({ ...registration, reviewStatus: 'approved', reviewNote: '合适' });
     renderPanel();
     fireEvent.click(await screen.findByRole('button', { name: '查看报名详情' }));
     expect(screen.getByText('参赛动机')).toBeInTheDocument();
     expect(screen.getByText('Build useful AI')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('审核备注'), { target: { value: '合适' } });
-    fireEvent.click(screen.getByRole('button', { name: '通过报名' }));
-    await waitFor(() => expect(adminHackathonsApi.reviewRegistration).toHaveBeenCalledWith('h1', 'r1', { reviewStatus: 'approved', reviewNote: '合适' }));
+    expect(screen.queryByRole('button', { name: '通过报名' })).not.toBeInTheDocument();
   });
+  it('uses the filtered result count for pagination while preserving activity-wide statistics', async () => {
+    vi.mocked(adminHackathonsApi.getRegistrations).mockImplementation(async (_, options) => ({
+      items: [registration],
+      total: options?.search ? 1 : 120,
+    }));
+    renderPanel();
+    expect(await screen.findByText('第 1 / 3 页 · 共 120 条')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('搜索报名人'), { target: { value: 'Ada' } });
+    fireEvent.click(screen.getByRole('button', { name: '搜索' }));
+    await screen.findByText('报名名单 (共 1 条)');
+    expect(screen.queryByRole('button', { name: '下一页' })).not.toBeInTheDocument();
+    expect(screen.getByText('100')).toBeInTheDocument();
+  });
+
+  it('distinguishes missing attribution data from an explicitly direct registration', async () => {
+    vi.mocked(adminHackathonsApi.getRegistrations).mockResolvedValue({
+      items: [
+        registration,
+        { ...registration, id: 'r2', userId: 'u2', invitedBy: null },
+        { ...registration, id: 'r3', userId: 'u3', invitedBy: { id: 'inviter1', name: '邀请人甲' } },
+      ],
+      total: 3,
+    });
+    renderPanel();
+    expect(await screen.findByText('来源待确认')).toBeInTheDocument();
+    expect(screen.getByText('直接报名')).toBeInTheDocument();
+    expect(screen.getByText('邀请人甲')).toBeInTheDocument();
+  });
+
+  it('can retry the independent statistics request after failure', async () => {
+    vi.mocked(adminHackathonsApi.getRegistrations).mockResolvedValue({ items: [registration], total: 1 });
+    vi.mocked(adminHackathonsApi.getRegistrationSummary).mockRejectedValueOnce(new Error('unavailable'));
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: '重试统计' }));
+    await waitFor(() => expect(adminHackathonsApi.getRegistrationSummary).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText('报名统计加载失败')).not.toBeInTheDocument());
+  });
+
+  it('returns to the last available page when refreshed results shrink', async () => {
+    vi.mocked(adminHackathonsApi.getRegistrations)
+      .mockResolvedValueOnce({ items: [registration], total: 51 })
+      .mockResolvedValueOnce({ items: [], total: 50 })
+      .mockResolvedValue({ items: [registration], total: 50 });
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: '下一页' }));
+    await waitFor(() => expect(adminHackathonsApi.getRegistrations).toHaveBeenLastCalledWith('h1', { page: 1, limit: 50 }));
+    expect(await screen.findByText('Ada')).toBeInTheDocument();
+  });
+
 });

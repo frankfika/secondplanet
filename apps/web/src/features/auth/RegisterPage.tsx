@@ -19,7 +19,7 @@ import { ProviderButtons } from '../../components/auth/ProviderButtons';
 import { AuthShell, AuthTabSwitcher } from '../../components/auth/AuthShell';
 import { useToast } from '../../components/auth/Toast';
 import { useAuth } from '../../lib/auth/AuthContext';
-import { markOAuthLoginFrom } from '../../lib/auth/oauthCallback';
+import { markOAuthLoginFrom, safeLoginReturnTo } from '../../lib/auth/oauthCallback';
 import { extractErrorMessage } from '../../lib/apiError';
 import { api } from '../../lib/api';
 import {
@@ -55,9 +55,7 @@ export function RegisterPage() {
   // 与 LoginPage 同规则: ?from= 必须是 / 开头的同源路径
   const requestedFrom = params.get('from');
   const from =
-    requestedFrom?.startsWith('/') && !requestedFrom.startsWith('//')
-      ? requestedFrom
-      : '/';
+    safeLoginReturnTo(requestedFrom) ?? '/';
   const { signIn, user, providers, isAuthenticating } = useAuth();
   const aiCourseCapability = useAiCourseCapability();
   const { showToast } = useToast();
@@ -170,7 +168,7 @@ export function RegisterPage() {
 
   const handleProviderClick = (providerId: string, label: string) => {
     markOAuthLoginFrom(from);
-    void signIn({ kind: 'oauth-redirect', provider: providerId }).catch((err) => {
+    void signIn({ kind: 'oauth-redirect', provider: providerId, returnTo: from }).catch((err) => {
       if (err instanceof Error && err.message === 'Redirecting to OAuth provider…') return;
       showToast(`${label} 注册启动失败，请稍后重试`, 'error', 4000);
     });

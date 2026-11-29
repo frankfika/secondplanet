@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { hackathonsApi } from '../../../lib/hackathonsApi';
 import { useApiMutation } from '../../../hooks/useApiMutation';
+import { useToast } from '../../../components/auth/Toast';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import {
   AdminField,
@@ -34,7 +35,7 @@ const STATUS_OPTIONS: Array<{ value: SubmissionStatus; label: string }> = [
 ];
 
 const STATUS_LABELS: Record<string, string> = {
-  draft: '草稿',
+  draft: '草稿 · 未提交',
   submitted: '已提交',
   under_review: '评审中',
   shortlisted: '入围',
@@ -48,7 +49,20 @@ interface ReviewDraft {
   status: SubmissionStatus;
 }
 
+function safeMaterialsUrl(value?: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export function SubmissionsPanel({ hackathonId }: { hackathonId: string }) {
+  const { showToast } = useToast();
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<ReviewDraft>({ score: '', feedback: '', status: 'under_review' });
   const [pendingSubmit, setPendingSubmit] = useState<{ submission: AdminSubmission; draft: ReviewDraft } | null>(null);
@@ -69,6 +83,24 @@ export function SubmissionsPanel({ hackathonId }: { hackathonId: string }) {
     },
   });
 
+  async function downloadAttachment(submissionId: string, index: number) {
+    setDownloading(`${submissionId}-${index}`);
+    try {
+      const { downloadUrl } = await hackathonsApi.getSubmissionAttachmentUrl(hackathonId, submissionId, index);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch {
+      showToast('附件下载失败，请重试', 'error');
+    } finally {
+      setDownloading(null);
+    }
+  }
+
   const beginReview = (submission: AdminSubmission) => {
     const initialStatus = STATUS_OPTIONS.some((opt) => opt.value === submission.status)
       ? submission.status
@@ -82,7 +114,7 @@ export function SubmissionsPanel({ hackathonId }: { hackathonId: string }) {
   };
 
   return (
-    <AdminPanel title={`作品 / 评审 (${submissions?.length ?? 0})`}>
+    <AdminPanel title={`参赛作品 (${submissions?.length ?? 0})`}>
       {isLoading ? (
         <div className="py-12 text-center text-sm text-neutral-500">加载作品中...</div>
       ) : isError ? (
@@ -102,7 +134,7 @@ export function SubmissionsPanel({ hackathonId }: { hackathonId: string }) {
           {submissions?.map((submission) => (
             <div key={submission.id} className="min-w-[720px] grid grid-cols-12 gap-3 px-4 py-3.5 border-b border-neutral-100 last:border-b-0 items-start text-sm hover:bg-neutral-50/70 transition-colors">
               <div className="col-span-4 min-w-0">
-                <div className="font-semibold text-neutral-900 truncate">{submission.title}</div>
+                <div className="font-semibold text-neutral-900 break-words">{submission.title}</div>
                 <div className="text-xs text-neutral-500 truncate">
                   {submission.user?.name ?? '个人作品'}
                 </div>
@@ -123,15 +155,57 @@ export function SubmissionsPanel({ hackathonId }: { hackathonId: string }) {
                   </div>
                 )}
               </div>
-              <div className="col-span-2 text-right">
-                <button
+              <div className="col-span-2 flex flex-wrap justify-end gap-1">
+                <button type="button" aria-expanded={expandedId === submission.id} onClick={() => setExpandedId(expandedId === submission.id ? null : submission.id)} className="rounded-lg px-2.5 py-1 text-xs font-semibold text-brand-900 hover:bg-brand-50">
+                  {expandedId === submission.id ? '收起详情' : '查看作品'}
+                </button>
+                {submission.status !== 'draft' && <button
                   type="button"
                   onClick={() => beginReview(submission)}
                   className="rounded-lg px-2.5 py-1 text-xs font-semibold text-brand-900 hover:bg-brand-50 transition-colors"
                 >
                   {submission.scoredAt ? '重新评审' : '评审'}
-                </button>
+                </button>}
               </div>
+              {expandedId === submission.id && (
+                <section className="col-span-12 space-y-4 rounded-xl border border-neutral-200 bg-neutral-50 p-4" aria-label={`作品详情 · ${submission.title}`}>
+                  <dl className="grid gap-3 text-xs sm:grid-cols-2">
+                    <div><dt className="text-neutral-500">提交人</dt><dd className="mt-1 break-words">{submission.user?.name || submission.userId || '未知'}</dd></div>
+                    <div><dt className="text-neutral-500">提交时间</dt><dd className="mt-1">{submission.submittedAt ? new Date(submission.submittedAt).toLocaleString('zh-CN') : '尚未提交'}</dd></div>
+                  </dl>
+                  <div><h4 className="text-xs font-semibold text-neutral-700">作品介绍</h4><p className="mt-2 whitespace-pre-wrap break-words text-sm text-neutral-800">{submission.description || '未填写介绍'}</p></div>
+                  <dl className="space-y-3 text-sm">
+                    {[
+                      { label: '演示地址', url: submission.demoUrl },
+                      { label: '代码仓库', url: submission.repoUrl },
+                      { label: '演示视频', url: submission.videoUrl },
+                    ].filter((item) => item.url).map(({ label, url }) => (
+                      <div key={label}><dt className="text-xs font-semibold text-neutral-700">{label}</dt><dd className="mt-1 break-all">
+                        {/^(https?:)\/\//i.test(url!) ? <a href={url!} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">{url}</a> : <span>{url}</span>}
+                      </dd></div>
+                    ))}
+                  </dl>
+                  {submission.materialsUrl && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-semibold text-neutral-700">网盘材料</h4>
+                      {safeMaterialsUrl(submission.materialsUrl) ? (
+                        <a href={safeMaterialsUrl(submission.materialsUrl)!} target="_blank" rel="noopener noreferrer" className="text-sm text-brand-700 underline">打开网盘下载</a>
+                      ) : <p className="break-all text-sm text-neutral-600">链接格式无效：{submission.materialsUrl}</p>}
+                      {submission.materialsAccessCode && <p className="text-sm text-neutral-700">提取码 <code className="select-all rounded bg-neutral-0 px-2 py-1 font-mono">{submission.materialsAccessCode}</code></p>}
+                    </div>
+                  )}
+                  {!!submission.attachments?.length && (
+                    <div className="space-y-2"><h4 className="text-xs font-semibold text-neutral-700">历史附件</h4>
+                      {submission.attachments.map((attachment, index) => (
+                        <button key={attachment.key} type="button" disabled={downloading === `${submission.id}-${index}`} onClick={() => downloadAttachment(submission.id, index)} className="block max-w-full text-left text-sm text-brand-700 underline break-all disabled:opacity-50">
+                          {downloading === `${submission.id}-${index}` ? '正在获取下载链接…' : attachment.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {submission.feedback && <div><h4 className="text-xs font-semibold text-neutral-700">完整评语</h4><p className="mt-2 whitespace-pre-wrap break-words text-sm">{submission.feedback}</p></div>}
+                </section>
+              )}
               {editingId === submission.id && (
                 <div className="col-span-12 space-y-3 pt-2">
                   <div className="grid md:grid-cols-2 gap-3">

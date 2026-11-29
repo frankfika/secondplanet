@@ -190,7 +190,7 @@ describe('ProfilePage', () => {
     expect(screen.queryByRole('link', { name: /管理后台/ })).not.toBeInTheDocument();
   });
 
-  it('waitlisted 黑客松报名展示候补中徽章', async () => {
+  it('历史审核标签不影响个人中心的报名状态', async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
       if (url === '/api/v1/hackathons/registrations/mine') {
         return {
@@ -226,7 +226,8 @@ describe('ProfilePage', () => {
       return { data: [] };
     });
     renderProfile();
-    expect(await screen.findByText('候补中')).toBeInTheDocument();
+    expect(await screen.findByText('报名状态：已报名')).toBeInTheDocument();
+    expect(screen.queryByText('候补中')).not.toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: '候补黑客松' })).toBeInTheDocument();
   });
 

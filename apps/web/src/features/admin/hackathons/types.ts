@@ -43,6 +43,8 @@ export interface AdminRegistration {
   formSnapshot?: RegistrationField[] | { fields?: RegistrationField[] } | null;
   reviewStatus?: string | null;
   reviewNote?: string | null;
+  /** 该报名人是谁邀请来的（直接报名时为 null） */
+  invitedBy?: { id: string; name: string } | null;
   attachments?: RegistrationAttachment[];
   registeredAt: Date | string;
   /** 报名状态: registered(有效) / cancelled(用户已取消) / checked_in */
@@ -62,20 +64,17 @@ type Page<T> = T[] | {
 interface AdminApi {
   getRegistrations: (
     hackathonId: string,
-    params: { status?: string; search?: string; page?: number; limit?: number },
+    params: { search?: string; page?: number; limit?: number },
   ) => Promise<Page<AdminRegistration>>;
   /** 报名统计概览 —— 真实总数/有效报名/已取消, 不受分页影响 */
   getRegistrationSummary: (hackathonId: string) => Promise<HackathonRegistrationSummary>;
+  /** 报名名单 CSV 导出 —— 后端返回 text/csv(带 BOM), 前端直接存成文件 */
+  exportRegistrationsCsv: (hackathonId: string) => Promise<Blob>;
   /** 邀请统计概览 —— 已接受/待接受/邀请人数/已发积分 */
   getInvitationSummary: (
     hackathonId: string,
     scope?: 'mine' | 'all',
   ) => Promise<HackathonInvitationSummary>;
-  reviewRegistration: (
-    hackathonId: string,
-    registrationId: string,
-    payload: { reviewStatus: string; reviewNote?: string; force?: boolean },
-  ) => Promise<AdminRegistration>;
   getRegistrationAttachmentUrl: (
     hackathonId: string,
     registrationId: string,

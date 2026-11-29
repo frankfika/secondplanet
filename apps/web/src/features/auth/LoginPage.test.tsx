@@ -228,7 +228,7 @@ describe('LoginPage', () => {
     expect(screen.getByText('或使用邮箱')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '用 Google 登录' }));
-    expect(signIn).toHaveBeenCalledWith({ kind: 'oauth-redirect', provider: 'google' });
+    expect(signIn).toHaveBeenCalledWith({ kind: 'oauth-redirect', provider: 'google', returnTo: '/' });
   });
 
   it('密码可见性切换 button 切换 type', () => {
@@ -240,4 +240,19 @@ describe('LoginPage', () => {
     fireEvent.click(screen.getByRole('button', { name: '隐藏密码' }));
     expect((screen.getByPlaceholderText('••••••••') as HTMLInputElement).type).toBe('password');
   });
+});
+it('passes the full invitation return path to the provider when session storage is blocked', () => {
+  const destination = '/hackathons/h1?invite=tok1&register=1#participation';
+  const storage = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('storage unavailable');
+  });
+  try {
+    renderLogin(makeAuthValue({
+      providers: [{ id: 'google', label: 'Google', type: 'oauth', enabled: true }],
+    }), ['/auth/login?from=' + encodeURIComponent(destination)]);
+    fireEvent.click(screen.getByRole('button', { name: '用 Google 登录' }));
+    expect(signIn).toHaveBeenCalledWith({ kind: 'oauth-redirect', provider: 'google', returnTo: destination });
+  } finally {
+    storage.mockRestore();
+  }
 });

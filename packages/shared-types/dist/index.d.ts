@@ -278,6 +278,13 @@ export interface UploadedFileMeta {
     /** 服务端盖章的上传者 id; 客户端不应自行填写 */
     uploadedBy?: string;
 }
+export interface HackathonSubmissionConfig {
+    enabled: boolean;
+    fields: Record<'demoUrl' | 'repoUrl' | 'videoUrl' | 'attachments', {
+        enabled: boolean;
+        required: boolean;
+    }>;
+}
 export interface Hackathon {
     id: string;
     title: string;
@@ -294,6 +301,10 @@ export interface Hackathon {
     submissionDeadline?: Date | string | null;
     location?: string | null;
     rules?: string | null;
+    isFeatured?: boolean;
+    featuredOrder?: number;
+    eventFormat?: 'online' | 'offline' | 'hybrid' | null;
+    submissionConfig?: HackathonSubmissionConfig | null;
     submissionRequirements?: string | null;
     prizes?: string | null;
     organizerId?: string | null;
@@ -354,6 +365,8 @@ export interface Submission {
     demoUrl?: string | null;
     repoUrl?: string | null;
     videoUrl?: string | null;
+    materialsUrl?: string | null;
+    materialsAccessCode?: string | null;
     attachments?: UploadedFileMeta[] | null;
     status: SubmissionStatus;
     score?: number | null;
@@ -565,6 +578,10 @@ export interface CreateHackathonRequest {
     submissionDeadline?: Date | string | null;
     location?: string;
     rules?: string;
+    isFeatured?: boolean;
+    featuredOrder?: number;
+    eventFormat?: 'online' | 'offline' | 'hybrid' | null;
+    submissionConfig?: HackathonSubmissionConfig | null;
     submissionRequirements?: string;
     prizes?: string;
     registrationUrl?: string;
@@ -583,10 +600,6 @@ export interface RegisterHackathonRequest {
     answers: Record<string, unknown>;
     inviteToken?: string;
 }
-export interface ReviewHackathonRegistrationRequest {
-    reviewStatus: ReviewStatus;
-    reviewNote?: string;
-}
 export interface HackathonRegistrationList {
     items: HackathonRegistration[];
     total: number;
@@ -594,7 +607,7 @@ export interface HackathonRegistrationList {
     limit: number;
 }
 /**
- * 报名统计概览 —— 后台「报名审核」面板用。
+ * 报名统计概览 —— 后台「报名人员」面板用。
  *
  * 口径与前台一致: active 对应 hackathon._count.registrations(status='registered'),
  * 前台详情页显示的「N 人已报名」就是它。cancelled 是用户主动取消的记录,
@@ -607,14 +620,6 @@ export interface HackathonRegistrationSummary {
     active: number;
     /** 已取消报名数 */
     cancelled: number;
-    /** 待审核 */
-    pending: number;
-    /** 已通过 */
-    approved: number;
-    /** 候补 */
-    waitlisted: number;
-    /** 已拒绝 */
-    rejected: number;
 }
 /**
  * 邀请统计概览 —— 后台「人员邀请」面板用。
@@ -644,9 +649,11 @@ export interface HackathonInvitationSummary {
 export interface CreateSubmissionRequest {
     title: string;
     description: string;
-    demoUrl?: string;
-    repoUrl?: string;
-    videoUrl?: string;
+    demoUrl?: string | null;
+    repoUrl?: string | null;
+    videoUrl?: string | null;
+    materialsUrl?: string | null;
+    materialsAccessCode?: string | null;
     status?: SubmissionStatus;
     attachments?: UploadedFileMeta[];
 }
@@ -688,6 +695,8 @@ export interface MyHackathonRegistration {
         bannerUrl?: string | null;
         portraitBannerUrl?: string | null;
         registrationFields?: HackathonFormField[] | null;
+        eventFormat?: 'online' | 'offline' | 'hybrid' | null;
+        submissionConfig?: HackathonSubmissionConfig | null;
     };
 }
 export interface HackathonListItem extends Hackathon {

@@ -19,9 +19,9 @@
 | 角色 | 可执行动作 | 明确不可执行 |
 | --- | --- | --- |
 | 游客 | 无 | 上传、导入课程 |
-| 学员 | 传自己的报名附件、作品附件、作品视频、头像 | 传课程视频、课程封面、评委头像 |
+| 学员 | 在报名表上传私有附件，或上传自己的头像 | 传课程视频、课程封面、评委头像 |
 | 讲师 | 同学员 | 同上 |
-| 管理员 | 全部 12 个 scope | — |
+| 管理员 | 后台所需的上传类型 | — |
 | 系统 | 私有 scope 必须带 `refId`；下载私有附件时校验归属 | — |
 
 ## 3. 能力清单
@@ -29,7 +29,7 @@
 | 能力 | 说明 | 状态 |
 | --- | --- | --- |
 | 预签名上传 | `sign` → 浏览器 PUT → `complete`，服务端写回业务字段（`apps/api/src/modules/uploads/uploads.controller.ts:33`） | 已上线 |
-| 12 个上传 scope | 课程内容 3 个、学位 1 个、黑客松 5 个、用户 1 个、私有附件 2 个（`apps/api/src/modules/uploads/uploads.config.ts:71`） | 已上线 |
+| 上传类型 | 课程、学位、活动海报、报名附件、评委及赞助商图片、头像。作品提交改用外部链接 | 已上线 |
 | 上传后校验 | 以对象存储返回的 size / contentType 为准，不合规对象立即删除（`apps/api/src/modules/uploads/uploads.service.ts:292`） | 已上线 |
 | 私有附件下载 | 报名附件与作品附件按归属签发临时 URL（`apps/api/src/modules/uploads/uploads.service.ts:459`） | 已上线 |
 | URL 导入课程 | 解析 YouTube / Bilibili 链接 → 抓元数据 → AI 生成草稿 → 建课（`apps/api/src/modules/url-import/url-import.controller.ts:24`） | 已上线 |
@@ -45,7 +45,7 @@
 | 体积上限 | sign 时按 `size` 校验；complete 时按对象存储实际 size 再校验一次 | `apps/api/src/modules/uploads/uploads.service.ts:76` |
 | 私有 scope 必须带 refId | `publicRead=false` 且未传 `refId` → 400 | `apps/api/src/modules/uploads/uploads.service.ts:90-92` |
 | 报名附件窗口校验 | `hackathon-application-file` 签发与完成时校验内部报名模式、未取消/评审/结束且未过 `registerDeadline` | `apps/api/src/modules/uploads/uploads.service.ts:167-177` |
-| 作品附件窗口与审核校验 | `submission-attachment` 签发与完成时校验提交窗口 `[startDate, submissionDeadline ?? endDate]`，且非 admin 须有 `approved` 报名 | `apps/api/src/modules/uploads/uploads.service.ts:179-201` |
+| 历史作品附件 | 当前作品提交使用网盘链接和提取码，历史私有附件仍按权限下载 | `GET /api/v1/hackathons/:id/submissions/:submissionId/attachments/:index` |
 | key 归属校验 | 私有 scope 的 key 必须以 `<prefix>/<refId>/<userId>/` 开头，否则 403 | `apps/api/src/modules/uploads/uploads.service.ts:240-243` |
 | 写回 404 兜底 | `routeWriteback` 捕获 Prisma `P2025` 记录不存在异常并统一转为 404 `NotFoundException` | `apps/api/src/modules/uploads/uploads.service.ts:343-352,451-456` |
 | sign 限流 | 3 次/10 秒、60 次/分钟；complete 10 次/秒、120 次/分钟 | `apps/api/src/modules/uploads/uploads.controller.ts:34` |

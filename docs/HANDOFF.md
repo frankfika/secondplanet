@@ -12,7 +12,7 @@
 **用户原话**："我的学习里面不应该有黑客松报名吗？？？"
 
 **验收标准**：
-1. 登录用户打开「我的学习」（`/me/learning`，组件 `apps/web/src/features/dashboard/MyLearningHomePage.tsx`），能看到「我的黑客松」区块：每条显示活动标题、渠道徽章、活动时间、报名状态/审核状态，点击跳转 `/hackathons/:id`。
+1. 登录用户打开「我的学习」（`/me/learning`，组件 `apps/web/src/features/dashboard/MyLearningHomePage.tsx`），能看到「我的黑客松」区块：每条显示活动标题、渠道徽章、活动时间、报名状态，点击跳转 `/hackathons/:id`。
 2. 空态文案："还没有报名黑客松，去看看 →" 链接到 `/hackathons`。
 3. 数据按报名时间倒序。
 
@@ -23,23 +23,9 @@
 - 前端封装：`apps/web/src/lib/hackathonsApi.ts` 加 `getMyRegistrations`；shared-types（`packages/shared-types/src/index.ts`）加类型。
 - 徽章组件可复用：`apps/web/src/features/hackathons/HackathonChannelBadge.tsx`、`HackathonStatusBadge.tsx`。
 
-### 需求 2：报名成功后给「分享码」（邀请链接 + 二维码海报）
+### 需求 2：微信邀请与推荐码
 
-> ⚠️ 2026-11-29 上线前反馈：自动生成的海报观感不佳，**海报已暂时下线**，报名成功态只保留「邀请好友」链接 + 复制。`HackathonInvitePoster.tsx` 保留但不再被引用，后续若要恢复需支持自定义模板。
-
-**用户原话**："黑客松报名结束后，不应该给一个分享码吗？？"
-
-**验收标准**：
-1. 学员报名成功界面（`apps/web/src/features/hackathons/RegistrationFlow.tsx` 成功态）出现「邀请好友」区块：专属分享链接（含本人 invite token）、复制按钮。（二维码海报入口已下线）
-2. 一键可得：报名者无 token 时自动创建，不需手动配置。
-3. 与奖励打通：报名者作为 inviter 分享、被邀请者接受后，报名者拿积分（`inviteRewardPoints`）。
-
-**实现要点**：
-- 现有邀请基础设施直接复用，不要重造：
-  - 抽屉组件 `apps/web/src/features/hackathons/HackathonInviteDrawer.tsx`（分享链接 + `HackathonInvitePoster.tsx` 二维码海报）
-  - API：`POST /api/v1/hackathons/:id/invitations`（创建拿 token）、`GET /api/v1/hackathons/:id/invitations/token/:token`、`GET .../invitations/summary?scope=all`
-- **先核查** service 里奖励发放逻辑（invitation accept 路径），确认普通报名者（非管理员）作为 inviter 也能领奖；不行则补（保持最小改动）。
-- QA 场（id `f25d370d-f2d9-4971-9049-ca4c25521dee`）的 `inviteRewardEnabled` 当前为 false——测试时需先在后台把它打开（`allowInvitations` + `inviteRewardEnabled` + `inviteRewardPoints`）。
+活动详情的「分享 / 邀请」支持复制微信文案、专属链接和推荐码。开启邀请的站内报名活动可以手填推荐码，或从链接自动带入。邀请积分以首次成功报名为准。完整流程见 [用户手册](./USER_MANUAL.md) 和 [管理员手册](./ADMIN_MANUAL.md)。
 
 ---
 

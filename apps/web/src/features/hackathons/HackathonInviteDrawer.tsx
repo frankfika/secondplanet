@@ -1,12 +1,11 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Gift, Link2, Mail, Send, Trash2, UserPlus } from 'lucide-react';
+import { Check, Copy, Gift, UserPlus } from 'lucide-react';
 import type { HackathonWithDetails } from '@secondplanet/shared-types';
 import { Drawer } from '../../components/ui/Drawer';
 import { useToast } from '../../components/auth/Toast';
 import { useAuthStore } from '../../stores/authStore';
-import { hackathonsApi } from '../../lib/hackathonsApi';
+import { markdownSummary } from '../../lib/markdownSummary';
 import { useMyHackathonInviteLink } from './useMyHackathonInviteLink';
 
 interface HackathonInviteDrawerProps {
@@ -15,361 +14,169 @@ interface HackathonInviteDrawerProps {
   onClose: () => void;
 }
 
-export function HackathonInviteDrawer({
-  hackathon,
-  open,
-  onClose,
-}: HackathonInviteDrawerProps) {
+export function HackathonInviteDrawer({ hackathon, open, onClose }: HackathonInviteDrawerProps) {
   const user = useAuthStore((state) => state.user);
   const { showToast } = useToast();
-  const queryClient = useQueryClient();
   const location = useLocation();
-
-  const [inviteeEmail, setInviteeEmail] = useState('');
-  const [inviteeName, setInviteeName] = useState('');
-  const [message, setMessage] = useState('');
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-
-  // 通用分享链接的 find-or-create 逻辑统一收敛到 useMyHackathonInviteLink
+  const [copyFailed, setCopyFailed] = useState(false);
+  const invitationsEnabled = !!hackathon.allowInvitations;
   const {
     invitations,
-    linkInvite: existingLinkInvite,
+    linkInvite,
     shareUrl,
     isLoading,
     isError: isListError,
-    isEnsuring: isCreatingLink,
     isCreateError: isCreateLinkError,
-    ensureLink: ensureShareLink,
-    retry: refetchInvitations,
+    ensureLink,
+    retry,
   } = useMyHackathonInviteLink({
     hackathonId: hackathon.id,
-    enabled: open && !!user && !!hackathon.allowInvitations,
+    enabled: open && !!user && invitationsEnabled,
   });
 
-  const emailInviteMutation = useMutation({
-    mutationFn: (payload: { inviteeEmail: string; inviteeName?: string; message?: string }) =>
-      hackathonsApi.createInvitation(hackathon.id, payload),
-    onSuccess: () => {
-      showToast('邀请已发送', 'success');
-      setInviteeEmail('');
-      setInviteeName('');
-      setMessage('');
-      queryClient.invalidateQueries({ queryKey: ['hackathon-invitations', hackathon.id] });
-    },
-    onError: (err: { response?: { data?: { message?: string | string[] } } }) => {
-      const msg = err?.response?.data?.message;
-      showToast(Array.isArray(msg) ? msg[0] : msg ?? '发送邀请失败', 'error');
-    },
-  });
-
-  const revokeMutation = useMutation({
-    mutationFn: (invitationId: string) => hackathonsApi.revokeInvitation(hackathon.id, invitationId),
-    onSuccess: () => {
-      showToast('邀请已撤销', 'success');
-      queryClient.invalidateQueries({ queryKey: ['hackathon-invitations', hackathon.id] });
-    },
-    onError: () => showToast('撤销失败，请重试', 'error'),
-  });
-
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-
-  const sentEmailInvitations = useMemo(
-    () => invitations.filter((item) => item.inviteeEmail !== null || item.status === 'accepted'),
+  const acceptedInvitations = useMemo(
+    () => [...new Map(invitations
+      .filter((item) => item.status === 'accepted' && item.inviteeUserId)
+      .map((item) => [item.inviteeUserId, item])).values()],
     [invitations],
   );
+  const earnedPoints = invitations.reduce((total, item) => total + (item.rewardPointsAwarded ?? 0), 0);
+  const personalLinkReady = !!user && !!linkInvite;
+  const canCopy = !invitationsEnabled || personalLinkReady;
+  const link = invitationsEnabled
+    ? personalLinkReady ? shareUrl : ''
+    : `${window.location.origin}/hackathons/${hackathon.id}`;
+  const shortDescription = markdownSummary(hackathon.tagline || hackathon.description || '').slice(0, 120);
+  const invitationText = canCopy
+    ? [
+      `邀请你参加「${hackathon.title}」`,
+      shortDescription,
+      `查看活动并报名：${link}`,
+      invitationsEnabled && linkInvite ? `推荐码：${linkInvite.token}\n链接打不开时，可在报名表中填写此推荐码。` : '',
+    ].filter(Boolean).join('\n\n')
+    : !user ? '登录后生成包含本人邀请码的邀请文案。' : '正在获取专属邀请链接…';
+  const loginHref = `/auth/login?from=${encodeURIComponent(location.pathname + location.search + location.hash)}`;
 
-  const acceptedCount = useMemo(
-    () => invitations.filter((item) => item.status === 'accepted').length,
-    [invitations],
-  );
-  const earnedRewardPoints = useMemo(
-    () => invitations.reduce((sum, item) => sum + (item.rewardPointsAwarded ?? 0), 0),
-    [invitations],
-  );
-
-  async function handleCopy(text: string, key: string) {
+  async function copy(text: string, key: string) {
+    if (!canCopy) return;
     try {
       await navigator.clipboard.writeText(text);
+      setCopyFailed(false);
       setCopiedKey(key);
-      showToast('邀请链接已复制', 'success');
-      window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2000);
+      showToast(key === 'wechat' ? '已复制，打开微信粘贴发送' : key === 'code' ? '推荐码已复制' : '链接已复制', 'success');
+      window.setTimeout(() => setCopiedKey((current) => current === key ? null : current), 2000);
     } catch {
-      showToast('请手动全选复制链接', 'error');
+      setCopyFailed(true);
+      textRef.current?.focus();
+      textRef.current?.select();
+      showToast('复制失败，请手动复制下方文案', 'error');
     }
   }
-
-  function handleSendEmail(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const email = inviteeEmail.trim();
-    if (!email) {
-      showToast('请输入好友邮箱', 'error');
-      return;
-    }
-    emailInviteMutation.mutate({
-      inviteeEmail: email,
-      inviteeName: inviteeName.trim() || undefined,
-      message: message.trim() || undefined,
-    });
-  }
-
-  const loginHref = `/auth/login?from=${encodeURIComponent(location.pathname + location.search)}`;
-  const rewardPoints = hackathon.inviteRewardPoints ?? 0;
-  const rewardMaxCount = hackathon.inviteRewardMaxCount ?? 0;
 
   return (
-    <Drawer open={open} onClose={onClose} title={`邀请好友 · ${hackathon.title}`} width={520}>
-      <div className="p-5 space-y-5">
-        {hackathon.inviteRewardEnabled && (
-          <div className="rounded-2xl border border-brand-300/60 bg-brand-50/85 p-4 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
-                <Gift className="w-4 h-4 text-brand-900 shrink-0" />
-                <span>
-                  {rewardPoints > 0 ? `邀请好友报名 · 每人奖励 +${rewardPoints} 积分` : '邀请有奖活动'}
-                </span>
-              </div>
-              {rewardMaxCount > 0 && (
-                <span className="rounded-full bg-neutral-0 px-2.5 py-0.5 text-[11px] font-medium text-brand-900">
-                  单人上限 {rewardMaxCount} 人
-                </span>
-              )}
+    <Drawer open={open} onClose={onClose} title={`${invitationsEnabled ? '邀请好友' : '分享活动'} · ${hackathon.title}`} width={520}>
+      <div className="space-y-6 p-5">
+        {invitationsEnabled && hackathon.inviteRewardEnabled && (
+          <div className="space-y-2 rounded-lg border border-brand-300 bg-brand-50 p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+              <Gift className="h-4 w-4 text-brand-900" />
+              <span>{(hackathon.inviteRewardPoints ?? 0) > 0 ? `每成功邀请 1 人可获得 ${hackathon.inviteRewardPoints} 积分` : '邀请奖励'}</span>
             </div>
-            {hackathon.inviteRewardText && (
-              <p className="text-xs text-neutral-700 leading-relaxed">{hackathon.inviteRewardText}</p>
-            )}
-            {user && (
-              <div className="pt-1 flex flex-wrap items-center gap-3 text-xs font-medium text-brand-900 tabular-nums">
-                <span>已成功邀请 {acceptedCount} 人</span>
-                {rewardPoints > 0 && <span>累计获得 {earnedRewardPoints} 积分</span>}
-              </div>
-            )}
+            {!!hackathon.inviteRewardMaxCount && <p className="text-xs text-neutral-700">每人最多奖励 {hackathon.inviteRewardMaxCount} 次</p>}
+            {hackathon.inviteRewardText && <p className="text-sm text-neutral-700">{hackathon.inviteRewardText}</p>}
           </div>
         )}
 
-        <div className="space-y-6">
-            {/* 专属邀请链接 */}
-            <section className="rounded-2xl border border-neutral-200/80 bg-neutral-50 p-4 space-y-3">
-              <div className="flex items-center gap-2">
-                <Link2 className="w-4 h-4 text-brand-900 shrink-0" />
-                <h3 className="text-sm font-semibold text-neutral-900">
-                  {user ? '你的专属邀请链接' : '分享活动链接'}
-                </h3>
-              </div>
-              <p className="text-xs text-neutral-600 leading-relaxed">
-                {user
-                  ? hackathon.inviteRewardEnabled && rewardPoints > 0
-                    ? `好友通过你的专属链接打开活动并完成报名后，系统将自动发放 +${rewardPoints} 积分奖励。`
-                    : '好友通过该链接打开活动并完成报名后，系统会自动关联并通知你。'
-                  : '复制下方链接即可分享给好友；登录后还可生成专属邀请链接、追踪报名并赢取奖励。'}
-              </p>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  aria-label="邀请链接"
-                  value={isCreatingLink && !existingLinkInvite ? '正在生成邀请链接…' : shareUrl}
-                  onFocus={(e) => e.currentTarget.select()}
-                  className="flex-1 min-w-0 h-10 rounded-xl border border-neutral-200 bg-neutral-0 px-3 text-xs font-mono text-neutral-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleCopy(shareUrl, 'share-link')}
-                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-neutral-900 text-neutral-0 px-4 text-xs font-semibold hover:bg-neutral-800 transition-colors"
-                >
-                  {copiedKey === 'share-link' ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" />
-                      <span>已复制</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>{user ? '复制链接' : '复制活动链接'}</span>
-                    </>
-                  )}
-                </button>
-              </div>
-              {user && isCreateLinkError && !existingLinkInvite && (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-danger-500/30 bg-danger-100/70 px-3 py-2 text-xs text-danger-700">
-                  <span>专属邀请链接生成失败，当前暂显示活动基础链接。</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      ensureShareLink();
-                    }}
-                    className="shrink-0 font-semibold underline underline-offset-2 hover:text-neutral-900"
-                  >
-                    重试生成
-                  </button>
-                </div>
-              )}
-              {!user && (
-                <div className="pt-1">
-                  <Link
-                    to={loginHref}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-900 hover:underline"
-                  >
-                    <UserPlus className="w-3.5 h-3.5" />
-                    <span>登录后生成专属邀请链接与报名追踪</span>
-                  </Link>
-                </div>
-              )}
-            </section>
+        {invitationsEnabled && !user ? (
+          <div className="space-y-3">
+            <p className="text-sm text-neutral-600">登录后生成含本人邀请码的文案，好友通过链接报名可关联到你。</p>
+            <Link to={loginHref} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-700 hover:underline">
+              <UserPlus className="h-4 w-4" />
+              登录后生成专属邀请链接与报名追踪
+            </Link>
+          </div>
+        ) : (
+          <p className="text-sm text-neutral-600">
+            {invitationsEnabled ? '复制文案后，在微信聊天或群聊中粘贴发送。好友通过链接报名会关联到你。' : '复制活动文案，在微信聊天或群聊中粘贴发送。'}
+          </p>
+        )}
 
-            {/* 按邮箱邀请 */}
-            {user && (
-              <section className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-brand-900 shrink-0" />
-                  <h3 className="text-sm font-semibold text-neutral-900">按邮箱邀请好友</h3>
-                </div>
-                <form onSubmit={handleSendEmail} className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className="block space-y-1">
-                      <span className="text-xs font-medium text-neutral-700">好友邮箱 *</span>
-                      <input
-                        type="email"
-                        required
-                        value={inviteeEmail}
-                        onChange={(e) => setInviteeEmail(e.target.value)}
-                        placeholder="friend@example.com"
-                        className="w-full h-10 rounded-xl border border-neutral-200 bg-neutral-0 px-3 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
-                      />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-xs font-medium text-neutral-700">好友称呼（可选）</span>
-                      <input
-                        type="text"
-                        maxLength={80}
-                        value={inviteeName}
-                        onChange={(e) => setInviteeName(e.target.value)}
-                        placeholder="例如：张三"
-                        className="w-full h-10 rounded-xl border border-neutral-200 bg-neutral-0 px-3 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
-                      />
-                    </label>
-                  </div>
-                  <label className="block space-y-1">
-                    <span className="text-xs font-medium text-neutral-700">邀请附言（可选）</span>
-                    <textarea
-                      rows={2}
-                      maxLength={300}
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      placeholder="一起做个有趣的作品吧！"
-                      className="w-full rounded-xl border border-neutral-200 bg-neutral-0 px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30 resize-none"
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    disabled={emailInviteMutation.isPending}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-5 text-sm font-semibold hover:bg-neutral-800 transition-colors disabled:opacity-50"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{emailInviteMutation.isPending ? '发送中…' : '发送邀请'}</span>
-                  </button>
-                </form>
-              </section>
-            )}
+        {user && invitationsEnabled && (isListError || isCreateLinkError) && (
+          <div role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-danger-100 p-3 text-sm text-danger-700">
+            <span>{isListError ? '邀请记录加载失败，请稍后重试。' : '专属邀请链接生成失败，请重试。'}</span>
+            <button type="button" onClick={isListError ? retry : ensureLink} className="min-h-11 shrink-0 font-semibold underline">
+              {isListError ? '重试' : '重试生成'}
+            </button>
+          </div>
+        )}
 
-            {/* 我发出的邀请列表 */}
-            {user && (
-              <section className="space-y-3 pt-2 border-t border-neutral-200/80">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-neutral-900">我发出的邀请</h3>
-                  {sentEmailInvitations.length > 0 && (
-                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-mono text-neutral-600">
-                      {sentEmailInvitations.length}
-                    </span>
-                  )}
-                </div>
-                {isLoading ? (
-                  <p className="text-xs text-neutral-500 py-3">加载邀请记录…</p>
-                ) : isListError ? (
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-danger-500/30 bg-danger-100/70 px-3.5 py-2.5 text-xs text-danger-700">
-                    <span>邀请记录加载失败，请稍后重试。</span>
-                    <button
-                      type="button"
-                      onClick={() => refetchInvitations()}
-                      className="shrink-0 font-semibold underline underline-offset-2 hover:text-neutral-900"
-                    >
-                      重试
-                    </button>
-                  </div>
-                ) : sentEmailInvitations.length === 0 ? (
-                  <p className="text-xs text-neutral-500 py-3">
-                    暂无记录，复制专属链接或发送邮件邀请分享给好友即可开始。
-                  </p>
-                ) : (
-                  <ul className="space-y-2.5">
-                    {sentEmailInvitations.map((item) => {
-                      const displayName =
-                        item.inviteeUser?.name || item.inviteeName || item.inviteeEmail || '受邀参与者';
-                      const itemLink = `${origin}/hackathons/${hackathon.id}?invite=${encodeURIComponent(item.token)}`;
-                      const isAccepted = item.status === 'accepted';
-                      return (
-                        <li
-                          key={item.id}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200/80 bg-neutral-0 px-3.5 py-2.5"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-sm font-medium text-neutral-900 truncate">
-                                {displayName}
-                              </span>
-                              <span
-                                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium shrink-0 ${
-                                  isAccepted
-                                    ? 'bg-brand-50 text-brand-900'
-                                    : 'bg-neutral-100 text-neutral-600'
-                                }`}
-                              >
-                                {isAccepted ? '已接受' : '待接受'}
-                              </span>
-                              {(item.rewardPointsAwarded ?? 0) > 0 && (
-                                <span className="inline-flex items-center rounded-full bg-brand-700 text-ink-fg px-2 py-0.5 text-[10px] font-semibold shrink-0">
-                                  +{item.rewardPointsAwarded} 积分
-                                </span>
-                              )}
-                            </div>
-                            {item.inviteeEmail && (
-                              <p className="text-xs text-neutral-500 truncate">{item.inviteeEmail}</p>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1 shrink-0">
-                            {!isAccepted && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleCopy(itemLink, item.id)}
-                                  title="复制该邀请链接"
-                                  className="p-2 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
-                                >
-                                  {copiedKey === item.id ? (
-                                    <Check className="w-3.5 h-3.5 text-brand-900" />
-                                  ) : (
-                                    <Copy className="w-3.5 h-3.5" />
-                                  )}
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={revokeMutation.isPending}
-                                  onClick={() => revokeMutation.mutate(item.id)}
-                                  title="撤销邀请"
-                                  className="p-2 rounded-lg text-neutral-500 hover:text-danger-700 hover:bg-danger-100 transition-colors"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </>
-                            )}
-                          </div>
-                        </li>
-                      );
-                    })}
+        <section className="space-y-3">
+          <label htmlFor="wechat-invitation" className="block text-sm font-semibold text-neutral-900">微信邀请文案</label>
+          <textarea
+            ref={textRef}
+            id="wechat-invitation"
+            readOnly
+            value={invitationText}
+            rows={7}
+            onFocus={(event) => event.currentTarget.select()}
+            className="w-full resize-y rounded-md border border-neutral-300 bg-neutral-0 p-4 text-[16px] leading-relaxed text-neutral-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+          {copyFailed && <p role="status" className="text-sm text-danger-700">自动复制失败，文案已选中，请手动复制后在微信粘贴。</p>}
+          <button
+            type="button"
+            disabled={!canCopy}
+            onClick={() => copy(invitationText, 'wechat')}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-brand-700 px-4 text-sm font-semibold text-ink-fg dark:text-neutral-950 hover:bg-brand-500 disabled:bg-neutral-100 disabled:text-neutral-500"
+          >
+            {copiedKey === 'wechat' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            复制微信邀请文案
+          </button>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              readOnly
+              aria-label="邀请链接"
+              value={canCopy ? link : ''}
+              placeholder={user ? '正在获取专属链接…' : '登录后生成专属链接'}
+              onFocus={(event) => event.currentTarget.select()}
+              className="h-11 min-w-0 flex-1 rounded-md border border-neutral-300 bg-neutral-50 px-3 text-[16px] text-neutral-700"
+            />
+            <button type="button" disabled={!canCopy} onClick={() => copy(link, 'link')} className="min-h-11 shrink-0 px-2 text-sm font-medium text-brand-700 hover:underline disabled:text-neutral-500">
+              {invitationsEnabled ? '复制链接' : '复制活动链接'}
+            </button>
+          </div>
+          {invitationsEnabled && personalLinkReady && (
+            <div className="space-y-2">
+              <label htmlFor="invitation-code" className="block text-sm text-neutral-700">推荐码</label>
+              <div className="flex items-center gap-2">
+                <input id="invitation-code" readOnly value={linkInvite.token} onFocus={(event) => event.currentTarget.select()} className="h-11 min-w-0 flex-1 rounded-md border border-neutral-300 bg-neutral-50 px-3 text-[16px] text-neutral-700" />
+                <button type="button" onClick={() => copy(linkInvite.token, 'code')} className="min-h-11 shrink-0 px-2 text-sm font-medium text-brand-700 hover:underline">复制推荐码</button>
+              </div>
+              <p className="text-xs text-neutral-600">链接打不开时，好友可在报名表中填写此推荐码。</p>
+            </div>
+          )}
+        </section>
+
+        {user && invitationsEnabled && !isListError && (
+          <section className="space-y-3 border-t border-neutral-200 pt-4">
+            <h3 className="text-sm font-semibold text-neutral-900">邀请记录</h3>
+            {isLoading ? <p className="text-sm text-neutral-600">加载中…</p> : (
+              <>
+                <p className="text-sm text-neutral-600">已接受邀请 {acceptedInvitations.length} 人{earnedPoints > 0 ? ` · 已获得 ${earnedPoints} 积分` : ''}</p>
+                {acceptedInvitations.length > 0 && (
+                  <ul className="divide-y divide-neutral-200">
+                    {acceptedInvitations.map((item) => <li key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                      <span className="break-words text-neutral-900">{item.inviteeUser?.name || item.inviteeName || '受邀参与者'}</span>
+                      <span className="shrink-0 text-neutral-600">已接受邀请</span>
+                    </li>)}
                   </ul>
                 )}
-              </section>
+              </>
             )}
-        </div>
+          </section>
+        )}
       </div>
     </Drawer>
   );

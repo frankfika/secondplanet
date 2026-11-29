@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { HackathonStatus } from '@secondplanet/shared-types';
 import { Seo } from '../../components/Seo';
 import { hackathonsApi } from '../../lib/hackathonsApi';
-import { HackathonPosterTicket } from './HackathonPosterTicket';
+import { HackathonPosterTicket, isHackathonRegistrationOpen } from './HackathonPosterTicket';
 import { useI18n } from '../../lib/cms';
 import { Tabs } from '../../components/ui/Tabs';
 import { SearchInput } from '../../components/ui/SearchInput';
@@ -46,7 +46,7 @@ export function HackathonListPage() {
     const list = (hackathons ?? []).filter((h) => {
       if (h.status === 'cancelled') return false;
       if (activeTab === 'all') return true;
-      if (activeTab === 'open') return h.status === 'active' || h.status === 'upcoming';
+      if (activeTab === 'open') return isHackathonRegistrationOpen(h);
       return h.status === 'judging' || h.status === 'finished';
     });
     return [...list].sort(
@@ -55,17 +55,7 @@ export function HackathonListPage() {
   }, [activeTab, hackathons]);
 
   const openCount = useMemo(
-    () => (hackathons ?? []).filter((h) => h.status === 'active' || h.status === 'upcoming').length,
-    [hackathons],
-  );
-
-  const featuredLive = useMemo(
-    () =>
-      (hackathons ?? []).find(
-        (h) => (h.status === 'active' || h.status === 'upcoming') && h.tagline?.trim(),
-      ) ??
-      (hackathons ?? []).find((h) => h.status === 'active' || h.status === 'upcoming') ??
-      null,
+    () => (hackathons ?? []).filter(isHackathonRegistrationOpen).length,
     [hackathons],
   );
 
@@ -80,54 +70,28 @@ export function HackathonListPage() {
     <div className="bg-neutral-50 text-neutral-900 min-h-screen">
       <Seo
         title="黑客松 — SecondPlanet"
-        description="不用组队，挑一场感兴趣的 AI 黑客松直接拿票开干。"
+        description="浏览 AI 黑客松活动，查看报名时间与要求，参与项目实践。"
         path="/hackathons"
       />
 
       <section className="bg-neutral-950 text-ink-fg">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-300 mb-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-300 animate-pulse" aria-hidden="true" />
-                <span>LIVE EVENTS</span>
-              </div>
-              <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-ink-fg">黑客松</h1>
+              <p className="mb-3 text-xs font-medium tracking-wide text-ink-fg/60">创作 · 实践 · 交流</p>
+              <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-ink-fg">黑客松</h1>
               <p className="mt-1.5 text-sm sm:text-base text-ink-fg/75">
-                限时共创 · 把想法做成可运行作品，不用组队，拿票就开干
+                从一个想法开始，和创作者一起把它做成作品。
               </p>
             </div>
             {openCount > 0 && (
-              <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-neutral-800 bg-neutral-900 px-3.5 py-1.5 text-xs font-semibold text-ink-fg tabular-nums">
-                <span className="w-2 h-2 rounded-full bg-brand-500 animate-pulse" aria-hidden="true" />
+              <div className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-ink-fg/20 bg-ink-fg/5 px-3.5 py-1.5 text-xs font-semibold text-ink-fg tabular-nums">
+                <span className="w-2 h-2 rounded-full bg-brand-500" aria-hidden="true" />
                 <span>{openCount} 场正在开放报名</span>
               </div>
             )}
           </div>
-
-          {featuredLive?.tagline?.trim() && (
-            <div className="mt-5 rounded-2xl border border-neutral-800 border-l-4 border-l-brand-500 bg-neutral-900 px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-700 text-ink-fg px-2 py-0.5 uppercase tracking-wider">
-                    <Sparkles className="w-3 h-3" aria-hidden="true" />
-                    HOT · 主赛场焦点
-                  </span>
-                  <span className="text-ink-fg/75 truncate">{featuredLive.title}</span>
-                </div>
-                <p className="mt-1.5 text-sm sm:text-base font-bold text-ink-fg leading-snug">
-                  「{featuredLive.tagline.trim()}」
-                </p>
-              </div>
-              <Link
-                to={`/hackathons/${featuredLive.id}`}
-                className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start sm:self-center rounded-full bg-brand-700 text-ink-fg hover:bg-brand-500 px-4 py-2 text-xs font-semibold transition-colors"
-              >
-                <span>直达主赛场</span>
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          )}
+          <Link to="/dashboard" className="mt-4 inline-flex items-center gap-1.5 text-sm text-ink-fg hover:underline">我的报名 <ArrowRight className="h-4 w-4" /></Link>
         </div>
       </section>
 
@@ -140,7 +104,7 @@ export function HackathonListPage() {
             items={SIMPLE_TABS}
             className="flex items-center gap-2"
             itemClassName={(_, active) =>
-              `px-4 py-1.5 rounded-full whitespace-nowrap text-xs font-semibold transition-colors ${
+              `px-4 py-2.5 rounded-md whitespace-nowrap text-sm font-semibold transition-colors ${
                 active
                   ? 'bg-neutral-900 text-neutral-0'
                   : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
@@ -167,6 +131,7 @@ export function HackathonListPage() {
             <div className="py-24 text-center text-neutral-600 text-sm">{t('common.loading', '加载中...')}</div>
           ) : pagination.pageItems.length ? (
             <>
+              <p className="mb-5 text-sm text-neutral-600">先了解活动规则与时间，再完成报名。已报名的活动可继续查看参赛进度。</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {pagination.pageItems.map((h, idx) => (
                   <HackathonPosterTicket key={h.id} hackathon={h} seed={idx} />
@@ -184,7 +149,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.prev}
                       disabled={!pagination.hasPrev}
-                      className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="px-3.5 py-1.5 rounded-md text-sm font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       上一页
                     </button>
@@ -192,7 +157,7 @@ export function HackathonListPage() {
                       type="button"
                       onClick={pagination.next}
                       disabled={!pagination.hasNext}
-                      className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="px-3.5 py-1.5 rounded-md text-sm font-medium bg-neutral-0 border border-neutral-300 text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       下一页
                     </button>

@@ -26,8 +26,6 @@ export type UploadScope =
   | 'hackathon-judge-avatar'
   | 'hackathon-sponsor-logo'
   | 'hackathon-application-file'
-  | 'submission-attachment'
-  | 'submission-video'
   | 'user-avatar';
 
 export interface SignResult {
@@ -47,7 +45,7 @@ export interface UploadProgress {
 export interface UploadOptions {
   scope: UploadScope;
   file: File;
-  /** 目标 entity id. create 时上传 (resource/submission-video) 可留空, 由业务侧用 publicUrl setField */
+  /** 目标 entity id. create 时上传 (resource) 可留空, 由业务侧用 publicUrl setField */
   refId?: string;
   onProgress?: (p: UploadProgress) => void;
   signal?: AbortSignal;

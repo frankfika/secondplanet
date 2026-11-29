@@ -23,7 +23,7 @@ import { ProviderButtons } from '../../components/auth/ProviderButtons';
 import { AuthShell, AuthTabSwitcher } from '../../components/auth/AuthShell';
 import { useToast } from '../../components/auth/Toast';
 import { useAuth } from '../../lib/auth/AuthContext';
-import { markOAuthLoginFrom } from '../../lib/auth/oauthCallback';
+import { markOAuthLoginFrom, safeLoginReturnTo } from '../../lib/auth/oauthCallback';
 import { extractErrorMessage } from '../../lib/apiError';
 import { usePageSettings, useI18n, pickPage } from '../../lib/cms';
 import { useWebAssistantStore } from '../../stores/webAssistantStore';
@@ -44,9 +44,7 @@ export function LoginPage() {
   const stateFrom = (location.state as { from?: string } | null)?.from;
   const requestedFrom = stateFrom || params.get('from');
   const from =
-    requestedFrom?.startsWith('/') && !requestedFrom.startsWith('//')
-      ? requestedFrom
-      : '/';
+    safeLoginReturnTo(requestedFrom) ?? '/';
   const openWebAssistant = useWebAssistantStore((s) => s.openDrawer);
   const { signIn, user, providers, isAuthenticating } = useAuth();
   const { showToast } = useToast();
@@ -115,7 +113,7 @@ export function LoginPage() {
   const handleProviderClick = (providerId: string, label: string) => {
     // 第三方授权会离开本站, 先把落地路径存进 sessionStorage, 回调时带回
     markOAuthLoginFrom(from);
-    void signIn({ kind: 'oauth-redirect', provider: providerId }).catch((err) => {
+    void signIn({ kind: 'oauth-redirect', provider: providerId, returnTo: from }).catch((err) => {
       if (err instanceof Error && err.message === 'Redirecting to OAuth provider…') return;
       showToast(`${label} 登录启动失败，请稍后重试`, 'error', 4000);
     });

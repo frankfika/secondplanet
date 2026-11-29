@@ -243,7 +243,7 @@ describe('SubmissionSection', () => {
 
     fireEvent.change(screen.getByLabelText(/作品标题/), { target: { value: 'Demo' } });
     fireEvent.change(screen.getByLabelText(/作品介绍/), { target: { value: 'A small demo' } });
-    fireEvent.submit(screen.getByRole('button', { name: '保存' }).closest('form')!);
+    fireEvent.click(screen.getByRole('button', { name: '保存草稿' }));
 
     await waitFor(() =>
       expect(hackathonsApi.createSubmission).toHaveBeenCalledWith(
@@ -251,7 +251,7 @@ describe('SubmissionSection', () => {
         expect.objectContaining({ title: 'Demo', description: 'A small demo' }),
       ),
     );
-    expect(await screen.findByText('作品已保存')).toBeInTheDocument();
+    expect(await screen.findByText('草稿已保存')).toBeInTheDocument();
   });
 
   it('截止后作品为只读，不显示新建/编辑/提交按钮', async () => {
@@ -284,7 +284,7 @@ describe('SubmissionSection', () => {
     fireEvent.click(screen.getByRole('button', { name: /新建作品/ }));
     fireEvent.change(screen.getByLabelText(/作品标题/), { target: { value: 'Solo Demo' } });
     fireEvent.change(screen.getByLabelText(/作品介绍/), { target: { value: 'Solo desc' } });
-    fireEvent.submit(screen.getByRole('button', { name: '保存' }).closest('form')!);
+    fireEvent.click(screen.getByRole('button', { name: '保存草稿' }));
 
     await waitFor(() =>
       expect(hackathonsApi.createSubmission).toHaveBeenCalledWith(
@@ -324,5 +324,192 @@ describe('SubmissionSection', () => {
     expect(screen.getByText('评审中')).toBeInTheDocument();
     expect(screen.getByText('获奖')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /编辑/ })).toBeNull();
+  });
+});
+
+describe('submission configuration and explicit submission', () => {
+  const config = { enabled: true, fields: {
+    demoUrl: { enabled: true, required: true },
+    repoUrl: { enabled: false, required: false },
+    videoUrl: { enabled: false, required: false },
+    attachments: { enabled: false, required: false },
+  } };
+  async function openEditor() {
+    await screen.findByText('还没有参赛作品。');
+    fireEvent.click(screen.getByRole('button', { name: /新建作品/ }));
+    fireEvent.change(screen.getByLabelText(/作品标题/), { target: { value: 'Demo' } });
+    fireEvent.change(screen.getByLabelText(/作品介绍/), { target: { value: 'Description' } });
+  }
+  it('hides disabled fields and saves a draft without submission-only requirements', async () => {
+    vi.mocked(hackathonsApi.createSubmission).mockResolvedValue({ id: 's1', status: 'draft' } as never);
+    renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} submissionConfig={config} />);
+    await openEditor();
+    expect(screen.queryByLabelText(/代码仓库/)).toBeNull();
+    expect(screen.queryByLabelText(/视频地址/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '保存草稿' }));
+    await waitFor(() => expect(hackathonsApi.createSubmission).toHaveBeenCalledWith('h1', expect.objectContaining({ status: 'draft' })));
+    expect(hackathonsApi.updateSubmission).not.toHaveBeenCalled();
+  });
+  it('validates required URLs then creates a submitted work in one request', async () => {
+    vi.mocked(hackathonsApi.createSubmission).mockResolvedValue({ id: 's1', status: 'submitted' } as never);
+    renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} submissionConfig={config} />);
+    await openEditor();
+    fireEvent.click(screen.getByRole('button', { name: '提交作品' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('请填写演示地址');
+    fireEvent.change(screen.getByLabelText(/演示地址/), { target: { value: 'example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: '提交作品' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('须为完整的');
+    fireEvent.change(screen.getByLabelText(/演示地址/), { target: { value: 'https://example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: '提交作品' }));
+    await waitFor(() => expect(hackathonsApi.createSubmission).toHaveBeenCalledWith('h1', expect.objectContaining({ status: 'submitted', demoUrl: 'https://example.com' })));
+    expect(hackathonsApi.updateSubmission).not.toHaveBeenCalled();
+  });
+  it('keeps form content after a rejected submission and retries the same draft id', async () => {
+    vi.mocked(hackathonsApi.getMySubmissions).mockResolvedValue([{
+      id: 'draft-1', title: 'Existing', description: 'Existing description', status: 'draft',
+    }] as never);
+    vi.mocked(hackathonsApi.updateSubmission).mockRejectedValueOnce(new Error('连接失败')).mockResolvedValueOnce({ id: 'draft-1' } as never);
+    renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} />);
+    fireEvent.click(await screen.findByRole('button', { name: '继续编辑并提交' }));
+    fireEvent.change(screen.getByLabelText(/作品标题/), { target: { value: 'Updated' } });
+    fireEvent.click(screen.getAllByRole('button', { name: '提交作品' }).at(-1)!);
+    await waitFor(() => expect(hackathonsApi.updateSubmission).toHaveBeenCalledTimes(1));
+    expect(screen.getByLabelText(/作品标题/)).toHaveValue('Updated');
+    await waitFor(() => expect(screen.getAllByRole('button', { name: '提交作品' }).at(-1)).toBeEnabled());
+    fireEvent.click(screen.getAllByRole('button', { name: '提交作品' }).at(-1)!);
+    await waitFor(() => expect(hackathonsApi.updateSubmission).toHaveBeenCalledTimes(2));
+    expect(hackathonsApi.createSubmission).not.toHaveBeenCalled();
+  });
+  it('keeps existing work readable when submissions are disabled', async () => {
+    vi.mocked(hackathonsApi.getMySubmissions).mockResolvedValue([{ id: 's1', title: 'Existing', description: 'Description', status: 'draft' }] as never);
+    renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} submissionConfig={{ ...config, enabled: false }} />);
+    expect(await screen.findByText('Existing')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /新建作品|编辑|提交作品/ })).toBeNull();
+    expect(screen.getByText('作品提交已关闭，已有作品可继续查看。')).toBeInTheDocument();
+  });
+});
+
+it('clears an existing optional URL explicitly instead of leaving the saved URL unchanged', async () => {
+  vi.mocked(hackathonsApi.getMySubmissions).mockResolvedValue([{
+    id: 'draft-url', title: 'Demo', description: 'Description', status: 'draft', demoUrl: 'https://old.example.com',
+  }] as never);
+  vi.mocked(hackathonsApi.updateSubmission).mockResolvedValue({ id: 'draft-url', status: 'draft' } as never);
+  renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} />);
+  fireEvent.click(await screen.findByRole('button', { name: '继续编辑并提交' }));
+  fireEvent.change(screen.getByLabelText(/演示地址/), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: '保存草稿' }));
+  await waitFor(() => expect(hackathonsApi.updateSubmission).toHaveBeenCalledWith('h1', 'draft-url', expect.objectContaining({
+    demoUrl: null, status: 'draft',
+  })));
+});
+
+describe('submission materials use shared links', () => {
+  const config = { enabled: true, fields: {
+    demoUrl: { enabled: false, required: false }, repoUrl: { enabled: false, required: false },
+    videoUrl: { enabled: true, required: false }, attachments: { enabled: true, required: true },
+  } };
+  async function openEditor() {
+    await screen.findByText('还没有参赛作品。');
+    fireEvent.click(screen.getByRole('button', { name: /新建作品/ }));
+    fireEvent.change(screen.getByLabelText(/作品标题/), { target: { value: '网盘作品' } });
+    fireEvent.change(screen.getByLabelText(/作品介绍/), { target: { value: '网盘资料说明' } });
+  }
+  it('requires a valid shared link on submission and sends an access code without files', async () => {
+    vi.mocked(hackathonsApi.createSubmission).mockResolvedValue({ id: 's1', status: 'submitted' } as never);
+    const { container } = renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} submissionConfig={config} />);
+    await openEditor();
+    expect(container.querySelector('input[type="file"]')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '提交作品' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('请填写网盘共享链接');
+    fireEvent.change(screen.getByLabelText(/网盘共享链接/), { target: { value: 'ftp://example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: '提交作品' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('须为完整的 http:// 或 https:// 链接');
+    fireEvent.change(screen.getByLabelText(/网盘共享链接/), { target: { value: 'https://drive.example.com/share' } });
+    fireEvent.change(screen.getByLabelText(/提取码/), { target: { value: 'a1b2' } });
+    fireEvent.click(screen.getByRole('button', { name: '提交作品' }));
+    await waitFor(() => expect(hackathonsApi.createSubmission).toHaveBeenCalledWith('h1', expect.objectContaining({
+      materialsUrl: 'https://drive.example.com/share', materialsAccessCode: 'a1b2', status: 'submitted',
+    })));
+    expect(vi.mocked(hackathonsApi.createSubmission).mock.calls[0][1]).not.toHaveProperty('attachments');
+    expect(uploadsApi.upload).not.toHaveBeenCalled();
+  });
+  it('rejects an access code longer than 100 characters', async () => {
+    renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} submissionConfig={config} />);
+    await openEditor();
+    fireEvent.change(screen.getByLabelText(/提取码/), { target: { value: 'a'.repeat(101) } });
+    fireEvent.click(screen.getByRole('button', { name: '保存草稿' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('提取码最多填写 100 个字符');
+    expect(hackathonsApi.createSubmission).not.toHaveBeenCalled();
+  });
+  it('accepts existing attachments without replacing them when editing a historical draft', async () => {
+    vi.mocked(hackathonsApi.getMySubmissions).mockResolvedValue([{
+      id: 'old', title: '历史作品', description: '旧资料', status: 'draft',
+      attachments: [{ key: 'old-key', name: '旧材料.pdf', size: 12, mimeType: 'application/pdf' }],
+    }] as never);
+    vi.mocked(hackathonsApi.updateSubmission).mockResolvedValue({ id: 'old', status: 'submitted' } as never);
+    renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} submissionConfig={config} />);
+    fireEvent.click(await screen.findByRole('button', { name: '继续编辑并提交' }));
+    expect(screen.getByRole('button', { name: '下载 旧材料.pdf' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '提交作品' }));
+    await waitFor(() => expect(hackathonsApi.updateSubmission).toHaveBeenCalledWith('h1', 'old', expect.objectContaining({ status: 'submitted' })));
+    expect(vi.mocked(hackathonsApi.updateSubmission).mock.calls[0][2]).not.toHaveProperty('attachments');
+  });
+  it('shows a submitted materials link and its access code on the work card', async () => {
+    vi.mocked(hackathonsApi.getMySubmissions).mockResolvedValue([{
+      id: 'shared', title: '共享作品', description: '资料', status: 'submitted',
+      materialsUrl: 'https://drive.example.com/share', materialsAccessCode: '1234',
+    }] as never);
+    renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} />);
+    expect(await screen.findByRole('link', { name: '网盘资料' })).toHaveAttribute('href', 'https://drive.example.com/share');
+    expect(screen.getByText('1234')).toBeInTheDocument();
+  });
+});
+
+describe('system recommendation code', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('submits a manually entered code separately from custom answers and preserves it on failure', async () => {
+    vi.mocked(hackathonsApi.register).mockRejectedValue(new Error('推荐码无效'));
+    renderWithProviders(<RegistrationForm hackathonId="manual-code" fields={[]} onSuccess={vi.fn()} allowInvitations enableDraft />);
+    fireEvent.change(screen.getByLabelText(/推荐码（选填）/), { target: { value: ' friend-token ' } });
+    submitRegistration();
+    await waitFor(() => expect(hackathonsApi.register).toHaveBeenCalledWith('manual-code', {
+      answers: {}, inviteToken: 'friend-token',
+    }));
+    expect(screen.getByLabelText(/推荐码（选填）/)).toHaveValue(' friend-token ');
+    expect(localStorage.getItem('sp_hackathon_reg_draft_manual-code:u1:recommendation')).toBe(' friend-token ');
+  });
+
+  it('prefills the link token ahead of a saved code and clears the recommendation draft on success', async () => {
+    localStorage.setItem('sp_hackathon_reg_draft_link-code:u1:recommendation', 'saved-token');
+    const onSuccess = vi.fn();
+    renderWithProviders(<RegistrationForm hackathonId="link-code" fields={[]} onSuccess={onSuccess}
+      allowInvitations inviteToken="link-token" enableDraft />);
+    expect(screen.getByLabelText(/推荐码（选填）/)).toHaveValue('link-token');
+    submitRegistration();
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(hackathonsApi.register).toHaveBeenCalledWith('link-code', { answers: {}, inviteToken: 'link-token' });
+    expect(localStorage.getItem('sp_hackathon_reg_draft_link-code:u1:recommendation')).toBeNull();
+  });
+
+  it('restores a recommendation only for the same user and activity', () => {
+    localStorage.setItem('sp_hackathon_reg_draft_h1:u1:recommendation', 'saved-token');
+    const first = renderWithProviders(<RegistrationForm hackathonId="h1" fields={[]} onSuccess={vi.fn()} allowInvitations enableDraft />);
+    expect(screen.getByLabelText(/推荐码（选填）/)).toHaveValue('saved-token');
+    first.unmount();
+    useAuthStore.setState({ user: { ...USER, id: 'another-user' } });
+    const second = renderWithProviders(<RegistrationForm hackathonId="h1" fields={[]} onSuccess={vi.fn()} allowInvitations enableDraft />);
+    expect(screen.getByLabelText(/推荐码（选填）/)).toHaveValue('');
+    second.unmount();
+    useAuthStore.setState({ user: USER });
+    renderWithProviders(<RegistrationForm hackathonId="h2" fields={[]} onSuccess={vi.fn()} allowInvitations enableDraft />);
+    expect(screen.getByLabelText(/推荐码（选填）/)).toHaveValue('');
+  });
+
+  it('hides the system field and omits the invitation when invitations are disabled', async () => {
+    renderWithProviders(<RegistrationForm hackathonId="disabled" fields={[]} onSuccess={vi.fn()} inviteToken="token" />);
+    expect(screen.queryByLabelText(/推荐码（选填）/)).toBeNull();
+    submitRegistration();
+    await waitFor(() => expect(hackathonsApi.register).toHaveBeenCalledWith('disabled', { answers: {} }));
   });
 });

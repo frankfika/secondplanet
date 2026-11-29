@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../../../components/auth/Toast';
 import { hackathonsApi, type HackathonInvitationItem } from '../../../lib/hackathonsApi';
 import { InvitationsPanel } from './InvitationsPanel';
@@ -50,23 +50,27 @@ function renderPanel(props: Partial<Parameters<typeof InvitationsPanel>[0]> = {}
   );
 }
 
-describe('InvitationsPanel — 后台黑客松邀请管理', () => {
+describe('InvitationsPanel — 后台黑客松邀请配置与分享', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });
   });
 
   it('保存邀请开关与积分激励配置时透传完整字段', async () => {
     vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([]);
-    vi.mocked(hackathonsApi.update).mockResolvedValue({} as never);
+    const saved = { id: 'h1', allowInvitations: true, inviteRewardEnabled: true };
+    vi.mocked(hackathonsApi.update).mockResolvedValue(saved as never);
+    const onConfigSaved = vi.fn();
 
-    renderPanel({ allowInvitations: false });
+    renderPanel({ allowInvitations: false, onConfigSaved });
 
     fireEvent.click(screen.getByLabelText(/开启人员邀请功能/));
     fireEvent.click(screen.getByLabelText(/开启邀请激励奖励/));
-    fireEvent.change(screen.getByLabelText(/每成功邀请 1 人奖励积分/), { target: { value: '50' } });
+    fireEvent.change(screen.getByLabelText(/每位好友报名成功即时奖励积分/), { target: { value: '50' } });
     fireEvent.change(screen.getByLabelText(/单人奖励人数上限/), { target: { value: '10' } });
     fireEvent.change(screen.getByLabelText(/奖励说明文案/), { target: { value: '邀友拿积分' } });
 
+    expect(screen.queryByRole('button', { name: '生成专属邀请链接' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '保存邀请设置' }));
 
     await waitFor(() =>
@@ -78,53 +82,49 @@ describe('InvitationsPanel — 后台黑客松邀请管理', () => {
         inviteRewardText: '邀友拿积分',
       }),
     );
+    await waitFor(() => expect(onConfigSaved).toHaveBeenCalledWith(saved));
   });
 
-  it('支持生成通用邀请链接、发送邮箱邀请与撤销记录', async () => {
-    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([sampleInvitation]);
-    vi.mocked(hackathonsApi.createInvitation).mockResolvedValue(sampleInvitation);
-    vi.mocked(hackathonsApi.revokeInvitation).mockResolvedValue({
-      ...sampleInvitation,
-      status: 'revoked',
-    });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('生成专属链接并复制带邀请码的微信文案', async () => {
+    vi.mocked(hackathonsApi.createInvitation).mockResolvedValue({ ...sampleInvitation, inviteeEmail: null });
 
     renderPanel();
+    expect(screen.queryByPlaceholderText('name@example.com')).toBeNull();
+    expect(screen.queryByRole('button', { name: '发送邀请' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '复制微信邀请文案' })).toBeNull();
 
-    expect(await screen.findByText('Bob')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: '生成通用邀请链接' }));
-    await waitFor(() => expect(hackathonsApi.createInvitation).toHaveBeenCalledWith('h1', {}));
-
-    fireEvent.change(screen.getByPlaceholderText('name@example.com'), {
-      target: { value: 'alice@example.com' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('可选'), { target: { value: 'Alice' } });
-    fireEvent.change(screen.getByPlaceholderText('欢迎参加本次黑客松'), {
-      target: { value: '来试试' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '发送邀请' }));
-
-    await waitFor(() =>
-      expect(hackathonsApi.createInvitation).toHaveBeenCalledWith('h1', {
-        inviteeEmail: 'alice@example.com',
-        inviteeName: 'Alice',
-        message: '来试试',
-      }),
+    fireEvent.click(screen.getByRole('button', { name: '生成专属邀请链接' }));
+    await screen.findByRole('button', { name: '复制微信邀请文案' });
+    expect(hackathonsApi.createInvitation).toHaveBeenCalledWith('h1', {});
+    fireEvent.click(screen.getByRole('button', { name: '复制微信邀请文案' }));
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+      expect.stringContaining('「测试黑客松」'),
+    ));
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+      expect.stringContaining('/hackathons/h1?invite=tok-admin-1\n推荐码：tok-admin-1'),
     );
-
-    fireEvent.click(screen.getByTitle('撤销邀请'));
-    await waitFor(() => expect(hackathonsApi.revokeInvitation).toHaveBeenCalledWith('h1', 'inv-1'));
   });
 
-  it('邀请列表加载失败时显示错误状态与重试按钮', async () => {
-    vi.mocked(hackathonsApi.listInvitations)
-      .mockRejectedValueOnce(new Error('network error'))
-      .mockResolvedValueOnce([sampleInvitation]);
+  it('生成失败时保持无法复制，避免把裸链接当作专属邀请', async () => {
+    vi.mocked(hackathonsApi.createInvitation).mockRejectedValue(new Error('failed'));
+    renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: '生成专属邀请链接' }));
+    await screen.findByText('专属链接生成失败，请重试');
+    expect(screen.queryByRole('button', { name: '复制微信邀请文案' })).toBeNull();
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+  });
+
+  it('本组件只管配置与分享 —— 不再渲染邀请记录表格', async () => {
+    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([sampleInvitation]);
 
     renderPanel();
 
-    expect(await screen.findByText('邀请记录加载失败')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '重试' }));
-    expect(await screen.findByText('Bob')).toBeInTheDocument();
+    // 记录表格已抽到 InvitationRecords(见 InvitationRecords.test.tsx),
+    // 编辑器页不应该再混着出现「受邀人」表格。
+    await waitFor(() => expect(hackathonsApi.listInvitations).not.toHaveBeenCalled());
+    expect(screen.queryByText(/全部邀请记录/)).toBeNull();
+    expect(screen.queryByText('Bob')).toBeNull();
   });
 });

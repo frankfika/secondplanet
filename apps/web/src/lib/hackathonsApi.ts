@@ -12,12 +12,10 @@ import type {
   UpdateSubmissionRequest,
   CreateAnnouncementRequest,
   RegisterHackathonRequest,
-  ReviewHackathonRegistrationRequest,
   HackathonRegistrationList,
   HackathonRegistrationSummary,
   HackathonInvitationSummary,
   MyHackathonRegistration,
-  ReviewStatus,
   SubmissionStatus,
 } from '@secondplanet/shared-types';
 
@@ -51,6 +49,21 @@ export interface JudgeSubmissionRequest {
   score: number;
   feedback?: string;
   status?: SubmissionStatus;
+}
+
+export interface HackathonInviterStatistics {
+  inviter: { id: string; name: string; email: string };
+  registeredCount: number;
+  cancelledCount: number;
+  rewardedCount: number;
+  awardedPoints: number;
+  registrations: Array<{
+    userId: string;
+    name: string;
+    email: string;
+    status: string;
+    registeredAt: string;
+  }>;
 }
 
 export interface HackathonInvitationItem {
@@ -159,19 +172,33 @@ export const hackathonsApi = {
 
   getRegistrations: async (
     id: string,
-    params?: { status?: ReviewStatus; search?: string; page?: number; limit?: number },
+    params?: { search?: string; page?: number; limit?: number },
   ): Promise<HackathonRegistrationList> => {
     const { data } = await api.get(`${PREFIX}/${id}/registrations`, { params });
     return data;
   },
 
   /**
-   * 报名统计概览 —— 后台「报名审核」面板展示真实总数用。
+   * 报名统计概览 —— 后台「报名人员」面板展示真实总数用。
    * 分页接口的 items.length 只是当前页条数(默认 limit=20), 直接拿它当总数
    * 会在报名超过 20 人时与前台「N 人已报名」对不上。
    */
   getRegistrationSummary: async (id: string): Promise<HackathonRegistrationSummary> => {
     const { data } = await api.get(`${PREFIX}/${id}/registrations/summary`);
+    return data;
+  },
+
+  /**
+   * 报名名单 CSV 导出 —— 后端返回 text/csv(带 UTF-8 BOM), 前端直接存成文件。
+   * 不引入 xlsx/papaparse 之类的额外依赖, 用原生 Blob 下载。
+   */
+  exportRegistrationsCsv: async (id: string): Promise<Blob> => {
+    const { data } = await api.get(`${PREFIX}/${id}/registrations/export`, { responseType: 'blob' });
+    return data;
+  },
+
+  getInvitationStatistics: async (id: string): Promise<HackathonInviterStatistics[]> => {
+    const { data } = await api.get(`${PREFIX}/${id}/invitations/statistics`);
     return data;
   },
 
@@ -181,15 +208,6 @@ export const hackathonsApi = {
     scope: 'mine' | 'all' = 'all',
   ): Promise<HackathonInvitationSummary> => {
     const { data } = await api.get(`${PREFIX}/${id}/invitations/summary`, { params: { scope } });
-    return data;
-  },
-
-  reviewRegistration: async (
-    id: string,
-    registrationId: string,
-    payload: ReviewHackathonRegistrationRequest,
-  ): Promise<HackathonRegistration> => {
-    const { data } = await api.patch(`${PREFIX}/${id}/registrations/${registrationId}/review`, payload);
     return data;
   },
 
@@ -287,7 +305,7 @@ export const hackathonsApi = {
 
   createInvitation: async (
     id: string,
-    payload: { inviteeEmail?: string; inviteeName?: string; message?: string } = {},
+    payload: { message?: string } = {},
   ): Promise<HackathonInvitationItem> => {
     const { data } = await api.post(`${PREFIX}/${id}/invitations`, payload);
     return data;

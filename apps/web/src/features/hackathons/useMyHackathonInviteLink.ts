@@ -8,10 +8,11 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuthStore } from '../../stores/authStore';
 import { hackathonsApi, type HackathonInvitationItem } from '../../lib/hackathonsApi';
 
 /** 自动创建通用分享链接时使用的缓存 key(保证多个组件实例只发一次请求) */
-const ensureLinkKey = (hackathonId: string) => ['hackathon-invite-link', hackathonId] as const;
+const ensureLinkKey = (hackathonId: string, userId: string | undefined) => ['hackathon-invite-link', hackathonId, userId] as const;
 
 export interface UseMyHackathonInviteLinkOptions {
   hackathonId: string;
@@ -47,10 +48,12 @@ export function useMyHackathonInviteLink({
   enabled,
 }: UseMyHackathonInviteLinkOptions): UseMyHackathonInviteLinkResult {
   const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.user?.id);
+  const identity = JSON.stringify([hackathonId, userId]);
   // 刚创建成功但列表尚未刷新时, 用它兜底展示链接
-  const [createdInvite, setCreatedInvite] = useState<HackathonInvitationItem | null>(null);
+  const [createdInvite, setCreatedInvite] = useState<{ identity: string; invitation: HackathonInvitationItem } | null>(null);
   // 保证「自动创建」每个会话只尝试一次, 失败后交给用户手动重试
-  const autoAttemptedRef = useRef(false);
+  const autoAttemptedRef = useRef<string | null>(null);
 
   const {
     data: invitations = [],
@@ -59,23 +62,24 @@ export function useMyHackathonInviteLink({
     error,
     refetch,
   } = useQuery({
-    queryKey: ['hackathon-invitations', hackathonId],
+    queryKey: ['hackathon-invitations', hackathonId, userId],
     queryFn: () => hackathonsApi.listInvitations(hackathonId, 'mine'),
     enabled: enabled && !!hackathonId,
   });
 
   const linkInvite = useMemo(() => {
+    if (!enabled) return null;
     const fromList = invitations.find((item) => !item.inviteeEmail && item.status === 'pending');
     if (fromList) return fromList;
     // 刚创建的那条还没进列表时用它兜底; 列表里已有同 id 记录(例如被撤销)则不再兜底
-    if (!createdInvite || createdInvite.status !== 'pending') return null;
-    if (invitations.some((item) => item.id === createdInvite.id)) return null;
-    return createdInvite;
-  }, [invitations, createdInvite]);
+    if (!createdInvite || createdInvite.identity !== identity || createdInvite.invitation.status !== 'pending') return null;
+    if (invitations.some((item) => item.id === createdInvite.invitation.id)) return null;
+    return createdInvite.invitation;
+  }, [invitations, createdInvite, identity, enabled]);
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      const key = ensureLinkKey(hackathonId);
+      const key = ensureLinkKey(hackathonId, userId);
       const createInvitation = () => hackathonsApi.createInvitation(hackathonId, {});
       // ensureQueryData: 「抽屉」与「报名区块」两个实例共享同一次在途/已完成的创建请求,
       // 后端对「无邮箱邀请」是幂等的, 只会复用同一条通用链接
@@ -88,6 +92,7 @@ export function useMyHackathonInviteLink({
       const cachedList = queryClient.getQueryData<HackathonInvitationItem[]>([
         'hackathon-invitations',
         hackathonId,
+        userId,
       ]);
       const stale =
         created.status !== 'pending' ||
@@ -100,7 +105,7 @@ export function useMyHackathonInviteLink({
           staleTime: 0,
         });
       }
-      setCreatedInvite(created);
+      setCreatedInvite({ identity, invitation: created });
       queryClient.invalidateQueries({ queryKey: ['hackathon-invitations', hackathonId] });
       return created;
     },
@@ -117,7 +122,7 @@ export function useMyHackathonInviteLink({
   // 关闭(退出抽屉 / 隐藏区块)时清空一次性状态, 下次打开重新走 find-or-create
   useEffect(() => {
     if (enabled) return;
-    autoAttemptedRef.current = false;
+    autoAttemptedRef.current = null;
     resetCreate();
   }, [enabled, resetCreate]);
 
@@ -125,10 +130,10 @@ export function useMyHackathonInviteLink({
   useEffect(() => {
     if (!enabled || !hackathonId) return;
     if (isLoading || isError || linkInvite || isEnsuring) return;
-    if (autoAttemptedRef.current) return;
-    autoAttemptedRef.current = true;
+    if (autoAttemptedRef.current === identity) return;
+    autoAttemptedRef.current = identity;
     ensureLink();
-  }, [enabled, hackathonId, isLoading, isError, linkInvite, isEnsuring, ensureLink]);
+  }, [enabled, hackathonId, isLoading, isError, linkInvite, isEnsuring, ensureLink, identity]);
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const shareUrl = linkInvite

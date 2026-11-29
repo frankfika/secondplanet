@@ -83,9 +83,6 @@ export function DegreeListPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 pb-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <div className="text-xs font-medium text-brand-700 mb-1.5">
-                LEARNING PATHS
-              </div>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
                 {headline}
               </h1>

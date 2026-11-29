@@ -1,5 +1,6 @@
 import {
   IsString,
+  IsDefined,
   IsOptional,
   IsEnum,
   IsInt,
@@ -10,7 +11,6 @@ import {
   IsArray,
   ArrayMaxSize,
   IsBoolean,
-  IsEmail,
   IsIn,
   IsObject,
   ValidateNested,
@@ -21,7 +21,6 @@ import {
   HackathonStatus,
   HackathonChannel,
   RegistrationMode,
-  ReviewStatus,
   SubmissionStatus,
 } from '@prisma/client';
 import { SafeUrl } from '../../common/validators/safe-url.decorator';
@@ -58,6 +57,52 @@ export class HackathonFormFieldDto {
   @Min(1)
   @Max(10000)
   maxLength?: number;
+}
+
+export class SubmissionFieldConfigDto {
+  @IsBoolean()
+  enabled: boolean;
+
+  @IsBoolean()
+  required: boolean;
+}
+
+export class SubmissionFieldsConfigDto {
+  @IsDefined()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => SubmissionFieldConfigDto)
+  demoUrl: SubmissionFieldConfigDto;
+
+  @IsDefined()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => SubmissionFieldConfigDto)
+  repoUrl: SubmissionFieldConfigDto;
+
+  @IsDefined()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => SubmissionFieldConfigDto)
+  videoUrl: SubmissionFieldConfigDto;
+
+  @IsDefined()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => SubmissionFieldConfigDto)
+  attachments: SubmissionFieldConfigDto;
+
+}
+
+export class HackathonSubmissionConfigDto {
+  @IsBoolean()
+  enabled: boolean;
+
+  @IsDefined()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => SubmissionFieldsConfigDto)
+  fields: SubmissionFieldsConfigDto;
 }
 
 export class CreateHackathonDto {
@@ -127,6 +172,27 @@ export class CreateHackathonDto {
   @IsOptional()
   @IsString()
   submissionRequirements?: string;
+
+  @ApiPropertyOptional({ type: HackathonSubmissionConfigDto })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => HackathonSubmissionConfigDto)
+  submissionConfig?: HackathonSubmissionConfigDto;
+
+  @IsOptional()
+  @IsBoolean()
+  isFeatured?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  featuredOrder?: number;
+
+  @IsOptional()
+  @IsIn(['online', 'offline', 'hybrid'])
+  eventFormat?: 'online' | 'offline' | 'hybrid' | null;
+
 
   @ApiPropertyOptional({ description: '奖项设置' })
   @IsOptional()
@@ -202,17 +268,6 @@ export class RegisterHackathonDto {
 }
 
 export class CreateHackathonInvitationDto {
-  @ApiPropertyOptional({ description: '被邀请人邮箱（为空时生成可分享的专属邀请链接）' })
-  @IsOptional()
-  @IsEmail({}, { message: '请输入有效的邮箱地址' })
-  inviteeEmail?: string;
-
-  @ApiPropertyOptional({ description: '被邀请人称呼' })
-  @IsOptional()
-  @IsString()
-  @MaxLength(80)
-  inviteeName?: string;
-
   @ApiPropertyOptional({ description: '邀请附言' })
   @IsOptional()
   @IsString()
@@ -220,28 +275,7 @@ export class CreateHackathonInvitationDto {
   message?: string;
 }
 
-export class ReviewRegistrationDto {
-  @ApiProperty({ enum: ReviewStatus })
-  @IsEnum(ReviewStatus)
-  reviewStatus: ReviewStatus;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  @MaxLength(5000)
-  reviewNote?: string;
-
-  @ApiPropertyOptional({ description: '强制改态(跳过已通过/已拒绝的状态机保护), 用于管理员明确纠错' })
-  @IsOptional()
-  @IsBoolean()
-  force?: boolean;
-}
-
 export class ListRegistrationsDto {
-  @IsOptional()
-  @IsEnum(ReviewStatus)
-  status?: ReviewStatus;
-
   @IsOptional()
   @IsString()
   @MaxLength(200)
@@ -289,26 +323,39 @@ export class UploadedFileMetaDto {
 export class CreateSubmissionDto {
   @ApiProperty({ description: '作品标题' })
   @IsString()
+  @MaxLength(200)
   title: string;
 
   @ApiProperty({ description: '作品描述' })
   @IsString()
+  @MaxLength(20000)
   description: string;
 
   @ApiPropertyOptional({ description: 'Demo 链接' })
   @IsOptional()
   @SafeUrl({ optional: true, maxLength: 1000 })
-  demoUrl?: string;
+  demoUrl?: string | null;
 
   @ApiPropertyOptional({ description: '代码仓库链接' })
   @IsOptional()
   @SafeUrl({ optional: true, maxLength: 1000 })
-  repoUrl?: string;
+  repoUrl?: string | null;
 
   @ApiPropertyOptional({ description: '视频链接' })
   @IsOptional()
   @SafeUrl({ optional: true, maxLength: 1000 })
-  videoUrl?: string;
+  videoUrl?: string | null;
+
+  @ApiPropertyOptional({ description: '网盘材料下载链接' })
+  @IsOptional()
+  @SafeUrl({ optional: true, maxLength: 1000 })
+  materialsUrl?: string | null;
+
+  @ApiPropertyOptional({ description: '网盘提取码' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  materialsAccessCode?: string | null;
 
   @ApiPropertyOptional({
     enum: [SubmissionStatus.draft, SubmissionStatus.submitted],
@@ -331,27 +378,40 @@ export class UpdateSubmissionDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   title?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(20000)
   description?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
   @SafeUrl({ optional: true, maxLength: 1000 })
-  demoUrl?: string;
+  demoUrl?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
   @SafeUrl({ optional: true, maxLength: 1000 })
-  repoUrl?: string;
+  repoUrl?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
   @SafeUrl({ optional: true, maxLength: 1000 })
-  videoUrl?: string;
+  videoUrl?: string | null;
+
+  @ApiPropertyOptional({ description: '网盘材料下载链接' })
+  @IsOptional()
+  @SafeUrl({ optional: true, maxLength: 1000 })
+  materialsUrl?: string | null;
+
+  @ApiPropertyOptional({ description: '网盘提取码' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  materialsAccessCode?: string | null;
 
   @ApiPropertyOptional({ enum: [SubmissionStatus.draft, SubmissionStatus.submitted] })
   @IsOptional()
@@ -370,6 +430,7 @@ export class UpdateSubmissionDto {
 export class CreateAnnouncementDto {
   @ApiProperty({ description: '公告标题' })
   @IsString()
+  @MaxLength(200)
   title: string;
 
   @ApiProperty({ description: '公告内容' })

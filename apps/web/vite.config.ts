@@ -21,10 +21,13 @@ export default defineConfig(({ mode }) => {
       apply: 'serve', // 只 dev mode
       transformIndexHtml(html) {
         const relaxed = html.replace(
-          /connect-src 'self'( https:\/\/generativelanguage\.googleapis\.com)?;/,
+          /connect-src 'self'([^;]*);/,
           "connect-src 'self' http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*$1;",
         );
-        return relaxed;
+        return relaxed.replace(
+          /img-src 'self'([^;]*);/,
+          "img-src 'self' http://localhost:* http://127.0.0.1:*$1;",
+        );
       },
     };
 
