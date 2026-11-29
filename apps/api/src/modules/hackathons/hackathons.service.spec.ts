@@ -432,9 +432,9 @@ describe('HackathonsService', () => {
       expect(mockPrisma.hackathonRegistration.updateMany).toHaveBeenCalledWith({
         where: { hackathonId: 'h1', deletedAt: null },
         data: {
-          reviewStatus: ReviewStatus.pending,
+          reviewStatus: ReviewStatus.approved,
           reviewNote: null,
-          reviewedAt: null,
+          reviewedAt: expect.any(Date),
           reviewedById: null,
         },
       });
@@ -458,7 +458,7 @@ describe('HackathonsService', () => {
 
       expect(mockPrisma.hackathonRegistration.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ reviewStatus: ReviewStatus.pending }),
+          data: expect.objectContaining({ reviewStatus: ReviewStatus.approved }),
         }),
       );
     });
@@ -555,7 +555,7 @@ describe('HackathonsService', () => {
           hackathonId: 'h1',
           userId: 'u1',
           status: 'registered',
-          reviewStatus: ReviewStatus.pending,
+          reviewStatus: ReviewStatus.approved,
           answers: {},
         }),
       });
@@ -626,14 +626,14 @@ describe('HackathonsService', () => {
       expect(result).toMatchObject({ id: 'r-old', status: 'registered' });
       const updateArg = mockPrisma.hackathonRegistration.update.mock.calls[0][0];
       expect(updateArg.data.status).toBe('registered');
-      // 取消前已经 approved 也必须重新走审核, 不能直接沿用旧结论
-      expect(updateArg.data.reviewStatus).toBe(ReviewStatus.pending);
-      expect(updateArg.data.reviewedAt).toBeNull();
+      // 报名不设人工审核: 重报后直接 approved
+      expect(updateArg.data.reviewStatus).toBe(ReviewStatus.approved);
+      expect(updateArg.data.reviewedAt).toBeInstanceOf(Date);
       expect(updateArg.data.reviewedById).toBeNull();
       expect(updateArg.data.deletedAt).toBeNull();
     });
 
-    it('内容变化的重报应重置审核状态为 pending', async () => {
+    it('内容变化的重报应重置审核状态为 approved', async () => {
       service = await buildService();
       mockPrisma.hackathon.findUnique.mockResolvedValue({
         id: 'h1',
@@ -653,18 +653,18 @@ describe('HackathonsService', () => {
       mockPrisma.hackathonRegistration.update.mockResolvedValue({
         id: 'r-old',
         status: 'registered',
-        reviewStatus: ReviewStatus.pending,
+        reviewStatus: ReviewStatus.approved,
       });
 
       const result = await service.register('u1', 'h1', { f1: '新答案' });
 
-      expect(result).toMatchObject({ reviewStatus: ReviewStatus.pending });
+      expect(result).toMatchObject({ reviewStatus: ReviewStatus.approved });
       expect(mockPrisma.hackathonRegistration.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            reviewStatus: ReviewStatus.pending,
+            reviewStatus: ReviewStatus.approved,
             reviewNote: null,
-            reviewedAt: null,
+            reviewedAt: expect.any(Date),
             reviewedById: null,
           }),
         }),

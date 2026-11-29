@@ -224,6 +224,12 @@ function RegistrationStatus({
         </p>
       )}
 
+      {approved && (
+        <p className="text-xs text-neutral-600">
+          报名成功，可在下方「参赛作品」提交你的作品，截止前可随时修改。
+        </p>
+      )}
+
       {showDetails && entries.length > 0 && (
         <dl className="pt-2.5 border-t border-brand-100 space-y-2 text-xs">
           {entries.map((entry) => (

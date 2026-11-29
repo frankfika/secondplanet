@@ -31,6 +31,16 @@ import {
 import { HackathonStatus, SubmissionStatus, UserRole } from '@prisma/client';
 import { CertificatesService } from '../certificates/certificates.service';
 
+/**
+ * 报名表兜底配置：主办方没设置报名问题时使用。
+ * 报名只收集联系方式, 作品内容走参赛区的提交表单(两者分开)。
+ */
+const DEFAULT_REGISTRATION_FIELDS = [
+  { id: 'name', label: '姓名', type: 'text', required: true, maxLength: 40, placeholder: '怎么称呼你' },
+  { id: 'contact', label: '联系方式', type: 'text', required: true, maxLength: 60, placeholder: '手机号或微信，方便组织方联系你' },
+  { id: 'note', label: '想参加的原因（可选）', type: 'textarea', required: false, maxLength: 200 },
+];
+
 @Injectable()
 export class HackathonsService {
   private readonly logger = new Logger(HackathonsService.name);
@@ -223,7 +233,7 @@ export class HackathonsService {
         ...dto,
         tagline: dto.tagline?.trim() || null,
         portraitBannerUrl: dto.portraitBannerUrl?.trim() || null,
-        registrationFields: dto.registrationFields as unknown as Prisma.InputJsonValue,
+        registrationFields: this.resolveRegistrationFields(dto.registrationFields),
         organizerId,
         status: dto.status ?? HackathonStatus.upcoming,
       },
@@ -246,6 +256,7 @@ export class HackathonsService {
 
   async update(id: string, dto: UpdateHackathonDto) {
     this.validateFormFields(dto.registrationFields);
+    const { registrationFields: incomingFields, ...rest } = dto;
     const current = await this.ensureExists(id);
     this.validateSchedule({
       startDate: dto.startDate ?? current.startDate,
@@ -256,12 +267,14 @@ export class HackathonsService {
     const hackathon = await this.prisma.hackathon.update({
       where: { id },
       data: {
-        ...dto,
+        ...rest,
         ...(dto.tagline !== undefined ? { tagline: dto.tagline?.trim() || null } : {}),
         ...(dto.portraitBannerUrl !== undefined
           ? { portraitBannerUrl: dto.portraitBannerUrl?.trim() || null }
           : {}),
-        registrationFields: dto.registrationFields as unknown as Prisma.InputJsonValue,
+        ...(incomingFields !== undefined
+          ? { registrationFields: this.resolveRegistrationFields(incomingFields) }
+          : {}),
       },
       select: {
         ...this.baseSelect,
@@ -269,16 +282,16 @@ export class HackathonsService {
       },
     });
 
-    // P1-2: 活动被取消 / 重新开放报名时, 旧的审核结论必须作废,
-    // 否则重新开放后会直接沿用取消前的 approved, 跳过审核与名额分配。
+    // P1-2: 活动被取消 / 重新开放报名时, 旧的审核结论必须作废。
+    // 报名不设人工审核, 重置后直接为 approved。
     const statusChanged = dto.status !== undefined && dto.status !== current.status;
     if (statusChanged && (dto.status === HackathonStatus.cancelled || current.status === HackathonStatus.cancelled)) {
       await this.prisma.hackathonRegistration.updateMany({
         where: { hackathonId: id, deletedAt: null },
         data: {
-          reviewStatus: ReviewStatus.pending,
+          reviewStatus: ReviewStatus.approved,
           reviewNote: null,
-          reviewedAt: null,
+          reviewedAt: new Date(),
           reviewedById: null,
         },
       });
@@ -378,14 +391,14 @@ export class HackathonsService {
 
     await this.verifyAnswerFiles(fields, answers, hackathonId, userId);
 
-    // 内容变化才重置审核状态; 仅取消后重报(内容未变)也重置(P1-2),
-    // 任何情况下都不会跳过审核直接 approved。
+    // 报名即通过: 黑客松报名不需要人工审核, 报名后直接进入「提交作品」阶段。
+    // 内容变化才重置审核状态; 取消后重报同样直接通过。
     const data = {
       status: 'registered' as const,
       answers: answers as Prisma.InputJsonValue,
       formSnapshot: snapshot,
       ...(changed
-        ? { reviewStatus: ReviewStatus.pending, reviewNote: null, reviewedAt: null, reviewedById: null }
+        ? { reviewStatus: ReviewStatus.approved, reviewNote: null, reviewedAt: new Date(), reviewedById: null }
         : {}),
       deletedAt: null,
     };
@@ -972,6 +985,13 @@ export class HackathonsService {
     if (!submission) throw new NotFoundException('Submission not found');
     const downloadUrl = await this.uploads.getSubmissionAttachmentUrl(user, submission, index);
     return { downloadUrl };
+  }
+
+  /** 报名问题必须存在：主办方没配置时落一张最简单的默认报名表 */
+  private resolveRegistrationFields(fields?: HackathonFormFieldDto[] | null) {
+    const list = Array.isArray(fields) ? fields : [];
+    const resolved = list.length > 0 ? list : DEFAULT_REGISTRATION_FIELDS;
+    return resolved as unknown as Prisma.InputJsonValue;
   }
 
   private validateFormFields(fields?: HackathonFormFieldDto[]) {
