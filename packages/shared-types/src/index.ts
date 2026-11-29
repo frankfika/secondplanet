@@ -123,6 +123,8 @@ export interface User {
   role: UserRole;
   avatarUrl?: string;
   passwordResetRequired: boolean;
+  /** 黑客松报名用户标记（后台列表筛选/徽章用） */
+  isHackathonParticipant: boolean;
   createdAt: Date | string;
   updatedAt: Date | string;
   lastLoginAt?: Date | string | null;

@@ -415,8 +415,21 @@ export class HackathonsService {
       }
     }
 
+    // 标记该用户为黑客松报名用户（幂等 UPDATE，与是否重报/审核状态无关）
+    await this.markHackathonParticipant(userId);
     await this.acceptMatchingInvitations(userId, hackathonId, hackathon.title, inviteToken);
     return registration;
+  }
+
+  /**
+   * 幂等地把用户标记为黑客松报名用户。
+   * 仅当标记仍为 false 时才发 UPDATE，重复报名/登录不会触碰 updatedAt。
+   */
+  private async markHackathonParticipant(userId: string) {
+    await this.prisma.user.updateMany({
+      where: { id: userId, isHackathonParticipant: false },
+      data: { isHackathonParticipant: true },
+    });
   }
 
   async cancelRegistration(userId: string, hackathonId: string) {
