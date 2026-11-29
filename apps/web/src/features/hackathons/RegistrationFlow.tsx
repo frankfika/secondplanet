@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, ArrowUpRight, Check, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, CheckCircle2, Copy, Image as ImageIcon, Loader2, RotateCcw, Sparkles, UserPlus } from 'lucide-react';
 import type { HackathonFormField, HackathonWithDetails } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { useAuthStore } from '../../stores/authStore';
 import { Drawer } from '../../components/ui/Drawer';
+import { useToast } from '../../components/auth/Toast';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { AttachmentUpload } from './AttachmentUpload';
+import { useMyHackathonInviteLink } from './useMyHackathonInviteLink';
 import { cn } from '../../lib/cn';
 import {
   isActiveRegistration,
@@ -27,6 +29,8 @@ interface RegistrationFlowProps {
   onOpenChange: (open: boolean) => void;
   onOpenParticipation: () => void;
   inviteToken?: string;
+  /** 打开「专属邀请海报」入口(复用详情页已挂载的邀请抽屉) */
+  onOpenShareCode: () => void;
 }
 
 export function RegistrationFlow({
@@ -35,6 +39,7 @@ export function RegistrationFlow({
   onOpenChange,
   onOpenParticipation,
   inviteToken,
+  onOpenShareCode,
 }: RegistrationFlowProps) {
   const user = useAuthStore((state) => state.user);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -94,8 +99,10 @@ export function RegistrationFlow({
           <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-xs text-neutral-600">正在读取报名状态…</div>
         ) : activeRegistration ? (
           <RegistrationStatus
+            hackathon={hackathon}
             registration={activeRegistration}
             onOpenParticipation={onOpenParticipation}
+            onOpenShareCode={onOpenShareCode}
             onCancelRegistration={activeRegistration.status !== 'cancelled' ? () => setConfirmCancel(true) : undefined}
           />
         ) : user ? (
@@ -155,12 +162,16 @@ export function RegistrationFlow({
 }
 
 function RegistrationStatus({
+  hackathon,
   registration,
   onOpenParticipation,
+  onOpenShareCode,
   onCancelRegistration,
 }: {
+  hackathon: HackathonWithDetails;
   registration: ParticipantRegistration;
   onOpenParticipation: () => void;
+  onOpenShareCode: () => void;
   onCancelRegistration?: () => void;
 }) {
   const [showDetails, setShowDetails] = useState(false);
@@ -244,7 +255,147 @@ function RegistrationStatus({
           ))}
         </dl>
       )}
+
+      {hackathon.allowInvitations && hackathon.status !== 'cancelled' && (
+        <InviteFriendsBlock hackathon={hackathon} onOpenShareCode={onOpenShareCode} />
+      )}
     </div>
+  );
+}
+
+/**
+ * 报名成功后的「邀请好友」区块
+ * —— 专属分享链接(含本人 invite token) + 复制 + 二维码海报入口, 链接缺失时自动创建。
+ */
+function InviteFriendsBlock({
+  hackathon,
+  onOpenShareCode,
+}: {
+  hackathon: HackathonWithDetails;
+  onOpenShareCode: () => void;
+}) {
+  const { showToast } = useToast();
+  const user = useAuthStore((state) => state.user);
+  const [copied, setCopied] = useState(false);
+
+  const {
+    linkInvite,
+    shareUrl,
+    isLoading,
+    isError,
+    isEnsuring,
+    isCreateError,
+    ensureLink,
+    retry,
+  } = useMyHackathonInviteLink({
+    hackathonId: hackathon.id,
+    enabled: !!user && !!hackathon.id && !!hackathon.allowInvitations && hackathon.status !== 'cancelled',
+  });
+
+  const rewardPoints = hackathon.inviteRewardPoints ?? 0;
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      showToast('邀请链接已复制', 'success');
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      showToast('请手动全选复制链接', 'error');
+    }
+  }
+
+  return (
+    <section className="rounded-2xl border border-neutral-200/80 bg-neutral-0 px-3.5 py-3 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+          <UserPlus className="w-4 h-4 text-brand-900 shrink-0" />
+          <span>邀请好友</span>
+        </div>
+        {hackathon.inviteRewardEnabled && rewardPoints > 0 && (
+          <span className="inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[11px] font-medium text-brand-900">
+            好友报名成功 +{rewardPoints} 积分
+          </span>
+        )}
+      </div>
+      <p className="text-xs text-neutral-600 leading-relaxed">
+        把下方专属链接或海报分享给好友，好友报名成功后会自动关联到你。
+      </p>
+
+      {isLoading ? (
+        <div className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 text-xs text-neutral-500">
+          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+          <span>正在生成专属邀请链接…</span>
+        </div>
+      ) : isError ? (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-danger-500/30 bg-danger-100/70 px-3 py-2 text-xs text-danger-700">
+          <span>邀请链接加载失败，请稍后重试。</span>
+          <button
+            type="button"
+            onClick={retry}
+            className="shrink-0 font-semibold underline underline-offset-2 hover:text-neutral-900"
+          >
+            重试
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              readOnly
+              aria-label="专属邀请链接"
+              value={isEnsuring && !linkInvite ? '正在生成邀请链接…' : shareUrl}
+              onFocus={(e) => e.currentTarget.select()}
+              className="flex-1 min-w-0 h-10 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-xs font-mono text-neutral-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30"
+            />
+            <button
+              type="button"
+              onClick={handleCopy}
+              disabled={!linkInvite}
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-neutral-900 text-neutral-0 px-4 text-xs font-semibold hover:bg-neutral-800 transition-colors disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>已复制</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>复制</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {isCreateError && !linkInvite && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-danger-500/30 bg-danger-100/70 px-3 py-2 text-xs text-danger-700">
+              <span>专属邀请链接生成失败，请稍后重试。</span>
+              <button
+                type="button"
+                onClick={ensureLink}
+                className="shrink-0 font-semibold underline underline-offset-2 hover:text-neutral-900"
+              >
+                重试生成
+              </button>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenShareCode}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-brand-300 bg-brand-50/80 px-3.5 text-xs font-semibold text-brand-900 hover:bg-brand-100/70 transition-colors"
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              <span>二维码海报</span>
+            </button>
+            <span className="text-[11px] text-neutral-500">生成专属海报，可下载或分享到社交平台</span>
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 

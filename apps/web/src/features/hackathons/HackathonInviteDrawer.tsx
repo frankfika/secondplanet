@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, Gift, Image as ImageIcon, Link2, Mail, Send, Trash2, UserPlus } from 'lucide-react';
 import type { HackathonWithDetails } from '@secondplanet/shared-types';
 import { Drawer } from '../../components/ui/Drawer';
 import { useToast } from '../../components/auth/Toast';
 import { useAuthStore } from '../../stores/authStore';
-import { hackathonsApi, type HackathonInvitationItem } from '../../lib/hackathonsApi';
+import { hackathonsApi } from '../../lib/hackathonsApi';
 import { HackathonInvitePoster } from './HackathonInvitePoster';
+import { useMyHackathonInviteLink } from './useMyHackathonInviteLink';
 
 interface HackathonInviteDrawerProps {
   hackathon: HackathonWithDetails;
@@ -15,9 +16,11 @@ interface HackathonInviteDrawerProps {
   dateRange: string;
   open: boolean;
   onClose: () => void;
+  /** 打开时默认落在哪个 tab(默认「链接与好友」) */
+  initialTab?: InviteDrawerTab;
 }
 
-type InviteDrawerTab = 'link' | 'poster';
+export type InviteDrawerTab = 'link' | 'poster';
 
 export function HackathonInviteDrawer({
   hackathon,
@@ -25,6 +28,7 @@ export function HackathonInviteDrawer({
   dateRange,
   open,
   onClose,
+  initialTab = 'link',
 }: HackathonInviteDrawerProps) {
   const user = useAuthStore((state) => state.user);
   const { showToast } = useToast();
@@ -36,75 +40,27 @@ export function HackathonInviteDrawer({
   const [inviteeName, setInviteeName] = useState('');
   const [message, setMessage] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [shareInvitation, setShareInvitation] = useState<HackathonInvitationItem | null>(null);
 
+  // 每次打开时落到调用方指定的 tab(用户手动切换后的选择不受影响)
   useEffect(() => {
-    if (!open) setTab('link');
-  }, [open]);
+    if (open) setTab(initialTab);
+  }, [open, initialTab]);
 
+  // 通用分享链接的 find-or-create 逻辑统一收敛到 useMyHackathonInviteLink
   const {
-    data: invitations = [],
+    invitations,
+    linkInvite: existingLinkInvite,
+    shareUrl,
     isLoading,
     isError: isListError,
-    refetch: refetchInvitations,
-  } = useQuery({
-    queryKey: ['hackathon-invitations', hackathon.id],
-    queryFn: () => hackathonsApi.listInvitations(hackathon.id, 'mine'),
-    enabled: open && !!user && !!hackathon.id && !!hackathon.allowInvitations,
+    isEnsuring: isCreatingLink,
+    isCreateError: isCreateLinkError,
+    ensureLink: ensureShareLink,
+    retry: refetchInvitations,
+  } = useMyHackathonInviteLink({
+    hackathonId: hackathon.id,
+    enabled: open && !!user && !!hackathon.allowInvitations,
   });
-
-  const existingLinkInvite = useMemo(
-    () =>
-      invitations.find((item) => !item.inviteeEmail && item.status === 'pending') ??
-      shareInvitation,
-    [invitations, shareInvitation],
-  );
-
-  const ensureLinkMutation = useMutation({
-    mutationFn: () => hackathonsApi.createInvitation(hackathon.id, {}),
-    onSuccess: (created) => {
-      setShareInvitation(created);
-      queryClient.invalidateQueries({ queryKey: ['hackathon-invitations', hackathon.id] });
-    },
-  });
-  const {
-    mutate: ensureShareLink,
-    reset: resetShareLink,
-    isPending: isCreatingLink,
-    isError: isCreateLinkError,
-  } = ensureLinkMutation;
-
-  useEffect(() => {
-    if (!open) {
-      resetShareLink();
-    }
-  }, [open, resetShareLink]);
-
-  useEffect(() => {
-    if (
-      !open ||
-      !user ||
-      !hackathon.allowInvitations ||
-      isLoading ||
-      isListError ||
-      existingLinkInvite ||
-      isCreatingLink ||
-      isCreateLinkError
-    ) {
-      return;
-    }
-    ensureShareLink();
-  }, [
-    open,
-    user,
-    hackathon.allowInvitations,
-    isLoading,
-    isListError,
-    existingLinkInvite,
-    isCreatingLink,
-    isCreateLinkError,
-    ensureShareLink,
-  ]);
 
   const emailInviteMutation = useMutation({
     mutationFn: (payload: { inviteeEmail: string; inviteeName?: string; message?: string }) =>
@@ -132,9 +88,6 @@ export function HackathonInviteDrawer({
   });
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const shareUrl = existingLinkInvite
-    ? `${origin}/hackathons/${hackathon.id}?invite=${encodeURIComponent(existingLinkInvite.token)}`
-    : `${origin}/hackathons/${hackathon.id}`;
 
   const sentEmailInvitations = useMemo(
     () => invitations.filter((item) => item.inviteeEmail !== null || item.status === 'accepted'),
@@ -308,7 +261,6 @@ export function HackathonInviteDrawer({
                   <button
                     type="button"
                     onClick={() => {
-                      resetShareLink();
                       ensureShareLink();
                     }}
                     className="shrink-0 font-semibold underline underline-offset-2 hover:text-neutral-900"

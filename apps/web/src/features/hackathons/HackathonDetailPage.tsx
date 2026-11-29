@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, ArrowUpRight, Gift, Share2, Sparkles, UserPlus, X } from 'lucide-react';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { AnnouncementList } from './AnnouncementList';
-import { HackathonInviteDrawer } from './HackathonInviteDrawer';
+import { HackathonInviteDrawer, type InviteDrawerTab } from './HackathonInviteDrawer';
 import {
   isRealCoverImage,
   resolveHackathonArtwork,
@@ -43,6 +43,7 @@ export function HackathonDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [registrationOpen, setRegistrationOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteTab, setInviteTab] = useState<InviteDrawerTab>('link');
   const [posterFallback, setPosterFallback] = useState(false);
   const [posterZoomOpen, setPosterZoomOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -312,6 +313,10 @@ export function HackathonDetailPage() {
                       onOpenChange={setRegistrationOpen}
                       onOpenParticipation={scrollToParticipation}
                       inviteToken={inviteToken || undefined}
+                      onOpenShareCode={() => {
+                        setInviteTab('poster');
+                        setInviteOpen(true);
+                      }}
                     />
                   ) : regUrl ? (
                     <a
@@ -332,7 +337,10 @@ export function HackathonDetailPage() {
                   {hackathon.status !== 'cancelled' && hackathon.allowInvitations && (
                     <button
                       type="button"
-                      onClick={() => setInviteOpen(true)}
+                      onClick={() => {
+                        setInviteTab('link');
+                        setInviteOpen(true);
+                      }}
                       className={
                         hackathon.inviteRewardEnabled
                           ? 'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-brand-300 bg-brand-50/80 px-5 text-sm font-semibold text-brand-900 hover:bg-brand-100/70 transition-colors'
@@ -432,6 +440,7 @@ export function HackathonDetailPage() {
           posterSrc={posterSrc}
           dateRange={dateRange}
           open={inviteOpen}
+          initialTab={inviteTab}
           onClose={() => setInviteOpen(false)}
         />
       )}

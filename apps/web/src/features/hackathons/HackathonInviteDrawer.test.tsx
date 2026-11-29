@@ -64,7 +64,7 @@ function makeInvitation(overrides: Partial<HackathonInvitationItem> = {}): Hacka
   };
 }
 
-function renderDrawer(open = true) {
+function renderDrawer(open = true, initialTab?: 'link' | 'poster') {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -77,6 +77,7 @@ function renderDrawer(open = true) {
             posterSrc="/poster.jpg"
             dateRange="2026/12/01 – 2026/12/15"
             open={open}
+            initialTab={initialTab}
             onClose={vi.fn()}
           />
         </MemoryRouter>
@@ -195,6 +196,17 @@ describe('HackathonInviteDrawer — 黑客松分享与邀请', () => {
     expect(input.value).toMatch(/\/hackathons\/h1$/);
     expect(hackathonsApi.listInvitations).not.toHaveBeenCalled();
     expect(hackathonsApi.createInvitation).not.toHaveBeenCalled();
+  });
+
+  it('initialTab="poster" 时打开即落在专属邀请海报 tab', async () => {
+    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([makeInvitation({ token: 'tok-poster' })]);
+
+    renderDrawer(true, 'poster');
+
+    expect(screen.getByRole('tab', { name: '专属邀请海报' })).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() =>
+      expect(screen.getByTestId('invite-poster')).toHaveTextContent('/hackathons/h1?invite=tok-poster'),
+    );
   });
 
   it('邀请记录列表加载失败时显示错误态与重试按钮', async () => {
