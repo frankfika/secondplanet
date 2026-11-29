@@ -5,8 +5,9 @@
  * 字段:姓名 + 邮箱 + 密码 + 确认密码
  * 提交:POST /api/v1/auth/register → 成功后自动登录
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '../../lib/zodResolver';
@@ -21,7 +22,11 @@ import { useAuth } from '../../lib/auth/AuthContext';
 import { markOAuthLoginFrom } from '../../lib/auth/oauthCallback';
 import { extractErrorMessage } from '../../lib/apiError';
 import { api } from '../../lib/api';
-import { useAiCourseCapability } from '../ai-courses/aiCourseCapability';
+import {
+  aiCourseCapabilityKeys,
+  getAiCourseCapability,
+  useAiCourseCapability,
+} from '../ai-courses/aiCourseCapability';
 
 const registerSchema = z
   .object({
@@ -45,6 +50,7 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [params] = useSearchParams();
   // 与 LoginPage 同规则: ?from= 必须是 / 开头的同源路径
   const requestedFrom = params.get('from');
@@ -54,10 +60,27 @@ export function RegisterPage() {
       : '/';
   const { signIn, user, providers, isAuthenticating } = useAuth();
   const aiCourseCapability = useAiCourseCapability();
-  const aiCoursesEnabled = aiCourseCapability.data?.enabled === true;
   const { showToast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const hasThirdPartyProviders = providers.some((provider) => provider.type !== 'email_password');
+
+  // P2-5: 跳转决策只发生一次。
+  // 之前 useEffect(已登录 → from) 和 onSubmit(注册成功 → target) 抢同一个跳转:
+  //   - onSubmit 里 aiCoursesEnabled 依赖异步的 capability 查询, 未 resolve 时恒为 false
+  //     → AI 课程明明开着也会落到 /dashboard;
+  //   - signIn 成功后 user 变化会触发 useEffect, 把 onSubmit 的 target 覆盖成 from。
+  // 现在: submitOwnsRef 标记「本次跳转归 onSubmit 管」, redirectDoneRef 保证只跳一次。
+  const submitOwnsRef = useRef(false);
+  const redirectDoneRef = useRef(false);
+
+  const redirectOnce = useCallback(
+    (target: string) => {
+      if (redirectDoneRef.current) return;
+      redirectDoneRef.current = true;
+      navigate(target, { replace: true });
+    },
+    [navigate],
+  );
 
   const {
     register,
@@ -74,10 +97,34 @@ export function RegisterPage() {
   });
 
   useEffect(() => {
-    if (!isAuthenticating && user) {
-      navigate(from, { replace: true });
+    if (isAuthenticating) return;
+    if (!user) return;
+    // 注册流程自己会跳(它要等 capability 已知才能定 target), 这里不抢。
+    if (submitOwnsRef.current) return;
+    redirectOnce(from);
+  }, [isAuthenticating, user, from, redirectOnce]);
+
+  /**
+   * 解析「AI 个人课程是否开启」。
+   *
+   * capability 已知 → 直接用; 未知(查询还没 resolve)→ **等它**, 不猜。
+   * 万一拿不到(fail closed)→ 当作未开启, 落 /dashboard。
+   */
+  const resolveAiCoursesEnabled = async (): Promise<boolean> => {
+    const known = aiCourseCapability.data;
+    if (known) return known.enabled === true;
+    try {
+      const fresh = await queryClient.fetchQuery({
+        queryKey: aiCourseCapabilityKeys.all,
+        queryFn: getAiCourseCapability,
+        staleTime: 30_000,
+        retry: false,
+      });
+      return fresh?.enabled === true;
+    } catch {
+      return false;
     }
-  }, [isAuthenticating, user, from, navigate]);
+  };
 
   /**
    * 后端 P0-1 实现:
@@ -86,6 +133,8 @@ export function RegisterPage() {
    *   合并为一个 signIn 流程
    */
   const onSubmit = handleSubmit(async (values) => {
+    // 从这一刻起跳转归本流程管, useEffect 不再抢
+    submitOwnsRef.current = true;
     try {
       // 1) 注册
       await api.post('/api/v1/auth/register', {
@@ -102,14 +151,18 @@ export function RegisterPage() {
       showToast('注册成功, 欢迎加入!', 'success');
       // 有明确来路(如报名页)先送回来路; 否则仅当 AI 个人课程开启时落地 onboarding 引导页,
       // 关闭时直接回到学习中心 (/dashboard)。
+      // capability 必须已知才决定去向 —— 未 resolve 就等它(见 resolveAiCoursesEnabled)。
+      const enabled = await resolveAiCoursesEnabled();
       const target =
         from !== '/'
           ? from
-          : aiCoursesEnabled
+          : enabled
             ? '/ai-courses/new?onboarding=1'
             : '/dashboard';
-      navigate(target, { replace: true });
+      redirectOnce(target);
     } catch (err: unknown) {
+      // 注册/登录失败 → 把跳转权交回 useEffect, 允许后续 OAuth 登录正常跳转
+      submitOwnsRef.current = false;
       const msg = extractErrorMessage(err, '注册失败,请稍后再试');
       showToast(msg, 'error', 4000);
     }

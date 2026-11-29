@@ -559,6 +559,58 @@ describe('OrdersService', () => {
   });
 
   // ==================================================================
+  // P1-5: 内部并发令牌 pendingKey 不得随响应下发
+  // ==================================================================
+  describe('订单响应不含 pendingKey (P1-5)', () => {
+    it('findMyOrders 走显式 select 白名单, 不含 pendingKey', async () => {
+      mockPrisma.order.findMany.mockResolvedValue([]);
+
+      await service.findMyOrders('u1');
+
+      const args = mockPrisma.order.findMany.mock.calls[0][0];
+      expect(args.include).toBeUndefined();
+      expect(args.select).toBeDefined();
+      expect(args.select.pendingKey).toBeUndefined();
+      // 业务字段仍在白名单里
+      expect(args.select.id).toBe(true);
+      expect(args.select.status).toBe(true);
+      expect(args.select.amount).toBe(true);
+      expect(args.select.course).toBeDefined();
+      expect(args.select.degree).toBeDefined();
+    });
+
+    it('findOrderById 走显式 select 白名单, 不含 pendingKey', async () => {
+      mockPrisma.order.findUnique.mockResolvedValue({ id: 'o1', userId: 'u1' });
+
+      await service.findOrderById('u1', 'o1');
+
+      const args = mockPrisma.order.findUnique.mock.calls[0][0];
+      expect(args.include).toBeUndefined();
+      expect(args.select).toBeDefined();
+      expect(args.select.pendingKey).toBeUndefined();
+      expect(args.select.id).toBe(true);
+      expect(args.select.userId).toBe(true);
+    });
+
+    it('返回值本身不含 pendingKey 字段', async () => {
+      mockPrisma.order.findMany.mockResolvedValue([
+        { id: 'o1', userId: 'u1', status: OrderStatus.pending },
+      ]);
+      mockPrisma.order.findUnique.mockResolvedValue({
+        id: 'o1',
+        userId: 'u1',
+        status: OrderStatus.pending,
+      });
+
+      const list = await service.findMyOrders('u1');
+      const detail = await service.findOrderById('u1', 'o1');
+
+      expect(list[0]).not.toHaveProperty('pendingKey');
+      expect(detail).not.toHaveProperty('pendingKey');
+    });
+  });
+
+  // ==================================================================
   // P0-1 退款撤权按"授权来源"精确撤销, 不再依赖会被覆盖的 enrollment.source
   // ==================================================================
   describe('refundOrder — 撤权依据改为授权账本 (P0-1)', () => {

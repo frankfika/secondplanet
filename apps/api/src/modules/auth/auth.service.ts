@@ -58,7 +58,7 @@ export class AuthService {
     if (!(await this.isCmsProviderActive(providerId))) {
       throw new UnauthorizedException(`Provider ${providerId} is not enabled`);
     }
-    if (provider.type === 'oauth') {
+    if (provider.type === 'oauth' || provider.type === 'sso') {
       this.verifyOAuthState(providerId, credentials.state);
     }
 
@@ -220,10 +220,11 @@ export class AuthService {
         p.enabled &&
         p.describe &&
         this.isCmsRowActive(p.id, providers) &&
-        // The current browser flow can start email/password and OAuth only.
-        // Do not advertise SAML until an SP-initiated start endpoint is wired.
+        // 只有能自己发起浏览器登录的 provider 才展示按钮:
+        // 邮箱密码永远可以;OAuth / SAML 需要能生成授权地址。
         (p.type === 'email_password' ||
-          (p.type === 'oauth' && typeof p.createAuthorizationUrl === 'function')),
+          ((p.type === 'oauth' || p.type === 'sso') &&
+            typeof p.createAuthorizationUrl === 'function')),
       )
       .map((p) => {
         const description = p.describe!();
@@ -297,7 +298,7 @@ export class AuthService {
     });
   }
 
-  createAuthorization(providerId: string) {
+  async createAuthorization(providerId: string) {
     const provider = this.providers.get(providerId);
     if (!provider?.enabled || !provider.createAuthorizationUrl) {
       throw new BadRequestException('OAuth provider is not available');
@@ -312,12 +313,14 @@ export class AuthService {
     );
     return {
       providerId,
-      authorizationUrl: provider.createAuthorizationUrl(state),
+      // SAML 的授权地址是异步生成的(AuthnRequest 需要异步 crypto),
+      // 所以这里必须 await —— 返回类型是 `string | Promise<string>`。
+      authorizationUrl: await provider.createAuthorizationUrl(state),
       expiresIn: 600,
     };
   }
 
-  createLinkAuthorization(userId: string, providerId: string) {
+  async createLinkAuthorization(userId: string, providerId: string) {
     const provider = this.providers.get(providerId);
     if (!provider?.enabled || provider.type !== 'oauth' || !provider.createAuthorizationUrl) {
       throw new BadRequestException('OAuth provider is not available');
@@ -333,7 +336,7 @@ export class AuthService {
     );
     return {
       providerId,
-      authorizationUrl: provider.createAuthorizationUrl(state),
+      authorizationUrl: await provider.createAuthorizationUrl(state),
       expiresIn: 600,
     };
   }
@@ -424,6 +427,26 @@ export class AuthService {
         role: user.role,
         passwordResetRequired: Boolean(user.passwordResetRequired),
       },
+    };
+  }
+
+  /**
+   * 按 userId 取用于建立会话的用户信息。
+   *
+   * 只返回前端需要的字段 —— Prisma 的 User 行里还有 passwordHash 等敏感列,
+   * 不能直接序列化出去。SAML 票据兑换端点用它把用户信息交回前端。
+   */
+  async getUserForSession(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || user.deletedAt) {
+      throw new UnauthorizedException('User not found');
+    }
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      passwordResetRequired: Boolean(user.passwordResetRequired),
     };
   }
 

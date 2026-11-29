@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Edit2, FileText, Gavel, ListChecks, Plus, Save, Sparkles, Trophy, UserPlus, Users, X } from 'lucide-react';
+import { Archive, Edit2, FileText, Gavel, ListChecks, Plus, Save, Sparkles, Trash2, Trophy, UserPlus, Users, X } from 'lucide-react';
 import type { HackathonStatus } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { HackathonStatusBadge } from '../hackathons/HackathonStatusBadge';
@@ -13,6 +13,7 @@ import {
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { QueryErrorState } from '../../components/QueryErrorState';
+import { extractErrorMessage } from '../../lib/apiError';
 import { FileUploadButton } from '../../components/admin/FileUploadButton';
 import { Tabs, TabPanel } from '../../components/ui/Tabs';
 import { useToast } from '../../components/auth/Toast';
@@ -166,6 +167,7 @@ export function AdminHackathonsPage() {
   const [workspace, setWorkspace] = useState<Workspace>('basic');
   const [form, setForm] = useState(emptyForm);
   const [pendingCancel, setPendingCancel] = useState<AdminHackathon | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<AdminHackathon | null>(null);
   const routeParams = useParams<{ id: string }>();
   const editId = searchParams.get('edit') ?? routeParams.id ?? null;
 
@@ -211,6 +213,24 @@ export function AdminHackathonsPage() {
     invalidateKeys: [['admin-hackathons'], ['hackathons']],
     onSuccess: (_, id) => {
       if (editingId === id) setForm((current) => ({ ...current, status: 'cancelled' }));
+    },
+  });
+
+  // P1-2: 后台缺少删除入口, 管理员只能取消活动, 没法清理「建错了还没人报名」的活动。
+  //
+  // 注意后端守卫语义(不要改): 只要存在报名记录(含已取消)/ 队伍 / 作品,
+  // DELETE 一律 400 —— 外键 onDelete: Cascade 会把报名行连同 answers 与
+  // formSnapshot 一起清空, 报名数据零丢失优先于「活动删得掉」。
+  // 所以这里把后端返回的中文原因原样透出, 而不是自己编一句「删除失败」。
+  const deleteMutation = useApiMutation({
+    mutationFn: (id: string) => hackathonsApi.delete(id),
+    successMessage: '黑客松已删除',
+    invalidateKeys: [['admin-hackathons'], ['hackathons']],
+    // 关闭默认 toast(errorMessage: false), 下面 onError 用 extractErrorMessage
+    // 拿后端原文(报名记录 / 队伍 / 作品 的具体阻断原因)。
+    errorMessage: false,
+    onError: (err: unknown) => {
+      showToast(extractErrorMessage(err, '删除黑客松失败，请稍后重试'), 'error', 6000);
     },
   });
 
@@ -571,6 +591,15 @@ export function AdminHackathonsPage() {
                       <Archive className="w-3.5 h-3.5" />
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setPendingDelete(hackathon)}
+                    className="p-2 min-w-[32px] min-h-[32px] rounded-lg flex items-center justify-center text-danger-700 hover:bg-danger-100 transition-colors"
+                    title="删除活动"
+                    aria-label={`删除活动 ${hackathon.title}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             ))}
@@ -586,6 +615,30 @@ export function AdminHackathonsPage() {
         description={pendingCancel ? `「${pendingCancel.title}」将标记为已取消，不再开放参与；报名和作品记录会保留供查询。` : ''}
         variant="warning"
         confirmText="确认取消"
+      />
+
+      <ConfirmDialog
+        open={!!pendingDelete}
+        onClose={() => setPendingDelete(null)}
+        onConfirm={async () => {
+          if (!pendingDelete) return;
+          const id = pendingDelete.id;
+          setPendingDelete(null);
+          try {
+            await deleteMutation.mutateAsync(id);
+          } catch {
+            // 后端 400(存在报名/队伍/作品)的原因已由 onError toast 原样透出,
+            // 这里吞掉异常让弹层正常关闭, 避免卡在一个没法确认的 loading 弹窗上。
+          }
+        }}
+        title="确认删除该黑客松?"
+        description={
+          pendingDelete
+            ? `「${pendingDelete.title}」将被永久删除且不可恢复。若该活动已有报名记录、队伍或作品，系统会拒绝删除 —— 那种情况请改用「取消活动」下架。`
+            : ''
+        }
+        variant="danger"
+        confirmText="确认删除"
       />
     </div>
   );

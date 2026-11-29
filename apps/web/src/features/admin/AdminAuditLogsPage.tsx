@@ -13,7 +13,7 @@
  *   - degree     (entity=degree)
  *   - hackathon  (entity=hackathon)
  */
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useId } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Search, FileText, ShoppingCart, Star, BookOpen, Users, GraduationCap, Trophy, Loader2 } from 'lucide-react';
 import { auditLogsApi } from '../../lib/auditLogsApi';
@@ -71,6 +71,9 @@ export function AdminAuditLogsPage() {
   const [userIdFilter, setUserIdFilter] = useState('');
   const [actionFilter, setActionFilter] = useState('');
   const [page, setPage] = useState(1);
+  // P2-3 a11y: 两个过滤框的可访问名(sr-only label, 不改视觉)
+  const userIdFilterId = useId();
+  const actionFilterId = useId();
 
   const activeTab = TABS.find((t) => t.id === tab)!;
 
@@ -132,7 +135,11 @@ export function AdminAuditLogsPage() {
       <div className={`${ADMIN_CARD_CLASS} p-4 mb-4 flex flex-col md:flex-row gap-3`}>
         <div className="flex-1 flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50/70 px-3.5 focus-within:border-brand-500 focus-within:bg-neutral-0 focus-within:ring-2 focus-within:ring-brand-500/20 transition-colors">
           <Search className="w-4 h-4 text-neutral-500 shrink-0" />
+          <label htmlFor={userIdFilterId} className="sr-only">
+            按 userId 过滤
+          </label>
           <input
+            id={userIdFilterId}
             type="text"
             value={userIdFilter}
             onChange={(e) => {
@@ -145,7 +152,11 @@ export function AdminAuditLogsPage() {
         </div>
         <div className="flex-1 flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50/70 px-3.5 focus-within:border-brand-500 focus-within:bg-neutral-0 focus-within:ring-2 focus-within:ring-brand-500/20 transition-colors">
           <Search className="w-4 h-4 text-neutral-500 shrink-0" />
+          <label htmlFor={actionFilterId} className="sr-only">
+            按 action 过滤
+          </label>
           <input
+            id={actionFilterId}
             type="text"
             value={actionFilter}
             onChange={(e) => {

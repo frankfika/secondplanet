@@ -13,7 +13,21 @@ on:
       - '.env.production.example'
   workflow_dispatch:
   schedule:
-    - cron: '0 18 * * *'
+    # 2026-11-28: 由每天改为每周。
+    # 该定时任务自 2026-11-12 起连续 17 次全部失败(dockertest 起 MySQL 容器
+    # 时 "reached retry deadline"),每次仍要烧 45~64 分钟 runner 时间,
+    # 11 月累计烧掉 1022 分钟 —— 占 private 仓库每月 2000 分钟额度的 51%,
+    # 且 0 分钟花在成功的运行上。
+    #
+    # 2026-11-29: 找到真正的根因并修掉 —— 不是 cron 频率太高,而是这套 e2e
+    # 有 33 个测试文件,每个都复制粘贴了一段 dockertest 代码、各起一个 MySQL
+    # 容器。串行跑就是 33 次容器启动,作者自己在 admin_test.go 里就记过
+    # "the default deadline flakes TestAdmin_Stats_* on the 2nd+ container"
+    # —— docker host 一忙,第 2 个及以后的容器就必然 flake,于是 17 次全败。
+    # 现在全包共用一个 MySQL 服务端(见下方 services),每个测试文件建自己的库,
+    # 容器数 33 → 1,套件从「跑不完就烧满超时」变成十几分钟跑完。
+    # 降频仍然保留:它是额度兜底,不是根因修复。
+    - cron: '0 18 * * 1'
 
 permissions:
   contents: read
@@ -31,7 +45,8 @@ jobs:
   go-quality:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 2026-11-28: 20 → 30。go vet + go test -race 在冷缓存的 runner 上偏慢。
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -54,6 +69,8 @@ jobs:
           test "${#packages[@]}" -gt 0
           go test -race -count=1 "${packages[@]}"
       - name: Compile E2E tests without running them
+        # 服务端是懒加载的(只有真的跑测试才准备 MySQL),
+        # 所以这道「只编译」的门禁不会白起一个容器。
         run: go test -count=1 -run '^$' ./test/e2e
       - name: Build all Go packages
         run: go build ./...
@@ -61,12 +78,38 @@ jobs:
   go-e2e:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 125
+    # 2026-11-29: 改用 GitHub services 的 MySQL 8.0,不再让每个测试文件
+    # 自己起容器。全包共用这一个服务端,每个测试文件建自己的库(库之间隔离,
+    # 语义与改造前「一文件一容器」一致)。
+    timeout-minutes: 35
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root_pw
+          # 显式钉死 UTC —— 官方镜像默认也是 UTC，但测试里用 NOW(3) 造过期令牌，
+          # 服务器时区一旦不是 UTC，MySQL 本地时间就会和 Go 的 UTC 比较对不上，
+          # 「过期令牌被拒绝」这类断言会假失败。
+          TZ: UTC
+        ports:
+          - 13306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot_pw"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      SP2_E2E_MYSQL_HOST: 127.0.0.1
+      SP2_E2E_MYSQL_PORT: "13306"
+      SP2_E2E_MYSQL_ADMIN_USER: root
+      SP2_E2E_MYSQL_ADMIN_PASSWORD: root_pw
+      SP2_E2E_MYSQL_USER: ai_academy
+      SP2_E2E_MYSQL_PASSWORD: ai_academy_pass
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: apps/api-go/go.mod
           cache-dependency-path: apps/api-go/go.sum
-      - name: Run serialized dockertest E2E suite
-        run: go test -parallel=1 -count=1 -timeout=120m ./test/e2e
+      - name: Run the e2e suite against the shared MySQL
+        run: go test -parallel=1 -count=1 -timeout=25m ./test/e2e

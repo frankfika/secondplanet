@@ -16,7 +16,7 @@
     "check": "pnpm lint && pnpm test && pnpm build && pnpm docs:check",
     "check:go": "cd apps/api-go && make lint && go build ./... && go test $(go list ./... | grep -v '/test/e2e')",
     "check:full": "pnpm check && pnpm e2e && pnpm e2e:real && pnpm check:go",
-    "test": "node --test deploy/*.test.mjs && pnpm -r test",
+    "test": "node --test deploy/*.test.mjs && pnpm -r --workspace-concurrency=1 test",
     "test:migration:ai-course": "node scripts/test-ai-course-migration.mjs",
     "test:migration:snapshot": "node scripts/ai-course/run-migration-snapshot.mjs",
     "test:ai-course:evidence-runner": "node --test scripts/ai-course/*.test.mjs",

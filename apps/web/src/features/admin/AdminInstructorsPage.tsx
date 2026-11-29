@@ -12,7 +12,7 @@
  *   - instructorsApi.admin* (lib/instructorsApi.ts)
  *   - useApiMutation / ConfirmDialog / Toast (admin 通用)
  */
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Plus,
@@ -90,6 +90,8 @@ export function AdminInstructorsPage() {
   const [form, setForm] = useState<InstructorForm>(emptyForm);
   const [pendingDelete, setPendingDelete] = useState<InstructorSummary | null>(null);
   const [search, setSearch] = useState('');
+  // P2-3 a11y: 搜索框的可访问名(sr-only label, 不改视觉)
+  const searchId = useId();
 
   // 讲师列表
   const listQuery = useQuery({
@@ -290,7 +292,11 @@ export function AdminInstructorsPage() {
             <>
               {/* 搜索 */}
               <div className="mb-4 flex items-center gap-2">
+                <label htmlFor={searchId} className="sr-only">
+                  搜索讲师
+                </label>
                 <input
+                  id={searchId}
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}

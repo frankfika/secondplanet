@@ -4,9 +4,19 @@ describe('AuthController', () => {
   const authService = {
     refresh: jest.fn(),
     logout: jest.fn(),
+    authenticate: jest.fn(),
+    getUserForSession: jest.fn(),
   };
   const passwordResetService = {};
-  const controller = new AuthController(authService as never, passwordResetService as never);
+  const samlTickets = {
+    issue: jest.fn(),
+    redeem: jest.fn(),
+  };
+  const controller = new AuthController(
+    authService as never,
+    passwordResetService as never,
+    samlTickets as never,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -60,5 +70,104 @@ describe('AuthController', () => {
         sameSite: expect.stringMatching(/^(lax|strict)$/),
       }),
     );
+  });
+
+  describe('SAML 单点登录', () => {
+    it('ACS 校验断言后签发一次性票据,并 302 回前端完成页', async () => {
+      authService.authenticate.mockResolvedValue({
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+        user: { id: 'user-1' },
+      });
+      samlTickets.issue.mockResolvedValue('ticket-123');
+      const response = { redirect: jest.fn() };
+
+      await controller.samlAssertionConsumerService(
+        { SAMLResponse: 'base64-assertion', RelayState: 'signed-state' } as never,
+        response as never,
+      );
+
+      expect(authService.authenticate).toHaveBeenCalledWith('sso.saml', {
+        samlResponse: 'base64-assertion',
+        state: 'signed-state',
+      });
+      expect(samlTickets.issue).toHaveBeenCalledWith({
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+        userId: 'user-1',
+      });
+      expect(response.redirect).toHaveBeenCalledWith(
+        expect.stringContaining('/auth/sso/saml/complete?ticket=ticket-123'),
+      );
+    });
+
+    it('断言校验失败时不泄露细节,只回一个失败标记', async () => {
+      authService.authenticate.mockRejectedValue(new Error('Invalid SAML response'));
+      const response = { redirect: jest.fn() };
+
+      await controller.samlAssertionConsumerService(
+        { SAMLResponse: 'bad', RelayState: 'state' } as never,
+        response as never,
+      );
+
+      expect(samlTickets.issue).not.toHaveBeenCalled();
+      expect(response.redirect).toHaveBeenCalledWith(expect.stringContaining('sso=failed'));
+    });
+
+    it('缺少断言时直接回到登录页', async () => {
+      const response = { redirect: jest.fn() };
+
+      await controller.samlAssertionConsumerService({} as never, response as never);
+
+      expect(authService.authenticate).not.toHaveBeenCalled();
+      expect(response.redirect).toHaveBeenCalledWith(
+        expect.stringContaining('sso=missing_response'),
+      );
+    });
+
+    it('票据兑换成功时换回会话并种下 refresh cookie', async () => {
+      samlTickets.redeem.mockResolvedValue({
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+        userId: 'user-1',
+      });
+      authService.getUserForSession.mockResolvedValue({
+        id: 'user-1',
+        email: 'sso@example.com',
+        name: 'SSO User',
+        role: 'student',
+        passwordResetRequired: false,
+      });
+      const response = { cookie: jest.fn() };
+
+      await expect(
+        controller.samlComplete({ ticket: 'ticket-123' } as never, response as never),
+      ).resolves.toEqual({
+        accessToken: 'access-token',
+        user: {
+          id: 'user-1',
+          email: 'sso@example.com',
+          name: 'SSO User',
+          role: 'student',
+          passwordResetRequired: false,
+        },
+      });
+      expect(samlTickets.redeem).toHaveBeenCalledWith('ticket-123');
+      expect(response.cookie).toHaveBeenCalledWith(
+        'refresh_token',
+        'refresh-token',
+        expect.objectContaining({ httpOnly: true, path: '/api/v1/auth' }),
+      );
+    });
+
+    it('票据无效时拒绝,不让任何会话被建立', async () => {
+      samlTickets.redeem.mockResolvedValue(null);
+      const response = { cookie: jest.fn() };
+
+      await expect(
+        controller.samlComplete({ ticket: 'expired' } as never, response as never),
+      ).rejects.toThrow('Invalid or expired SSO ticket');
+      expect(response.cookie).not.toHaveBeenCalled();
+    });
   });
 });

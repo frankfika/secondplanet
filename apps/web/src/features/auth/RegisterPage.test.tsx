@@ -18,9 +18,14 @@ import { RegisterPage } from './RegisterPage';
 const signIn = vi.fn();
 const apiPost = vi.fn().mockResolvedValue({ data: {} });
 const mockUseAiCourseCapability = vi.fn();
+const mockGetAiCourseCapability = vi.fn();
 
 vi.mock('../ai-courses/aiCourseCapability', () => ({
   useAiCourseCapability: () => mockUseAiCourseCapability(),
+  // P2-5: RegisterPage 在 capability 未知时会 **等** 它 resolve(不猜),
+  // 所以需要这两个导出。
+  getAiCourseCapability: (...args: unknown[]) => mockGetAiCourseCapability(...args),
+  aiCourseCapabilityKeys: { all: ['ai-personal-courses', 'capabilities'] },
 }));
 
 vi.mock('../../lib/cms', () => ({
@@ -106,6 +111,8 @@ beforeEach(() => {
   apiPost.mockReset();
   apiPost.mockResolvedValue({ data: {} });
   mockUseAiCourseCapability.mockReset();
+  mockGetAiCourseCapability.mockReset();
+  mockGetAiCourseCapability.mockResolvedValue({ enabled: false });
   mockUseAiCourseCapability.mockReturnValue({
     data: { enabled: true },
     isPending: false,
@@ -220,5 +227,78 @@ describe('RegisterPage', () => {
 
     expect(await screen.findByText('该邮箱已注册')).toBeInTheDocument();
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * P2-5: 注册后 AI onboarding 导流必须「确定」。
+ *
+ * 之前两个问题:
+ *   1. target 依赖异步 capability 查询, 未 resolve 时 aiCoursesEnabled 恒为 false
+ *      → AI 课程明明开着也落到 /dashboard;
+ *   2. useEffect(已登录 → from) 与 onSubmit(注册成功 → target) 抢同一个跳转
+ *      → 落点不确定。
+ */
+describe('RegisterPage AI onboarding 导流确定性 (P2-5)', () => {
+  it('capability 已开启 → 落到 /ai-courses/new?onboarding=1, 且只跳一次', async () => {
+    mockUseAiCourseCapability.mockReturnValue({ data: { enabled: true }, isPending: false, isError: false });
+    renderRegister(makeAuthValue());
+    fillAndSubmit();
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith('/ai-courses/new?onboarding=1', { replace: true }),
+    );
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('capability 已关闭 → 落到 /dashboard, 且只跳一次', async () => {
+    mockUseAiCourseCapability.mockReturnValue({ data: { enabled: false }, isPending: false, isError: false });
+    renderRegister(makeAuthValue());
+    fillAndSubmit();
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/dashboard', { replace: true }));
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('capability 还没 resolve → 等它, 不猜: 解析为开启就落 onboarding', async () => {
+    mockUseAiCourseCapability.mockReturnValue({ data: undefined, isPending: true, isError: false });
+    mockGetAiCourseCapability.mockResolvedValue({ enabled: true });
+    renderRegister(makeAuthValue());
+    fillAndSubmit();
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith('/ai-courses/new?onboarding=1', { replace: true }),
+    );
+    expect(mockGetAiCourseCapability).toHaveBeenCalled();
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('capability 还没 resolve → 等它, 不猜: 解析为关闭就落 /dashboard', async () => {
+    mockUseAiCourseCapability.mockReturnValue({ data: undefined, isPending: true, isError: false });
+    mockGetAiCourseCapability.mockResolvedValue({ enabled: false });
+    renderRegister(makeAuthValue());
+    fillAndSubmit();
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/dashboard', { replace: true }));
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('capability 查询失败 → fail closed 落 /dashboard(不卡死, 不跳两次)', async () => {
+    mockUseAiCourseCapability.mockReturnValue({ data: undefined, isPending: false, isError: true });
+    mockGetAiCourseCapability.mockRejectedValue(new Error('Network Error'));
+    renderRegister(makeAuthValue());
+    fillAndSubmit();
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/dashboard', { replace: true }));
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('有 ?from= 来路 → 来路优先于 AI onboarding 分流, 且只跳一次', async () => {
+    mockUseAiCourseCapability.mockReturnValue({ data: { enabled: true }, isPending: false, isError: false });
+    renderRegister(makeAuthValue(), ['/auth/register?from=%2Fcourses%2Fc1']);
+    fillAndSubmit();
+
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/courses/c1', { replace: true }));
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
   });
 });

@@ -13,6 +13,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { HackathonsService } from './hackathons.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../../common/guards/optional-jwt-auth.guard';
@@ -124,6 +125,7 @@ export class HackathonsController {
   // 报名
   @Post(':id/register')
   @UseGuards(JwtAuthGuard)
+  @Throttle({ short: { limit: 2, ttl: 1000 }, medium: { limit: 20, ttl: 60000 } })
   @ApiBearerAuth()
   @ApiOperation({ summary: '报名黑客松' })
   @ApiParam({ name: 'id', description: '黑客松ID' })
@@ -151,6 +153,24 @@ export class HackathonsController {
     @Request() req?: any,
   ) {
     return this.hackathonsService.listInvitations(
+      id,
+      this.getUserId(req)!,
+      this.isAdmin(req),
+      scope,
+    );
+  }
+
+  @Get(':id/invitations/summary')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '获取黑客松邀请统计（已接受/待接受/邀请人数/已发积分）' })
+  @ApiParam({ name: 'id', description: '黑客松ID' })
+  async getInvitationSummary(
+    @Param('id') id: string,
+    @Query('scope') scope?: string,
+    @Request() req?: any,
+  ) {
+    return this.hackathonsService.getInvitationSummary(
       id,
       this.getUserId(req)!,
       this.isAdmin(req),
@@ -220,6 +240,15 @@ export class HackathonsController {
   @ApiOperation({ summary: '报名审核列表（管理员）' })
   async listRegistrations(@Param('id') id: string, @Query() query: ListRegistrationsDto) {
     return this.hackathonsService.listRegistrations(id, query);
+  }
+
+  @Get(':id/registrations/summary')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.admin)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '报名统计概览（管理员）：总数/有效报名/已取消/各审核状态' })
+  async getRegistrationSummary(@Param('id') id: string) {
+    return this.hackathonsService.getRegistrationSummary(id);
   }
 
   @Patch(':id/registrations/:registrationId/review')
@@ -302,6 +331,7 @@ export class HackathonsController {
 
   @Post(':id/submissions')
   @UseGuards(JwtAuthGuard)
+  @Throttle({ short: { limit: 2, ttl: 1000 }, medium: { limit: 20, ttl: 60000 } })
   @ApiBearerAuth()
   @ApiOperation({ summary: '创建作品' })
   @ApiParam({ name: 'id', description: '黑客松ID' })
@@ -312,6 +342,14 @@ export class HackathonsController {
   ) {
     return this.hackathonsService.createSubmission(this.getUserId(req)!, id, dto);
   }
+
+  // ==========================================================================
+  // 具名限流覆盖情况(high-frequency 写入口,不能只靠全局兜底):
+  //   POST /hackathons/:id/register、POST /hackathons/:id/submissions  ← 本文件
+  //   POST /orders/                                                   ← orders.controller.ts
+  //   POST /learning-projects/                                        ← learning-projects.controller.ts
+  //   POST /progress/lessons/:lessonId/complete                       ← progress.controller.ts
+  // ==========================================================================
 
   @Patch(':id/submissions/:submissionId')
   @UseGuards(JwtAuthGuard)
@@ -373,8 +411,10 @@ export class HackathonsController {
   //
   // P1-3: 评委名单此前只有 service 没有路由 → judges.userId 写不进去 →
   // assertCanJudge 永远认不出评委 → 评审链路断在第一步。
-  // 权限: admin 或该活动的评委(judges.userId == 当前登录用户), 与本文件其它
-  // hackathon 路由一致(登录守卫 + 显式权限判定, Forbidden 不吞)。
+  //
+  // P0-01: 写操作(新增/更新/删除评委)收窄为 admin-only。
+  // 此前"本活动评委"也能改评委名单 → 任意评委可把自己/他人绑成评委,
+  // 配合"自评"路径即可自封 winner。现在评委只剩只读权限(listJudges)。
 
   @Get(':id/judges')
   @UseGuards(JwtAuthGuard)
@@ -387,23 +427,25 @@ export class HackathonsController {
   }
 
   @Post(':id/judges')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.admin)
   @ApiBearerAuth()
-  @ApiOperation({ summary: '新增评委（管理员 / 该活动评委）' })
+  @ApiOperation({ summary: '新增评委（管理员）' })
   @ApiParam({ name: 'id', description: '黑客松ID' })
   async addJudge(
     @Param('id') id: string,
     @Body() body: CreateJudgeDto,
     @Request() req: any,
   ) {
-    await this.assertCanManageJudges(id, req);
+    this.assertAdminOnly(req);
     return this.hackathonsService.addJudge(id, body);
   }
 
   @Patch(':id/judges/:judgeId')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.admin)
   @ApiBearerAuth()
-  @ApiOperation({ summary: '更新评委（管理员 / 该活动评委）' })
+  @ApiOperation({ summary: '更新评委（管理员）' })
   @ApiParam({ name: 'id', description: '黑客松ID' })
   @ApiParam({ name: 'judgeId', description: '评委ID' })
   async updateJudge(
@@ -412,14 +454,15 @@ export class HackathonsController {
     @Body() body: UpdateJudgeDto,
     @Request() req: any,
   ) {
-    await this.assertCanManageJudges(id, req);
+    this.assertAdminOnly(req);
     return this.hackathonsService.updateJudge(id, judgeId, body);
   }
 
   @Delete(':id/judges/:judgeId')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.admin)
   @ApiBearerAuth()
-  @ApiOperation({ summary: '删除评委（管理员 / 该活动评委）' })
+  @ApiOperation({ summary: '删除评委（管理员）' })
   @ApiParam({ name: 'id', description: '黑客松ID' })
   @ApiParam({ name: 'judgeId', description: '评委ID' })
   async removeJudge(
@@ -427,12 +470,12 @@ export class HackathonsController {
     @Param('judgeId') judgeId: string,
     @Request() req: any,
   ) {
-    await this.assertCanManageJudges(id, req);
+    this.assertAdminOnly(req);
     return this.hackathonsService.removeJudge(id, judgeId);
   }
 
   /**
-   * 评委名单管理权限: admin 或该活动的评委(judges.userId == 当前用户)。
+   * 评委名单**读取**权限: admin 或该活动的评委(judges.userId == 当前用户)。
    * 拿不到身份一律拒绝(fail-closed)。
    */
   private async assertCanManageJudges(hackathonId: string, req: any) {
@@ -445,6 +488,17 @@ export class HackathonsController {
     const isJudge = (judges ?? []).some((judge: any) => judge?.userId === userId);
     if (!isJudge) {
       throw new ForbiddenException('只有该活动的评委或管理员可以管理评委名单');
+    }
+  }
+
+  /**
+   * P0-01: 评委名单的**写**操作仅限管理员。
+   * 路由上已挂 RolesGuard + @Roles(admin), 这里再兜一层, 保证 service
+   * 不会在"评委也能改名单"的口径下被误用。
+   */
+  private assertAdminOnly(req: any) {
+    if (!this.isAdmin(req)) {
+      throw new ForbiddenException('只有管理员可以管理评委名单');
     }
   }
 

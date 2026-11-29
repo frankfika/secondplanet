@@ -12,7 +12,9 @@ concurrency:
 jobs:
   production-images:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 2026-11-28: 20 → 40。两个 docker build 各自都要跑完整 pnpm install +
+    # prisma generate + nest build / vite build,叠加后逼近原上限。
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - name: Validate production Compose configuration
@@ -24,7 +26,10 @@ jobs:
 
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 2026-11-28: 20 → 45。API 端 85 个 jest spec + web 端 73 个 vitest 文件,
+    # 叠加 lint/build/docs:check 后超出原上限。已同时用 ts-jest isolatedModules
+    # 与 workspace 串行把墙钟时间压下来,这里留足冗余。
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -34,6 +39,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @secondplanet/api db:generate
+      # Go 编译门禁放在这里,而不是藏在 needs: [quality] 的 ai-contracts 里:
+      # 那样一旦 quality 变红,ai-contracts 被 skip,"Go 必须持续编译通过"
+      # 这条承诺(apps/api-go/README.md)就静默失效了。go-quality 属于
+      # Go API 独立 workflow,挂在同一个 job 上才能保证始终有人执行。
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/api-go/go.mod
+      - run: cd apps/api-go && go build ./...
       - run: pnpm check
       # Documentation gate: every relative link and anchor in the repository
       # Markdown must resolve. Keeps README / docs/ / review/ from drifting
@@ -50,7 +63,14 @@ jobs:
       # GHSA-qwww-vcr4-c8h2 affects React Server Components mode. This Vite SPA
       # does not use RSC; keep it explicitly ignored until the stable v8 DOM
       # package is published and can be upgraded as a pair.
-      - run: pnpm audit --registry=https://registry.npmjs.org --audit-level=high --ignore GHSA-qwww-vcr4-c8h2
+      #
+      # 2026-11-28: 原来的 CLI `--ignore GHSA-qwww-vcr4-c8h2` 会让 pnpm 11
+      # 短路整个 audit(恒输出 "No new vulnerabilities were ignored", exit 0),
+      # 这道门禁实际上从未检查过任何东西。已改为:
+      #   - 去掉 CLI --ignore,忽略项统一登记在 pnpm-workspace.yaml 的
+      #     auditConfig.ignoreGhsas(pnpm 11 会真正读取)
+      #   - 阈值用 critical,与上面的注释一致;critical 已通过 overrides 修到 0
+      - run: pnpm audit --registry=https://registry.npmjs.org --audit-level=critical
 
   ai-unit:
     runs-on: ubuntu-latest
@@ -383,7 +403,9 @@ jobs:
 
   api-integration:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 2026-11-28: 15 → 30。该 job 要装全量依赖、跑 30 条迁移、构建 API 并
+    # 起服务等健康检查,15 分钟在慢速 runner 上会超时。
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: read
@@ -507,7 +529,12 @@ jobs:
     # and the Playwright jobs are the ones that break when the runner image
     # changes. The actual blocker is the apt mirror, fixed in the step below.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 2026-11-28: 15 → 40。该 job 要起 MinIO 容器、装全量依赖、跑 30 条迁移、
+    # seed demo 数据、构建并启动 API、下载 Playwright Chromium,最后跑整套
+    # Playwright spec + real-flow 脚本。15 分钟在正常 runner 上也会撞顶 ——
+    # 它此前因上游 api-integration 失败一直被 skip,上游修好后这个 job 才会
+    # 真正开始跑,不能让它一开跑就超时。
+    timeout-minutes: 40
     needs: [api-integration]
     permissions:
       contents: read

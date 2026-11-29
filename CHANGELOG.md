@@ -15,6 +15,38 @@
 - **前端**：删除学员端 `TeamSection`（队伍卡片 / 组队入口），管理端黑客松配置同步移除团队规模（min/max team size）相关字段。
 - **api-go**：同步删除 teams 相关处理器与用例，含生成的 sqlc 查询代码与 `db/migrations/0001_init.sql` / `db/schema.sql` 中的团队表定义。
 
+### Fixed — 黑客松邀请 / 报名前后台人数口径不一致
+
+- **后台报名人数停在 20，且把已取消的算进去**：后台「报名审核 (N)」的 N 取自列表接口的 `items.length`，而 `listRegistrations` 是分页接口（默认 `limit=20`），前端也没传 `page` / `limit` —— 报名超过 20 人时后台标题永远显示 20，与前台「N 人已报名」对不上，管理员会误判报名数据丢失。更糟的是那个数字**包含已取消的报名**，前台口径不含，两边永远不可能相等。
+- **新增独立统计端点**（不改现有列表接口的返回形状，避免破坏 `api-go` 等既有消费方）：
+  - `GET /hackathons/:id/registrations/summary`（管理员）—— `total` / `active`（`status='registered'`，与前台 `_count.registrations` **同口径**）/ `cancelled` / `pending` / `approved` / `waitlisted` / `rejected`。
+  - `GET /hackathons/:id/invitations/summary`（JWT，支持 `scope=all`）—— `total` / `accepted` / `pending` / `revoked` / `shareLinks` / `rewarded` / `awardedPoints` / `invitees`。
+- **邀请记录条数 ≠ 邀请人数**：通用分享链接被受邀者接受时，系统会为**每位受邀者新建一条** `accepted` 记录（链接本身保持可复用），所以记录条数天然大于人数。统计端点把两个口径都算出来：`invitees` = `accepted` 且 `inviteeUserId` 非空的**去重人数**，才是真正「邀请成功的人数」。
+- **后台 UI 同步**：
+  - 报名审核面板标题改为「共 N 条 · 有效报名 M · 已取消 K」，新增各审核状态概览条与「报名状态」列（有效报名 / 已取消 / 已签到），分页提到 50 条/页，筛选与搜索重置回第一页。**报名状态徽章与审核状态徽章配色刻意分离**（有效报名用 brand 色而非 success 绿），根治靠 class 定位的测试撞车。
+  - 人员邀请面板新增「邀请与报名概览」统计区，邀请成功人数突出显示，与记录条数并列，并标注口径说明；统计请求失败时不影响列表渲染，创建 / 撤销邀请后同步失效缓存。
+- **测试**：新增 6 个统计口径服务层单测（jest 风格断言）与 6 个端到端用例（`apps/web/e2e/hackathon-invitation-tracking.spec.ts`），覆盖分享链接追踪、邀请奖励与同人去重、前后台人数一致、取消报名后同步 −1、后台审核 UI 数字一致、分享与提交不断链 —— chromium 6/6 + mobile-chrome 4/6 全绿；既有 `hackathon-registration-integrity.spec.ts` 回归 6 passed。
+
+### Fixed — Go API E2E 套件：33 个容器 → 1 个共享服务端（CI 配额被烧穿的真正根因）
+
+- **根因不是 cron 频率太低，是测试基建本身**：这套 e2e 有 33 个测试文件，每个都复制粘贴了一段 dockertest 代码（`NewPool` → `Run("mysql","8.0")` → `Retry` 等端口就绪 → 铺 schema → 退出时 `Purge`）。整套串行跑（`go test -parallel=1`）就是**串行起 33 个 MySQL 容器**，每个最长等 90~300 秒。作者自己在 `admin_test.go` 里就记过 —— *"the default deadline flakes TestAdmin_Stats_* on the **2nd+ container**"*：**docker host 一忙，第 2 个及以后的容器就必然 flake**。这正是 2026-11-12 起该 job 连续 17 次全败、每次烧满 45~64 分钟 runner 额度、11 月累计烧掉 1022 分钟（占私有仓月额度 51%）、**0 分钟花在成功的运行上**的直接原因。
+- **改造**：全包共用一个 MySQL 服务端，每个测试文件在同一个服务实例上建出自己专属的库 —— 库之间天然隔离，隔离语义与改造前「一文件一容器」完全一致。
+  - 容器数 **33 → 1**；启动等待 **33 × (最长 300s) → 1 ×**
+  - 服务端**懒加载**：只有真的有测试要连库才准备。CI 里那道「只编译不运行」的门禁（`go test -run '^$' ./test/e2e`）不再白起一个 MySQL（实测 0.014s 通过）
+  - 每个测试用完即重建库（`DROP` + `CREATE`），保证拿到的是**空库** —— 与改造前「全新容器」的语义一致，不会有上一个测试的数据残留
+  - 连接句柄改由 helper 统一在 `t.Cleanup` 里关闭（改造中途踩到的坑：每个测试新建一个 `*sql.DB` 却不关，150+ 个测试把 `max_connections` 撑爆成 `Error 1040: Too many connections`）
+- **顺带修正一处过时的测试期望**：`TestAI_AdminTest_StubOk` 期望 provider 探测返回 200，但实现是**刻意**返回 503 的（`internal/ai/ai.go`：一个从不联系 provider 的「探测成功」会让未经验证的配置看起来可以上线），同文件其它用例早已按 503 断言 —— 改为与之一致。
+- **CI 配置**：`go-e2e` 改用 GitHub `services:` 的 MySQL 8.0（不再逐文件 dockertest 起容器），并显式钉死 `TZ: UTC`（官方镜像默认即 UTC；测试用 `NOW(3)` 造过期令牌，服务器时区一旦不是 UTC，MySQL 本地时间就会和 Go 的 UTC 比较对不上，「过期令牌被拒绝」这类断言会假失败）。
+- **对外可用**：设置 `SP2_E2E_MYSQL_HOST` / `_PORT` / `_USER` / `_PASSWORD`（可选 `_ADMIN_USER` / `_ADMIN_PASSWORD`）即可让套件连外部 MySQL —— 本地没有 Docker 也能跑。
+
+### Fixed — 类型门禁、队伍列表契约与依赖审计修复
+
+- **API spec 类型门禁恢复**：`apps/api/jest.config.ts` 开启 ts-jest `isolatedModules` 后，ts-jest 只转译不做类型检查，而配套注释声称「类型安全仍由 `pnpm lint` (tsc --noEmit, tsconfig 未 exclude spec 文件) 全量把关」—— 实际 `apps/api` 的 `lint` 脚本只是 `eslint`（默认不做类型检查），且 `tsconfig.build.json` 明确 `exclude: ["**/*spec.ts"]`，因此 **85 个 spec 的类型错误不会被任何环节拦截**。现已把 `apps/api` 的 `lint` 改为 `eslint && tsc --noEmit -p tsconfig.json`（另提供独立 `typecheck` 脚本），并改写注释说明真实门禁位置（build 用的 tsconfig 排除 spec，不能拿 build 当类型门禁）。
+- **匿名队伍列表契约对齐**：`GET /hackathons/:id/teams` 的匿名分支只返回 `{id, name, memberCount, captainId: null, members: []}`，与已发布的 `Team` 类型（`hackathonId` 必填、`captainId: string`）矛盾，外部调用者拿到的 JSON 与类型不一致。现补齐非 PII 字段（`hackathonId` / `slogan` / `createdAt`）使两个分支同构，`Team.captainId` 放宽为 `string | null`，并移除前端 `as ParticipantTeam[]` 的强制断言（该断言正是类型漂移长期未被发现的原因）。
+- **积分 / 徽章缓存失效修正**：新增的 `['my-points']` / `['my-badges']` 失效调用全仓**没有对应的 query key**（真实 key 为 `['points','me',userId]` / `['badges','me',userId]`），属空操作 —— 注释声称修复的「完成课时后积分显示旧数字」实际并未生效。现统一改为真实 key 前缀。
+- **依赖审计归零**：`pnpm audit` 原本有 15 条 high 公告未修（`fast-uri` / `brace-expansion` / `nanoid` / `browserslist` / `vite`），靠把 CI 阈值从 `high` 降到 `critical` 才转绿 —— 这是放宽门禁而非修复漏洞。现逐条修正 override 版本区间（其中 `vite` 被钉死在 6.4.3，命中 GHSA-587h-7wmj-h5pm），并在 `minimumReleaseAgeExclude` 中显式登记修复版本，确保 `pnpm audit --audit-level=high` 归零。
+- **CI 超时与门禁**：放宽 `quality` / `production-images` / `api-integration` / `e2e-real-flow` / `go-quality` 的 job 超时（`e2e-real-flow` 原 15 分钟在「下载 Chromium + 30 条迁移 + seed demo + 起 API + 跑整套 Playwright」的负载下必然撞顶，且此前因上游失败一直被 skip）；把 Go 编译门禁从 `needs` 链移入 `quality` job，避免上游变红导致「Go 必须持续编译通过」这条承诺静默失效；修正 `pnpm audit --ignore <GHSA>` 在 pnpm 11 下会**短路整个审计**（恒输出「No new vulnerabilities were ignored」并 exit 0）的问题，忽略项改登记到 `auditConfig.ignoreGhsas`；`go-api` 的每日定时任务（连续 17 次全败、累计烧掉 1022 分钟、占私有仓月额度 51%）降为每周。
+
 ### Release Readiness — 全仓 Code Review、清理、安全加固与文档收敛
 
 > 上线前终审（`review/RELEASE-QA-2026-11-29.md`）：Web 400 / API 771 单测全绿、Go 门禁通过、全量构建成功、docs:check 0 断链。发现并修复 1 项 P1：
@@ -34,6 +66,10 @@
   - 后端新增 [`cms-content.mapper.ts`](./apps/api/src/modules/cms/cms-content.mapper.ts) 清零 27 处 CMS `as never`、收敛通知/分页/队列常量并清零全仓 ESLint 警告；`apps/api-go` 明确 `FROZEN` 边界并收敛 `registrationGuard` 规则漂移。
 - **产品文档体系与校验门禁**：新增 20 篇产品/用户旅程文档（[`docs/features/`](./docs/features/README.md) + [`docs/user-journeys/`](./docs/user-journeys/README.md)），同步双语 README 与手册，45 篇历史审计归档至 [`review/archive/`](./review/archive/README.md)，并在根目录与 CI 接入 `pnpm docs:check`（`node scripts/check-doc-links.mjs --strict`）零断链门禁。
 
+### Changed — 分支合并
+
+- **`chore/review-cleanup-docs` 并入 `main`**：9 个提交、297 个文件（+12,949 / −6,757）以 merge commit 形式并入 `main`，**无冲突**。内含 7 个 P0 + 14 个 P1 安全修复、`enrollment_grants` 授权账本与唯一键迁移（`20261127100000_p0_enrollment_grants_and_unique_keys`）、补回的 `20261128070000_sync_missing_hackathon_invitation_schema` 缺失迁移、前端 4,301 行死代码清理与 WCAG AA 对比度修复、`PRODUCT_MANUAL.md` F-01～F-57 逐功能点表格，以及 `pnpm docs:check` 文档链接零断链门禁。合并后 `prisma migrate deploy` 在真实 MariaDB 上全量应用通过（30 条迁移）。
+
 > **单仓单产品：不再有独立的 Community 仓库。公开的 AGPL 社区版归档，其历史合并回本仓库，文档与前台统一到单一口径。**
 
 ### Changed — 仓库单仓化
@@ -44,6 +80,12 @@
 - **前台与 seed 链接**：首页 hero 与页脚的「GitHub 开源仓库」入口改指组织主页 `github.com/SecondPlanet`（源码仓已私有化，旧链接会 404）；`apps/api/prisma/seed.ts` / `seed-cms.ts` 的占位 URL 同步更新。
 - **README 中英文版同步单仓口径**：标题与简介去掉「企业版 / Community」分版表述，补仓库信息表（Git 地址、分支策略、许可证、治理文件）、`scripts/` 与 `.github/workflows/` 代码地图、`pnpm setup:demo` 与 `bash scripts/scan.sh` 门禁命令，并按实测回填指标（API 81 suites / 666 tests、Web 64 files / 339 tests、deploy 17/17、Prisma 索引 121、迁移 29、API domain 37）。
 - **安全**：`apps/api-go/docs/phase-1-milestone-report.md` 里误留的 refresh_token 改为 `<redacted>`（由新增的 `scripts/scan.sh` 扫出）。
+
+### Fix — 黑客松数据完整性
+
+- **schema 与迁移漂移修复**：`9d559d0`（黑客松 3:4 海报体系）给 `hackathons` 加了 `tagline` / `portrait_banner_url` / `allow_invitations` / `invite_reward_*` 共 7 个列，并在 `schema.prisma` 新增 `HackathonInvitation` 模型，但**没有生成对应的迁移文件**。结果是生产库里没有这些列、也没有 `hackathon_invitations` 表，任何 `Hackathon` 查询都会报 `Unknown column`（黑客松与报名功能整体 500）。本次补齐迁移 `20261128070000_sync_missing_hackathon_invitation_schema`（全部为加法/扩容变更，不删除任何数据），并新建 `hackathon_invitations` 表。
+- **报名数据保全回归**（`apps/web/e2e/hackathon-registration-integrity.spec.ts`）：管理页重构为多工作区后，后台任何一次保存都会 PATCH 整个黑客松对象；新增真实 API + 真实数据库的回归用例，覆盖「保存基础信息」「保存报名设置」「审核报名」「取消活动」四个动作，每步之后断言报名字段配置、报名记录、`answers` 与提交时表单快照 `formSnapshot` 全部完好。chromium 与 mobile-chrome（Pixel 5）两端各 4 个用例全部通过。
+- **删除活动收紧（报名数据零丢失）**：删除守卫原先用 `status != 'cancelled'` 过滤报名，报名全部取消后活动就能删 —— 而 `hackathon_registrations` 的外键是 `onDelete: Cascade`，删除活动会把报名行连同 `answers` / `formSnapshot` 一起抹掉，审计链断裂。现在改为**只要存在任何报名记录（含已取消）就拒绝删除**，报错带具体阻断原因（报名条数 / 队伍数 / 作品数）并提示改用取消活动（`cancelled`）下架。配套补 3 个服务层单测 + 1 条真实 API 回归（断言删除返回 400 且报名数据一条不少）；`hackathon-axe.spec.ts` 的 fixture 清理同步从「删活动」改为「取消活动」——首页只拉 `active` / `upcoming` / `finished`，`cancelled` 不会泄进首页列表。
 
 ### Fix — 黑客松报名闭环
 

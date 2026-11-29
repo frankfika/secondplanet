@@ -55,6 +55,14 @@ export function LoginPage() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // 企业 IdP 的 SAML 登录失败时,后端 ACS 会 302 回 `/auth/login?sso=<reason>`。
+  const ssoError = (() => {
+    const reason = params.get('sso');
+    if (!reason) return null;
+    if (reason === 'missing_response') return '企业单点登录没有返回身份断言，请重试或改用邮箱登录。';
+    if (reason === 'failed') return '企业单点登录未完成，请重试或改用邮箱登录。';
+    return '企业单点登录未完成，请重试或改用邮箱登录。';
+  })();
 
   const {
     register,
@@ -156,6 +164,13 @@ export function LoginPage() {
             <div className="flex-1 h-px bg-neutral-200" />
           </div>
         </>
+      )}
+
+      {/* 企业单点登录(SAML)失败提示 —— 后端 ACS 302 回来时带 ?sso= */}
+      {ssoError && (
+        <p role="alert" className="mb-4 flex items-center gap-2 rounded-xl border border-danger-500/30 bg-danger-100 px-3 py-2.5 text-sm text-danger-700">
+          <AlertCircle className="h-4 w-4 shrink-0" /> {ssoError}
+        </p>
       )}
 
       {/* 邮箱密码表单 */}

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2, Edit2, Sparkles, Check, X } from 'lucide-react';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { QueryErrorState } from '../../components/QueryErrorState';
 import api from '../../lib/api';
 import { aiApi } from '../../lib/aiApi';
 import { AiGeneratePanel } from '../../components/AiGeneratePanel';
@@ -74,7 +75,15 @@ export function AdminDegreesPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [pendingDelete, setPendingDelete] = useState<Degree | null>(null);
 
-  const { data: degrees } = useQuery({
+  // P1-1: 拉取失败时不能退化成「暂无学习路径」空态 —— 管理员会把网络故障
+  // 误读成「一个路径都没建」。错误态优先于空态。
+  const {
+    data: degrees,
+    isLoading: degreesLoading,
+    isError: degreesFailed,
+    error: degreesError,
+    refetch: refetchDegrees,
+  } = useQuery({
     queryKey: ['admin-degrees'],
     queryFn: async () => {
       const { data } = await api.get<Degree[]>('/api/v1/degrees');
@@ -324,7 +333,9 @@ export function AdminDegreesPage() {
 
           {/* 学位 ↔ 课程 绑定 (P0 修复: 加 course 选择 UI) */}
           <div className="mt-6 pt-5 border-t border-neutral-200">
-            <AdminLabel>绑定课程 ({form.courseIds.length} 门已选，顺序 = 学位学习路径)</AdminLabel>
+            <AdminLabel htmlFor="admin-degree-course-search">
+              绑定课程 ({form.courseIds.length} 门已选，顺序 = 学位学习路径)
+            </AdminLabel>
 
             {/* 已选顺序(可上下移动 / 移除) */}
             {form.courseIds.length > 0 && (
@@ -376,6 +387,7 @@ export function AdminDegreesPage() {
 
             {/* 候选课程列表(带搜索) */}
             <input
+              id="admin-degree-course-search"
               type="text"
               value={courseSearch}
               onChange={(e) => setCourseSearch(e.target.value)}
@@ -494,11 +506,22 @@ export function AdminDegreesPage() {
             </div>
           </div>
         ))}
-        {(!degrees || degrees.length === 0) && (
-          <div className="p-16 text-center">
-            <Sparkles className="w-6 h-6 mx-auto mb-3 text-neutral-500" />
-            <p className="text-sm text-neutral-600">暂无学习路径，点击“新增路径”或使用 AI 智能填充快速创建</p>
-          </div>
+        {degreesFailed ? (
+          <QueryErrorState
+            error={degreesError}
+            onRetry={() => void refetchDegrees()}
+            title="加载学习路径失败"
+            className="border-0 py-10"
+          />
+        ) : degreesLoading ? (
+          <div className="p-12 text-center text-sm text-neutral-500">加载中...</div>
+        ) : (
+          (!degrees || degrees.length === 0) && (
+            <div className="p-16 text-center">
+              <Sparkles className="w-6 h-6 mx-auto mb-3 text-neutral-500" />
+              <p className="text-sm text-neutral-600">暂无学习路径，点击“新增路径”或使用 AI 智能填充快速创建</p>
+            </div>
+          )
         )}
       </div>
 

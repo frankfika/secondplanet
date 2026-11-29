@@ -117,8 +117,8 @@
 | POST | `/api/v1/users` | admin | 创建用户 |
 | PATCH | `/api/v1/users/:id` | admin / 本人 | 改资料；只有 admin 能改 `role` |
 | POST | `/api/v1/users/:id/reset-password` | admin | 重置密码并返回临时密码 |
-| POST | `/api/v1/users/:id/grant-course` | admin | 发放课程访问权 |
-| POST | `/api/v1/users/:id/grant-degree` | admin | 发放学位访问权 |
+| POST | `/api/v1/users/:id/grant-course` | admin | 发放课程访问权（`courseIds` 需 UUID v4 格式，`apps/api/src/modules/users/users.dto.ts:69-74`） |
+| POST | `/api/v1/users/:id/grant-degree` | admin | 发放学位访问权（`degreeIds` 需 UUID v4 格式，`apps/api/src/modules/users/users.dto.ts:76-81`） |
 | DELETE | `/api/v1/users/:id` | admin | 软删除用户 |
 | POST | `/api/v1/users/:id/restore` | admin | 恢复被删用户 |
 | GET | `/api/v1/enterprise/inquiries` | admin | 企业咨询列表 |

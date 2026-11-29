@@ -295,14 +295,21 @@ export class HackathonsService {
 
   async delete(id: string) {
     await this.ensureExists(id);
-    // 已取消的报名不代表真实参赛数据, 随活动删除一并级联清理(外键 onDelete: Cascade),
-    // 不阻断删除 —— 否则用户取消报名后活动永远删不掉。
+    // 报名记录是活动的数据保全凭证: 即使用户已取消报名(status=cancelled), 记录仍留在库里,
+    // 带着当时的 answers 与 formSnapshot。外键 onDelete: Cascade 会把报名行连同这些快照
+    // 一起级联清空, 所以只要存在任何报名记录(不论状态)就拒绝删除 ——
+    // 宁可让活动删不掉, 也不丢报名数据。需要下架请走取消活动(status=cancelled)。
     const [registrations, submissions] = await Promise.all([
-      this.prisma.hackathonRegistration.count({ where: { hackathonId: id, status: { not: 'cancelled' } } }),
+      this.prisma.hackathonRegistration.count({ where: { hackathonId: id } }),
       this.prisma.submission.count({ where: { hackathonId: id } }),
     ]);
     if (registrations + submissions > 0) {
-      throw new BadRequestException('已有报名或作品的黑客松不能删除');
+      const blockers: string[] = [];
+      if (registrations > 0) blockers.push(`${registrations} 条报名记录(含已取消)`);
+      if (submissions > 0) blockers.push(`${submissions} 个作品`);
+      throw new BadRequestException(
+        `已有${blockers.join('、')}的黑客松不能删除; 如需下架请改为取消活动(cancelled)`,
+      );
     }
     await this.prisma.hackathon.delete({ where: { id } });
 
@@ -504,6 +511,32 @@ export class HackathonsService {
       this.prisma.hackathonRegistration.count({ where }),
     ]);
     return { items, total, page, limit };
+  }
+
+  /**
+   * 报名统计概览 —— 后台「报名审核」面板用。
+   *
+   * 为什么需要单独端点: listRegistrations 是分页接口(默认 limit=20), 前端拿到的
+   * items.length 只是「当前页条数」。报名超过 20 人时, 后台标题显示的数字会停在
+   * 20, 与前台「N 人已报名」对不上, 管理员会误判报名数据丢失。
+   *
+   * 口径说明(与前台保持一致):
+   * - active  = status='registered', 前台 hackathon._count.registrations 用的是同一个条件
+   * - cancelled = 用户主动取消报名的记录, 仍留在库里(带 answers / formSnapshot)
+   * - total = active + cancelled
+   */
+  async getRegistrationSummary(hackathonId: string) {
+    await this.ensureExists(hackathonId);
+    const [total, active, cancelled, pending, approved, waitlisted, rejected] = await Promise.all([
+      this.prisma.hackathonRegistration.count({ where: { hackathonId } }),
+      this.prisma.hackathonRegistration.count({ where: { hackathonId, status: 'registered' } }),
+      this.prisma.hackathonRegistration.count({ where: { hackathonId, status: 'cancelled' } }),
+      this.prisma.hackathonRegistration.count({ where: { hackathonId, reviewStatus: 'pending' } }),
+      this.prisma.hackathonRegistration.count({ where: { hackathonId, reviewStatus: 'approved' } }),
+      this.prisma.hackathonRegistration.count({ where: { hackathonId, reviewStatus: 'waitlisted' } }),
+      this.prisma.hackathonRegistration.count({ where: { hackathonId, reviewStatus: 'rejected' } }),
+    ]);
+    return { total, active, cancelled, pending, approved, waitlisted, rejected };
   }
 
   async reviewRegistration(
@@ -747,10 +780,12 @@ export class HackathonsService {
     judgeRole?: string,
   ) {
     await this.ensureExists(hackathonId);
-    await this.assertCanJudge(hackathonId, judgeUserId, judgeRole);
+    // P0-01: 先取作品(含 userId), 供"自评自封 winner"判定使用。
     const submission = await this.prisma.submission.findFirst({
       where: { id: submissionId, hackathonId, deletedAt: null },
     });
+    // 权限判定仍排在 not-found 之前: 非评委一律 403, 不泄露作品是否存在。
+    await this.assertCanJudge(hackathonId, judgeUserId, judgeRole, submission);
     if (!submission) throw new NotFoundException('Submission not found');
 
     const judged = await this.prisma.submission.update({
@@ -786,22 +821,43 @@ export class HackathonsService {
   /**
    * 评审权限: admin 或该活动的评委(Judge 表按 userId 关联)。
    * 拿不到评审人身份时一律拒绝(fail-closed)。
+   *
+   * P0-01: 额外拦截"自评自封 winner"—— 既是参赛者又是评委的人, 不能评审
+   * (含改判)自己的作品。submission 传入作品归属信息(userId)。
    */
   private async assertCanJudge(
     hackathonId: string,
     judgeUserId?: string,
     judgeRole?: string,
+    submission?: { userId?: string | null } | null,
   ) {
     if (!judgeUserId) {
       throw new ForbiddenException('缺少评审人身份, 无法评审作品');
     }
-    if (judgeRole === UserRole.admin) return;
-    const judge = await this.prisma.judge.findFirst({
-      where: { hackathonId, userId: judgeUserId },
-      select: { id: true },
-    });
-    if (!judge) {
-      throw new ForbiddenException('你不是该黑客松的评委, 无法评审作品');
+    if (judgeRole !== UserRole.admin) {
+      const judge = await this.prisma.judge.findFirst({
+        where: { hackathonId, userId: judgeUserId },
+        select: { id: true },
+      });
+      if (!judge) {
+        throw new ForbiddenException('你不是该黑客松的评委, 无法评审作品');
+      }
+    }
+    // 自评自封拦截(admin 同样适用: 既是参赛者又是评审者即存在利益冲突)
+    await this.assertNotSelfReview(submission, judgeUserId);
+  }
+
+  /**
+   * P0-01: 参赛者本人不得评审自己的作品。
+   * 命中即 403, 阻断"自评 → winner → 自动签发获奖证书"的完整链路。
+   */
+  private async assertNotSelfReview(
+    submission: { userId?: string | null } | null | undefined,
+    judgeUserId: string,
+  ) {
+    if (!submission) return;
+    if (submission.userId && submission.userId === judgeUserId) {
+      throw new ForbiddenException('不能评审自己的作品');
     }
   }
 
@@ -1457,6 +1513,68 @@ export class HackathonsService {
       include: includeInviteeUser ? this.invitationInclude : this.inviterOnlyInclude,
     });
     return rows.map((inv) => this.sanitizeInvitation(inv, includeInviteeUser));
+  }
+
+  /**
+   * 邀请统计概览 —— 后台「人员邀请」面板用。
+   *
+   * 关键口径: 「通用分享链接」被受邀者接受时, 系统会为每位受邀者**新建一条**
+   * status='accepted' 的记录(通用链接本身保持可复用), 所以:
+   * - 邀请记录条数 ≠ 邀请人数
+   * - 真正「邀请成功的人数」= accepted 且 inviteeUserId 非空的去重用户数
+   * 面板只显示条数会让管理员误判, 这里把两种口径都算清楚。
+   */
+  async getInvitationSummary(
+    hackathonId: string,
+    userId: string,
+    isAdmin: boolean,
+    scope?: string,
+  ) {
+    await this.ensureExists(hackathonId);
+    const includeInviteeUser = isAdmin && scope === 'all';
+    // 与 listInvitations 同一套可见性: 管理员看全部, 选手只看自己发起的
+    const baseWhere: Prisma.HackathonInvitationWhereInput = {
+      hackathonId,
+      ...(includeInviteeUser ? {} : { inviterId: userId }),
+    };
+
+    const [total, accepted, pending, revoked, shareLinks, rewarded, awardedRows, inviteeRows] =
+      await Promise.all([
+        this.prisma.hackathonInvitation.count({ where: { ...baseWhere, status: { not: 'revoked' } } }),
+        this.prisma.hackathonInvitation.count({ where: { ...baseWhere, status: 'accepted' } }),
+        this.prisma.hackathonInvitation.count({ where: { ...baseWhere, status: 'pending' } }),
+        this.prisma.hackathonInvitation.count({ where: { ...baseWhere, status: 'revoked' } }),
+        // 通用分享链接: 没有指定邮箱的 pending 记录
+        this.prisma.hackathonInvitation.count({
+          where: { ...baseWhere, status: 'pending', inviteeEmail: null },
+        }),
+        this.prisma.hackathonInvitation.count({
+          where: { ...baseWhere, rewardPointsAwarded: { gt: 0 } },
+        }),
+        this.prisma.hackathonInvitation.findMany({
+          where: { ...baseWhere, rewardPointsAwarded: { gt: 0 } },
+          select: { rewardPointsAwarded: true },
+        }),
+        this.prisma.hackathonInvitation.findMany({
+          where: { ...baseWhere, status: 'accepted', inviteeUserId: { not: null } },
+          select: { inviteeUserId: true },
+        }),
+      ]);
+
+    const uniqueInvitees = new Set(inviteeRows.map((row) => row.inviteeUserId)).size;
+    const awardedPoints = awardedRows.reduce((sum, row) => sum + (row.rewardPointsAwarded ?? 0), 0);
+
+    return {
+      total,
+      accepted,
+      pending,
+      revoked,
+      shareLinks,
+      rewarded,
+      awardedPoints,
+      // 真正通过邀请报名成功的去重人数
+      invitees: uniqueInvitees,
+    };
   }
 
   async revokeInvitation(

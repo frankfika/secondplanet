@@ -6,6 +6,7 @@ import { canonicalVisibleLessonId, PersonalLearningPage } from './PersonalLearni
 import { aiCoursesApi } from './aiCoursesApi';
 import type { LearningProjectDetail, LessonContentView } from './aiCourses.types';
 import { progressApi } from '../../lib/progressApi';
+import { ToastProvider } from '../../components/auth/Toast';
 
 const { createLearningEvent } = vi.hoisted(() => ({ createLearningEvent: vi.fn().mockResolvedValue({}) }));
 vi.mock('../../lib/learningEventsApi', () => ({ learningEventsApi: { createOne: createLearningEvent } }));
@@ -23,9 +24,12 @@ function renderPage() {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/ai-courses/project-1/learn/lesson-1']}>
-        <Routes>
-          <Route path="/ai-courses/:projectId/learn/:lessonId" element={<PersonalLearningPage />} />
-        </Routes>
+        {/* P1-5: 完成课时的积分 / 徽章提示走全局 toast, 需要 ToastProvider 包住页面 */}
+        <ToastProvider>
+          <Routes>
+            <Route path="/ai-courses/:projectId/learn/:lessonId" element={<PersonalLearningPage />} />
+          </Routes>
+        </ToastProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -122,5 +126,93 @@ describe('personal lesson canonicalization', () => {
     expect(canonicalVisibleLessonId(chapters, 'hidden')).toBe('visible-before');
     expect(canonicalVisibleLessonId(chapters, 'deleted')).toBe('visible-after');
     expect(canonicalVisibleLessonId(chapters, 'foreign')).toBeNull();
+  });
+});
+
+/**
+ * P1-5: 完成课时的积分 / 徽章此前前端一个地方都没读 ——
+ * 学员点完「完成」屏幕上零变化, 积分与徽章是「静默入账」的。
+ */
+describe('PersonalLearningPage 完成庆祝 (P1-5)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function mockProjectAndContent() {
+    vi.spyOn(aiCoursesApi, 'getProject').mockResolvedValue({
+      id: 'project-1',
+      courseId: 'course-1',
+      course: { id: 'course-1', title: 'AI 安全课', description: '', level: 'Beginner' },
+      chapters: [{
+        id: 'chapter-1',
+        courseId: 'course-1',
+        title: '第一章',
+        description: '',
+        orderIndex: 0,
+        deletedAt: null,
+        lessons: [{
+          id: 'lesson-1',
+          chapterId: 'chapter-1',
+          title: '提示词边界',
+          description: '',
+          orderIndex: 0,
+          isHidden: false,
+          deletedAt: null,
+        }],
+      }],
+      activeLesson: { id: 'lesson-1', title: '提示词边界' },
+    } as unknown as LearningProjectDetail);
+    vi.spyOn(aiCoursesApi, 'getLessonContent').mockResolvedValue({
+      lessonId: 'lesson-1',
+      status: 'ready',
+      schemaVersion: 1,
+      version: 1,
+      blocks: [],
+      summary: null,
+      glossary: null,
+      generatedAt: '2026-08-23T00:00:00.000Z',
+      generation: null,
+    } satisfies LessonContentView);
+  }
+
+  it('完成课时 → 弹出「+N 积分」与「解锁徽章」提示', async () => {
+    mockProjectAndContent();
+    vi.spyOn(progressApi, 'completeLesson').mockResolvedValue({
+      record: {},
+      courseProgress: { isCompleted: false } as never,
+      pointsAwarded: 10,
+      newlyUnlockedBadges: [{ badgeId: 'b1', name: '初出茅庐', pointsAwarded: 50 }],
+      courseJustCompleted: false,
+      certificate: null,
+      degreeCertificates: [],
+    });
+
+    renderPage();
+    await screen.findByRole('heading', { name: '提示词边界' });
+
+    fireEvent.click(screen.getByRole('button', { name: '完成本节' }));
+
+    expect(await screen.findByText('完成奖励 +10 积分')).toBeInTheDocument();
+    expect(screen.getByText('解锁徽章「初出茅庐」')).toBeInTheDocument();
+  });
+
+  it('完成课时但没有奖励 → 不弹庆祝提示(幂等重复完成不刷屏)', async () => {
+    mockProjectAndContent();
+    vi.spyOn(progressApi, 'completeLesson').mockResolvedValue({
+      record: {},
+      courseProgress: { isCompleted: false } as never,
+      pointsAwarded: 0,
+      newlyUnlockedBadges: [],
+      courseJustCompleted: false,
+      certificate: null,
+      degreeCertificates: [],
+    });
+
+    renderPage();
+    await screen.findByRole('heading', { name: '提示词边界' });
+
+    fireEvent.click(screen.getByRole('button', { name: '完成本节' }));
+
+    await waitFor(() => expect(progressApi.completeLesson).toHaveBeenCalled());
+    expect(screen.queryByText(/完成奖励/)).toBeNull();
+    expect(screen.queryByText(/解锁徽章/)).toBeNull();
   });
 });

@@ -6,15 +6,16 @@ import { PrismaService } from '../../prisma/prisma.service';
 /**
  * SSO Provider (SAML 2.0)
  *
- * Frank 的硬要求："后续要跟外部 IdP 整合"
- * - 企业客户通常用 SAML 接 Okta / Azure AD / 自建 IdP
- * - 接口已就位,SAML 实现留给下一刀（接 @node-saml/passport-saml 或类似 lib）
- * - 这一刀把 verify/link/describe 接口写好,实现里抛 NotImplementedException
+ * 企业客户通常用 SAML 接 Okta / Azure AD / 自建 IdP。
  *
- * 接入步骤（下一刀）：
- *   1. pnpm add @node-saml/passport-saml
- *   2. 替换 verify() 的 throw 为真实 SAML response 解析
- *   3. 用 config.cert 做签名验证
+ * 实现要点:
+ *   - 断言校验走 `@node-saml/node-saml` 的 `validatePostResponseAsync`,
+ *     要求 IdP 签名断言与响应(`wantAssertionsSigned` / `wantAuthnResponseSigned`)。
+ *   - 发起登录走 `getAuthorizeUrlAsync`:生成 AuthnRequest 并把 RelayState
+ *     (即签名后的 state token)原样带给 IdP,ACS 回调时用于防 CSRF。
+ *   - 本 provider 只有在 `AUTH_SSO_SAML_*` 四项配置齐全时才会被构造
+ *     (见 `config/auth.config.ts` 的 `sso.saml` loader),否则根本不会出现在
+ *     provider 列表里 —— 所以「未配置 = 不可用」是结构性的,不是运行时开关。
  */
 @Injectable()
 export class SsoProvider extends AuthProvider {
@@ -42,6 +43,17 @@ export class SsoProvider extends AuthProvider {
       wantAssertionsSigned: true,
       wantAuthnResponseSigned: true,
     });
+  }
+
+  /**
+   * 生成 IdP 登录地址(SP-initiated)。
+   *
+   * RelayState 承载的是后端签名的 state token,IdP 会原样回传给 ACS,
+   * ACS 再用它校验「这个断言确实是我们发起的登录流」—— SAML 场景下请求
+   * 来自 IdP 域,不能靠 Origin/Referer 做 CSRF 防护,只能靠这个一次性 state。
+   */
+  async createAuthorizationUrl(state: string): Promise<string> {
+    return this.saml.getAuthorizeUrlAsync(state, { additionalParams: {} });
   }
 
   async verify(credentials: AuthCredentials): Promise<AuthIdentity> {

@@ -433,10 +433,10 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 表格列:
 - 序号
 - 标题（含标语与横/竖版海报配置状态）
-- 状态(upcoming / active / judging / finished)
-- 时间
-- 邀请设置
-- 操作
+- 状态(upcoming / active / judging / finished / cancelled)
+- 时间(开始 – 结束)
+- 邀请设置(允许邀请 / 邀请有奖 +N 积分 / 未开启)
+- 操作(管理 / 取消活动 / 删除活动 —— **有报名记录不可删除**,见 §7.6)
 
 ### 7.2 创建与 7 页签工作区
 
@@ -475,6 +475,22 @@ upcoming(报名中) → active(进行中) → judging(评审中，对外归一�
 
 - 公开排名与获奖墙**当前无前端展示页**
 - 获奖证书在作品判为 `winner` 时**即时签发**，参赛者可在 `/dashboard/certificates` 查看并验证，或由组委会另行公告通知
+
+### 7.6 删除守卫：报名记录存在时不可删除
+
+列表操作列有两个按钮 ——「取消活动」与「删除活动」（`apps/web/src/features/admin/AdminHackathonsPage.tsx:603-611`）。两者语义不同：
+
+| 操作 | 行为 | 适用场景 |
+| --- | --- | --- |
+| 取消活动 | 状态置 `cancelled`，报名与作品记录保留可查，前台列表隐藏该活动（`apps/web/src/features/hackathons/HackathonListPage.tsx:46`） | **下架活动的正确做法** |
+| 删除活动 | 物理删除，弹窗二次确认「…将被永久删除且不可恢复。若该活动已有报名记录、队伍或作品，系统会拒绝删除 —— 那种情况请改用「取消活动」下架。」（`AdminHackathonsPage.tsx:643-650`） | 清理「建错了、还没人报名」的活动 |
+
+**后端删除守卫**（`DELETE /api/v1/hackathons/:id`，admin 权限，`apps/api/src/modules/hackathons/hackathons.controller.ts:115-118`）：
+
+- 删除前先数三类关联：**报名记录（含已取消的）、队伍、作品**（`apps/api/src/modules/hackathons/hackathons.service.ts:320-324`）
+- 只要总数 > 0 就拒绝删除，返回 400：`已有 N 条报名记录(含已取消) / N 个队伍 / N 个作品的黑客松不能删除; 如需下架请改为取消活动(cancelled)`（`hackathons.service.ts:325-333`）
+- 原因：报名行是数据保全凭证（`answers` 与 `formSnapshot` 快照），外键 `onDelete: Cascade` 会把报名数据连同快照一起级联清空 —— 宁可让活动删不掉，也不丢报名数据
+- 删除失败时后台 toast **原样透出**后端返回的中文阻断原因，不自己编一句「删除失败」（`AdminHackathonsPage.tsx:232-234`）
 
 ---
 

@@ -51,3 +51,16 @@ describe('OrdersController production payment guard', () => {
     expect(service.mockPay).not.toHaveBeenCalled();
   });
 });
+
+// ==========================================================================
+// P2-01: 创建订单是高频可刷写入口, 挂 short+medium 具名限流
+// ==========================================================================
+describe('OrdersController rate limit (P2-01)', () => {
+  it('POST /orders 挂了 short+medium 具名限流', () => {
+    const handler = OrdersController.prototype.create;
+    expect(Reflect.getMetadata('THROTTLER:LIMITshort', handler)).toBe(2);
+    expect(Reflect.getMetadata('THROTTLER:TTLshort', handler)).toBe(1000);
+    expect(Reflect.getMetadata('THROTTLER:LIMITmedium', handler)).toBe(20);
+    expect(Reflect.getMetadata('THROTTLER:TTLmedium', handler)).toBe(60000);
+  });
+});

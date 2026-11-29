@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { OrdersService } from './orders.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CreateOrderDto, MockPayDto, RefundOrderDto } from './orders.dto';
@@ -41,6 +42,7 @@ export class OrdersController {
   }
 
   @Post()
+  @Throttle({ short: { limit: 2, ttl: 1000 }, medium: { limit: 20, ttl: 60000 } })
   @ApiOperation({ summary: '创建订单（免费商品会直接注册）' })
   async create(
     @Request() req: { user: { userId: string; role?: UserRole } },

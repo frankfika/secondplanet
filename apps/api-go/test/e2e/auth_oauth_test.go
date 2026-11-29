@@ -12,7 +12,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
-	"time"
 
 	"github.com/frankfika/secondplanet/api-go/internal/auth"
 	"github.com/frankfika/secondplanet/api-go/internal/errs"
@@ -24,7 +23,6 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
 	"github.com/google/uuid"
-	"github.com/ory/dockertest/v3"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
@@ -40,28 +38,7 @@ type oauthE2EEnv struct {
 func setupOAuthE2EEnv(t *testing.T) *oauthE2EEnv {
 	t.Helper()
 
-	pool, err := dockertest.NewPool("")
-	require.NoError(t, err, "dockertest pool")
-	pool.MaxWait = 180 * time.Second
-	resource, err := pool.Run("mysql", "8.0", []string{
-		"MYSQL_ROOT_PASSWORD=root_pw",
-		"MYSQL_DATABASE=ai_academy_oauth_test",
-		"MYSQL_USER=ai_academy",
-		"MYSQL_PASSWORD=ai_academy_pass",
-	})
-	require.NoError(t, err, "run mysql container")
-
-	dsn := fmt.Sprintf("ai_academy:ai_academy_pass@tcp(127.0.0.1:%s)/ai_academy_oauth_test?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci&multiStatements=true", resource.GetPort("3306/tcp"))
-	var conn *sql.DB
-	require.NoError(t, pool.Retry(func() error {
-		var openErr error
-		conn, openErr = sql.Open("mysql", dsn)
-		if openErr != nil {
-			return openErr
-		}
-		return conn.Ping()
-	}), "mysql never came up")
-	applySchema(t, conn)
+	conn, _ := connectTestDB(t, "ai_academy_oauth_test")
 
 	log, err := logger.New("test")
 	require.NoError(t, err)
@@ -101,7 +78,6 @@ func setupOAuthE2EEnv(t *testing.T) *oauthE2EEnv {
 		auth.OAuthTestMode = previousMode
 		auth.CurrentOAuthTestIdentity = previousIdentity
 		_ = conn.Close()
-		_ = pool.Purge(resource)
 		_ = log.Sync()
 	})
 	return &oauthE2EEnv{app: app, db: conn, log: log}

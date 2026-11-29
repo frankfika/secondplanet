@@ -27,8 +27,8 @@
 | --- | --- | --- | --- | --- |
 | **Email sign-up** | visitor→student | email + password + nickname | password 12–128 chars, must include uppercase + lowercase + digit + symbol | `/auth/register` · `POST /api/v1/auth/register` |
 | **Email login** | student | email + password | Access Token 15 min / Refresh Token 7 days (httpOnly cookie) | `/auth/login` · `POST /api/v1/auth/login` |
-| **OAuth login** | student | Google / GitHub third-party | driven by `AUTH_PROVIDERS`; email + OAuth combinable (SAML not yet usable, see the row below) | `/auth/oauth/callback` · `/api/v1/auth/:providerId/{start,callback}` |
-| **SAML SSO** | student (enterprise) | connect to an IdP | **not fully shipped — cannot log in today**: provider id is `sso.saml` and it has no SP-initiated start endpoint, so `GET /auth/sso.saml/start` always returns 400 and SAML is filtered out of the provider list | not available yet |
+| **OAuth login** | student | Google / GitHub third-party | driven by `AUTH_PROVIDERS`; email + OAuth combinable (SAML ships but is off by default, see the row below) | `/auth/oauth/callback` · `/api/v1/auth/:providerId/{start,callback}` |
+| **SAML SSO** | student (enterprise) | connect to an IdP | **shipped, disabled by default**: needs all four `AUTH_SSO_SAML_*` values (entry point / issuer / cert / callback URL) or the provider is not loaded at all; once configured, `GET /auth/sso.saml/start` returns the IdP authorize URL and the IdP posts the assertion to `POST /api/v1/auth/sso/saml/acs` | `/auth/sso/saml/complete` · `/api/v1/auth/sso/saml/{acs,complete}` |
 | **Auto token refresh** | student | front-end auto-refreshes Access via Refresh | refresh rotation, replay-safe | front-end interceptor auto |
 | **Logout** | student | clear in-memory token + destroy refresh session | multi-device invalidation handled | `/api/v1/auth/logout` |
 | **Forgot / reset password** | student | emailed reset link | link valid 30 min | `/auth/forgot` · `/auth/reset` |

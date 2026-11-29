@@ -103,6 +103,29 @@ class StubSsoProvider extends AuthProvider {
   async link(): Promise<void> {}
 }
 
+/**
+ * 已经接好授权入口的 SSO provider —— SAML 生成 AuthnRequest 是异步的,
+ * 所以 `createAuthorizationUrl` 返回 Promise。列表页据此决定是否展示按钮。
+ */
+class StubSamlReadyProvider extends AuthProvider {
+  readonly id = 'sso.saml.ready';
+  readonly type = 'sso' as const;
+  readonly enabled = true;
+  describe() {
+    return { id: this.id, label: 'Enterprise SSO (SAML)', type: this.type };
+  }
+  async verify(_creds: any): Promise<AuthIdentity> {
+    return {
+      providerUserId: 'saml-ready-name-id',
+      profile: { email: 'saml-ready@example.com', name: 'SAML User', emailVerified: true },
+    };
+  }
+  async link(): Promise<void> {}
+  async createAuthorizationUrl(state: string): Promise<string> {
+    return `https://idp.example/sso?RelayState=${state}`;
+  }
+}
+
 class DisabledProvider extends AuthProvider {
   readonly id = 'disabled.one';
   readonly type = 'email_password' as const;
@@ -174,6 +197,7 @@ describe('AuthService', () => {
       new StubEmailPasswordProvider(),
       new StubGoogleProvider(),
       new StubSsoProvider(),
+      new StubSamlReadyProvider(),
       new DisabledProvider(),
       new NoDescribeProvider(),
     ];
@@ -276,8 +300,16 @@ describe('AuthService', () => {
       mockPrisma.userProviderAccount.create.mockResolvedValueOnce({ id: 'pa3' });
       mockPrisma.user.update.mockResolvedValueOnce({ id: 'u3' });
       mockPrisma.refreshToken.create.mockResolvedValueOnce({ id: 'rt3' });
+      // SAML 回调同样要求可校验的 state(RelayState 里那个),防止断言被跨站重放
+      mockJwtService.verify.mockReturnValueOnce({
+        purpose: 'oauth-state',
+        providerId: 'sso.saml',
+      });
 
-      const result = await service.authenticate('sso.saml', { samlResponse: 'saml-xml' });
+      const result = await service.authenticate('sso.saml', {
+        samlResponse: 'saml-xml',
+        state: 'signed-state',
+      });
 
       expect(result.user.email).toBe('sso@example.com');
       expect(mockPrisma.user.create).toHaveBeenCalledWith(
@@ -285,6 +317,13 @@ describe('AuthService', () => {
           data: expect.objectContaining({ passwordResetRequired: false }),
         }),
       );
+    });
+
+    it('sso.saml provider 缺少 state 时拒绝登录(防 CSRF)', async () => {
+      await expect(
+        service.authenticate('sso.saml', { samlResponse: 'saml-xml' }),
+      ).rejects.toThrow(/Missing OAuth state/);
+      expect(mockPrisma.userProviderAccount.findUnique).not.toHaveBeenCalled();
     });
 
     it('未知 providerId → UnauthorizedException', async () => {
@@ -574,17 +613,26 @@ describe('AuthService', () => {
     it('只返回 enabled、可描述且有可用浏览器启动流程的 provider', async () => {
       const result = await service.listProviders();
 
-      // SAML 尚无 SP-initiated start，不能作为可点击能力暴露。
+      // sso.saml: 没有 createAuthorizationUrl → 不能作为可点击能力暴露
       // disabled.one: enabled=false → 排除
       // nodesc.one: 没 describe → 排除
       const ids = result.map((r) => r.id);
       expect(ids).toEqual(
-        expect.arrayContaining(['email_password', 'oauth.google']),
+        expect.arrayContaining(['email_password', 'oauth.google', 'sso.saml.ready']),
       );
       expect(ids).not.toContain('disabled.one');
       expect(ids).not.toContain('nodesc.one');
       expect(ids).not.toContain('sso.saml');
-      expect(result).toHaveLength(2);
+      expect(result).toHaveLength(3);
+    });
+
+    it('SAML provider 只要接好了授权入口就会出现在登录按钮列表里', async () => {
+      const result = await service.listProviders();
+
+      const saml = result.find((r) => r.id === 'sso.saml.ready');
+      expect(saml).toEqual(
+        expect.objectContaining({ id: 'sso.saml.ready', label: 'Enterprise SSO (SAML)', type: 'sso' }),
+      );
     });
 
     it('返回的 describe 包含 label / type / id', async () => {
@@ -612,9 +660,9 @@ describe('AuthService', () => {
   });
 
   describe('OAuth state flow', () => {
-    it('creates a short-lived signed authorization URL', () => {
+    it('creates a short-lived signed authorization URL', async () => {
       mockJwtService.sign.mockReturnValueOnce('signed-state');
-      const result = service.createAuthorization('oauth.google');
+      const result = await service.createAuthorization('oauth.google');
 
       expect(result).toEqual({
         providerId: 'oauth.google',
@@ -646,10 +694,43 @@ describe('AuthService', () => {
       ).rejects.toThrow(/Invalid or expired OAuth state/);
     });
 
-    it('creates a user-bound OAuth link authorization URL', () => {
+    it('SAML provider 也能签发授权地址(RelayState 承载签名 state)', async () => {
+      mockJwtService.sign.mockReturnValueOnce('signed-state');
+      const result = await service.createAuthorization('sso.saml.ready');
+
+      expect(result).toEqual({
+        providerId: 'sso.saml.ready',
+        authorizationUrl: 'https://idp.example/sso?RelayState=signed-state',
+        expiresIn: 600,
+      });
+      expect(mockJwtService.sign).toHaveBeenCalledWith(
+        expect.objectContaining({
+          purpose: 'oauth-state',
+          providerId: 'sso.saml.ready',
+          nonce: expect.any(String),
+        }),
+        { audience: 'oauth', expiresIn: '10m' },
+      );
+    });
+
+    it('SAML 回调同样要求可校验的 state(防 CSRF)', async () => {
+      mockJwtService.verify.mockReturnValueOnce({
+        purpose: 'oauth-state',
+        providerId: 'oauth.google',
+      });
+
+      await expect(
+        service.authenticate('sso.saml.ready', {
+          samlResponse: 'assertion',
+          state: 'wrong-state',
+        }),
+      ).rejects.toThrow(/Invalid or expired OAuth state/);
+    });
+
+    it('creates a user-bound OAuth link authorization URL', async () => {
       mockJwtService.sign.mockReturnValueOnce('signed-link-state');
 
-      expect(service.createLinkAuthorization('user-1', 'oauth.google')).toEqual({
+      await expect(service.createLinkAuthorization('user-1', 'oauth.google')).resolves.toEqual({
         providerId: 'oauth.google',
         authorizationUrl: 'https://accounts.example/authorize?state=signed-link-state',
         expiresIn: 600,

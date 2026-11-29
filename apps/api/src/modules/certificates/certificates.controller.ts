@@ -11,6 +11,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { CertificatesService } from './certificates.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../../common/guards/optional-jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { UserRole } from '@prisma/client';
@@ -52,9 +53,13 @@ export class CertificatesController {
   }
 
   @Get(':id')
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: '证书详情(公开可访问)' })
-  async findOne(@Param('id') id: string) {
-    return this.certificatesService.findCertificateById(id);
+  async findOne(@Param('id') id: string, @Request() req?: any) {
+    return this.certificatesService.findCertificateById(id, {
+      userId: req?.user?.userId,
+      role: req?.user?.role,
+    });
   }
 
   @Post('revoke/:id')

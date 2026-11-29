@@ -49,7 +49,7 @@
 
 **用户看到什么**：表格七列 —— 序号、企业、联系人、主题、团队规模、状态、操作（`apps/web/src/features/admin/AdminEnterprisePage.tsx:81-88`）；行可点开展开（`AdminEnterprisePage.tsx:99`）；状态是一个下拉，选项为 pending / contacted / qualified / closed / archived（`AdminEnterprisePage.tsx:23`、`117-130`），显示文案走 CMS 枚举 `inquiry_status`（`AdminEnterprisePage.tsx:30`）；空态是「暂无企业咨询」（`AdminEnterprisePage.tsx:205`）。
 
-**背后发生**：`GET /api/v1/enterprise/inquiries`、`PATCH /api/v1/enterprise/inquiries/:id/status`、`DELETE /api/v1/enterprise/inquiries/:id`，三条都要求 admin（`apps/api/src/modules/enterprise/enterprise.controller.ts:31-50`）；改态写审计日志，记录 from / to（`apps/api/src/modules/enterprise/enterprise.service.ts:45-52`）。
+**背后发生**：`GET /api/v1/enterprise/inquiries`、`PATCH /api/v1/enterprise/inquiries/:id/status`、`DELETE /api/v1/enterprise/inquiries/:id`，三条都要求 admin（`apps/api/src/modules/enterprise/enterprise.controller.ts:31-50`）。改态接口**只返回更新后的咨询记录本身**（`id`、`status`、`company`、`topic`、`createdAt` / `updatedAt` 等字段，见 `prisma/schema.prisma` `model EnterpriseInquiry`），**不返回 from / to**；改态前后的 from / to 记在**审计日志的 details** 里（`details: { from: existing.status, to: dto.status }`，`apps/api/src/modules/enterprise/enterprise.service.ts:49-54`），要在 `/admin/audit` 里查（`apps/api/src/modules/enterprise/enterprise.service.ts:44-56`）。
 
 **失败/降级态**：删除是硬删除，弹窗写明「…的咨询记录将彻底删除,不可恢复。」（`AdminEnterprisePage.tsx:218-221`）。状态只有五个枚举值，没有「已成交」「已开通」这类与履约挂钩的状态 —— 咨询与实际开通之间没有状态关联。
 
@@ -61,7 +61,11 @@
 
 **用户看到什么**：成功弹「已授权 N 门课程」或「已开通 N 个学位」，失败弹服务端错误或兜底提示（`AdminUsersPage.tsx:191-214`）。
 
+> **访问前提（桌面端）**：`/admin/*` 由 `AdminLayout` 包裹，视口宽度 < 768px（`< md`）时只渲染 `MobileBlocked` 拦截页（标题「请用桌面访问」），后台内容被 `hidden md:block` 隐藏（`apps/web/src/features/admin/AdminLayout.tsx:48-49`、`apps/web/src/components/MobileBlocked.tsx:48-72`）—— 手机上找不到「授权新课程 / 开通学位」入口是设计如此，请用桌面浏览器。
+
 **背后发生**：`POST /api/v1/users/:id/grant-course`（`apps/api/src/modules/users/users.controller.ts:148-158`）。后端把每门课 upsert 成一条 `enrollment`，`source: 'direct'`、`expiresAt: null`（`apps/api/src/modules/users/users.service.ts:350-361`），同时写一条 `enrollment_grant` 授权记录（`apps/api/src/modules/users/users.service.ts:366-373`）并记审计日志 `USER_GRANT_COURSE`（`users.service.ts:375-381`）。学位同理走 `grant-degree`（`users.controller.ts:160-170`、`users.service.ts:389-429`）。
+
+**ID 格式要求**：`grant-course` 的 `courseIds` 与 `grant-degree` 的 `degreeIds` 都是 `@IsUUID('4', { each: true })` 校验（`apps/api/src/modules/users/users.dto.ts:69-81`），**必须填 UUID v4 格式的课程 / 学位 ID**（不是课程标题、slug 或其它形态的 ID）。前端输入框不做格式校验（`apps/web/src/features/admin/AdminUsersPage.tsx:186-215`），格式不对由服务端的全局 `ValidationPipe` 拦下并返回 400（`apps/api/src/main.ts:51-55`），后台 toast 显示服务端返回的 message。
 
 **失败/降级态**：直授记为 `direct` 授权，后续订单退款只撤订单那条授权，不会收走管理员直授的访问权（`users.service.ts:364-365`）。开通是逐个用户操作，没有按公司批量开通的入口。
 

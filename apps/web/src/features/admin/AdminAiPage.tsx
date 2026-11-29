@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, CircleAlert, KeyRound, Pencil, PlugZap, Trash2 } from 'lucide-react';
 import api from '../../lib/api';
 import { useApiMutation } from '../../hooks/useApiMutation';
 import { useToast } from '../../components/auth/Toast';
 import { Tabs, TabPanel } from '../../components/ui/Tabs';
+import { QueryErrorState } from '../../components/QueryErrorState';
 import { cn } from '../../lib/cn';
 import { AdminPageHeader, ADMIN_CARD_CLASS, ADMIN_INPUT_CLASS } from './components/AdminForm';
 
@@ -77,6 +79,17 @@ const emptyForm: AiConfigForm = {
 
 // v1.9-alpha.2 (batch-9 C-06): useApiMutation 加 onError 支持返回 true 抑制默认 toast。
 
+// P2-1: ⌘K 面板里的「AI 运行开关 / 指标 / DLQ」命令会跳到 /admin/ai?tab=runtime,
+// 之前 AdminAiPage 只读 useState('config'), 从不读 URL → 深链全部失效。
+// 这里把 tab 提升为「URL 是唯一事实源」: 初始值从 ?tab= 读, 切 tab 时写回 URL,
+// URL 被外部改动(前进/后退)时再同步回 state。
+type TabKey = 'config' | 'runtime' | 'metrics' | 'dlq' | 'alerts';
+const TAB_KEYS: readonly TabKey[] = ['config', 'runtime', 'metrics', 'dlq', 'alerts'];
+
+export function isAdminAiTabKey(value: string | null | undefined): value is TabKey {
+  return !!value && (TAB_KEYS as readonly string[]).includes(value);
+}
+
 export function AdminAiPage() {
   const { showToast } = useToast();
   const queryClient = useQueryClient();
@@ -84,10 +97,31 @@ export function AdminAiPage() {
   const [editingProvider, setEditingProvider] = useState<string | null>(null);
   const [form, setForm] = useState<AiConfigForm>(emptyForm);
   // v1.9-alpha.2 (batch-8 C-03): 5 tab 切换, 默认「配置」。
-  type TabKey = 'config' | 'runtime' | 'metrics' | 'dlq' | 'alerts';
-  const [activeTab, setActiveTab] = useState<TabKey>('config');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<TabKey>(isAdminAiTabKey(urlTab) ? urlTab : 'config');
 
-  const { data: configs = [], isLoading } = useQuery({
+  // URL 变化(深链直达 / 浏览器前进后退)→ 同步回本地 state
+  useEffect(() => {
+    if (isAdminAiTabKey(urlTab)) setActiveTab(urlTab);
+  }, [urlTab]);
+
+  const handleTabChange = (key: TabKey) => {
+    setActiveTab(key);
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', key);
+    setSearchParams(next, { replace: true });
+  };
+
+  // P2-7: API 失败时 configs 默认 [] 会渲染成「尚未配置 AI 服务」,
+  // 管理员会把网络故障误读成「没配过」。这里显式区分 isError。
+  const {
+    data: configs = [],
+    isLoading,
+    isError,
+    error: configsError,
+    refetch: refetchConfigs,
+  } = useQuery({
     queryKey: ['admin-ai-config'],
     queryFn: async () => (await api.get<AiConfigRow[]>('/api/v1/admin/ai/config')).data ?? [],
   });
@@ -177,7 +211,7 @@ export function AdminAiPage() {
 
       <Tabs<'config' | 'runtime' | 'metrics' | 'dlq' | 'alerts'>
         value={activeTab}
-        onChange={(k) => setActiveTab(k)}
+        onChange={handleTabChange}
         ariaLabel="AI 运维"
         className="flex flex-wrap gap-1.5 border-b border-neutral-200/80 pb-3 mb-6"
         itemClassName={(_item, active) =>
@@ -205,7 +239,15 @@ export function AdminAiPage() {
           <h3 className="text-base font-semibold text-neutral-900">当前配置</h3>
           <span className="text-xs text-neutral-500">Key 永远只显示末 4 位</span>
         </div>
-        {isLoading ? (
+        {isError ? (
+          <QueryErrorState
+            error={configsError}
+            onRetry={() => void refetchConfigs()}
+            title="加载 AI 配置失败"
+            description="未能读取 AI 服务配置，请检查网络后重试。"
+            className="border-0 py-8"
+          />
+        ) : isLoading ? (
           <p className="text-sm text-neutral-500">加载中…</p>
         ) : configs.length === 0 ? (
           <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50/50 p-6 text-sm text-neutral-500">

@@ -21,6 +21,7 @@ const RegisterPage = lazy(() => import('./features/auth/RegisterPage').then(m =>
 const ForgotPasswordPage = lazy(() => import('./features/auth/ForgotPasswordPage').then(m => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('./features/auth/ResetPasswordPage').then(m => ({ default: m.ResetPasswordPage })));
 const OAuthCallbackPage = lazy(() => import('./features/auth/OAuthCallbackPage').then(m => ({ default: m.OAuthCallbackPage })));
+const SamlCompletePage = lazy(() => import('./features/auth/SamlCompletePage').then(m => ({ default: m.SamlCompletePage })));
 const CourseListPage = lazy(() => import('./features/courses/CourseListPage').then(m => ({ default: m.CourseListPage })));
 const CourseDetailPage = lazy(() => import('./features/courses/CourseDetailPage').then(m => ({ default: m.CourseDetailPage })));
 const DegreeListPage = lazy(() => import('./features/degrees/DegreeListPage').then(m => ({ default: m.DegreeListPage })));
@@ -154,6 +155,8 @@ export const router = createBrowserRouter([
   { path: '/auth/forgot', element: <PublicSuspense><ForgotPasswordPage /></PublicSuspense> },
   { path: '/auth/reset', element: <PublicSuspense><ResetPasswordPage /></PublicSuspense> },
   { path: '/auth/oauth/callback', element: <PublicSuspense><OAuthCallbackPage /></PublicSuspense> },
+  // SAML 登录完成页 —— 后端 ACS 用一次性票据 302 回这里,在同站换回正常会话
+  { path: '/auth/sso/saml/complete', element: <PublicSuspense><SamlCompletePage /></PublicSuspense> },
   // 403 —— AuthGuard 发现登录用户没有管理员权限时跳转到这里(不再静默回首页)
   { path: '/403', element: <PublicSuspense><ForbiddenPage /></PublicSuspense> },
   // ===== P1-9 法律页 (公开, footer 链接需要 — 之前缺失直接 404) =====

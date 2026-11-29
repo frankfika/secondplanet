@@ -13,30 +13,99 @@ allowBuilds:
 
 auditConfig:
   ignoreGhsas:
+    # GHSA-qwww-vcr4-c8h2 — React Router RSC 模式的 CSRF。
+    # 本项目 apps/web 是 Vite SPA,不使用 React Server Components,不受该漏洞影响。
+    # 复审条件:稳定版 v8 DOM 包发布后,与 react-router-dom 一起升级,再删除本条。
     - GHSA-qwww-vcr4-c8h2
+    # GHSA-mrhx-c7xc-m3w5 — zod 校验超大受约束集合时可耗尽内存(影响 <4.6.6)。
+    # 官方只在 4.6.6 修复,v3 分支没有 backport;zod v3 → v4 是破坏性主版本升级,
+    # 会改动 apps/api 与 apps/web 的全部校验写法,不在本次依赖补丁范围内,保持 v3。
+    # 复审条件:安排 zod v4 迁移窗口并升级后,删除本条。
+    - GHSA-mrhx-c7xc-m3w5
 
 minimumReleaseAgeExclude:
   - js-yaml@5.2.2
   - react-router@8.3.0
   - tar@7.5.21
   - postcss@8.5.18
-  - brace-expansion@5.0.8
+  # 2026-11-28: 以下为修复 high 级公告所需的最小版本,发布时间早于保护期,
+  # 但 CI 的 registry 镜像同步存在延迟,显式排除以免装不上导致 CI 变红。
+  - brace-expansion@5.0.11
+  - fast-uri@4.1.4
+  - nanoid@3.3.18
+  - browserslist@4.28.7
+  - vite@6.4.4
 
 overrides:
   tar: '>=7.5.21'
   js-yaml: '>=5.2.2'
-  multer: '>=2.2.0'
   # Keep security fixes within the majors this repository has validated.
   # A lower-bound override (">=") silently upgraded Vite 6 → 8 and Vitest 2 → 4.
-  vite: '6.4.3'
+  # 2026-11-28: 6.4.3 → 6.4.4 —— 6.4.3 及以下命中 launch-editor 的
+  # fs.existsSync() 存在性检查绕过(Windows),修复版为 6.4.4。
+  # 仍钉在 6.4.x,不跨到 7/8。
+  vite: '6.4.4'
   vitest: '3.2.6'
   # P0 2026-07-23 安全加固: 4 个依赖漏洞修复
   # - semver 6.0-6.3.1 ReDoS (经 bcrypt / jest chain)
   # - tmp <0.2.6 path traversal (经 @nestjs/cli chain)
-  # - fast-uri 3.0-3.1.3 host confusion ReDoS (经 @nestjs/cli chain)
+  # - fast-uri host confusion / SSRF (经 @nestjs/cli chain)
+  # 2026-11-28 修正: fast-uri 与 brace-expansion 当时写的下限版本本身仍落在
+  # 漏洞区间(实测解析到 fast-uri 4.1.1 / brace-expansion 5.0.8),
+  # 这里改为各漏洞的最小修复版本,并在下方"依赖安全补丁"段逐条说明。
   semver: '>=6.3.1'
   tmp: '>=0.2.6'
-  fast-uri: '>=3.1.4'
-  brace-expansion@<=5.0.7: ^5.0.8
+  fast-uri: '4.1.4'
+  brace-expansion: '5.0.11'
   postcss@<=8.5.17: ^8.5.18
   tar@<=7.5.20: ^7.5.21
+  # ---------------------------------------------------------------------------
+  # 2026-11-28 依赖安全补丁:把 pnpm audit 的 critical 降到 0。
+  # 写法约定:每条都写成 ">=修复版本 <下一个主版本"。
+  # 原因:裸 ">=" 会在新主版本发布当天静默升级(本仓库历史上 Vite 6 → 8、
+  # Vitest 2 → 4 就是这么发生的),把与补丁无关的破坏性变更混进安全修复。
+  # ---------------------------------------------------------------------------
+  # proxy-addr — critical GHSA-jqcg-44mw-7w3h:IPv4-mapped IPv6 可绕过
+  #   trust proxy 子网判定,造成 IP 伪造。修于 2.0.8;
+  #   express 5 声明 proxy-addr ^2.0.7,2.0.8 落在该区间内,兼容。
+  proxy-addr: '>=2.0.8 <3.0.0'
+  # multer — high GHSA-wc9g-mqfw-jrwm / GHSA-qfvm-cv95-jqjf /
+  #   GHSA-535w-7cp7-47q4 / GHSA-q7qp-rjg7-q26m:multipart 字段名/文件描述符
+  #   造成的 DoS。需 2.5.0 才能同时覆盖 4 条,旧约束 ">=2.2.0" 不够
+  #   (2.2.0 命中 GHSA-qfvm-cv95-jqjf,2.3.0/2.4.0 命中 GHSA-q7qp-rjg7-q26m)。
+  #   @nestjs/platform-express 11.2.x 自身也用 multer 2.5.0。
+  multer: '>=2.5.0 <3.0.0'
+  # @xmldom/xmldom — high GHSA-w2rr-34g9-rvrj 等 8 条:XML 注入绕过与
+  #   二次复杂度 DoS。修于 0.8.15;0.9.x 是新特性线,@node-saml/node-saml 与
+  #   xml-encryption 仍声明 ^0.8.x,上界锁在 0.9.0 之前保持兼容。
+  '@xmldom/xmldom': '>=0.8.15 <0.9.0'
+  # axios — high GHSA-c29m-xwm3-cm6r 等 7 条:ReDoS、原型污染、SSRF。
+  #   修于 1.20.0;apps/web 声明 axios ^1.7.0,1.x 内兼容。
+  axios: '>=1.20.0 <2.0.0'
+  # follow-redirects — high GHSA-q3jh-wrc6-jgq8 等 3 条:跨域凭据泄露。
+  #   修于 1.16.2;axios 声明 follow-redirects ^1.16.2,兼容。
+  follow-redirects: '>=1.16.2 <2.0.0'
+  # body-parser — high GHSA-27r3-jxmh-p828:压缩请求体尾部字节造成的 DoS。
+  #   修于 2.4.0;express 5 声明 body-parser ^2.2.1,兼容。
+  body-parser: '>=2.4.0 <3.0.0'
+  # tinypool — critical GHSA-5gmw-xhrv-c9v3 / GHSA-85c8-ppgw-ccpr:worker
+  #   pool 漏洞。1.x 分支最高只到 1.1.1,仍落在漏洞区间,必须跨到 2.x。
+  #   tinypool 1.x → 2.x 的公开 API(Tinypool / workerId / run)未变,
+  #   仅新增 serialization 选项并放宽 filename 类型;apps/web 全量 vitest 回归通过。
+  tinypool: '>=2.1.2 <3.0.0'
+  # handlebars — critical GHSA-8r5x-fm3f-whwj / GHSA-p8wg-vrv2-v86f:
+  #   原型污染 / DoS。修于 4.7.10;ts-jest 声明 handlebars ^4.7.8,兼容。
+  handlebars: '>=4.7.10 <5.0.0'
+  # ---------------------------------------------------------------------------
+  # 2026-11-28 补充:把 pnpm audit 的 high 也降到 0(上段只做到 critical)。
+  # 门禁不能靠降阈值换绿灯 —— 上面 ci.yml 把 audit 阈值从 high 降到 critical
+  # 时,这条 high 段就被整体放行了,必须真的修掉。
+  # 这几条全部落在 devDependencies 工具链(经 @nestjs/cli / vite 传递),
+  # 不进生产运行时,但仍按可利用性逐条修。
+  # nanoid — high GHSA-2v37-7h3g-55p8:size 传 0 时自定义生成器死循环。
+  #   修于 3.3.18;@nestjs/cli 声明 nanoid ^3.3.6,3.3.18 落在该区间内。
+  nanoid: '3.3.18'
+  # browserslist — high GHSA-73wf-gq98-2v4g(查询结果无缓存淘汰 → 内存无界增长)/
+  #   GHSA-c83g-rgw3-j3cx(不可信 browserslist-stats.json → 原型写入崩溃)。
+  #   修于 4.28.7;各消费者声明 ^4.x,4.28.7 兼容。
+  browserslist: '4.28.7'

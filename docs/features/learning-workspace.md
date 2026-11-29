@@ -73,7 +73,7 @@
 3. 播放器每 5 秒推一次位置、每 30 秒批量 flush；打开课时先查续播位置并 seek。
 4. 看完或手动点「完成」→ 调 `POST /api/v1/progress/lessons/:id/complete`，返回本次积分、徽章、证书。
 5. 在右栏笔记区按当前播放位置记笔记，点笔记时间戳跳回对应秒数。
-6. 在大纲的实践项目区点「开始」→ 提交作品链接与备注 → 「完成」。
+6. 做实践项目：入口在**课程详情页** `/courses/:id` 的「实践项目」页签（`apps/web/src/features/courses/CourseDetailPage.tsx:557`），**不在三栏工作台里** —— 工作台只有「目录 / 学习 / 导师」三个页签（`apps/web/src/features/dashboard/PlatformLearningContainer.tsx:1555`），`PlatformLearningContainer.tsx` 里没有任何实践项目代码。在实践项目区点「开始」→ 提交作品链接与备注 → 「完成」。
 
 失败/降级态：课时被隐藏时接口返回 404；课程无访问权返回 404 / 403；笔记面板加载失败保留已输入内容并可重试；续播无记录时从头播放；AI 助教无命中来源时只答「暂未收录」，不编造。
 

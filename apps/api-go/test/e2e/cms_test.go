@@ -15,7 +15,7 @@
 // (composite), enum-translations (composite), hot-keywords (scope
 // enum), quick-prompts (scope enum), enterprise-methods (id).
 //
-// Uses dockertest MySQL + real schema. No mocks. The schema is the
+// Uses the package-shared MySQL + real schema. No mocks. The schema is the
 // same 0001_init.sql used by every other e2e module; we just rely on
 // the 16 CMS tables being there.
 package e2e
@@ -24,11 +24,9 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/frankfika/secondplanet/api-go/internal/auth"
 	"github.com/frankfika/secondplanet/api-go/internal/cms"
@@ -41,7 +39,6 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
 	"github.com/google/uuid"
-	"github.com/ory/dockertest/v3"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
@@ -56,62 +53,19 @@ type cmsTestEnv struct {
 
 func setupCMSEnv(t *testing.T) *cmsTestEnv {
 	t.Helper()
-	pool, err := dockertest.NewPool("")
-	require.NoError(t, err, "dockertest pool")
-	// dockertest's default MaxWait is 60s; bump to 180s so a transient
-	// high-load machine (load avg 10+) does not flake the mysql boot.
-	pool.MaxWait = 300 * time.Second
-
-	resource, err := pool.Run("mysql", "8.0", []string{
-		"MYSQL_ROOT_PASSWORD=root_pw",
-		"MYSQL_DATABASE=ai_academy_cms_test",
-		"MYSQL_USER=ai_academy",
-		"MYSQL_PASSWORD=ai_academy_pass",
-	})
-	require.NoError(t, err, "run mysql container")
-
-	// Forward-declare db and log so the cleanup closure can reference
-	// them safely even if the dockertest retry / schema / config step
-	// below fails before they are populated. This prevents mysql
-	// containers from leaking across tests when docker flakes.
 	var db *sql.DB
 	var log *zap.Logger
 
-	// Register cleanup IMMEDIATELY after pool.Run so that a dockertest
-	// flake (mysql never came up, schema apply failed, etc.) does not
-	// leak the container across subsequent test invocations.
 	t.Cleanup(func() {
 		if db != nil {
 			_ = db.Close()
 		}
-		_ = pool.Purge(resource)
 		if log != nil {
 			_ = log.Sync()
 		}
 	})
 
-	dsn := fmt.Sprintf("ai_academy:ai_academy_pass@tcp(127.0.0.1:%s)/ai_academy_cms_test?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci&multiStatements=true",
-		resource.GetPort("3306/tcp"))
-
-	// On a high-load host (load avg 10+) the kernel can take a few
-	// seconds to actually bind the host port even after `docker run`
-	// returns. The exponential-backoff retry in dockertest starts
-	// hitting within ~500ms; without a small upfront pause the very
-	// first Ping can land before the port is wired up, producing
-	// "connection refused" on every retry. 3 seconds is enough on
-	// every machine we have seen.
-	time.Sleep(5 * time.Second)
-
-	require.NoError(t, pool.Retry(func() error {
-		var oerr error
-		db, oerr = sql.Open("mysql", dsn)
-		if oerr != nil {
-			return oerr
-		}
-		return db.Ping()
-	}), "mysql never came up")
-
-	applySchema(t, db)
+	db, dsn := connectTestDB(t, "ai_academy_cms_test")
 
 	cfg, err := config.Load()
 	require.NoError(t, err)

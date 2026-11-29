@@ -9,11 +9,9 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/frankfika/secondplanet/api-go/internal/auth"
 	"github.com/frankfika/secondplanet/api-go/internal/chat"
@@ -26,7 +24,6 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
 	"github.com/google/uuid"
-	"github.com/ory/dockertest/v3"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
@@ -39,32 +36,8 @@ type chatTestEnv struct {
 
 func setupChatEnv(t *testing.T) *chatTestEnv {
 	t.Helper()
-	pool, err := dockertest.NewPool("")
-	require.NoError(t, err)
-	pool.MaxWait = 180 * time.Second
 
-	resource, err := pool.Run("mysql", "8.0", []string{
-		"MYSQL_ROOT_PASSWORD=root_pw",
-		"MYSQL_DATABASE=ai_academy_chat_test",
-		"MYSQL_USER=ai_academy",
-		"MYSQL_PASSWORD=ai_academy_pass",
-	})
-	require.NoError(t, err)
-
-	dsn := fmt.Sprintf("ai_academy:ai_academy_pass@tcp(127.0.0.1:%s)/ai_academy_chat_test?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci&multiStatements=true",
-		resource.GetPort("3306/tcp"))
-
-	var conn *sql.DB
-	require.NoError(t, pool.Retry(func() error {
-		var openErr error
-		conn, openErr = sql.Open("mysql", dsn)
-		if openErr != nil {
-			return openErr
-		}
-		return conn.Ping()
-	}))
-
-	applySchema(t, conn)
+	conn, dsn := connectTestDB(t, "ai_academy_chat_test")
 
 	cfg, err := config.Load()
 	require.NoError(t, err)
@@ -104,7 +77,6 @@ func setupChatEnv(t *testing.T) *chatTestEnv {
 
 	t.Cleanup(func() {
 		_ = conn.Close()
-		_ = pool.Purge(resource)
 		_ = log.Sync()
 	})
 

@@ -142,11 +142,13 @@ test.describe('Smoke', () => {
     });
     await page.goto(`/enterprise?${params.toString()}#inquiry`);
 
+    // /enterprise 是全站最重的一屏(单文件 120KB+ 的营销页 + 整棵依赖树),
+    // 冷启动下实测首屏渲染要 20 秒以上,默认的 5 秒 / 全局 12 秒都不够。
     await expect.poll(() => page.locator('input').evaluateAll((nodes) =>
       nodes.map((node) => (node as HTMLInputElement).value),
-    )).toContain('购买咨询：RAG 实战');
-    await expect(page.locator('textarea')).toHaveValue('课程 ID：course-1');
-    await expect(page.locator('#inquiry')).toBeVisible();
+    ), { timeout: 30_000 }).toContain('购买咨询：RAG 实战');
+    await expect(page.locator('textarea')).toHaveValue('课程 ID：course-1', { timeout: 30_000 });
+    await expect(page.locator('#inquiry')).toBeVisible({ timeout: 30_000 });
   });
 
   test('⌘K 搜索弹层: 顶部搜索按钮可点', async ({ page, isMobile }) => {
@@ -175,7 +177,7 @@ test.describe('Smoke', () => {
     try {
       await expect(async () => {
         await searchBtn.click();
-        await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
+        await expect(page.getByRole('dialog')).toBeVisible({ timeout: 12_000 });
       }).toPass({ timeout: 30_000 });
     } catch (err) {
       console.log(`⌘K dialog never opened. ${dumpPending()}`);
@@ -210,7 +212,7 @@ test.describe('Smoke', () => {
   test('未登录访问受保护路由重定向到 login', async ({ page }) => {
     await page.goto('/dashboard');
     // 应该跳到 /auth/login
-    await page.waitForURL(/\/auth\/login/, { timeout: 5_000 });
+    await page.waitForURL(/\/auth\/login/, { timeout: 12_000 });
     expect(page.url()).toMatch(/\/auth\/login/);
   });
 
@@ -219,7 +221,7 @@ test.describe('Smoke', () => {
     await page.goto('/this-path-does-not-exist-xyz');
     // 页面有 "404" 或 "找不到" 文案
     await expect(page.locator('body')).toContainText(/404|找不到|not.found/i, {
-      timeout: 5_000,
+      timeout: 12_000,
     });
   });
 

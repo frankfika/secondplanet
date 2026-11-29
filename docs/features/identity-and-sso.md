@@ -10,7 +10,7 @@
 
 身份域负责回答三个问题：你是谁（认证）、你有哪些可用登录方式（provider 目录）、你的账号现在处于什么状态（启用 / 停用 / 强制改密）。
 
-登录方式由 `AUTH_PROVIDERS` 环境变量驱动，运行时按逗号分隔的 provider id 列表动态构造实例；缺关键配置直接启动失败，不静默降级（`apps/api/src/modules/auth/config/auth.config.ts:86`、`apps/api/src/modules/auth/config/auth.config.ts:102`）。当前仓库实现了邮箱密码、OAuth（Google / GitHub）、SAML 三类 provider，其中 SAML 处于「代码就位、前端不可用」状态。
+登录方式由 `AUTH_PROVIDERS` 环境变量驱动，运行时按逗号分隔的 provider id 列表动态构造实例；缺关键配置直接启动失败，不静默降级（`apps/api/src/modules/auth/config/auth.config.ts:86`、`apps/api/src/modules/auth/config/auth.config.ts:102`）。当前仓库实现了邮箱密码、OAuth（Google / GitHub）、SAML 三类 provider；SAML 的发起授权与断言回调已接好，**需配置企业 IdP（`AUTH_SSO_SAML_*` 四项）才会装载**，否则登录页不会出现该入口。
 
 多身份绑定是本域的第二条主线：一个 `User` 可以同时持有 `email_password`、`oauth.google`、`oauth.github` 等多条 `UserProviderAccount`，解绑走软删，账号本身不受影响。
 
@@ -35,13 +35,13 @@
 | 管理员重置密码 | 生成一次性临时密码、置 `passwordResetRequired`、吊销全部会话（`apps/api/src/modules/users/users.service.ts:263-283`） | 已上线 |
 | 账号停用 / 恢复 | 软删（写 `deletedAt`）；不可停用自己与最后一个管理员；停用即吊销全部 refresh token（`apps/api/src/modules/users/users.service.ts:286-315`） | 已上线 |
 | 邮箱自助重置 | 能力探测 + 申请 + 确认三段接口 | **生产未开启** —— 邮件通道未配置时 `capability` 返回 `enabled:false`，申请返回 503（`apps/api/src/modules/auth/password-reset.service.ts:31`） |
-| 企业 SSO（SAML 2.0） | provider id `sso.saml`，已注册 `@node-saml` 解析（`apps/api/src/modules/auth/providers/sso.provider.ts:21`） | **生产未开启** —— 无 `createAuthorizationUrl`，`GET /auth/sso.saml/start` 恒返 400；provider 列表被过滤掉（`apps/api/src/modules/auth/auth.service.ts:225`） |
+| 企业 SSO（SAML 2.0） | provider id `sso.saml`，用 `@node-saml` 校验 IdP 签名断言，并实现 `createAuthorizationUrl` 生成 AuthnRequest（`apps/api/src/modules/auth/providers/sso.provider.ts`） | **已上线，默认关闭** —— `AUTH_SSO_SAML_ENTRY_POINT` / `ISSUER` / `CERT` / `CALLBACK_URL` 四项缺任一项则 provider 根本不装载；配齐后 `GET /auth/sso.saml/start` 返回 IdP 授权地址，IdP 以 HTTP-POST binding 回调 `POST /auth/sso/saml/acs` |
 
 ## 4. 业务规则
 
 | 规则 | 判定/阈值 | 生效位置 |
 | --- | --- | --- |
-| provider 目录过滤 | 只暴露 `email_password`，以及实现了 `createAuthorizationUrl` 的 oauth；sso 类型一律不列出 | `apps/api/src/modules/auth/auth.service.ts:219` |
+| provider 目录过滤 | 只暴露 `email_password`，以及实现了 `createAuthorizationUrl` 的 oauth / sso | `apps/api/src/modules/auth/auth.service.ts` |
 | 目录再受 CMS 开关约束 | 后台 `AuthProvider.isActive=false` 即不可登录（缺行默认放行） | `apps/api/src/modules/auth/auth.service.ts:255` |
 | 按邮箱合并第三方身份 | 仅当该 provider 声明 `emailVerified` 时允许并入同邮箱账号，否则 401 | `apps/api/src/modules/auth/auth.service.ts:122` |
 | refresh 令牌有效期 | 签发后 7 天；过期 / 账号已软删 → 401 | `apps/api/src/modules/auth/auth.service.ts:404` |
@@ -77,7 +77,9 @@
 | POST | `/api/v1/auth/logout` | 公开 | 吊销 refresh token 并清 cookie |
 | POST | `/api/v1/auth/:providerId` | 公开 | 通用 provider 认证入口 |
 | POST | `/api/v1/auth/:providerId/callback` | 公开 | OAuth 回调入口 |
-| GET | `/api/v1/auth/:providerId/start` | 公开 | 生成授权 URL（SAML 无此能力，恒 400，见 `apps/api/src/modules/auth/auth.controller.ts:76`） |
+| GET | `/api/v1/auth/:providerId/start` | 公开 | 生成授权 URL（OAuth 同步生成；SAML 异步生成 AuthnRequest，`RelayState` 承载签名 state） |
+| POST | `/api/v1/auth/sso/saml/acs` | 公开 | SAML 断言消费端点（ACS）：校验断言与 `RelayState`，签发一次性票据后 302 回 `/auth/sso/saml/complete` |
+| POST | `/api/v1/auth/sso/saml/complete` | 公开 | 用一次性票据在同站换回会话（票据一次性、2 分钟过期） |
 | GET | `/api/v1/auth/identities` | 登录 | 我的身份列表 |
 | DELETE | `/api/v1/auth/identities/:id` | 登录 | 解绑身份（软删） |
 | GET | `/api/v1/auth/:providerId/link/start` | 登录 | 生成绑定授权 URL |
@@ -103,7 +105,8 @@
 
 ## 8. 边界与当前限制
 
-- **SAML 生产未开启**：provider id 为 `sso.saml`、类型 `sso`（`apps/api/src/modules/auth/providers/sso.provider.ts:21`），`verify()` 只接受 IdP 主动 POST 回来的 `SAMLResponse`（`apps/api/src/modules/auth/providers/sso.provider.ts:47`），`link()` 走同一条解析路径（`apps/api/src/modules/auth/providers/sso.provider.ts:67`），**没有实现 `createAuthorizationUrl`**；`GET /auth/sso.saml/start` 因此抛 `OAuth provider is not available`（`apps/api/src/modules/auth/auth.service.ts:302`），`listProviders` 也把它过滤掉（`apps/api/src/modules/auth/auth.service.ts:225`）。前端永远看不到 SAML 按钮。
+- **SAML 默认关闭，需企业 IdP 配置**：provider id 为 `sso.saml`、类型 `sso`。`AUTH_SSO_SAML_ENTRY_POINT` / `ISSUER` / `CERT` / `CALLBACK_URL` 四项缺任一项，该 provider 不会被装载（`apps/api/src/modules/auth/config/auth.config.ts` 的 `sso.saml` loader），登录页也就不会出现 SAML 按钮。四项齐全时：`GET /auth/sso.saml/start` 生成 AuthnRequest（`RelayState` 承载签名 state），IdP 以 HTTP-POST binding 回调 `POST /auth/sso/saml/acs`，ACS 校验断言后签发一次性票据（Redis，2 分钟、只能用一次）并 302 回前端的 `/auth/sso/saml/complete`，由前端在**同站**兑换会话 —— 跨站跳回带不动生产 `SameSite=Strict` 的 Refresh Cookie，所以必须拆成两段。ACS 是跨站表单提交，CSRF 由 `RelayState` 的签名 state 承担（`Origin/Referer` 检查只挂在 admin 控制器上，对 ACS 不适用）。
+- **一次性票据的兑换是原子的**：用 Redis `GETDEL`（6.2+，CI 与生产都跑 Redis 7）一次完成「取值 + 删除」，而不是 `GET` 再 `DEL`。后者不是原子的，两个并发请求可能都在对方删除之前读到同一张票据，票据就会被兑换两次。实现见 `apps/api/src/modules/auth/saml-ticket.service.ts`，行为由 `saml-ticket.service.spec.ts` 钉住（其中一条专门断言兑换只发 `GETDEL`、不发 `GET`+`DEL`）。
 - provider 目录同时受 CMS `AuthProvider.isActive` 门控，后台关掉一个入口，登录页按钮同步消失（`apps/api/src/modules/auth/auth.service.ts:255`）。
 - OAuth / SSO 创建的账号 `passwordHash` 为空串，不走自助重置（`apps/api/src/modules/auth/auth.service.ts:147`）。
 - 按邮箱合并第三方身份只在 provider 声明邮箱已验证时放行（`apps/api/src/modules/auth/auth.service.ts:122`）；GitHub 私有邮箱会导致登录失败。

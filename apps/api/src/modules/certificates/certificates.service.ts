@@ -73,9 +73,38 @@ export class CertificatesService {
   /**
    * 公开查单条证书,任何人都能看(证书本身就是公开证明)。
    * 返回时附 holderName, **不返回 email** (防止凭证书 ID 查持有人邮箱)。
+   *
+   * P2-02: 此前用 `...cert` 整行下发, 把 userId(持有人账号 id)与 metadata
+   * (内部评分/名次等元数据)一起暴露给任意访问者。现在改用显式 select 白名单:
+   *   - 公开视图: 只透出证书本身的展示字段, 不含 userId / metadata;
+   *   - 归属方(证书持有人)或管理员: 额外透出 metadata, 保留详情页的能力;
+   *   - userId 仅在 service 内部用于判定归属与查 holderName, 任何情况下都不进响应。
    */
-  async findCertificateById(id: string) {
-    const cert = await this.prisma.certificate.findUnique({ where: { id } });
+  async findCertificateById(
+    id: string,
+    requester?: { userId?: string; role?: string },
+  ) {
+    const cert = await this.prisma.certificate.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        type: true,
+        refId: true,
+        title: true,
+        description: true,
+        serialNumber: true,
+        issuedAt: true,
+        completedAt: true,
+        imageUrl: true,
+        verifyUrl: true,
+        revokedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        // 仅供内部判定归属 / 查 holderName, 不进响应
+        userId: true,
+        metadata: true,
+      },
+    });
     if (!cert) throw new NotFoundException('Certificate not found');
     if (await this.isPrivateCourseCertificate(cert)) {
       throw new NotFoundException('Certificate not found');
@@ -84,8 +113,12 @@ export class CertificatesService {
       where: { id: cert.userId },
       select: { id: true, name: true },
     });
+    const isOwner = !!requester?.userId && cert.userId === requester.userId;
+    const isAdmin = requester?.role === 'admin';
+    const { userId: _userId, metadata, ...publicCert } = cert;
     return {
-      ...cert,
+      ...publicCert,
+      ...(isOwner || isAdmin ? { metadata } : {}),
       holderName: user?.name ?? null,
       valid: cert.revokedAt === null,
     };

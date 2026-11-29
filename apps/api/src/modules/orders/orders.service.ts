@@ -29,12 +29,31 @@ export class OrdersService {
 
   /**
    * 我的订单(返回完整 course/degree 摘要 + items, P1-8 起加大字段)
+   *
+   * P1-5: pendingKey 是"同一用户 + 同一商品只能存在一条 pending 订单"的内部
+   * 并发令牌, 属于实现细节, 不应下发给客户端 —— 之前这里没有 select,
+   * Prisma 返回整行标量, 导致 pendingKey 随响应泄露。
+   * 现在改用显式 select 白名单, 只透出业务需要字段。
    */
   async findMyOrders(userId: string) {
     return this.prisma.order.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
-      include: {
+      select: {
+        id: true,
+        userId: true,
+        type: true,
+        courseId: true,
+        degreeId: true,
+        amount: true,
+        currency: true,
+        status: true,
+        paymentMethod: true,
+        transactionId: true,
+        paidAt: true,
+        deletedAt: true,
+        createdAt: true,
+        updatedAt: true,
         course: {
           select: { id: true, title: true, thumbnail: true, level: true, costType: true, price: true },
         },
@@ -49,11 +68,27 @@ export class OrdersService {
 
   /**
    * 单订单详情, 校验 ownership。
+   *
+   * P1-5: 同 findMyOrders —— 显式 select 白名单, 不下发内部令牌 pendingKey。
    */
   async findOrderById(userId: string, id: string) {
     const order = await this.prisma.order.findUnique({
       where: { id },
-      include: {
+      select: {
+        id: true,
+        userId: true,
+        type: true,
+        courseId: true,
+        degreeId: true,
+        amount: true,
+        currency: true,
+        status: true,
+        paymentMethod: true,
+        transactionId: true,
+        paidAt: true,
+        deletedAt: true,
+        createdAt: true,
+        updatedAt: true,
         course: {
           select: { id: true, title: true, thumbnail: true, level: true, costType: true, price: true },
         },

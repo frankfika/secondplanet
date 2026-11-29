@@ -126,4 +126,103 @@ describe('CertificatesService', () => {
     ).rejects.toThrow(BadRequestException);
     expect(prisma.certificate.create).not.toHaveBeenCalled();
   });
+
+  // ==================================================================
+  // P2-02: 公开证书详情端点不得下发 userId / metadata
+  // ==================================================================
+  describe('findCertificateById — P2-02 公开响应不泄露 userId / metadata', () => {
+    const certRow = () => ({
+      id: 'cert-1',
+      userId: 'u1',
+      type: 'hackathon',
+      refId: 'h1',
+      title: '黑客松获奖证书',
+      description: '恭喜您在黑客松获奖',
+      serialNumber: 'OCSG-2026-HACKATHON-0001',
+      issuedAt: new Date('2026-01-01'),
+      completedAt: new Date('2026-01-01'),
+      imageUrl: null,
+      verifyUrl: '/verify/OCSG-2026-HACKATHON-0001',
+      revokedAt: null,
+      createdAt: new Date('2026-01-01'),
+      updatedAt: new Date('2026-01-01'),
+      metadata: { score: 95, status: 'winner', hackathonId: 'h1' },
+    });
+
+    const build = () => {
+      const prisma = {
+        certificate: {
+          findUnique: jest.fn().mockResolvedValue(certRow()),
+        },
+        user: {
+          findUnique: jest.fn().mockResolvedValue({ id: 'u1', name: '张三' }),
+        },
+      };
+      return { prisma, service: new CertificatesService(prisma as never, auditLog as never) };
+    };
+
+    it('匿名访问: 既不返回 userId 也不返回 metadata', async () => {
+      const { service } = build();
+
+      const result = await service.findCertificateById('cert-1');
+
+      expect(result).not.toHaveProperty('userId');
+      expect(result).not.toHaveProperty('metadata');
+      // 公开展示字段仍在
+      expect(result.holderName).toBe('张三');
+      expect(result.valid).toBe(true);
+      expect(result.serialNumber).toBe('OCSG-2026-HACKATHON-0001');
+      expect(result.title).toBe('黑客松获奖证书');
+    });
+
+    it('查询使用显式 select 白名单, 而不是整行取', async () => {
+      const { prisma, service } = build();
+
+      await service.findCertificateById('cert-1');
+
+      const args = prisma.certificate.findUnique.mock.calls[0][0];
+      expect(args.select).toBeDefined();
+      // userId / metadata 只在 service 内部使用, 不进响应
+      expect(args.select.userId).toBe(true);
+      expect(args.select.metadata).toBe(true);
+      expect(args.select.serialNumber).toBe(true);
+      expect(args.select.email).toBeUndefined();
+    });
+
+    it('证书持有人本人可见 metadata, 但仍不下发 userId', async () => {
+      const { service } = build();
+
+      const result = await service.findCertificateById('cert-1', {
+        userId: 'u1',
+        role: 'student',
+      });
+
+      expect(result.metadata).toEqual({ score: 95, status: 'winner', hackathonId: 'h1' });
+      expect(result).not.toHaveProperty('userId');
+    });
+
+    it('管理员可见 metadata, 但仍不下发 userId', async () => {
+      const { service } = build();
+
+      const result = await service.findCertificateById('cert-1', {
+        userId: 'admin-1',
+        role: 'admin',
+      });
+
+      expect(result.metadata).toBeDefined();
+      expect(result).not.toHaveProperty('userId');
+    });
+
+    it('他人登录同样看不到 metadata', async () => {
+      const { service } = build();
+
+      const result = await service.findCertificateById('cert-1', {
+        userId: 'u2',
+        role: 'student',
+      });
+
+      expect(result).not.toHaveProperty('metadata');
+      expect(result).not.toHaveProperty('userId');
+    });
+  });
 });

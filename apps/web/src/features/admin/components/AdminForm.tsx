@@ -238,12 +238,40 @@ export function AdminButton({
 
 // =============================================================
 // AdminLabel — 小标题(用于表单内分组)
+//
+// P2-3: 之前这个组件渲染的是「没有 htmlFor 的裸 <label>」—— 它跟任何控件都没有
+// 关联, 屏幕阅读器读不出它, axe 也判不出 label 指向谁。
+// 现在:
+//   - 传 htmlFor → 渲染真正的 <label for=...>, 与目标原生控件建立关联;
+//     对应的控件必须补上同一个 id。
+//   - 不传 htmlFor → 渲染 <span>(分组标题语义), 并用 useId() 生成 id,
+//     需要被 aria-labelledby 引用的分组容器可以传 id 显式指定。
 // =============================================================
-export function AdminLabel({ children }: { children: ReactNode }) {
+export function AdminLabel({
+  children,
+  htmlFor,
+  id,
+}: {
+  children: ReactNode;
+  /** 目标控件的 id —— 传了就渲染 <label for> */
+  htmlFor?: string;
+  /** label 自身的 id(分组容器用 aria-labelledby 引用时需要) */
+  id?: string;
+}) {
+  const generatedId = useId();
+  const labelId = id ?? generatedId;
+  const className = 'text-xs font-medium text-neutral-700 mb-1.5 block';
+  if (htmlFor) {
+    return (
+      <label htmlFor={htmlFor} id={labelId} className={className}>
+        {children}
+      </label>
+    );
+  }
   return (
-    <label className="text-xs font-medium text-neutral-700 mb-1.5 block">
+    <span id={labelId} className={className}>
       {children}
-    </label>
+    </span>
   );
 }
 
