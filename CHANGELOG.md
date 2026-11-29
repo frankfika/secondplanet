@@ -6,6 +6,16 @@
 
 ---
 
+## v1.12.1 (2026-11-29) — Hotfix
+
+### Fixed — 组队下线迁移在生产库失败（P3009），导致切换后旧版本也无法启动
+
+- **根因**：`20261129090000_remove_hackathon_teams` 的迁移 SQL 基于开发库生成，假设 `submissions.team_id` 的外键已被前序 reconcile 迁移转为普通索引；但生产库仍保留 `submissions_team_id_fkey` 外键与 `team_members_team_id_fkey`，导致第一条 `DROP INDEX` 即失败（MySQL 不允许删除被外键占用的索引），迁移失败并留下 P3009 记录，阻塞所有后续迁移，新旧版本均无法完成启动。
+- **修复**：迁移改为「先删外键 → 再删索引/列 → 先删子表 `team_members` 再删父表 `teams`」的安全顺序。
+- **验证**：在生产备份的隔离 MySQL 容器中按 `P0 → reconcile → 本迁移` 顺序实测全链路通过（原 SQL 可稳定复现失败，修复后 8 条语句全部成功）。
+
+---
+
 ## v1.12.0 (2026-11-29)
 
 ### Removed — 组队功能下线
