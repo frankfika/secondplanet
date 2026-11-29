@@ -1,3 +1,7 @@
+/**
+ * 黑客松专属邀请海报。
+ * 2026-11-29 反馈自动生成的观感不佳, 已从邀请入口下线(无引用); 恢复前需先支持自定义模板。
+ */
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Copy, Download, Loader2 } from 'lucide-react';

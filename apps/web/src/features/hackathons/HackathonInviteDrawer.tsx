@@ -1,50 +1,34 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, Gift, Image as ImageIcon, Link2, Mail, Send, Trash2, UserPlus } from 'lucide-react';
+import { Check, Copy, Gift, Link2, Mail, Send, Trash2, UserPlus } from 'lucide-react';
 import type { HackathonWithDetails } from '@secondplanet/shared-types';
 import { Drawer } from '../../components/ui/Drawer';
 import { useToast } from '../../components/auth/Toast';
 import { useAuthStore } from '../../stores/authStore';
 import { hackathonsApi } from '../../lib/hackathonsApi';
-import { HackathonInvitePoster } from './HackathonInvitePoster';
 import { useMyHackathonInviteLink } from './useMyHackathonInviteLink';
 
 interface HackathonInviteDrawerProps {
   hackathon: HackathonWithDetails;
-  posterSrc: string;
-  dateRange: string;
   open: boolean;
   onClose: () => void;
-  /** 打开时默认落在哪个 tab(默认「链接与好友」) */
-  initialTab?: InviteDrawerTab;
 }
-
-export type InviteDrawerTab = 'link' | 'poster';
 
 export function HackathonInviteDrawer({
   hackathon,
-  posterSrc,
-  dateRange,
   open,
   onClose,
-  initialTab = 'link',
 }: HackathonInviteDrawerProps) {
   const user = useAuthStore((state) => state.user);
   const { showToast } = useToast();
   const queryClient = useQueryClient();
   const location = useLocation();
 
-  const [tab, setTab] = useState<InviteDrawerTab>('link');
   const [inviteeEmail, setInviteeEmail] = useState('');
   const [inviteeName, setInviteeName] = useState('');
   const [message, setMessage] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-
-  // 每次打开时落到调用方指定的 tab(用户手动切换后的选择不受影响)
-  useEffect(() => {
-    if (open) setTab(initialTab);
-  }, [open, initialTab]);
 
   // 通用分享链接的 find-or-create 逻辑统一收敛到 useMyHackathonInviteLink
   const {
@@ -162,57 +146,7 @@ export function HackathonInviteDrawer({
           </div>
         )}
 
-        {/* 模式切换：链接与邮箱邀请 / 专属邀请海报 */}
-        <div
-          role="tablist"
-          aria-label="邀请方式"
-          className="inline-flex rounded-full bg-neutral-100 p-1 w-full sm:w-auto"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'link'}
-            onClick={() => setTab('link')}
-            className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-              tab === 'link'
-                ? 'bg-neutral-0 text-neutral-900 shadow-sm'
-                : 'text-neutral-600 hover:text-neutral-900'
-            }`}
-          >
-            <Link2 className="w-3.5 h-3.5" />
-            <span>链接与好友</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'poster'}
-            onClick={() => setTab('poster')}
-            className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-              tab === 'poster'
-                ? 'bg-neutral-0 text-neutral-900 shadow-sm'
-                : 'text-neutral-600 hover:text-neutral-900'
-            }`}
-          >
-            <ImageIcon className="w-3.5 h-3.5" />
-            <span>专属邀请海报</span>
-          </button>
-        </div>
-
-        {tab === 'poster' ? (
-          <HackathonInvitePoster
-            hackathonTitle={hackathon.title}
-            tagline={hackathon.tagline}
-            posterSrc={posterSrc}
-            dateRange={dateRange}
-            location={hackathon.location || '线上'}
-            inviterName={user?.name || 'SecondPlanet 社区'}
-            inviteUrl={shareUrl}
-            inviteRewardEnabled={hackathon.inviteRewardEnabled}
-            inviteRewardPoints={hackathon.inviteRewardPoints}
-            inviteRewardText={hackathon.inviteRewardText}
-          />
-        ) : (
-          <div className="space-y-6">
+        <div className="space-y-6">
             {/* 专属邀请链接 */}
             <section className="rounded-2xl border border-neutral-200/80 bg-neutral-50 p-4 space-y-3">
               <div className="flex items-center gap-2">
@@ -224,9 +158,9 @@ export function HackathonInviteDrawer({
               <p className="text-xs text-neutral-600 leading-relaxed">
                 {user
                   ? hackathon.inviteRewardEnabled && rewardPoints > 0
-                    ? `好友通过你的专属链接或海报报名后，系统将自动发放 +${rewardPoints} 积分奖励。`
+                    ? `好友通过你的专属链接打开活动并完成报名后，系统将自动发放 +${rewardPoints} 积分奖励。`
                     : '好友通过该链接打开活动并完成报名后，系统会自动关联并通知你。'
-                  : '复制下方链接即可分享给好友；登录后还可生成专属邀请海报、追踪链接并赢取奖励。'}
+                  : '复制下方链接即可分享给好友；登录后还可生成专属邀请链接、追踪报名并赢取奖励。'}
               </p>
               <div className="flex items-center gap-2">
                 <input
@@ -276,7 +210,7 @@ export function HackathonInviteDrawer({
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-900 hover:underline"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
-                    <span>登录后生成专属邀请海报与追踪链接</span>
+                    <span>登录后生成专属邀请链接与报名追踪</span>
                   </Link>
                 </div>
               )}
@@ -363,7 +297,7 @@ export function HackathonInviteDrawer({
                   </div>
                 ) : sentEmailInvitations.length === 0 ? (
                   <p className="text-xs text-neutral-500 py-3">
-                    暂无记录，发送邮件邀请、复制链接或生成专属海报分享给好友即可开始。
+                    暂无记录，复制专属链接或发送邮件邀请分享给好友即可开始。
                   </p>
                 ) : (
                   <ul className="space-y-2.5">
@@ -435,8 +369,7 @@ export function HackathonInviteDrawer({
                 )}
               </section>
             )}
-          </div>
-        )}
+        </div>
       </div>
     </Drawer>
   );

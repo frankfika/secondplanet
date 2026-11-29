@@ -108,7 +108,7 @@ describe('HackathonDetailPage 参赛区入口', () => {
     renderWithProviders(<HackathonDetailPage />);
 
     expect(await screen.findByRole('heading', { name: '测试黑客松' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: '我的作品' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: '参赛作品' })).toBeNull();
   });
 
   it('报名待审核时看不到作品入口', async () => {
@@ -117,7 +117,7 @@ describe('HackathonDetailPage 参赛区入口', () => {
     renderWithProviders(<HackathonDetailPage />);
 
     await screen.findByRole('heading', { name: '测试黑客松' });
-    expect(screen.queryByRole('heading', { name: '我的作品' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: '参赛作品' })).toBeNull();
   });
 
   it('报名被拒时看不到作品入口', async () => {
@@ -126,7 +126,7 @@ describe('HackathonDetailPage 参赛区入口', () => {
     renderWithProviders(<HackathonDetailPage />);
 
     await screen.findByRole('heading', { name: '测试黑客松' });
-    expect(screen.queryByRole('heading', { name: '我的作品' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: '参赛作品' })).toBeNull();
   });
 
   it('报名通过后出现作品入口', async () => {
@@ -134,7 +134,7 @@ describe('HackathonDetailPage 参赛区入口', () => {
 
     renderWithProviders(<HackathonDetailPage />);
 
-    expect(await screen.findByRole('heading', { name: '我的作品' })).toBeInTheDocument();
-    expect(await screen.findByText('还没有作品草稿。')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '参赛作品' })).toBeInTheDocument();
+    expect(await screen.findByText('还没有参赛作品。')).toBeInTheDocument();
   });
 });

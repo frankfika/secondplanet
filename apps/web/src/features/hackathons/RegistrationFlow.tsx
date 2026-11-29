@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, ArrowUpRight, Check, CheckCircle2, Copy, Image as ImageIcon, Loader2, RotateCcw, Sparkles, UserPlus } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, CheckCircle2, Copy, Loader2, RotateCcw, Sparkles, UserPlus } from 'lucide-react';
 import type { HackathonFormField, HackathonWithDetails } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { useApiMutation } from '../../hooks/useApiMutation';
@@ -27,19 +27,14 @@ interface RegistrationFlowProps {
   hackathon: HackathonWithDetails;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onOpenParticipation: () => void;
   inviteToken?: string;
-  /** 打开「专属邀请海报」入口(复用详情页已挂载的邀请抽屉) */
-  onOpenShareCode: () => void;
 }
 
 export function RegistrationFlow({
   hackathon,
   open,
   onOpenChange,
-  onOpenParticipation,
   inviteToken,
-  onOpenShareCode,
 }: RegistrationFlowProps) {
   const user = useAuthStore((state) => state.user);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -101,8 +96,6 @@ export function RegistrationFlow({
           <RegistrationStatus
             hackathon={hackathon}
             registration={activeRegistration}
-            onOpenParticipation={onOpenParticipation}
-            onOpenShareCode={onOpenShareCode}
             onCancelRegistration={activeRegistration.status !== 'cancelled' ? () => setConfirmCancel(true) : undefined}
           />
         ) : user ? (
@@ -164,14 +157,10 @@ export function RegistrationFlow({
 function RegistrationStatus({
   hackathon,
   registration,
-  onOpenParticipation,
-  onOpenShareCode,
   onCancelRegistration,
 }: {
   hackathon: HackathonWithDetails;
   registration: ParticipantRegistration;
-  onOpenParticipation: () => void;
-  onOpenShareCode: () => void;
   onCancelRegistration?: () => void;
 }) {
   const [showDetails, setShowDetails] = useState(false);
@@ -235,16 +224,6 @@ function RegistrationStatus({
         </p>
       )}
 
-      {approved && (
-        <button
-          type="button"
-          onClick={onOpenParticipation}
-          className="inline-flex w-full h-10 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-4 text-sm font-semibold hover:bg-neutral-800 transition-colors"
-        >
-          去提交作品 <ArrowRight className="w-4 h-4" />
-        </button>
-      )}
-
       {showDetails && entries.length > 0 && (
         <dl className="pt-2.5 border-t border-brand-100 space-y-2 text-xs">
           {entries.map((entry) => (
@@ -257,7 +236,7 @@ function RegistrationStatus({
       )}
 
       {hackathon.allowInvitations && hackathon.status !== 'cancelled' && (
-        <InviteFriendsBlock hackathon={hackathon} onOpenShareCode={onOpenShareCode} />
+        <InviteFriendsBlock hackathon={hackathon} />
       )}
     </div>
   );
@@ -265,14 +244,12 @@ function RegistrationStatus({
 
 /**
  * 报名成功后的「邀请好友」区块
- * —— 专属分享链接(含本人 invite token) + 复制 + 二维码海报入口, 链接缺失时自动创建。
+ * —— 专属分享链接(含本人 invite token) + 复制, 链接缺失时自动创建。
  */
 function InviteFriendsBlock({
   hackathon,
-  onOpenShareCode,
 }: {
   hackathon: HackathonWithDetails;
-  onOpenShareCode: () => void;
 }) {
   const { showToast } = useToast();
   const user = useAuthStore((state) => state.user);
@@ -382,17 +359,7 @@ function InviteFriendsBlock({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={onOpenShareCode}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-brand-300 bg-brand-50/80 px-3.5 text-xs font-semibold text-brand-900 hover:bg-brand-100/70 transition-colors"
-            >
-              <ImageIcon className="w-3.5 h-3.5" />
-              <span>二维码海报</span>
-            </button>
-            <span className="text-[11px] text-neutral-500">生成专属海报，可下载或分享到社交平台</span>
-          </div>
+          <p className="text-[11px] text-neutral-500">好友通过该链接报名后会自动关联到你。</p>
         </>
       )}
     </section>

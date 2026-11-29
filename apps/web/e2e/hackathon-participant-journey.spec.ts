@@ -288,17 +288,17 @@ test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作�
     await gotoStable(page, `/hackathons/${hackathonId}`);
 
     // 作品区
-    await expect(page.getByRole('heading', { name: '我的作品' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: '参赛作品' })).toBeVisible({ timeout: 15_000 });
 
     // 抓真实请求体 —— 直接断言「客户端确实带上了 teamId」
     const createRequest = page.waitForRequest(
       (req) => req.method() === 'POST' && req.url().includes(`/api/v1/hackathons/${hackathonId}/submissions`),
     );
 
-    await page.getByRole('button', { name: /新建草稿/ }).click();
+    await page.getByRole('button', { name: /新建作品/ }).click();
     await page.getByLabel(/作品标题/).fill(WORK_TITLE);
     await page.getByLabel(/作品介绍/).fill('一个可运行的黑客松作品');
-    await page.getByRole('button', { name: '保存草稿' }).click();
+    await page.getByRole('button', { name: '保存' }).click();
 
     const request = await createRequest;
     const payload = JSON.parse(request.postData() ?? '{}') as { title?: string; teamId?: string };
@@ -307,8 +307,8 @@ test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作�
 
     // 落库断言
     await expect(page.getByText(WORK_TITLE)).toBeVisible({ timeout: 15_000 });
-    // 状态徽章文案就是「草稿」—— 必须精确匹配, 否则会命中「新建草稿」按钮
-    await expect(page.getByText('草稿', { exact: true })).toBeVisible();
+    // 状态徽章文案就是「未提交」
+    await expect(page.getByText('未提交', { exact: true })).toBeVisible();
 
     const subsRes = await authedRequest(page.context(), page, 'GET', `/api/v1/hackathons/${hackathonId}/submissions`);
     expect(subsRes.ok(), `读取我的作品失败: ${await subsRes.text()}`).toBeTruthy();
@@ -330,10 +330,9 @@ test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作�
     await gotoStable(page, `/hackathons/${hackathonId}`);
 
     await expect(page.getByText(WORK_TITLE)).toBeVisible({ timeout: 15_000 });
-    // 详情页顶部还有一个「去提交作品」的 CTA,不加 exact 会命中两个元素(strict mode violation)
     await page.getByRole('button', { name: '提交作品', exact: true }).click();
 
-    // 状态迁移: 草稿 → 已提交, 且「提交作品」按钮消失
+    // 状态迁移: 未提交 → 已提交, 且「提交作品」按钮消失
     await expect(page.getByText('已提交', { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: '提交作品', exact: true })).toHaveCount(0);
 

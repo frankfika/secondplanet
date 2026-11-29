@@ -16,24 +16,6 @@ vi.mock('../../lib/hackathonsApi', () => ({
   },
 }));
 
-vi.mock('./HackathonInvitePoster', () => ({
-  HackathonInvitePoster: ({
-    hackathonTitle,
-    inviteUrl,
-    inviterName,
-  }: {
-    hackathonTitle: string;
-    inviteUrl: string;
-    inviterName: string;
-  }) => (
-    <div data-testid="invite-poster">
-      <span>{hackathonTitle}</span>
-      <span>{inviterName}</span>
-      <span>{inviteUrl}</span>
-    </div>
-  ),
-}));
-
 const USER = { id: 'u1', email: 'u1@test.dev', name: 'Alice', role: 'student' as const };
 
 const HACKATHON = {
@@ -64,7 +46,7 @@ function makeInvitation(overrides: Partial<HackathonInvitationItem> = {}): Hacka
   };
 }
 
-function renderDrawer(open = true, initialTab?: 'link' | 'poster') {
+function renderDrawer(open = true) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -74,10 +56,7 @@ function renderDrawer(open = true, initialTab?: 'link' | 'poster') {
         <MemoryRouter initialEntries={['/hackathons/h1']}>
           <HackathonInviteDrawer
             hackathon={HACKATHON}
-            posterSrc="/poster.jpg"
-            dateRange="2026/12/01 – 2026/12/15"
             open={open}
-            initialTab={initialTab}
             onClose={vi.fn()}
           />
         </MemoryRouter>
@@ -99,7 +78,7 @@ describe('HackathonInviteDrawer — 黑客松分享与邀请', () => {
     });
   });
 
-  it('无现有分享链接时自动生成一次专属链接并支持复制与海报切换', async () => {
+  it('无现有分享链接时自动生成一次专属链接并支持复制', async () => {
     vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([]);
     vi.mocked(hackathonsApi.createInvitation).mockResolvedValue(
       makeInvitation({ id: 'inv-link', token: 'tok-auto-1' }),
@@ -115,10 +94,6 @@ describe('HackathonInviteDrawer — 黑客松分享与邀请', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '复制链接' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(input.value));
-
-    fireEvent.click(screen.getByRole('tab', { name: '专属邀请海报' }));
-    expect(screen.getByTestId('invite-poster')).toHaveTextContent('/hackathons/h1?invite=tok-auto-1');
-    expect(screen.getByTestId('invite-poster')).toHaveTextContent('Alice');
   });
 
   it('自动生成分享链接失败时只调用一次而不死循环，并允许手动重试', async () => {
@@ -188,7 +163,7 @@ describe('HackathonInviteDrawer — 黑客松分享与邀请', () => {
     renderDrawer();
 
     expect(screen.getByText('分享活动链接')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /登录后生成专属邀请海报与追踪链接/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /登录后生成专属邀请链接与报名追踪/ })).toHaveAttribute(
       'href',
       '/auth/login?from=%2Fhackathons%2Fh1',
     );
@@ -196,17 +171,6 @@ describe('HackathonInviteDrawer — 黑客松分享与邀请', () => {
     expect(input.value).toMatch(/\/hackathons\/h1$/);
     expect(hackathonsApi.listInvitations).not.toHaveBeenCalled();
     expect(hackathonsApi.createInvitation).not.toHaveBeenCalled();
-  });
-
-  it('initialTab="poster" 时打开即落在专属邀请海报 tab', async () => {
-    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([makeInvitation({ token: 'tok-poster' })]);
-
-    renderDrawer(true, 'poster');
-
-    expect(screen.getByRole('tab', { name: '专属邀请海报' })).toHaveAttribute('aria-selected', 'true');
-    await waitFor(() =>
-      expect(screen.getByTestId('invite-poster')).toHaveTextContent('/hackathons/h1?invite=tok-poster'),
-    );
   });
 
   it('邀请记录列表加载失败时显示错误态与重试按钮', async () => {

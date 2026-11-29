@@ -2,7 +2,7 @@
  * ParticipantFlow — 参赛者流程测试
  * 关注:
  *   - RegistrationForm: 各字段类型渲染 / 必填与长度校验 / 报名 payload / 文件上传
- *   - SubmissionSection: 截止前新建草稿 / 截止后只读
+ *   - SubmissionSection: 活动开始后可新建作品 / 未开始与截止后不可编辑
  *
  * 参赛区入口的可见性门禁(仅报名审核通过可见)见 HackathonDetailPage.test.tsx。
  */
@@ -234,16 +234,16 @@ describe('RegistrationForm', () => {
 });
 
 describe('SubmissionSection', () => {
-  it('截止前新建草稿并保存标题与介绍', async () => {
+  it('活动开始后新建参赛作品并保存标题与介绍', async () => {
     vi.mocked(hackathonsApi.createSubmission).mockResolvedValue({} as never);
     renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} />);
 
-    expect(await screen.findByText('还没有作品草稿。')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /新建草稿/ }));
+    expect(await screen.findByText('还没有参赛作品。')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /新建作品/ }));
 
     fireEvent.change(screen.getByLabelText(/作品标题/), { target: { value: 'Demo' } });
     fireEvent.change(screen.getByLabelText(/作品介绍/), { target: { value: 'A small demo' } });
-    fireEvent.submit(screen.getByRole('button', { name: '保存草稿' }).closest('form')!);
+    fireEvent.submit(screen.getByRole('button', { name: '保存' }).closest('form')!);
 
     await waitFor(() =>
       expect(hackathonsApi.createSubmission).toHaveBeenCalledWith(
@@ -251,7 +251,7 @@ describe('SubmissionSection', () => {
         expect.objectContaining({ title: 'Demo', description: 'A small demo' }),
       ),
     );
-    expect(await screen.findByText('作品草稿已保存')).toBeInTheDocument();
+    expect(await screen.findByText('作品已保存')).toBeInTheDocument();
   });
 
   it('截止后作品为只读，不显示新建/编辑/提交按钮', async () => {
@@ -270,21 +270,28 @@ describe('SubmissionSection', () => {
 
     expect(await screen.findByText('Existing Draft')).toBeInTheDocument();
     expect(screen.getByText('提交已截止，作品现为只读状态。')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /新建草稿/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /新建作品/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /编辑/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /提交作品/ })).toBeNull();
+  });
+
+  it('活动未开始时提示开放时间且不允许新建作品', async () => {
+    renderWithProviders(<SubmissionSection hackathonId="h1" opensAt={FUTURE} deadline={FUTURE} />);
+
+    expect(await screen.findByText(/开始后可在此提交参赛作品/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /新建作品/ })).toBeNull();
   });
 
   it('新建作品按个人制提交，不携带 teamId', async () => {
     vi.mocked(hackathonsApi.createSubmission).mockResolvedValue({} as never);
     renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} />);
 
-    expect(await screen.findByText('还没有作品草稿。')).toBeInTheDocument();
+    expect(await screen.findByText('还没有参赛作品。')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /新建草稿/ }));
+    fireEvent.click(screen.getByRole('button', { name: /新建作品/ }));
     fireEvent.change(screen.getByLabelText(/作品标题/), { target: { value: 'Solo Demo' } });
     fireEvent.change(screen.getByLabelText(/作品介绍/), { target: { value: 'Solo desc' } });
-    fireEvent.submit(screen.getByRole('button', { name: '保存草稿' }).closest('form')!);
+    fireEvent.submit(screen.getByRole('button', { name: '保存' }).closest('form')!);
 
     await waitFor(() =>
       expect(hackathonsApi.createSubmission).toHaveBeenCalledWith(

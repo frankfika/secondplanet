@@ -4,7 +4,6 @@
  * 关注:
  *   - 成功态渲染专属分享链接(带本人 invite token)与复制按钮
  *   - 「一键可得」: 没有通用链接时自动创建, 且恰好一次
- *   - 「二维码海报」入口回调详情页已挂载的邀请抽屉
  *   - allowInvitations 关闭时不渲染该区块
  */
 import type { ReactNode } from 'react';
@@ -26,12 +25,6 @@ vi.mock('../../lib/hackathonsApi', () => ({
     listInvitations: vi.fn(),
     createInvitation: vi.fn(),
   },
-}));
-
-vi.mock('./HackathonInvitePoster', () => ({
-  HackathonInvitePoster: ({ inviteUrl }: { inviteUrl: string }) => (
-    <div data-testid="invite-poster">{inviteUrl}</div>
-  ),
 }));
 
 const USER = { id: 'u1', email: 'u1@test.dev', name: 'Alice', role: 'student' as const };
@@ -80,7 +73,7 @@ const REGISTRATION = {
   formSnapshot: [],
 };
 
-function renderFlow(hackathon: HackathonWithDetails, onOpenShareCode: () => void = vi.fn()) {
+function renderFlow(hackathon: HackathonWithDetails) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -89,8 +82,6 @@ function renderFlow(hackathon: HackathonWithDetails, onOpenShareCode: () => void
       hackathon={hackathon}
       open={false}
       onOpenChange={vi.fn()}
-      onOpenParticipation={vi.fn()}
-      onOpenShareCode={onOpenShareCode}
     />
   );
   return render(
@@ -112,13 +103,9 @@ function renderBlockAndDrawer(hackathon: HackathonWithDetails) {
         hackathon={hackathon}
         open={false}
         onOpenChange={vi.fn()}
-        onOpenParticipation={vi.fn()}
-        onOpenShareCode={vi.fn()}
       />
       <HackathonInviteDrawer
         hackathon={hackathon}
-        posterSrc="/poster.jpg"
-        dateRange="12/1 – 12/15"
         open
         onClose={vi.fn()}
       />
@@ -190,18 +177,6 @@ describe('RegistrationFlow — 报名成功后的邀请好友区块', () => {
 
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/hackathons/h1?invite=tok-share-1'));
-  });
-
-  it('二维码海报入口打开详情页已挂载的邀请抽屉', async () => {
-    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([makeInvitation()]);
-    vi.mocked(hackathonsApi.createInvitation).mockResolvedValue(makeInvitation());
-    const onOpenShareCode = vi.fn();
-
-    renderFlow(makeHackathon(), onOpenShareCode);
-
-    fireEvent.click(await screen.findByRole('button', { name: '二维码海报' }));
-
-    expect(onOpenShareCode).toHaveBeenCalledTimes(1);
   });
 
   it('未开启邀请功能(allowInvitations=false)时不渲染邀请好友区块', async () => {

@@ -11,7 +11,7 @@ import { AttachmentUpload } from './AttachmentUpload';
 import { participantApi, type ParticipantSubmission, type SubmissionPayload } from './participantApi';
 
 const SUBMISSION_STATUS_META: Record<SubmissionStatus, { label: string; className: string }> = {
-  draft: { label: '草稿', className: 'bg-neutral-200 text-neutral-700' },
+  draft: { label: '未提交', className: 'bg-neutral-200 text-neutral-700' },
   submitted: { label: '已提交', className: 'bg-brand-100 text-brand-900' },
   under_review: { label: '评审中', className: 'bg-info-100 text-info-700' },
   shortlisted: { label: '入围', className: 'bg-success-100 text-success-700' },
@@ -22,10 +22,13 @@ const SUBMISSION_STATUS_META: Record<SubmissionStatus, { label: string; classNam
 export function SubmissionSection({
   hackathonId,
   deadline,
+  opensAt,
   embeddedInCanvas = false,
 }: {
   hackathonId: string;
   deadline: string | Date;
+  /** 活动开始时间: 到活动开始才开放作品提交(与后端 ensureSubmissionOpen 一致) */
+  opensAt?: string | Date;
   embeddedInCanvas?: boolean;
 }) {
   const [editor, setEditor] = useState<ParticipantSubmission | 'new' | null>(null);
@@ -39,17 +42,29 @@ export function SubmissionSection({
     mutationFn: ({ id, payload }: { id?: string; payload: SubmissionPayload }) => id
       ? participantApi.updateSubmission(hackathonId, id, payload)
       : participantApi.createSubmission(hackathonId, payload),
-    successMessage: '作品草稿已保存',
+    successMessage: '作品已保存',
     invalidateKeys,
     onSuccess: () => setEditor(null),
   });
   const submitMutation = useApiMutation({
     mutationFn: (id: string) => participantApi.updateSubmission(hackathonId, id, { status: 'submitted' }),
-    successMessage: '作品已提交',
+    successMessage: '作品已提交参赛',
     invalidateKeys,
   });
   const { showToast } = useToast();
-  const canEdit = new Date(deadline).getTime() >= Date.now();
+  const now = Date.now();
+  const notStarted = opensAt != null && now < new Date(opensAt).getTime();
+  const closed = now > new Date(deadline).getTime();
+  const canEdit = !notStarted && !closed;
+  const opensAtLabel =
+    opensAt != null
+      ? new Date(opensAt).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })
+      : '';
+  const hint = notStarted
+    ? `活动 ${opensAtLabel} 开始后可在此提交参赛作品。`
+    : closed
+      ? '提交已截止，作品现为只读状态。'
+      : '报名通过后即可参赛：这里提交你的作品，可先保存草稿，确认后点击“提交作品”正式参赛，截止前可随时修改。';
 
   const download = async (submissionId: string, index: number) => {
     try {
@@ -77,17 +92,17 @@ export function SubmissionSection({
         }
       >
         <div>
-          <h2 id="submission-section-title" className={embeddedInCanvas ? 'text-sm font-bold text-neutral-900' : 'text-lg font-semibold tracking-tight text-neutral-900'}>我的作品</h2>
+          <h2 id="submission-section-title" className={embeddedInCanvas ? 'text-sm font-bold text-neutral-900' : 'text-lg font-semibold tracking-tight text-neutral-900'}>参赛作品</h2>
         </div>
-        {canEdit && <Button size="sm" onClick={() => setEditor('new')}><Plus className="w-4 h-4" /> 新建草稿</Button>}
+        {canEdit && <Button size="sm" onClick={() => setEditor('new')}><Plus className="w-4 h-4" /> 新建作品</Button>}
       </div>
       <div className={embeddedInCanvas ? '' : 'p-6'}>
-        <p className="mb-4 text-xs text-neutral-600">{canEdit ? '截止前可保存草稿、编辑并提交；附件仅你和组织者可下载。' : '提交已截止，作品现为只读状态。'}</p>
+        <p className="mb-4 text-xs text-neutral-600">{hint}</p>
         {embeddedInCanvas && editor ? (
           <div className="mb-4 rounded-2xl border border-brand-300/70 bg-neutral-50/70">
             <div className="flex items-center justify-between px-4 pt-4">
               <h3 className="text-sm font-semibold text-neutral-900">
-                {editor === 'new' ? '新建作品草稿' : '编辑作品'}
+                {editor === 'new' ? '新建参赛作品' : '编辑作品'}
               </h3>
               <button
                 type="button"
@@ -112,7 +127,7 @@ export function SubmissionSection({
         {isLoading ? <p className="text-sm text-neutral-600">加载作品中…</p> : submissions.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-neutral-300 p-8 text-center">
             <FileCheck2 className="mx-auto mb-3 w-6 h-6 text-brand-900" />
-            <p className="text-sm text-neutral-600">还没有作品草稿。</p>
+            <p className="text-sm text-neutral-600">还没有参赛作品。</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -157,7 +172,7 @@ export function SubmissionSection({
         )}
       </div>
       {!embeddedInCanvas && (
-        <Drawer open={!!editor} onClose={() => setEditor(null)} title={editor === 'new' ? '新建作品草稿' : '编辑作品'} width={640}>
+        <Drawer open={!!editor} onClose={() => setEditor(null)} title={editor === 'new' ? '新建参赛作品' : '编辑作品'} width={640}>
           {editor && (
             <SubmissionEditor
               key={editor === 'new' ? 'new' : editor.id}
@@ -232,8 +247,8 @@ function SubmissionEditor({ hackathonId, submission, saving, onSave, onDownload,
         onRemove={(key) => setAttachments((current) => current.filter((file) => file.key !== key))}
         onDownload={submission ? (_, index) => onDownload(submission.id, index) : undefined}
       />
-      <Button type="submit" size="lg" fullWidth isLoading={saving}>{submission?.status === 'submitted' ? '保存修改' : '保存草稿'}</Button>
-      {submission?.status !== 'submitted' && <p className="text-center text-xs text-neutral-600">保存后，在作品卡片点击“提交作品”完成正式提交。</p>}
+      <Button type="submit" size="lg" fullWidth isLoading={saving}>{submission?.status === 'submitted' ? '保存修改' : '保存'}</Button>
+      {submission?.status !== 'submitted' && <p className="text-center text-xs text-neutral-600">先保存，确认无误后回到作品卡片点击“提交作品”完成正式参赛。</p>}
       {onCancel && (
         <button type="button" onClick={onCancel} className="w-full py-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-800">
           收起编辑器

@@ -25,10 +25,12 @@
 
 ### 需求 2：报名成功后给「分享码」（邀请链接 + 二维码海报）
 
+> ⚠️ 2026-11-29 上线前反馈：自动生成的海报观感不佳，**海报已暂时下线**，报名成功态只保留「邀请好友」链接 + 复制。`HackathonInvitePoster.tsx` 保留但不再被引用，后续若要恢复需支持自定义模板。
+
 **用户原话**："黑客松报名结束后，不应该给一个分享码吗？？"
 
 **验收标准**：
-1. 学员报名成功界面（`apps/web/src/features/hackathons/RegistrationFlow.tsx` 成功态）出现「邀请好友」区块：专属分享链接（含本人 invite token）、复制按钮、二维码海报入口。
+1. 学员报名成功界面（`apps/web/src/features/hackathons/RegistrationFlow.tsx` 成功态）出现「邀请好友」区块：专属分享链接（含本人 invite token）、复制按钮。（二维码海报入口已下线）
 2. 一键可得：报名者无 token 时自动创建，不需手动配置。
 3. 与奖励打通：报名者作为 inviter 分享、被邀请者接受后，报名者拿积分（`inviteRewardPoints`）。
 
