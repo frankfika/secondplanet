@@ -191,8 +191,8 @@ export function AdminHackathonsPage() {
     onSuccess: (created) => {
       queryClient.invalidateQueries({ queryKey: ['admin-hackathons'] });
       queryClient.invalidateQueries({ queryKey: ['hackathons'] });
-      startEdit(created);
-      showToast('黑客松已创建，可继续配置报名表与海报', 'success');
+      startEdit(created, 'registration');
+      showToast('黑客松已创建，请继续配置报名表单；报名截止时间与海报在「基础信息」里设置', 'success');
     },
     onError: (error: { response?: { data?: { message?: string } } }) => showToast(error?.response?.data?.message ?? '创建失败', 'error'),
   });
@@ -236,10 +236,10 @@ export function AdminHackathonsPage() {
     },
   });
 
-  function startEdit(hackathon: AdminHackathon) {
+  function startEdit(hackathon: AdminHackathon, tab: Workspace = 'basic') {
     setEditingId(hackathon.id);
     setIsCreating(true);
-    setWorkspace('basic');
+    setWorkspace(tab);
     setForm({
       title: hackathon.title,
       tagline: hackathon.tagline || '',
@@ -478,7 +478,7 @@ export function AdminHackathonsPage() {
                 <div className="grid md:grid-cols-2 gap-4">
                   <AdminField label="开始时间" type="datetime-local" value={form.startDate} onChange={(startDate) => setForm({ ...form, startDate })} required />
                   <AdminField label="结束时间" type="datetime-local" value={form.endDate} onChange={(endDate) => setForm({ ...form, endDate })} required />
-                  <AdminField label="报名截止" type="datetime-local" value={form.registerDeadline} onChange={(registerDeadline) => setForm({ ...form, registerDeadline })} />
+                  <AdminField label="报名截止（留空则活动全程可报名）" type="datetime-local" value={form.registerDeadline} onChange={(registerDeadline) => setForm({ ...form, registerDeadline })} />
                   <AdminField label="作品提交截止" type="datetime-local" value={form.submissionDeadline} onChange={(submissionDeadline) => setForm({ ...form, submissionDeadline })} />
                 </div>
                 <AdminField label="活动介绍" value={form.description} onChange={(description) => setForm({ ...form, description })} multiline required />
@@ -567,6 +567,24 @@ export function AdminHackathonsPage() {
                       >
                         {badge.ok ? badge.yes : badge.no}
                       </span>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1.5 text-xs">
+                    <span className="text-neutral-400">管理：</span>
+                    {([
+                      ['registrations', '报名审核'],
+                      ['invitations', '人员邀请'],
+                      ['registration', '报名表'],
+                      ['submissions', '作品/评审'],
+                    ] as const).map(([tab, label]) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => startEdit(hackathon, tab)}
+                        className="font-medium text-brand-700 hover:text-brand-800 hover:underline underline-offset-2"
+                      >
+                        {label}
+                      </button>
                     ))}
                   </div>
                 </div>
