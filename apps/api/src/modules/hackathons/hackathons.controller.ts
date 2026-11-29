@@ -7,6 +7,7 @@ import {
   Body,
   Param,
   Query,
+  Res,
   ParseIntPipe,
   UseGuards,
   Request,
@@ -14,6 +15,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { HackathonsService } from './hackathons.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { OptionalJwtAuthGuard } from '../../common/guards/optional-jwt-auth.guard';
@@ -248,6 +250,20 @@ export class HackathonsController {
   @ApiOperation({ summary: '报名审核列表（管理员）' })
   async listRegistrations(@Param('id') id: string, @Query() query: ListRegistrationsDto) {
     return this.hackathonsService.listRegistrations(id, query);
+  }
+
+  @Get(':id/registrations/export')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.admin)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '导出报名名单 CSV（管理员）：含报名表答案与邀请人' })
+  async exportRegistrations(@Param('id') id: string, @Res({ passthrough: true }) res: Response) {
+    const csv = await this.hackathonsService.exportRegistrationsCsv(id);
+    res.set({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="registrations-${id}.csv"`,
+    });
+    return csv;
   }
 
   @Get(':id/registrations/summary')

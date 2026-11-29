@@ -987,6 +987,66 @@ describe('HackathonsService', () => {
       expect(result).toMatchObject({ total: 1, page: 1, limit: 20 });
     });
 
+    it('报名列表回填邀请人：被邀请的显示邀请人，直接报名为 null', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
+      mockPrisma.hackathonRegistration.findMany.mockResolvedValue([
+        { id: 'r1', userId: 'u1' },
+        { id: 'r2', userId: 'u2' },
+      ]);
+      mockPrisma.hackathonRegistration.count.mockResolvedValue(2);
+      mockPrisma.hackathonInvitation.findMany.mockResolvedValue([
+        { inviteeUserId: 'u1', inviter: { id: 'u9', name: '邀请人甲' } },
+      ]);
+
+      const result = await service.listRegistrations('h1', {});
+
+      expect(mockPrisma.hackathonInvitation.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ hackathonId: 'h1', status: 'accepted' }),
+        }),
+      );
+      expect(result.items[0]).toMatchObject({ userId: 'u1', invitedBy: { id: 'u9', name: '邀请人甲' } });
+      expect(result.items[1]).toMatchObject({ userId: 'u2', invitedBy: null });
+    });
+
+    it('导出 CSV：带 BOM、表头含邀请人与报名字段答案', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        title: 'AI Hack',
+        registrationFields: [
+          { id: 'name', label: '姓名', type: 'text', required: true },
+          { id: 'idea', label: '项目想法', type: 'textarea', required: false },
+        ],
+      });
+      mockPrisma.hackathonRegistration.findMany.mockResolvedValue([
+        {
+          id: 'r1',
+          userId: 'u1',
+          status: 'registered',
+          reviewStatus: 'approved',
+          reviewNote: 'ok',
+          registeredAt: new Date('2026-12-01T00:00:00Z'),
+          answers: { name: '张三', idea: '做个工具' },
+          user: { id: 'u1', name: '张三', email: 'zhang@example.com' },
+        },
+      ]);
+      mockPrisma.hackathonInvitation.findMany.mockResolvedValue([
+        { inviteeUserId: 'u1', inviter: { id: 'u9', name: '李四' } },
+      ]);
+
+      const csv = await service.exportRegistrationsCsv('h1');
+
+      expect(csv.startsWith('﻿')).toBe(true);
+      const [header, row] = csv.replace('﻿', '').split('\r\n');
+      expect(header).toContain('邀请人');
+      expect(header).toContain('项目想法');
+      expect(row).toContain('张三');
+      expect(row).toContain('李四');
+      expect(row).toContain('做个工具');
+    });
+
     it('搜索关键词中的 LIKE 通配符(% _)应转义,避免注入成通配符', async () => {
       service = await buildService();
       mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });

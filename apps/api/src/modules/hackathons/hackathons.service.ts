@@ -41,6 +41,28 @@ const DEFAULT_REGISTRATION_FIELDS = [
   { id: 'note', label: '想参加的原因（可选）', type: 'textarea', required: false, maxLength: 200 },
 ];
 
+/** 报名答案转 CSV 单元格文本：数组用、分隔, 文件题取文件名, 对象取 name */
+function formatAnswerCell(value: unknown): string {
+  if (value == null) return '';
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (item && typeof item === 'object' && 'name' in item) return String((item as { name: unknown }).name);
+        if (item && typeof item === 'object' && 'key' in item) return String((item as { name?: unknown; key: unknown }).name ?? (item as { key: unknown }).key);
+        return String(item);
+      })
+      .filter(Boolean)
+      .join('、');
+  }
+  if (typeof value === 'object') {
+    const obj = value as { name?: unknown; key?: unknown };
+    if (obj.name) return String(obj.name);
+    if (obj.key) return String(obj.key);
+    return '';
+  }
+  return String(value);
+}
+
 @Injectable()
 export class HackathonsService {
   private readonly logger = new Logger(HackathonsService.name);
@@ -537,7 +559,29 @@ export class HackathonsService {
       }),
       this.prisma.hackathonRegistration.count({ where }),
     ]);
-    return { items, total, page, limit };
+
+    // 报名人是谁邀请来的：取本活动已接受的邀请记录, 按受邀人回填邀请人
+    const inviteeIds = items.map((item) => item.userId);
+    const acceptedInvitations = inviteeIds.length
+      ? ((await this.prisma.hackathonInvitation.findMany({
+          where: { hackathonId, status: 'accepted', inviteeUserId: { in: inviteeIds } },
+          select: { inviteeUserId: true, inviter: { select: { id: true, name: true } } },
+          orderBy: { createdAt: 'asc' },
+        })) ?? [])
+      : [];
+    const inviterByInvitee = new Map<string, { id: string; name: string }>();
+    for (const invitation of acceptedInvitations) {
+      if (invitation.inviteeUserId && !inviterByInvitee.has(invitation.inviteeUserId)) {
+        inviterByInvitee.set(invitation.inviteeUserId, invitation.inviter);
+      }
+    }
+
+    return {
+      items: items.map((item) => ({ ...item, invitedBy: inviterByInvitee.get(item.userId) ?? null })),
+      total,
+      page,
+      limit,
+    };
   }
 
   /**
@@ -1764,6 +1808,67 @@ export class HackathonsService {
         status: this.effectiveStatus(registration.hackathon, now),
       },
     }));
+  }
+
+  /**
+   * 导出报名名单 CSV。
+   * 列 = 基础信息 + 每个报名字段的答案; 邀请人一列标明是谁分享带来的报名。
+   * 带 UTF-8 BOM, Excel / WPS 直接打开中文不乱码。
+   */
+  async exportRegistrationsCsv(hackathonId: string) {
+    const hackathon = await this.ensureExists(hackathonId);
+    const fields = (hackathon.registrationFields ?? []) as unknown as HackathonFormFieldDto[];
+    const registrations = await this.prisma.hackathonRegistration.findMany({
+      where: { hackathonId, deletedAt: null },
+      include: { user: { select: { id: true, name: true, email: true } } },
+      orderBy: { registeredAt: 'desc' },
+    });
+
+    const inviteeIds = registrations.map((item) => item.userId);
+    const acceptedInvitations = inviteeIds.length
+      ? ((await this.prisma.hackathonInvitation.findMany({
+          where: { hackathonId, status: 'accepted', inviteeUserId: { in: inviteeIds } },
+          select: { inviteeUserId: true, inviter: { select: { id: true, name: true } } },
+          orderBy: { createdAt: 'asc' },
+        })) ?? [])
+      : [];
+    const inviterByInvitee = new Map<string, string>();
+    for (const invitation of acceptedInvitations) {
+      if (invitation.inviteeUserId && !inviterByInvitee.has(invitation.inviteeUserId)) {
+        inviterByInvitee.set(invitation.inviteeUserId, invitation.inviter?.name ?? '');
+      }
+    }
+
+    const header = [
+      '姓名',
+      '邮箱',
+      '报名状态',
+      '审核状态',
+      '邀请人',
+      '报名时间',
+      '审核备注',
+      ...fields.map((field) => field.label || field.id),
+    ];
+    const rows = registrations.map((registration) => {
+      const answers = (registration.answers ?? {}) as Record<string, unknown>;
+      return [
+        registration.user?.name ?? '',
+        registration.user?.email ?? '',
+        registration.status,
+        registration.reviewStatus,
+        inviterByInvitee.get(registration.userId) ?? '直接报名',
+        new Date(registration.registeredAt).toLocaleString('zh-CN'),
+        registration.reviewNote ?? '',
+        ...fields.map((field) => formatAnswerCell(answers[field.id])),
+      ];
+    });
+
+    const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
+    const csv = [
+      header.map(escape).join(','),
+      ...rows.map((row) => row.map((cell) => escape(String(cell ?? ''))).join(',')),
+    ].join('\r\n');
+    return `﻿${csv}`;
   }
 
   private async acceptMatchingInvitations(
