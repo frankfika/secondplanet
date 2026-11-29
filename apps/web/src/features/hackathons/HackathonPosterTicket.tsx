@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
-import type { HackathonStatus } from '@secondplanet/shared-types';
+import type { HackathonChannel, HackathonStatus } from '@secondplanet/shared-types';
 import { cn } from '../../lib/cn';
+import { HackathonChannelBadge } from './HackathonChannelBadge';
 import {
   isRealCoverImage,
   resolveHackathonArtwork,
@@ -17,6 +18,7 @@ export interface HackathonPosterItem {
   bannerUrl?: string | null;
   portraitBannerUrl?: string | null;
   status: HackathonStatus;
+  channel?: HackathonChannel;
   startDate: string | Date;
   endDate: string | Date;
   registerDeadline?: string | Date | null;
@@ -147,6 +149,9 @@ export function HackathonPosterTicket({
               {hackathon.title}
             </h3>
           </Link>
+          <div className="mt-1.5">
+            <HackathonChannelBadge channel={hackathon.channel} />
+          </div>
           {hackathon.tagline?.trim() && (
             <p className="mt-2 rounded-xl border-l-2 border-brand-500 bg-brand-50 px-3 py-2 text-xs font-semibold text-neutral-900 leading-snug line-clamp-2 flex items-start gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-brand-900 shrink-0 mt-0.5" aria-hidden="true" />

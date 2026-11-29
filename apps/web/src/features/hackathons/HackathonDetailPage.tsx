@@ -18,6 +18,7 @@ import { QueryErrorState } from '../../components/QueryErrorState';
 import { useAuthStore } from '../../stores/authStore';
 import { RegistrationFlow } from './RegistrationFlow';
 import { SubmissionSection } from './SubmissionSection';
+import { HackathonChannelBadge } from './HackathonChannelBadge';
 import { isActiveRegistration, isApproved, participantApi } from './participantApi';
 
 function parsePrizeDescriptions(raw?: string | null): { title?: string; body: string }[] {
@@ -258,9 +259,12 @@ export function HackathonDetailPage() {
                 </div>
               )}
 
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 leading-tight">
-                {hackathon.title}
-              </h1>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 leading-tight">
+                  {hackathon.title}
+                </h1>
+                <HackathonChannelBadge channel={hackathon.channel} />
+              </div>
               {hackathon.tagline?.trim() && (
                 <div className="mt-3.5 rounded-2xl bg-neutral-950 text-ink-fg border border-neutral-800 border-l-4 border-l-brand-500 px-4 sm:px-5 py-3.5 shadow-sm">
                   <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-300 mb-1">

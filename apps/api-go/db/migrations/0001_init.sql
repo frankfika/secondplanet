@@ -388,6 +388,7 @@ CREATE TABLE `hackathons` (
   `description`            TEXT NOT NULL,
   `banner_url`             VARCHAR(191) NULL,
   `status`                 ENUM('upcoming', 'active', 'judging', 'finished', 'cancelled') NOT NULL DEFAULT 'upcoming',
+  `channel`                ENUM('open', 'partner') NOT NULL DEFAULT 'open',
   `start_date`             DATETIME(3) NOT NULL,
   `end_date`               DATETIME(3) NOT NULL,
   `register_deadline`      DATETIME(3) NULL,

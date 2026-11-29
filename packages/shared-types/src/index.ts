@@ -60,6 +60,8 @@ export type ProgressStatus = 'not_started' | 'in_progress' | 'completed';
 
 export type HackathonStatus = 'upcoming' | 'active' | 'judging' | 'finished' | 'cancelled';
 
+export type HackathonChannel = 'open' | 'partner';
+
 export type RegistrationStatus = 'registered' | 'cancelled' | 'checked_in';
 
 export type SubmissionStatus = 'draft' | 'submitted' | 'under_review' | 'shortlisted' | 'winner' | 'rejected';
@@ -377,6 +379,8 @@ export interface Hackathon {
   bannerUrl?: string | null;
   portraitBannerUrl?: string | null;
   status: HackathonStatus;
+  /** 渠道: open=自由报名, partner=合作黑客松 */
+  channel?: HackathonChannel;
   startDate: Date | string;
   endDate: Date | string;
   registerDeadline?: Date | string | null;
@@ -653,6 +657,8 @@ export interface CreateHackathonRequest {
   bannerUrl?: string;
   portraitBannerUrl?: string | null;
   status?: HackathonStatus;
+  /** 渠道: open=自由报名(默认), partner=合作 */
+  channel?: HackathonChannel;
   startDate: Date | string;
   endDate: Date | string;
   registerDeadline?: Date | string | null;

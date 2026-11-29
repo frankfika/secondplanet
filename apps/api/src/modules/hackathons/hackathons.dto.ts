@@ -19,6 +19,7 @@ import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import {
   HackathonStatus,
+  HackathonChannel,
   RegistrationMode,
   ReviewStatus,
   SubmissionStatus,
@@ -88,6 +89,11 @@ export class CreateHackathonDto {
   @IsOptional()
   @IsEnum(HackathonStatus)
   status?: HackathonStatus;
+
+  @ApiPropertyOptional({ enum: HackathonChannel, description: '渠道: open=自由报名, partner=合作' })
+  @IsOptional()
+  @IsEnum(HackathonChannel)
+  channel?: HackathonChannel;
 
   @ApiProperty({ description: '开始时间 ISO 字符串' })
   @IsDateString()

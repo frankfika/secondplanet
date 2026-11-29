@@ -16,6 +16,7 @@ const HACKATHONS = [
     title: 'AI Agent 黑客松',
     description: '48 小时构建 Agent 应用',
     status: 'upcoming',
+    channel: 'open',
     startDate: '2026-10-01T00:00:00Z',
     endDate: '2026-10-03T00:00:00Z',
     registerDeadline: '2026-09-20T00:00:00Z',
@@ -26,6 +27,7 @@ const HACKATHONS = [
     title: 'RAG 挑战赛',
     description: '检索增强生成实战',
     status: 'active',
+    channel: 'partner',
     startDate: '2026-08-01T00:00:00Z',
     endDate: '2026-08-31T00:00:00Z',
     myRegistration: { status: 'registered' },
@@ -122,6 +124,22 @@ describe('HackathonListPage', () => {
     expect(screen.queryByText(/2-5/)).toBeNull();
     expect(screen.queryByText(/奖金 ¥/)).toBeNull();
     expect(screen.queryByText('评审中')).toBeNull();
+  });
+
+  it('卡片按渠道展示渠道标签：合作为强调样式，自由报名为次要样式', async () => {
+    renderList();
+    expect(await screen.findByText('AI Agent 黑客松')).toBeInTheDocument();
+
+    const partner = screen.getByText('合作');
+    expect(partner).toHaveClass('bg-brand-700');
+    const open = screen.getByText('自由报名');
+    expect(open).toHaveClass('bg-neutral-100');
+
+    // 往期活动卡片无 channel 字段时不渲染标签
+    fireEvent.click(screen.getByRole('tab', { name: '往期活动' }));
+    await waitFor(() => expect(screen.getByText('开源模型微调挑战')).toBeInTheDocument());
+    expect(screen.queryAllByText('合作')).toHaveLength(0);
+    expect(screen.queryAllByText('自由报名')).toHaveLength(0);
   });
 
   it('切换到往期活动 tab 后只显示已结束赛事且不显示评审中', async () => {
