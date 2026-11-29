@@ -1545,6 +1545,27 @@ describe('HackathonsService', () => {
       expect(mockPrisma.submission.create).not.toHaveBeenCalled();
     });
 
+    it('活动未开始时也允许创建作品（参赛与报名分离，只受截止时间约束）', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({
+        id: 'h1',
+        status: HackathonStatus.upcoming,
+        startDate: new Date(Date.now() + 86_400_000),
+        endDate: new Date(Date.now() + 172_800_000),
+        submissionDeadline: null,
+      });
+      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
+        status: 'registered',
+        reviewStatus: ReviewStatus.approved,
+      });
+      mockPrisma.submission.create.mockResolvedValue({ id: 's1', status: SubmissionStatus.draft });
+
+      await expect(
+        service.createSubmission('u1', 'h1', { title: 'Early', description: 'Desc' }),
+      ).resolves.toMatchObject({ id: 's1' });
+      expect(mockPrisma.submission.create).toHaveBeenCalled();
+    });
+
     it('updateSubmission 必须校验报名审核已通过，未通过/已取消应抛 ForbiddenException', async () => {
       service = await buildService();
       mockPrisma.hackathon.findUnique.mockResolvedValue(openHackathon());

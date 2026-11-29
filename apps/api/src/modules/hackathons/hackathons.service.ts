@@ -1202,9 +1202,7 @@ export class HackathonsService {
     if (hackathon.status === HackathonStatus.cancelled) {
       throw new BadRequestException('该黑客松已取消');
     }
-    if (now < hackathon.startDate) {
-      throw new BadRequestException('提交尚未开始');
-    }
+    // 参赛与报名分开: 报名审核通过后即可准备并提交作品, 只受截止时间约束
     if (now > hackathon.endDate) {
       throw new BadRequestException('提交已截止');
     }

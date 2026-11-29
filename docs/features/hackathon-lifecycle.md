@@ -52,7 +52,7 @@
 | 审核通知 | 审核后向学员发通知；发送失败只写日志，不回滚审核 | `apps/api/src/modules/hackathons/hackathons.service.ts:606-623` |
 | 表单答案校验 | 未定义字段直接拒；必填项缺失报错；select 必须在 options 内；multiselect 不可重复 | `apps/api/src/modules/hackathons/hackathons.service.ts:1138-1200` |
 | file 题必须先传对象 | 答案 key 必须匹配 `前缀/hackathonId/userId/`，大小与 MIME 与存储一致 | `apps/api/src/modules/uploads/uploads.service.ts:521-543` |
-| 提交窗口 | 活动未开始 → 「提交尚未开始」；超过 endDate 或 submissionDeadline → 「提交已截止」 | `apps/api/src/modules/hackathons/hackathons.service.ts:1332-1348` |
+| 提交窗口 | 报名审核通过后即可提交作品（不受活动开始时间限制）；超过 endDate 或 submissionDeadline → 「提交已截止」 | `apps/api/src/modules/hackathons/hackathons.service.ts:1199-1213` |
 | 参赛者作品状态锁 | 参赛者创建/更新仅允许 `draft` / `submitted`；进入 `under_review` / `winner` / `rejected` 后前后端同步锁定禁止选手修改 | `apps/api/src/modules/hackathons/hackathons.service.ts:799-807,877-882`、`apps/web/src/features/hackathons/SubmissionSection.tsx` |
 | 作品附件上限 | 最多 10 个，key 不可重复，需与对象存储核对 | `apps/api/src/modules/hackathons/hackathons.service.ts:1254-1276` |
 | 非 admin 邀请脱敏 | 非管理员创建/列出/撤销邀请时剥离 `inviteeUser` 与 `inviteeUserId`，不泄露受邀人账号信息 | `apps/api/src/modules/hackathons/hackathons.service.ts:1509-1524,1619` |

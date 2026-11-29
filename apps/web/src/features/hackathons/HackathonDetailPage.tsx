@@ -354,7 +354,6 @@ export function HackathonDetailPage() {
               <div id="participation" ref={participationRef} className="scroll-mt-24 space-y-6">
                 <SubmissionSection
                   hackathonId={hackathon.id}
-                  opensAt={hackathon.startDate}
                   deadline={hackathon.submissionDeadline || hackathon.endDate}
                 />
               </div>

@@ -58,13 +58,13 @@
 
 **用户目标**：把作品交上去并确认已被接收。
 
-**操作步骤**：1) 审核通过后、活动开始后，详情页 `#participation` 下方出现「参赛作品」section；2) 点「新建作品」，填作品标题、介绍、演示/仓库/视频三个链接，上传私有附件（`apps/web/src/features/hackathons/SubmissionSection.tsx`）；3) 点「保存」；4) 在作品卡片上点「提交作品」正式参赛。
+**操作步骤**：1) 审核通过后，详情页 `#participation` 下方出现「参赛作品」section（无需等活动开始）；2) 点「新建作品」，填作品标题、介绍、演示/仓库/视频三个链接，上传私有附件（`apps/web/src/features/hackathons/SubmissionSection.tsx`）；3) 点「保存」；4) 在作品卡片上点「提交作品」正式参赛。
 
-**用户看到什么**：标题和介绍带红色星号，缺一个报「请填写作品标题」「请填写作品介绍」并聚焦。卡片左上角完整展示 6 种状态徽章（未提交 / 已提交 / 评审中 / 已获奖 / 未入选等）；进入 `under_review` / `winner` / `rejected` 后前端自动隐藏/锁定编辑与提交按钮。附件行可「下载附件」。活动未开始时提示「活动 X 月 X 日 开始后可在此提交参赛作品」，不显示新建入口。
+**用户看到什么**：标题和介绍带红色星号，缺一个报「请填写作品标题」「请填写作品介绍」并聚焦。卡片左上角完整展示 6 种状态徽章（未提交 / 已提交 / 评审中 / 已获奖 / 未入选等）；进入 `under_review` / `winner` / `rejected` 后前端自动隐藏/锁定编辑与提交按钮。附件行可「下载附件」。
 
 **背后发生**：`POST /api/v1/hackathons/:id/submissions` 建草稿、`PATCH .../submissions/:submissionId` 更新或改状态为 `submitted`（`hackathons.controller.ts:353,366`）。后端限定选手仅可提交 `draft` / `submitted`，进入 `under_review` / `winner` / `rejected` 后前后端同步锁定禁止选手修改（`hackathons.service.ts:799-807,877-882`、`SubmissionSection.tsx`）；要求标题与描述必填（`hackathons.service.ts:1298-1308`）、附件最多 10 个（`hackathons.service.ts:1254-1276`）；提交窗口由 `ensureSubmissionOpen` 判定（`hackathons.service.ts:1332-1348`）。
 
-**失败/降级态**：活动未开始返回「提交尚未开始」，超过 `endDate` 或 `submissionDeadline` 返回「提交已截止」（`hackathons.service.ts:1338-1346`）；超过截止后前端把整块变只读并提示「提交已截止，作品现为只读状态」（`SubmissionSection.tsx:34,67`）。
+**失败/降级态**：报名审核通过后即可提交作品（不受活动开始时间限制），超过 `endDate` 或 `submissionDeadline` 返回「提交已截止」（`hackathons.service.ts:1199-1214`）；超过截止后前端把整块变只读并提示「提交已截止，作品现为只读状态」（`SubmissionSection.tsx`）。
 
 ## 5. 等结果与领证
 

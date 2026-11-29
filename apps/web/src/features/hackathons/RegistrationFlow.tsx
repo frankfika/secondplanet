@@ -105,7 +105,7 @@ export function RegistrationFlow({
             onClick={() => onOpenChange(true)}
             className="inline-flex w-full md:w-auto md:min-w-[200px] h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-6 font-semibold text-sm hover:bg-neutral-800 transition-colors disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed"
           >
-            <span>{!openForRegistration ? '报名未开放' : closed ? '报名已截止' : registration?.status === 'cancelled' ? '重新报名' : '立即报名'}</span>
+            <span>{!openForRegistration ? '报名未开放' : closed ? '报名已截止' : registration?.status === 'cancelled' ? '重新报名' : '报名参赛'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         ) : closed || !openForRegistration ? (
@@ -118,7 +118,7 @@ export function RegistrationFlow({
           </button>
         ) : (
           <Link to={loginHref} className="inline-flex w-full md:w-auto md:min-w-[200px] h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-6 font-semibold text-sm hover:bg-neutral-800 transition-colors">
-            <span>立即报名</span>
+            <span>报名参赛</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         )}

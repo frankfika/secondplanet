@@ -275,13 +275,6 @@ describe('SubmissionSection', () => {
     expect(screen.queryByRole('button', { name: /提交作品/ })).toBeNull();
   });
 
-  it('活动未开始时提示开放时间且不允许新建作品', async () => {
-    renderWithProviders(<SubmissionSection hackathonId="h1" opensAt={FUTURE} deadline={FUTURE} />);
-
-    expect(await screen.findByText(/开始后可在此提交参赛作品/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /新建作品/ })).toBeNull();
-  });
-
   it('新建作品按个人制提交，不携带 teamId', async () => {
     vi.mocked(hackathonsApi.createSubmission).mockResolvedValue({} as never);
     renderWithProviders(<SubmissionSection hackathonId="h1" deadline={FUTURE} />);

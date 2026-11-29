@@ -182,9 +182,7 @@ export class UploadsService {
         if (h.status === 'cancelled') throw new ForbiddenException('该黑客松已取消');
         if (h.status === 'finished') throw new ForbiddenException('该黑客松已结束');
         const now = new Date();
-        if (h.startDate && now < new Date(h.startDate)) {
-          throw new BadRequestException('提交尚未开始');
-        }
+        // 参赛与报名分开: 审核通过后即可上传作品附件, 只受截止时间约束
         const deadline = h.submissionDeadline ?? h.endDate;
         if (deadline && now > new Date(deadline)) {
           throw new BadRequestException('提交已截止');

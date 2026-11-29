@@ -330,6 +330,7 @@ describe('UploadsService', () => {
       await expect(service.sign(dto, user)).rejects.toThrow(ForbiddenException);
     }
 
+    // 参赛与报名分开: 活动开始前也允许上传作品附件, 只受截止时间约束
     mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
       id: 'h-1',
       status: 'upcoming',
@@ -337,7 +338,16 @@ describe('UploadsService', () => {
       endDate: new Date(now + 172_800_000),
       submissionDeadline: null,
     });
-    await expect(service.sign(dto, user)).rejects.toThrow('提交尚未开始');
+    mockPrisma.hackathonRegistration.findUnique.mockResolvedValueOnce({
+      status: 'registered',
+      reviewStatus: 'approved',
+    });
+    mockStorage.presignUpload.mockResolvedValueOnce({
+      uploadUrl: 'https://signed/put-early',
+      key: 'hackathons/submissions/attachments/h-1/user-1/early.zip',
+      expiresIn: 600,
+    });
+    await expect(service.sign(dto, user)).resolves.toMatchObject({ scope: 'submission-attachment' });
 
     // Uses endDate when submissionDeadline is null
     mockPrisma.hackathon.findUnique.mockResolvedValueOnce({

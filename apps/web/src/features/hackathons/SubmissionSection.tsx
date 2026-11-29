@@ -22,13 +22,10 @@ const SUBMISSION_STATUS_META: Record<SubmissionStatus, { label: string; classNam
 export function SubmissionSection({
   hackathonId,
   deadline,
-  opensAt,
   embeddedInCanvas = false,
 }: {
   hackathonId: string;
   deadline: string | Date;
-  /** 活动开始时间: 到活动开始才开放作品提交(与后端 ensureSubmissionOpen 一致) */
-  opensAt?: string | Date;
   embeddedInCanvas?: boolean;
 }) {
   const [editor, setEditor] = useState<ParticipantSubmission | 'new' | null>(null);
@@ -52,19 +49,11 @@ export function SubmissionSection({
     invalidateKeys,
   });
   const { showToast } = useToast();
-  const now = Date.now();
-  const notStarted = opensAt != null && now < new Date(opensAt).getTime();
-  const closed = now > new Date(deadline).getTime();
-  const canEdit = !notStarted && !closed;
-  const opensAtLabel =
-    opensAt != null
-      ? new Date(opensAt).toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })
-      : '';
-  const hint = notStarted
-    ? `活动 ${opensAtLabel} 开始后可在此提交参赛作品。`
-    : closed
-      ? '提交已截止，作品现为只读状态。'
-      : '报名通过后即可参赛：这里提交你的作品，可先保存草稿，确认后点击“提交作品”正式参赛，截止前可随时修改。';
+  const closed = Date.now() > new Date(deadline).getTime();
+  const canEdit = !closed;
+  const hint = closed
+    ? '提交已截止，作品现为只读状态。'
+    : '报名通过后即可开始准备作品：这里先保存，确认后点击“提交作品”正式参赛，截止前可随时修改。';
 
   const download = async (submissionId: string, index: number) => {
     try {
