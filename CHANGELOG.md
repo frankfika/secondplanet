@@ -6,7 +6,14 @@
 
 ---
 
-## Unreleased
+## v1.12.0 (2026-11-29)
+
+### Removed — 组队功能下线
+
+- **数据模型**：黑客松组队功能整体下线，移除 `teams` / `team_members` 数据表与黑客松上的 `min_team_size` / `max_team_size` 字段，作品 `submissions.team_id` 一并移除，作品与获奖证书回归个人制（获奖证书发给作品作者本人）。
+- **API 端点**：下线 `GET /hackathons/:id/teams`、`POST /hackathons/:id/teams` 及 `:id/join` / `:id/leave` 相关端点；评审与判奖不再依赖队伍维度。
+- **前端**：删除学员端 `TeamSection`（队伍卡片 / 组队入口），管理端黑客松配置同步移除团队规模（min/max team size）相关字段。
+- **api-go**：同步删除 teams 相关处理器与用例，含生成的 sqlc 查询代码与 `db/migrations/0001_init.sql` / `db/schema.sql` 中的团队表定义。
 
 ### Fixed — 黑客松邀请 / 报名前后台人数口径不一致
 
@@ -41,6 +48,10 @@
 - **CI 超时与门禁**：放宽 `quality` / `production-images` / `api-integration` / `e2e-real-flow` / `go-quality` 的 job 超时（`e2e-real-flow` 原 15 分钟在「下载 Chromium + 30 条迁移 + seed demo + 起 API + 跑整套 Playwright」的负载下必然撞顶，且此前因上游失败一直被 skip）；把 Go 编译门禁从 `needs` 链移入 `quality` job，避免上游变红导致「Go 必须持续编译通过」这条承诺静默失效；修正 `pnpm audit --ignore <GHSA>` 在 pnpm 11 下会**短路整个审计**（恒输出「No new vulnerabilities were ignored」并 exit 0）的问题，忽略项改登记到 `auditConfig.ignoreGhsas`；`go-api` 的每日定时任务（连续 17 次全败、累计烧掉 1022 分钟、占私有仓月额度 51%）降为每周。
 
 ### Release Readiness — 全仓 Code Review、清理、安全加固与文档收敛
+
+> 上线前终审（`review/RELEASE-QA-2026-11-29.md`）：Web 400 / API 771 单测全绿、Go 门禁通过、全量构建成功、docs:check 0 断链。发现并修复 1 项 P1：
+>
+> - **修复 `leaveTeam` 解散队伍缺锁定（P1）**：队长在队伍已有 `submitted` / `under_review` / `winner` 作品时退出即解散队伍，作品 `teamId` 被 SetNull 成孤儿、其余队员被无同意踢出；现复用 `cancelRegistration` 的锁定校验在事务内阻断，并补 4 例单测（`hackathons.service.ts`）。
 
 > **覆盖范围**：7 项 P0 + 14 项 P1 缺陷修复、30 条 MySQL 8.0 真库验证迁移、前端 4,301 行死代码清理与 WCAG AA / Playwright E2E 收敛、黑客松提交闭环加固，以及 20 篇产品/用户旅程文档与 `pnpm docs:check` CI 门禁上线。详见 [合并报告](./review/CODE-REVIEW-REPORT-2026-11-28.md)。
 

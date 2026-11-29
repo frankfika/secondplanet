@@ -4,7 +4,6 @@ import { ForbiddenException } from '@nestjs/common';
 import { HackathonsController } from './hackathons.controller';
 import { HackathonsService } from './hackathons.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { OptionalJwtAuthGuard } from '../../common/guards/optional-jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { ROLES_KEY } from '../../common/decorators/roles.decorator';
 import { SubmissionStatus, UserRole } from '@prisma/client';
@@ -219,57 +218,3 @@ describe('HackathonsController — 限流器 (P2-01)', () => {
 });
 
 // ==========================================================================
-// P2-03: 队伍列表按请求者身份收窄
-// ==========================================================================
-describe('HackathonsController — 队伍列表 (P2-03)', () => {
-  const service = {
-    getTeams: jest.fn(),
-  } as unknown as HackathonsService;
-
-  let controller: HackathonsController;
-
-  beforeEach(async () => {
-    jest.clearAllMocks();
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [HackathonsController],
-      providers: [
-        { provide: HackathonsService, useValue: service },
-        { provide: Reflector, useValue: new Reflector() },
-      ],
-    }).compile();
-    controller = module.get<HackathonsController>(HackathonsController);
-  });
-
-  it('匿名访问时把 undefined 身份传给 service(触发最小字段分支)', async () => {
-    (service.getTeams as jest.Mock).mockResolvedValue([
-      {
-        id: 't1',
-        hackathonId: 'h1',
-        name: '队伍 A',
-        slogan: null,
-        createdAt: new Date('2026-01-01T00:00:00.000Z'),
-        memberCount: 3,
-        captainId: null,
-        members: [],
-      },
-    ]);
-
-    await expect(controller.getTeams('h1', undefined)).resolves.toHaveLength(1);
-    expect(service.getTeams).toHaveBeenCalledWith('h1', undefined);
-  });
-
-  it('已登录访问时把 userId 传给 service(返回成员明细)', async () => {
-    (service.getTeams as jest.Mock).mockResolvedValue([
-      { id: 't1', name: '队伍 A', memberCount: 1, captainId: 'u1', members: [{ id: 'tm-1' }] },
-    ]);
-
-    await controller.getTeams('h1', { user: { userId: 'u1' } });
-    expect(service.getTeams).toHaveBeenCalledWith('h1', 'u1');
-  });
-
-  it('队伍列表仍然公开可达(挂的是 OptionalJwtAuthGuard, 不是 JwtAuthGuard)', () => {
-    const guards = Reflect.getMetadata('__guards__', HackathonsController.prototype.getTeams);
-    expect(guards).toContain(OptionalJwtAuthGuard);
-    expect(guards).not.toContain(JwtAuthGuard);
-  });
-});

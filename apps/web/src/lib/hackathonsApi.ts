@@ -4,12 +4,10 @@ import type {
   HackathonListItem,
   HackathonWithDetails,
   HackathonRegistration,
-  Team,
   Submission,
   Announcement,
   CreateHackathonRequest,
   UpdateHackathonRequest,
-  CreateTeamRequest,
   CreateSubmissionRequest,
   UpdateSubmissionRequest,
   CreateAnnouncementRequest,
@@ -212,26 +210,6 @@ export const hackathonsApi = {
 
   createAnnouncement: async (id: string, payload: CreateAnnouncementRequest): Promise<Announcement> => {
     const { data } = await api.post(`${PREFIX}/${id}/announcements`, payload);
-    return data;
-  },
-
-  getTeams: async (id: string): Promise<Team[]> => {
-    const { data } = await api.get(`${PREFIX}/${id}/teams`);
-    return data;
-  },
-
-  createTeam: async (id: string, payload: CreateTeamRequest): Promise<Team> => {
-    const { data } = await api.post(`${PREFIX}/${id}/teams`, payload);
-    return data;
-  },
-
-  joinTeam: async (id: string, teamId: string): Promise<{ message: string }> => {
-    const { data } = await api.post(`${PREFIX}/${id}/teams/${teamId}/join`);
-    return data;
-  },
-
-  leaveTeam: async (id: string, teamId: string): Promise<{ message: string }> => {
-    const { data } = await api.post(`${PREFIX}/${id}/teams/${teamId}/leave`);
     return data;
   },
 

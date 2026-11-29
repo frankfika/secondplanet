@@ -21,9 +21,8 @@ import {
 } from '../components/AdminForm';
 import type { Submission, SubmissionStatus } from '@secondplanet/shared-types';
 
-/** 后端 getAllSubmissions 会带上 team / user / scoredBy, shared-types 的 Submission 只声明了 scoredBy */
+/** 后端 getAllSubmissions 会带上 user / scoredBy, shared-types 的 Submission 只声明了 scoredBy */
 type AdminSubmission = Submission & {
-  team?: { id: string; name: string } | null;
   user?: { id: string; name: string; avatarUrl?: string | null } | null;
 };
 
@@ -105,7 +104,7 @@ export function SubmissionsPanel({ hackathonId }: { hackathonId: string }) {
               <div className="col-span-4 min-w-0">
                 <div className="font-semibold text-neutral-900 truncate">{submission.title}</div>
                 <div className="text-xs text-neutral-500 truncate">
-                  {submission.team?.name ?? submission.user?.name ?? '个人作品'}
+                  {submission.user?.name ?? '个人作品'}
                 </div>
               </div>
               <div className="col-span-2">

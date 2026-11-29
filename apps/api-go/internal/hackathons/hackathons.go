@@ -1,7 +1,8 @@
 // Package hackathons — repo + service for the hackathons module. Mirrors
 // apps/api/src/modules/hackathons/.
 //
-// Phase 2 T19. 10 endpoints (this scope):
+// Phase 2 T19. 10 endpoints (this scope).
+// NOTE: teams were removed — submissions are personal (user-owned).
 //
 //	GET    /hackathons                       public list (status + search filter)
 //	GET    /hackathons/:id                   public detail
@@ -14,9 +15,8 @@
 //	GET    /hackathons/:id/announcements     public list
 //	POST   /hackathons/:id/announcements     admin create
 //
-// Deferred to T19.1: teams / submissions / judges / sponsors endpoints
-// (~20 routes). The schema tables are in place; we just don't surface
-// HTTP endpoints yet.
+// T19.1 added the submissions / judges / sponsors endpoints (teams removed;
+// submissions are personal).
 //
 // Schema notes (see db/migrations/0001_init.sql):
 //   - hackathons has NO deleted_at column. Soft-delete is encoded as
@@ -97,8 +97,6 @@ type HackathonDTO struct {
 	EndDate                time.Time  `json:"endDate"`
 	RegisterDeadline       *time.Time `json:"registerDeadline,omitempty"`
 	SubmissionDeadline     *time.Time `json:"submissionDeadline,omitempty"`
-	MaxTeamSize            int32      `json:"maxTeamSize"`
-	MinTeamSize            int32      `json:"minTeamSize"`
 	Location               *string    `json:"location,omitempty"`
 	Rules                  *string    `json:"rules,omitempty"`
 	SubmissionRequirements *string    `json:"submissionRequirements,omitempty"`
@@ -124,7 +122,6 @@ type OrganizerDTO struct {
 
 type HackathonCountDTO struct {
 	Registrations int64 `json:"registrations"`
-	Teams         int64 `json:"teams"`
 	Submissions   int64 `json:"submissions"`
 }
 
@@ -199,7 +196,7 @@ func (r *Repo) CountRegistrations(ctx context.Context, hackathonID string) (int6
 }
 
 // CreateHackathonInput is the admin create payload. The service fills in
-// defaults (status, team sizes, id, timestamps).
+// defaults (status, id, timestamps).
 type CreateHackathonInput struct {
 	Title                  string
 	Description            string
@@ -209,8 +206,6 @@ type CreateHackathonInput struct {
 	EndDate                time.Time
 	RegisterDeadline       sql.NullTime
 	SubmissionDeadline     sql.NullTime
-	MaxTeamSize            int32
-	MinTeamSize            int32
 	Location               sql.NullString
 	Rules                  sql.NullString
 	SubmissionRequirements sql.NullString
@@ -234,8 +229,6 @@ func (r *Repo) Create(ctx context.Context, in CreateHackathonInput) (string, err
 		EndDate:                in.EndDate,
 		RegisterDeadline:       in.RegisterDeadline,
 		SubmissionDeadline:     in.SubmissionDeadline,
-		MaxTeamSize:            in.MaxTeamSize,
-		MinTeamSize:            in.MinTeamSize,
 		Location:               in.Location,
 		Rules:                  in.Rules,
 		SubmissionRequirements: in.SubmissionRequirements,
@@ -263,8 +256,6 @@ type UpdateHackathonInput struct {
 	EndDate                time.Time
 	RegisterDeadline       sql.NullTime
 	SubmissionDeadline     sql.NullTime
-	MaxTeamSize            int32
-	MinTeamSize            int32
 	Location               sql.NullString
 	Rules                  sql.NullString
 	SubmissionRequirements sql.NullString
@@ -285,8 +276,6 @@ func (r *Repo) Update(ctx context.Context, id string, in UpdateHackathonInput) e
 		EndDate:                in.EndDate,
 		RegisterDeadline:       in.RegisterDeadline,
 		SubmissionDeadline:     in.SubmissionDeadline,
-		MaxTeamSize:            in.MaxTeamSize,
-		MinTeamSize:            in.MinTeamSize,
 		BannerUrl:              in.BannerURL,
 		Location:               in.Location,
 		Rules:                  in.Rules,
@@ -476,7 +465,6 @@ func (s *Service) List(ctx context.Context, p ListParams) ([]HackathonDTO, error
 			organizerName:        row.OrganizerName,
 			organizerAvatarURL:   row.OrganizerAvatarUrl,
 			registrationCount:    row.RegistrationCount,
-			teamCount:            row.TeamCount,
 			submissionCount:      row.SubmissionCount,
 			myRegistrationID:     row.MyRegistrationID,
 			myRegistrationUserID: row.MyRegistrationUserID,
@@ -515,7 +503,6 @@ func (s *Service) GetForUser(ctx context.Context, id, userID string, includeCoun
 		organizerName:        row.OrganizerName,
 		organizerAvatarURL:   row.OrganizerAvatarUrl,
 		registrationCount:    row.RegistrationCount,
-		teamCount:            row.TeamCount,
 		submissionCount:      row.SubmissionCount,
 		myRegistrationID:     row.MyRegistrationID,
 		myRegistrationUserID: row.MyRegistrationUserID,
@@ -549,8 +536,6 @@ type CreateInput struct {
 	EndDate                time.Time
 	RegisterDeadline       *time.Time
 	SubmissionDeadline     *time.Time
-	MaxTeamSize            int32
-	MinTeamSize            int32
 	Location               string
 	Rules                  string
 	SubmissionRequirements string
@@ -580,21 +565,6 @@ func (s *Service) Create(ctx context.Context, in CreateInput, organizerID string
 	if _, ok := validStatuses[in.Status]; !ok {
 		return HackathonDTO{}, errs.BadRequest("status must be one of upcoming|active|judging|finished|cancelled")
 	}
-	if in.MinTeamSize == 0 {
-		in.MinTeamSize = 1
-	}
-	if in.MaxTeamSize == 0 {
-		in.MaxTeamSize = 5
-	}
-	if in.MinTeamSize < 1 {
-		return HackathonDTO{}, errs.BadRequest("minTeamSize must be at least 1")
-	}
-	if in.MaxTeamSize < 1 || in.MaxTeamSize > 20 {
-		return HackathonDTO{}, errs.BadRequest("maxTeamSize must be between 1 and 20")
-	}
-	if in.MinTeamSize > in.MaxTeamSize {
-		return HackathonDTO{}, errs.BadRequest("minTeamSize must be <= maxTeamSize")
-	}
 	if err := validateOptionalHTTPURL("bannerUrl", in.BannerURL); err != nil {
 		return HackathonDTO{}, err
 	}
@@ -614,8 +584,6 @@ func (s *Service) Create(ctx context.Context, in CreateInput, organizerID string
 		EndDate:                in.EndDate,
 		RegisterDeadline:       nullableTime(in.RegisterDeadline),
 		SubmissionDeadline:     nullableTime(in.SubmissionDeadline),
-		MaxTeamSize:            in.MaxTeamSize,
-		MinTeamSize:            in.MinTeamSize,
 		Location:               nullableString(in.Location),
 		Rules:                  nullableString(in.Rules),
 		SubmissionRequirements: nullableString(in.SubmissionRequirements),
@@ -636,7 +604,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput, organizerID string
 }
 
 // Update applies a partial update. Reads the row first to fill in
-// missing fields (UpdateHackathon in sqlc requires all 19 columns).
+// missing fields (UpdateHackathon in sqlc requires all columns).
 func (s *Service) Update(ctx context.Context, id string, in CreateInput) (HackathonDTO, error) {
 	before, err := s.repo.GetByID(ctx, id)
 	if err != nil {
@@ -665,21 +633,6 @@ func (s *Service) Update(ctx context.Context, id string, in CreateInput) (Hackat
 	}
 	if _, ok := validStatuses[in.Status]; !ok {
 		return HackathonDTO{}, errs.BadRequest("status must be one of upcoming|active|judging|finished|cancelled")
-	}
-	if in.MinTeamSize == 0 {
-		in.MinTeamSize = before.MinTeamSize
-	}
-	if in.MaxTeamSize == 0 {
-		in.MaxTeamSize = before.MaxTeamSize
-	}
-	if in.MinTeamSize < 1 {
-		return HackathonDTO{}, errs.BadRequest("minTeamSize must be at least 1")
-	}
-	if in.MaxTeamSize < 1 || in.MaxTeamSize > 20 {
-		return HackathonDTO{}, errs.BadRequest("maxTeamSize must be between 1 and 20")
-	}
-	if in.MinTeamSize > in.MaxTeamSize {
-		return HackathonDTO{}, errs.BadRequest("minTeamSize must be <= maxTeamSize")
 	}
 	status := in.Status
 	startDate := in.StartDate
@@ -710,8 +663,6 @@ func (s *Service) Update(ctx context.Context, id string, in CreateInput) (Hackat
 		EndDate:                endDate,
 		RegisterDeadline:       regDeadline,
 		SubmissionDeadline:     subDeadline,
-		MaxTeamSize:            in.MaxTeamSize,
-		MinTeamSize:            in.MinTeamSize,
 		Location:               location,
 		Rules:                  rules,
 		SubmissionRequirements: subReqs,
@@ -818,6 +769,23 @@ func (s *Service) Register(ctx context.Context, userID, hackathonID string) (Reg
 		return RegistrationDTO{}, errs.Internal("reload registration", err)
 	}
 	return toRegistrationDTO(row.ID, hackathonID, userID, row.Status, row.RegisteredAt, row.CheckedInAt), nil
+}
+
+// ensureRegistered checks that the user has an active registration for
+// the hackathon. Used by the submissions service (personal submissions
+// require an active registration).
+func (s *Service) ensureRegistered(ctx context.Context, userID, hackathonID string) error {
+	reg, err := s.repo.GetRegistration(ctx, hackathonID, userID)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return errs.Forbidden("请先报名该黑客松")
+		}
+		return errs.Internal("check registration", err)
+	}
+	if reg.Status != db.HackathonRegistrationsStatusRegistered {
+		return errs.Forbidden("请先报名该黑客松")
+	}
+	return nil
 }
 
 // CancelRegistration marks the user's registration as cancelled. Returns
@@ -949,8 +917,6 @@ func toHackathonDTO(h db.Hackathon, status db.HackathonsStatus) HackathonDTO {
 		EndDate:                h.EndDate.UTC(),
 		RegisterDeadline:       nullableTimePtr(h.RegisterDeadline),
 		SubmissionDeadline:     nullableTimePtr(h.SubmissionDeadline),
-		MaxTeamSize:            h.MaxTeamSize,
-		MinTeamSize:            h.MinTeamSize,
 		Location:               nullableStringPtr(h.Location),
 		Rules:                  nullableStringPtr(h.Rules),
 		SubmissionRequirements: nullableStringPtr(h.SubmissionRequirements),
@@ -968,7 +934,6 @@ type responseRelations struct {
 	organizerName        sql.NullString
 	organizerAvatarURL   sql.NullString
 	registrationCount    int64
-	teamCount            int64
 	submissionCount      int64
 	myRegistrationID     sql.NullString
 	myRegistrationUserID sql.NullString
@@ -982,8 +947,8 @@ func hackathonFromListRow(row db.ListHackathonResponseRowsRow) db.Hackathon {
 		ID: row.ID, Title: row.Title, Description: row.Description, BannerUrl: row.BannerUrl,
 		Status: row.Status, StartDate: row.StartDate, EndDate: row.EndDate,
 		RegisterDeadline: row.RegisterDeadline, SubmissionDeadline: row.SubmissionDeadline,
-		MaxTeamSize: row.MaxTeamSize, MinTeamSize: row.MinTeamSize, Location: row.Location,
-		Rules: row.Rules, SubmissionRequirements: row.SubmissionRequirements, Prizes: row.Prizes,
+		Location: row.Location,
+		Rules:    row.Rules, SubmissionRequirements: row.SubmissionRequirements, Prizes: row.Prizes,
 		RegistrationUrl: row.RegistrationUrl, RegistrationLabel: row.RegistrationLabel,
 		OrganizerID: row.OrganizerID, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 	}
@@ -994,8 +959,8 @@ func hackathonFromGetRow(row db.GetHackathonResponseRowRow) db.Hackathon {
 		ID: row.ID, Title: row.Title, Description: row.Description, BannerUrl: row.BannerUrl,
 		Status: row.Status, StartDate: row.StartDate, EndDate: row.EndDate,
 		RegisterDeadline: row.RegisterDeadline, SubmissionDeadline: row.SubmissionDeadline,
-		MaxTeamSize: row.MaxTeamSize, MinTeamSize: row.MinTeamSize, Location: row.Location,
-		Rules: row.Rules, SubmissionRequirements: row.SubmissionRequirements, Prizes: row.Prizes,
+		Location: row.Location,
+		Rules:    row.Rules, SubmissionRequirements: row.SubmissionRequirements, Prizes: row.Prizes,
 		RegistrationUrl: row.RegistrationUrl, RegistrationLabel: row.RegistrationLabel,
 		OrganizerID: row.OrganizerID, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 	}
@@ -1006,7 +971,6 @@ func decorateHackathonDTO(dto *HackathonDTO, rel responseRelations) {
 	dto.RegistrationCount = &registrationCount
 	dto.Count = &HackathonCountDTO{
 		Registrations: rel.registrationCount,
-		Teams:         rel.teamCount,
 		Submissions:   rel.submissionCount,
 	}
 	if rel.organizerID.Valid && rel.organizerName.Valid {

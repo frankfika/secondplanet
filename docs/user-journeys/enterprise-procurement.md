@@ -74,7 +74,7 @@
 | 断点 | 类型 | 证据(file:line) | 当前表现 |
 | --- | --- | --- | --- |
 | 没有企业角色模型 | 模型缺失 | `prisma/schema.prisma:117-121` | `UserRole` 只有 admin / student / instructor；企业采购方在系统里没有任何身份，只能是「还没注册的访客」或「被逐个开通的学员」 |
-| 没有企业组织模型 | 模型缺失 | `prisma/schema.prisma:369-414`、`:955` | 没有 Organization / Company / Tenant 表；schema 里唯一的 `Team` 是黑客松队伍，与企业无关 |
+| 没有企业组织模型 | 模型缺失 | `prisma/schema.prisma:369-414`、`:955` | 没有 Organization / Company / Tenant / Team 等企业组织表；黑客松已回归个人制，无队伍维度 |
 | 咨询记录不关联平台账号 | 数据断链 | `apps/api/src/modules/enterprise/enterprise.dto.ts:5-34`、`apps/web/src/features/enterprise/EnterprisePage.tsx:76-87` | 已登录用户虽然被预填姓名邮箱，但 DTO 无 `userId`；顾问拿到线索后无法直接定位到账号，只能靠邮箱人工比对 |
 | 开通只能逐个账号手改 | 操作缺失 | `apps/web/src/features/admin/AdminUsersPage.tsx:186-215` | 20 人的企业要在用户后台输 20 次课程/学位 ID，没有按公司批量授权、没有成员批量导入 |
 | 咨询状态与履约状态脱节 | 流程断链 | `apps/api/src/modules/enterprise/enterprise.dto.ts:36-38` | 状态只有 pending/contacted/qualified/closed/archived，没有「已开通」；顾问改完状态与谁拿到课之间没有任何记录 |

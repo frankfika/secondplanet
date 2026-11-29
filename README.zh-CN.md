@@ -25,7 +25,7 @@
 | Lint、TypeScript、Design Tokens 与生产构建 | **通过**（0 ESLint 错误/警告、0 `tsc` 错误、0 token 残留） |
 | 文档链接体检（`pnpm docs:check`） | **151 篇 Markdown / 0 失效链接** |
 | API modules | **37 个域目录**（见 §4 完整映射） |
-| Prisma schema | **72 models** / **149** 索引与唯一约束（`@@index` 127 + `@@unique` 22）/ **30** MySQL 真库验证迁移 |
+| Prisma schema | **70 models** / **145** 索引与唯一约束（`@@index` 124 + `@@unique` 21）/ **30** MySQL 真库验证迁移 |
 | Go API | **已冻结**：迁移停在 Phase 3，从未接生产流量；但 `go build ./...` 仍在生产发布门禁链上，删除该目录会直接阻断镜像发布 |
 
 > 门禁数字由 CI 自动核对，当前值见最新一次 CI 运行。
@@ -75,7 +75,7 @@
 - 跨刷新与登录态恢复上次课时与阅读位置
 - 浏览已发布课程、学位、讲师与黑客松(站内报名或外部链接,按活动配置)
 - 用管理员配置的自定义表单报名黑客松(文本 / 多行 / 下拉 / 多选 / 数字 / URL / 私有文件上传),页内跟踪审核状态(待审 / 通过 / 候补 / 拒绝)
-- 通过后组队,截止前提交作品与私有附件,跟踪作品评审状态与分数
+- 通过后截止前提交作品与私有附件,跟踪作品评审状态与分数
 - 免费 / 付费 / 公益三类课程都可见,不静默隐藏某一类
 - 报名免费内容并跟踪课时完成
 - 完成全部课时后拿课程证书;完成学位下全部课程后拿学位证书
@@ -128,7 +128,7 @@ flowchart LR
   end
 
   subgraph DATA["数据 & 基础设施"]
-    MYSQL[("MySQL 8.0<br/>72 models")]
+    MYSQL[("MySQL 8.0<br/>70 models")]
     REDIS[("Redis 7<br/>throttler store")]
     S3[("MinIO / S3<br/>对象存储")]
   end
@@ -204,7 +204,7 @@ secondplanet/                              pnpm monorepo（仓库根目录）
 │                                         （dist/ 是入库的构建产物，CJS 消费方直接加载）
 │
 ├── prisma/
-│   ├── schema.prisma                       72 models / 149 索引与唯一约束
+│   ├── schema.prisma                       70 models / 145 索引与唯一约束
 │   └── migrations/                         30 已提交迁移
 │
 ├── deploy/                                 生产部署工具集
@@ -338,9 +338,6 @@ erDiagram
   NanoDegree ||--o{ Order : "1:N (type=degree)"
 
   Hackathon ||--o{ HackathonRegistration : "1:N"
-  Hackathon ||--o{ Team : "1:N"
-  Team ||--o{ TeamMember : "1:N"
-  Team ||--o{ Submission : "1:N"
   Hackathon ||--o{ Judge : "1:N"
   Hackathon ||--o{ Sponsor : "1:N"
 
@@ -353,7 +350,7 @@ erDiagram
   Notification }o--|| User : "recipient"
 ```
 
-设计要点：72 个 model、149 个索引与唯一约束、软删（`deletedAt`）统一策略、order/pay 走 `updateMany + status guard` 防并发、`AuditLog` 记录所有管理操作。报名授权不再靠 `Enrollment.source` 单字段，而是走 `EnrollmentGrant` 账本表（唯一键 `eg_user_target_source_ref_key`），同一目标可并存 order / degree / direct 多条来源授权。
+设计要点：70 个 model、145 个索引与唯一约束、软删（`deletedAt`）统一策略、order/pay 走 `updateMany + status guard` 防并发、`AuditLog` 记录所有管理操作。报名授权不再靠 `Enrollment.source` 单字段，而是走 `EnrollmentGrant` 账本表（唯一键 `eg_user_target_source_ref_key`），同一目标可并存 order / degree / direct 多条来源授权。
 
 ---
 
@@ -635,6 +632,24 @@ flowchart TB
 
 完整 SOP + 回滚 + 备份:见 [`deploy/README.md`](./deploy/README.md)
 
+**测试环境与演示账号**：线上站点同时作为测试环境（演示数据由 `pnpm db:seed:demo` 灌入）。
+
+| 链接 | 用途 |
+|------|------|
+| `https://www.secondplanet.cc` | 站点首页 |
+| `https://www.secondplanet.cc/hackathons` | 黑客松列表（本次上线重点功能） |
+| `https://www.secondplanet.cc/admin` | 管理后台（需管理员账号） |
+| `https://www.secondplanet.cc/api/docs` | API 文档（Swagger UI） |
+| `https://www.secondplanet.cc/healthz` | 存活探针，预期返回 `ok` |
+
+演示账号（重跑 `pnpm db:seed:demo` 即重置）：
+
+| 账号 | 密码 | 角色 |
+|------|------|------|
+| `admin@opencsg.com` | `admin123` | 管理员 |
+| `admin@secondplanet.local` | `admin123` | 管理员（别名） |
+| `student@test.com` | `123456` | 学员 |
+
 **支付上线前置条件**(未完成前不要开启):
 1. 接入真实支付网关 SDK
 2. 服务端校验 webhook 签名 / 金额 / 币种 / 订单号 / 幂等键
@@ -692,7 +707,7 @@ pnpm deploy:validate   # 生产 env 校验
 | [AI 自建课程前端规格](./docs/AI_SELF_COURSE_FRONTEND_SPEC.md) | Web | 路由、组件、状态、响应式与无障碍规范 |
 | [AI 自建课程测试策略](./docs/AI_SELF_COURSE_TEST_STRATEGY.md) | QA / 发布 | 权限矩阵、故障注入、CI 与证据规范 |
 | [AI 上线 Runbook](./deploy/AI_GO_LIVE.md) | 运维 / 平台 | AI 自建课程生产激活闸门、Preflight 与 Kill Switch |
-| [Prisma Schema](./prisma/schema.prisma) | 开发 | 72 model + 149 索引与唯一约束 + 30 迁移完整定义 |
+| [Prisma Schema](./prisma/schema.prisma) | 开发 | 70 model + 145 索引与唯一约束 + 30 迁移完整定义 |
 | [v1.10 测试指南](./docs/TEST-GUIDE-v1.10.zh-CN.md) | QA | v1.10 版本的测试范围与用例约定 |
 | [产品功能书（中文）](./docs/FEATURES.zh-CN.md) | 产品/研发/QA/销售 | 完整功能清单：功能名 / 角色 / 用途 / 功能点 / 业务规则 / 入口，按 19 个产品域组织 |
 | [Product Feature Catalog（English）](./docs/FEATURES.md) | product/eng/QA/sales | The same feature catalog, organized by 19 product domains |

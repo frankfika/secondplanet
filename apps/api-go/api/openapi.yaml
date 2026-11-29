@@ -1720,93 +1720,6 @@ paths:
       summary: 发布公告（管理员）
       tags:
       - hackathons
-  /api/v1/hackathons/{id}/teams:
-    get:
-      operationId: HackathonsController_getTeams_v1
-      parameters:
-      - name: id
-        required: true
-        in: path
-        description: 黑客松ID
-        schema:
-          type: string
-      responses:
-        '200':
-          description: ''
-      summary: 获取队伍列表
-      tags:
-      - hackathons
-    post:
-      operationId: HackathonsController_createTeam_v1
-      parameters:
-      - name: id
-        required: true
-        in: path
-        description: 黑客松ID
-        schema:
-          type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateTeamDto'
-      responses:
-        '201':
-          description: ''
-      security:
-      - bearer: []
-      summary: 创建队伍
-      tags:
-      - hackathons
-  /api/v1/hackathons/{id}/teams/{teamId}/join:
-    post:
-      operationId: HackathonsController_joinTeam_v1
-      parameters:
-      - name: id
-        required: true
-        in: path
-        description: 黑客松ID
-        schema:
-          type: string
-      - name: teamId
-        required: true
-        in: path
-        description: 队伍ID
-        schema:
-          type: string
-      responses:
-        '201':
-          description: ''
-      security:
-      - bearer: []
-      summary: 加入队伍
-      tags:
-      - hackathons
-  /api/v1/hackathons/{id}/teams/{teamId}/leave:
-    post:
-      operationId: HackathonsController_leaveTeam_v1
-      parameters:
-      - name: id
-        required: true
-        in: path
-        description: 黑客松ID
-        schema:
-          type: string
-      - name: teamId
-        required: true
-        in: path
-        description: 队伍ID
-        schema:
-          type: string
-      responses:
-        '201':
-          description: ''
-      security:
-      - bearer: []
-      summary: 退出队伍
-      tags:
-      - hackathons
   /api/v1/hackathons/{id}/submissions:
     get:
       operationId: HackathonsController_getMySubmissions_v1
@@ -5418,14 +5331,6 @@ components:
         registerDeadline:
           type: string
           description: 报名截止时间 ISO 字符串
-        minTeamSize:
-          type: number
-          description: 最小团队人数
-          default: 1
-        maxTeamSize:
-          type: number
-          description: 最大团队人数
-          default: 5
         location:
           type: string
           description: 地点
@@ -5482,14 +5387,6 @@ components:
         registerDeadline:
           type: string
           description: 报名截止时间 ISO 字符串
-        minTeamSize:
-          type: number
-          description: 最小团队人数
-          default: 1
-        maxTeamSize:
-          type: number
-          description: 最大团队人数
-          default: 5
         location:
           type: string
           description: 地点
@@ -5529,17 +5426,6 @@ components:
       required:
       - title
       - content
-    CreateTeamDto:
-      type: object
-      properties:
-        name:
-          type: string
-          description: 队伍名称
-        slogan:
-          type: string
-          description: 队伍口号
-      required:
-      - name
     CreateSubmissionDto:
       type: object
       properties:
@@ -5558,9 +5444,6 @@ components:
         videoUrl:
           type: string
           description: 视频链接
-        teamId:
-          type: string
-          description: 所属队伍 ID，为空则个人参赛
         status:
           type: string
           enum:

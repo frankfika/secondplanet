@@ -22,7 +22,7 @@
 | 学生 | AI 自建课程 | [`student-ai-self-course.md`](./student-ai-self-course.md) | 生产默认关闭 |
 | 参赛者 | 黑客松参赛 | [`hackathon-participant.md`](./hackathon-participant.md) | 无公开获奖榜单 |
 | 讲师 | 内容发布 | [`instructor-publishing.md`](./instructor-publishing.md) | 讲师角色没有自助台面 |
-| 管理员 | 黑客松运营 | [`admin-hackathon-operations.md`](./admin-hackathon-operations.md) | 非 admin 评委无独立工作台、无结果公布与公告/队伍面板 |
+| 管理员 | 黑客松运营 | [`admin-hackathon-operations.md`](./admin-hackathon-operations.md) | 非 admin 评委无独立工作台、无结果公布与公告面板 |
 | 管理员 | 内容与白标 | [`admin-content-and-cms.md`](./admin-content-and-cms.md) | 白标只到文案层、生效有 5 分钟缓存延迟 |
 | 企业 | 采购咨询 | [`enterprise-procurement.md`](./enterprise-procurement.md) | 没有企业角色模型 |
 

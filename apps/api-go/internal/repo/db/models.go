@@ -1782,57 +1782,6 @@ func (e SubmissionsStatus) Valid() bool {
 	return false
 }
 
-type TeamMembersRole string
-
-const (
-	TeamMembersRoleCaptain TeamMembersRole = "captain"
-	TeamMembersRoleMember  TeamMembersRole = "member"
-)
-
-func (e *TeamMembersRole) Scan(src interface{}) error {
-	switch s := src.(type) {
-	case []byte:
-		*e = TeamMembersRole(s)
-	case string:
-		*e = TeamMembersRole(s)
-	default:
-		return fmt.Errorf("unsupported scan type for TeamMembersRole: %T", src)
-	}
-	return nil
-}
-
-type NullTeamMembersRole struct {
-	TeamMembersRole TeamMembersRole `json:"team_members_role"`
-	Valid           bool            `json:"valid"` // Valid is true if TeamMembersRole is not NULL
-}
-
-// Scan implements the Scanner interface.
-func (ns *NullTeamMembersRole) Scan(value interface{}) error {
-	if value == nil {
-		ns.TeamMembersRole, ns.Valid = "", false
-		return nil
-	}
-	ns.Valid = true
-	return ns.TeamMembersRole.Scan(value)
-}
-
-// Value implements the driver Valuer interface.
-func (ns NullTeamMembersRole) Value() (driver.Value, error) {
-	if !ns.Valid {
-		return nil, nil
-	}
-	return string(ns.TeamMembersRole), nil
-}
-
-func (e TeamMembersRole) Valid() bool {
-	switch e {
-	case TeamMembersRoleCaptain,
-		TeamMembersRoleMember:
-		return true
-	}
-	return false
-}
-
 type UrlImportsPlatform string
 
 const (
@@ -2236,8 +2185,6 @@ type Hackathon struct {
 	EndDate                time.Time        `json:"end_date"`
 	RegisterDeadline       sql.NullTime     `json:"register_deadline"`
 	SubmissionDeadline     sql.NullTime     `json:"submission_deadline"`
-	MaxTeamSize            int32            `json:"max_team_size"`
-	MinTeamSize            int32            `json:"min_team_size"`
 	Location               sql.NullString   `json:"location"`
 	Rules                  sql.NullString   `json:"rules"`
 	SubmissionRequirements sql.NullString   `json:"submission_requirements"`
@@ -2568,7 +2515,6 @@ type Sponsor struct {
 type Submission struct {
 	ID          string            `json:"id"`
 	HackathonID string            `json:"hackathon_id"`
-	TeamID      sql.NullString    `json:"team_id"`
 	UserID      sql.NullString    `json:"user_id"`
 	Title       string            `json:"title"`
 	Description string            `json:"description"`
@@ -2582,22 +2528,6 @@ type Submission struct {
 	CreatedAt   time.Time         `json:"created_at"`
 	UpdatedAt   time.Time         `json:"updated_at"`
 	DeletedAt   sql.NullTime      `json:"deleted_at"`
-}
-
-type Team struct {
-	ID          string         `json:"id"`
-	HackathonID string         `json:"hackathon_id"`
-	Name        string         `json:"name"`
-	Slogan      sql.NullString `json:"slogan"`
-	CaptainID   string         `json:"captain_id"`
-	CreatedAt   time.Time      `json:"created_at"`
-}
-
-type TeamMember struct {
-	ID     string          `json:"id"`
-	TeamID string          `json:"team_id"`
-	UserID string          `json:"user_id"`
-	Role   TeamMembersRole `json:"role"`
 }
 
 type Testimonial struct {

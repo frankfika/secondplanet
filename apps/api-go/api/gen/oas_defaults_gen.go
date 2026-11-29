@@ -23,18 +23,6 @@ func (s *CreateExpertiseDto) setDefaults() {
 }
 
 // setDefaults set default value of fields.
-func (s *CreateHackathonDto) setDefaults() {
-	{
-		val := float64(1)
-		s.MinTeamSize.SetTo(val)
-	}
-	{
-		val := float64(5)
-		s.MaxTeamSize.SetTo(val)
-	}
-}
-
-// setDefaults set default value of fields.
 func (s *CreateInstructorDto) setDefaults() {
 	{
 		val := float64(0)
@@ -107,18 +95,6 @@ func (s *UpdateExpertiseDto) setDefaults() {
 	{
 		val := float64(0)
 		s.OrderIndex.SetTo(val)
-	}
-}
-
-// setDefaults set default value of fields.
-func (s *UpdateHackathonDto) setDefaults() {
-	{
-		val := float64(1)
-		s.MinTeamSize.SetTo(val)
-	}
-	{
-		val := float64(5)
-		s.MaxTeamSize.SetTo(val)
 	}
 }
 

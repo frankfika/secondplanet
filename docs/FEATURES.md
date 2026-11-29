@@ -125,7 +125,7 @@
 | --- | --- | --- | --- | --- |
 | **Event browsing** | visitor | 2 tabs: open (`upcoming` + `active`) / past (`judging` + `finished`, folded to finished) | state machine `upcoming→active→judging→finished` / `cancelled` | `/hackathons` |
 | **Custom registration & review** | student / admin | internal registration with admin-configured custom form (`text`, `textarea`, `select`, `multiselect`, `number`, `url`, private `file`), plus invitations & invite point rewards | review statuses `pending` / `approved` / `waitlisted` / `rejected`; cancelling resets registrations to `pending` | `/hackathons/:id` · `/admin/hackathons` |
-| **Teams & submissions** | student | after approval, create/join/leave teams and submit projects (title, description, demo/repo/video URLs, up to 10 private attachments) | locked after deadline; team size constrained by `minTeamSize`–`maxTeamSize` | `/hackathons/:id` |
+| **Individual submissions** | student | after approval, submit individual projects (title, description, demo/repo/video URLs, up to 10 private attachments) | locked after deadline | `/hackathons/:id` |
 | **Judging & results** | admin | admin 7-tab workspace includes `judges` (`GET/POST/PATCH/DELETE /api/v1/hackathons/:id/judges`) and `submissions` (`POST .../judge`); **no public results-publication / leaderboard UI yet** | judging a submission as `winner` auto-issues a "Hackathon Certificate" (idempotent per user + hackathon); winners see issued certificates in `/dashboard/certificates` | `/admin/hackathons` · `POST /api/v1/hackathons/:id/submissions/:submissionId/judge` |
 | **Announcements / sponsors** | admin | committee announcements & sponsor tiers | — | `/api/v1/hackathons` · `/admin/hackathons` |
 
@@ -316,7 +316,7 @@ All **12** admin console pages (`AdminLayout.tsx` & `router.tsx`; legacy `/admin
 | Assessments & certificates | `Certificate` (course/degree/hackathon subtype) |
 | Interaction | `Note` / `Review` / `ReviewHelpful` |
 | Degrees & instructors | `NanoDegree` / `DegreeCourse` / `Instructor` / `InstructorExpertise` / `CourseInstructorLink` |
-| Hackathons | `Hackathon` / `HackathonRegistration` / `HackathonInvitation` / `Team` / `TeamMember` / `Submission` / `Judge` / `Sponsor` / `Announcement` |
+| Hackathons | `Hackathon` / `HackathonRegistration` / `HackathonInvitation` / `Submission` / `Judge` / `Sponsor` / `Announcement` |
 | Practice projects | `PracticeProject` / `PracticeCompletion` |
 | Points & badges | `PointTransaction` / `Badge` / `UserBadge` |
 | Notifications & enterprise | `Notification` / `EnterpriseInquiry` |

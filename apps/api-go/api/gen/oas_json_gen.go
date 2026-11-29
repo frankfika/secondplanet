@@ -3542,18 +3542,6 @@ func (s *CreateHackathonDto) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.MinTeamSize.Set {
-			e.FieldStart("minTeamSize")
-			s.MinTeamSize.Encode(e)
-		}
-	}
-	{
-		if s.MaxTeamSize.Set {
-			e.FieldStart("maxTeamSize")
-			s.MaxTeamSize.Encode(e)
-		}
-	}
-	{
 		if s.Location.Set {
 			e.FieldStart("location")
 			s.Location.Encode(e)
@@ -3591,7 +3579,7 @@ func (s *CreateHackathonDto) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfCreateHackathonDto = [16]string{
+var jsonFieldsNameOfCreateHackathonDto = [14]string{
 	0:  "title",
 	1:  "description",
 	2:  "bannerUrl",
@@ -3600,14 +3588,12 @@ var jsonFieldsNameOfCreateHackathonDto = [16]string{
 	5:  "endDate",
 	6:  "submissionDeadline",
 	7:  "registerDeadline",
-	8:  "minTeamSize",
-	9:  "maxTeamSize",
-	10: "location",
-	11: "rules",
-	12: "submissionRequirements",
-	13: "prizes",
-	14: "registrationUrl",
-	15: "registrationLabel",
+	8:  "location",
+	9:  "rules",
+	10: "submissionRequirements",
+	11: "prizes",
+	12: "registrationUrl",
+	13: "registrationLabel",
 }
 
 // Decode decodes CreateHackathonDto from json.
@@ -3616,7 +3602,6 @@ func (s *CreateHackathonDto) Decode(d *jx.Decoder) error {
 		return errors.New("invalid: unable to decode CreateHackathonDto to nil")
 	}
 	var requiredBitSet [2]uint8
-	s.setDefaults()
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -3707,26 +3692,6 @@ func (s *CreateHackathonDto) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"registerDeadline\"")
-			}
-		case "minTeamSize":
-			if err := func() error {
-				s.MinTeamSize.Reset()
-				if err := s.MinTeamSize.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"minTeamSize\"")
-			}
-		case "maxTeamSize":
-			if err := func() error {
-				s.MaxTeamSize.Reset()
-				if err := s.MaxTeamSize.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"maxTeamSize\"")
 			}
 		case "location":
 			if err := func() error {
@@ -7569,12 +7534,6 @@ func (s *CreateSubmissionDto) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.TeamId.Set {
-			e.FieldStart("teamId")
-			s.TeamId.Encode(e)
-		}
-	}
-	{
 		if s.Status.Set {
 			e.FieldStart("status")
 			s.Status.Encode(e)
@@ -7582,14 +7541,13 @@ func (s *CreateSubmissionDto) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfCreateSubmissionDto = [7]string{
+var jsonFieldsNameOfCreateSubmissionDto = [6]string{
 	0: "title",
 	1: "description",
 	2: "demoUrl",
 	3: "repoUrl",
 	4: "videoUrl",
-	5: "teamId",
-	6: "status",
+	5: "status",
 }
 
 // Decode decodes CreateSubmissionDto from json.
@@ -7654,16 +7612,6 @@ func (s *CreateSubmissionDto) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"videoUrl\"")
-			}
-		case "teamId":
-			if err := func() error {
-				s.TeamId.Reset()
-				if err := s.TeamId.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"teamId\"")
 			}
 		case "status":
 			if err := func() error {
@@ -7775,119 +7723,6 @@ func (s CreateSubmissionDtoStatus) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *CreateSubmissionDtoStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode implements json.Marshaler.
-func (s *CreateTeamDto) Encode(e *jx.Encoder) {
-	e.ObjStart()
-	s.encodeFields(e)
-	e.ObjEnd()
-}
-
-// encodeFields encodes fields.
-func (s *CreateTeamDto) encodeFields(e *jx.Encoder) {
-	{
-		e.FieldStart("name")
-		e.Str(s.Name)
-	}
-	{
-		if s.Slogan.Set {
-			e.FieldStart("slogan")
-			s.Slogan.Encode(e)
-		}
-	}
-}
-
-var jsonFieldsNameOfCreateTeamDto = [2]string{
-	0: "name",
-	1: "slogan",
-}
-
-// Decode decodes CreateTeamDto from json.
-func (s *CreateTeamDto) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode CreateTeamDto to nil")
-	}
-	var requiredBitSet [1]uint8
-
-	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
-		switch string(k) {
-		case "name":
-			requiredBitSet[0] |= 1 << 0
-			if err := func() error {
-				v, err := d.Str()
-				s.Name = string(v)
-				if err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"name\"")
-			}
-		case "slogan":
-			if err := func() error {
-				s.Slogan.Reset()
-				if err := s.Slogan.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"slogan\"")
-			}
-		default:
-			return d.Skip()
-		}
-		return nil
-	}); err != nil {
-		return errors.Wrap(err, "decode CreateTeamDto")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000001,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfCreateTeamDto) {
-					name = jsonFieldsNameOfCreateTeamDto[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s *CreateTeamDto) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *CreateTeamDto) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -14329,18 +14164,6 @@ func (s *UpdateHackathonDto) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.MinTeamSize.Set {
-			e.FieldStart("minTeamSize")
-			s.MinTeamSize.Encode(e)
-		}
-	}
-	{
-		if s.MaxTeamSize.Set {
-			e.FieldStart("maxTeamSize")
-			s.MaxTeamSize.Encode(e)
-		}
-	}
-	{
 		if s.Location.Set {
 			e.FieldStart("location")
 			s.Location.Encode(e)
@@ -14378,7 +14201,7 @@ func (s *UpdateHackathonDto) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfUpdateHackathonDto = [16]string{
+var jsonFieldsNameOfUpdateHackathonDto = [14]string{
 	0:  "title",
 	1:  "description",
 	2:  "bannerUrl",
@@ -14387,14 +14210,12 @@ var jsonFieldsNameOfUpdateHackathonDto = [16]string{
 	5:  "endDate",
 	6:  "submissionDeadline",
 	7:  "registerDeadline",
-	8:  "minTeamSize",
-	9:  "maxTeamSize",
-	10: "location",
-	11: "rules",
-	12: "submissionRequirements",
-	13: "prizes",
-	14: "registrationUrl",
-	15: "registrationLabel",
+	8:  "location",
+	9:  "rules",
+	10: "submissionRequirements",
+	11: "prizes",
+	12: "registrationUrl",
+	13: "registrationLabel",
 }
 
 // Decode decodes UpdateHackathonDto from json.
@@ -14403,7 +14224,6 @@ func (s *UpdateHackathonDto) Decode(d *jx.Decoder) error {
 		return errors.New("invalid: unable to decode UpdateHackathonDto to nil")
 	}
 	var requiredBitSet [2]uint8
-	s.setDefaults()
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -14494,26 +14314,6 @@ func (s *UpdateHackathonDto) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"registerDeadline\"")
-			}
-		case "minTeamSize":
-			if err := func() error {
-				s.MinTeamSize.Reset()
-				if err := s.MinTeamSize.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"minTeamSize\"")
-			}
-		case "maxTeamSize":
-			if err := func() error {
-				s.MaxTeamSize.Reset()
-				if err := s.MaxTeamSize.Decode(d); err != nil {
-					return err
-				}
-				return nil
-			}(); err != nil {
-				return errors.Wrap(err, "decode field \"maxTeamSize\"")
 			}
 		case "location":
 			if err := func() error {

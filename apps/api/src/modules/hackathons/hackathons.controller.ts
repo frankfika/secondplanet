@@ -23,7 +23,6 @@ import { UserRole, HackathonStatus } from '@prisma/client';
 import {
   CreateHackathonDto,
   UpdateHackathonDto,
-  CreateTeamDto,
   CreateSubmissionDto,
   UpdateSubmissionDto,
   CreateAnnouncementDto,
@@ -308,60 +307,6 @@ export class HackathonsController {
       dto,
       this.getUserId(req)!,
     );
-  }
-
-  // 队伍
-  //
-  // P2-03: 该端点保持公开可达(前端组队区匿名也要看到队伍列表), 但用
-  // OptionalJwtAuthGuard 识别请求者: 匿名只拿到最小字段(不泄露成员姓名/头像),
-  // 已登录保持原有明细结构。
-  @Get(':id/teams')
-  @UseGuards(OptionalJwtAuthGuard)
-  @ApiOperation({ summary: '获取队伍列表' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  async getTeams(@Param('id') id: string, @Request() req?: any) {
-    return this.hackathonsService.getTeams(id, this.getUserId(req));
-  }
-
-  @Post(':id/teams')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '创建队伍' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  async createTeam(
-    @Param('id') id: string,
-    @Body() dto: CreateTeamDto,
-    @Request() req: any,
-  ) {
-    return this.hackathonsService.createTeam(this.getUserId(req)!, id, dto);
-  }
-
-  @Post(':id/teams/:teamId/join')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '加入队伍' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  @ApiParam({ name: 'teamId', description: '队伍ID' })
-  async joinTeam(
-    @Param('id') id: string,
-    @Param('teamId') teamId: string,
-    @Request() req: any,
-  ) {
-    return this.hackathonsService.joinTeam(this.getUserId(req)!, id, teamId);
-  }
-
-  @Post(':id/teams/:teamId/leave')
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth()
-  @ApiOperation({ summary: '退出队伍' })
-  @ApiParam({ name: 'id', description: '黑客松ID' })
-  @ApiParam({ name: 'teamId', description: '队伍ID' })
-  async leaveTeam(
-    @Param('id') id: string,
-    @Param('teamId') teamId: string,
-    @Request() req: any,
-  ) {
-    return this.hackathonsService.leaveTeam(this.getUserId(req)!, id, teamId);
   }
 
   // 作品

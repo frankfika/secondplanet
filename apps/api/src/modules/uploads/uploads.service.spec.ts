@@ -10,7 +10,6 @@ const mockPrisma: any = {
   user: { update: jest.fn() },
   hackathon: { findUnique: jest.fn(), update: jest.fn() },
   hackathonRegistration: { findUnique: jest.fn() },
-  teamMember: { findMany: jest.fn() },
 };
 const mockStorage: any = {
   headObject: jest.fn(),
@@ -175,17 +174,20 @@ describe('UploadsService', () => {
     expect(mockStorage.presignDownload).toHaveBeenCalledWith(pkey, expect.any(Number));
   });
 
-  it('submission attachment download: team member allowed, key must match hackathon+owner', async () => {
+  it('submission attachment download: owner allowed, key must match hackathon+owner', async () => {
     const pkey = 'hackathons/submissions/attachments/h-1/user-1/123-abcd.zip';
     mockStorage.presignDownload.mockResolvedValue('https://signed/get');
-    mockPrisma.teamMember.findMany.mockResolvedValue([{ userId: 'user-2' }]);
     const submission = {
-      id: 's-1', hackathonId: 'h-1', userId: 'user-1', teamId: 't-1',
+      id: 's-1', hackathonId: 'h-1', userId: 'user-1',
       attachments: [{ key: pkey, name: 'demo.zip', size: 1, mimeType: 'application/zip' }],
     };
 
-    const url = await service.getSubmissionAttachmentUrl({ userId: 'user-2', role: 'student' }, submission, 0);
+    const url = await service.getSubmissionAttachmentUrl(user, submission, 0);
     expect(url).toBe('https://signed/get');
+
+    await expect(
+      service.getSubmissionAttachmentUrl({ userId: 'user-2', role: 'student' }, submission, 0),
+    ).rejects.toThrow('无权读取');
 
     const tampered = { ...submission, attachments: [{ key: 'hackathons/submissions/attachments/h-9/user-1/123-x.zip', name: 'x', size: 1, mimeType: 'application/zip' }] };
     await expect(
@@ -193,22 +195,26 @@ describe('UploadsService', () => {
     ).rejects.toThrow('不匹配');
   });
 
-  it('uploadedBy 兜底: 上传者退出队伍后, 现队友仍可下载其附件', async () => {
+  it('uploadedBy 兜底: 实际上传者不是作品 owner 时仍可下载其上传的附件', async () => {
     const pkey = 'hackathons/submissions/attachments/h-1/user-1/123-abcd.zip';
     mockStorage.presignDownload.mockResolvedValue('https://signed/get');
-    // user-1 (上传者) 已不在队员列表里, user-2 是当前队长
-    mockPrisma.teamMember.findMany.mockResolvedValue([{ userId: 'user-2' }]);
+    // user-1 是实际上传者, 作品归属 user-2 (个人制下转让/代传场景)
     const submission = {
-      id: 's-1', hackathonId: 'h-1', userId: 'user-2', teamId: 't-1',
+      id: 's-1', hackathonId: 'h-1', userId: 'user-2',
       attachments: [{
         key: pkey, name: 'demo.zip', size: 1, mimeType: 'application/zip',
         uploadedBy: 'user-1',
       }],
     };
 
-    const url = await service.getSubmissionAttachmentUrl({ userId: 'user-2', role: 'student' }, submission, 0);
+    const url = await service.getSubmissionAttachmentUrl({ userId: 'user-1', role: 'student' }, submission, 0);
     expect(url).toBe('https://signed/get');
     expect(mockStorage.presignDownload).toHaveBeenCalledWith(pkey, expect.any(Number));
+
+    // 其他无关用户仍被拒绝
+    await expect(
+      service.getSubmissionAttachmentUrl({ userId: 'user-3', role: 'student' }, submission, 0),
+    ).rejects.toThrow('无权读取');
   });
 
   it('verifyPrivateAttachment: 大小/类型必须与对象存储一致并盖 uploadedBy 章', async () => {

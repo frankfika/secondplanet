@@ -430,9 +430,9 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 
 ### 7.1 列表
 
-表格列(`apps/web/src/features/admin/AdminHackathonsPage.tsx:538-543`):
+表格列:
 - 序号
-- 标题
+- 标题（含标语与横/竖版海报配置状态）
 - 状态(upcoming / active / judging / finished / cancelled)
 - 时间(开始 – 结束)
 - 邀请设置(允许邀请 / 邀请有奖 +N 积分 / 未开启)
@@ -442,7 +442,7 @@ UPDATE users SET role = 'admin' WHERE email = '<email>';
 
 `/admin/hackathons`（及 `/admin/hackathons/:id`）提供 7 个编辑页签（`basic` / `registration` / `registrations` / `invitations` / `sponsors` / `judges` / `submissions`）：
 
-- **basic（基础信息）**：标题 / 标语 / 描述 / 横竖版海报 / 规则 / 交付要求 / 奖品 / 起止与截止时间 / 队伍 min-max 人数 / 地点 / 报名模式（站内 `internal` 或外链 `external`）
+- **basic（基础信息）**：标题 / 标语 / 描述 / 横竖版海报 / 规则 / 交付要求 / 奖品 / 起止与截止时间 / 地点 / 报名模式（站内 `internal` 或外链 `external`）
 - **registration（报名表）**：自定义报名表字段编排（`text` / `textarea` / `select` / `multiselect` / `number` / `url` / 私有 `file`）
 - **registrations（报名审核）**：查看报名回答与私有附件，审核流转 `pending` / `approved` / `waitlisted` / `rejected`（含审核备注与审计日志）
 - **invitations（人员邀请）**：开启/配置活动邀请及邀请积分奖励上限，查看邀请明细
@@ -691,7 +691,7 @@ BD 认领 → 状态「已联系」
 
 ### 13.3 黑客松作品审核
 
-(规划中)参赛团队提交作品后,需 admin 确认格式合规才进入评审。
+(规划中)参赛者提交作品后,需 admin 确认格式合规才进入评审。
 
 ---
 
@@ -744,7 +744,7 @@ BD 认领 → 状态「已联系」
 ### 15.4 黑客松时间要改
 
 1. 在 `/admin/hackathons` 打开对应黑客松的 `basic` 页签修改时间并保存
-2. 在详情或公告入口向已报名团队发布时间变更通知
+2. 在详情或公告入口向已报名学员发布时间变更通知
 
 ### 15.5 撤下违规课程
 

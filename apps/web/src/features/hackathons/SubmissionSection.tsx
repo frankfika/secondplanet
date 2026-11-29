@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, Edit3, FileCheck2, Plus, Send } from 'lucide-react';
 import type { SubmissionStatus, UploadedFileMeta } from '@secondplanet/shared-types';
 import { useApiMutation } from '../../hooks/useApiMutation';
-import { useAuthStore } from '../../stores/authStore';
 import { useToast } from '../../components/auth/Toast';
 import { Drawer } from '../../components/ui/Drawer';
 import { Button } from '../../components/ui/Button';
@@ -20,94 +19,16 @@ const SUBMISSION_STATUS_META: Record<SubmissionStatus, { label: string; classNam
   rejected: { label: '未通过', className: 'bg-danger-100 text-danger-700' },
 };
 
-/**
- * 新建作品时的队伍归属状态。
- *
- * resolved → 归属已确定(teamId 可能有值 = 队伍作品; undefined = 个人作品)
- * pending  → 队伍列表还没回来, 归属未知
- * failed   → 队伍列表加载失败, 归属未知
- *
- * 「未知」状态下绝不能新建作品: 后端 createSubmission 只在传了 teamId 时才校验成员关系,
- * 不传就一律当成个人作品 —— 队伍作品会静默降级, 队友拿不到获奖证书。
- */
-export type TeamBinding =
-  | { status: 'resolved'; teamId?: string }
-  | { status: 'pending' }
-  | { status: 'failed' };
-
-/**
- * 队伍归属的唯一判定点(组件与单测共用同一份实现)。
- *
- * @param hostTeamId     宿主直接指定的队伍 id —— 有值就说明归属已确定
- * @param resolvedTeamId 从队伍列表里解析到的自己的队伍 id
- * @param teamInfoPending 队伍列表查询是否还在途
- * @param teamInfoFailed  队伍列表查询是否失败
- */
-export function resolveTeamBinding(input: {
-  hostTeamId?: string;
-  resolvedTeamId?: string;
-  teamInfoPending: boolean;
-  teamInfoFailed: boolean;
-}): TeamBinding {
-  if (input.hostTeamId) return { status: 'resolved', teamId: input.hostTeamId };
-  if (input.teamInfoFailed) return { status: 'failed' };
-  if (input.teamInfoPending) return { status: 'pending' };
-  return { status: 'resolved', teamId: input.resolvedTeamId };
-}
-
-
 export function SubmissionSection({
   hackathonId,
   deadline,
   embeddedInCanvas = false,
-  teamId,
 }: {
   hackathonId: string;
   deadline: string | Date;
   embeddedInCanvas?: boolean;
-  teamId?: string;
 }) {
-  const user = useAuthStore((state) => state.user);
   const [editor, setEditor] = useState<ParticipantSubmission | 'new' | null>(null);
-  /**
-   * 只有「队伍 id 由本组件自己解析」时才需要查队伍列表:
-   * 宿主直接传 teamId 时归属已经确定, 不必查(也不会有竞态)。
-   */
-  const needsTeamLookup = teamId === undefined && !!user;
-  const { data: teams, isError: teamsFailed, refetch: refetchTeams } = useQuery({
-    queryKey: ['hackathon-teams', hackathonId],
-    queryFn: () => participantApi.getTeams(hackathonId),
-    enabled: needsTeamLookup,
-  });
-  const teamList = Array.isArray(teams) ? teams : [];
-  const myTeam = user
-    ? teamList.find(
-        (team) =>
-          team.captainId === user.id ||
-          team.members?.some((member) => member.userId === user.id),
-      )
-    : undefined;
-  /**
-   * 队伍归属是否已经确定 —— 本组件竞态修复的核心判据。
-   *
-   * 后端 createSubmission 只在「传了 teamId」时才校验成员关系, 不传就一律当成个人作品
-   * (apps/api/src/modules/hackathons/hackathons.service.ts createSubmission)。
-   * 于是: 队伍列表还没返回(查询在途)或查询失败时点「新建草稿」, 作品会**静默**变成
-   * 个人作品 —— 队友拿不到获奖证书, 界面上却没有任何提示。
-   *
-   * 所以队伍信息没拿到手之前:
-   *   ① 不允许打开新建编辑器(按钮禁用 + 明确提示);
-   *   ② 万一编辑器已经打开(队伍查询在途中失败等), 保存时也要拦住, 绝不发缺 teamId 的请求。
-   */
-  const teamInfoPending = needsTeamLookup && teams === undefined && !teamsFailed;
-  const teamInfoFailed = needsTeamLookup && teams === undefined && teamsFailed;
-  const teamBinding = resolveTeamBinding({
-    hostTeamId: teamId,
-    resolvedTeamId: myTeam?.id,
-    teamInfoPending,
-    teamInfoFailed,
-  });
-  const teamInfoUnknown = teamBinding.status !== 'resolved';
 
   const { data: submissions = [], isLoading } = useQuery({
     queryKey: ['hackathon-submissions', hackathonId],
@@ -129,35 +50,6 @@ export function SubmissionSection({
   });
   const { showToast } = useToast();
   const canEdit = new Date(deadline).getTime() >= Date.now();
-
-  /**
-   * 保存作品 —— teamId 的归属逻辑只在这里有一份实现。
-   *
-   * ① 新建作品且队伍归属尚未确定 → 直接报错拦下, 绝不发「缺 teamId」的请求
-   *    (那会让后端把队伍作品当成个人作品, 队友拿不到证书);
-   * ② 新建作品且归属已确定 → 带上 teamId(个人作品则确实不带, 那才是正确语义);
-   * ③ 编辑已有作品 → 不改写 teamId, 作品归属早已落库。
-   */
-  const handleSave = (id: string | undefined, payload: SubmissionPayload) => {
-    if (!id && teamBinding.status !== 'resolved') {
-      showToast(
-        teamBinding.status === 'failed'
-          ? '队伍信息加载失败，无法确认作品归属，请重新加载后再保存'
-          : '队伍信息尚未加载完成，无法确认作品归属，请稍后再保存',
-        'error',
-      );
-      return;
-    }
-    // 只有归属已确定时才可能有队伍 id(个人作品则确实不带 —— 那才是正确语义)
-    const teamIdForNew = teamBinding.status === 'resolved' ? teamBinding.teamId : undefined;
-    saveMutation.mutate({
-      id,
-      payload: {
-        ...payload,
-        ...(id || !teamIdForNew ? {} : { teamId: teamIdForNew }),
-      },
-    });
-  };
 
   const download = async (submissionId: string, index: number) => {
     try {
@@ -187,32 +79,10 @@ export function SubmissionSection({
         <div>
           <h2 id="submission-section-title" className={embeddedInCanvas ? 'text-sm font-bold text-neutral-900' : 'text-lg font-semibold tracking-tight text-neutral-900'}>我的作品</h2>
         </div>
-        {canEdit && (
-          <Button size="sm" disabled={teamInfoUnknown} onClick={() => setEditor('new')}>
-            <Plus className="w-4 h-4" /> 新建草稿
-          </Button>
-        )}
+        {canEdit && <Button size="sm" onClick={() => setEditor('new')}><Plus className="w-4 h-4" /> 新建草稿</Button>}
       </div>
       <div className={embeddedInCanvas ? '' : 'p-6'}>
         <p className="mb-4 text-xs text-neutral-600">{canEdit ? '截止前可保存草稿、编辑并提交；附件仅你和组织者可下载。' : '提交已截止，作品现为只读状态。'}</p>
-        {teamBinding.status === 'pending' && (
-          <p className="mb-4 text-xs text-neutral-600">正在加载队伍信息…，加载完成后才能新建作品。</p>
-        )}
-        {teamBinding.status === 'failed' && (
-          <div
-            role="alert"
-            className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-danger-200 bg-danger-50 px-3 py-2 text-xs text-danger-700"
-          >
-            <span>队伍信息加载失败，无法确认作品归属，暂不能新建作品。</span>
-            <button
-              type="button"
-              onClick={() => refetchTeams()}
-              className="font-semibold underline underline-offset-2"
-            >
-              重新加载队伍信息
-            </button>
-          </div>
-        )}
         {embeddedInCanvas && editor ? (
           <div className="mb-4 rounded-2xl border border-brand-300/70 bg-neutral-50/70">
             <div className="flex items-center justify-between px-4 pt-4">
@@ -232,7 +102,7 @@ export function SubmissionSection({
               hackathonId={hackathonId}
               submission={editor === 'new' ? null : editor}
               saving={saveMutation.isPending}
-              onSave={handleSave}
+              onSave={(id, payload) => saveMutation.mutate({ id, payload })}
               onDownload={download}
               onCancel={() => setEditor(null)}
             />
@@ -294,7 +164,7 @@ export function SubmissionSection({
               hackathonId={hackathonId}
               submission={editor === 'new' ? null : editor}
               saving={saveMutation.isPending}
-              onSave={handleSave}
+              onSave={(id, payload) => saveMutation.mutate({ id, payload })}
               onDownload={download}
             />
           )}
@@ -332,8 +202,6 @@ function SubmissionEditor({ hackathonId, submission, saving, onSave, onDownload,
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
-    // teamId 由父组件(SubmissionSection)统一决定: 新建时要么带上队伍 id,
-    // 要么在队伍归属未知时被拦下 —— 编辑器自己不猜, 避免静默降级成个人作品。
     onSave(submission?.id, {
       title: title.trim(),
       description: description.trim(),

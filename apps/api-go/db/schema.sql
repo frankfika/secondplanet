@@ -392,8 +392,6 @@ CREATE TABLE `hackathons` (
   `end_date`               DATETIME(3) NOT NULL,
   `register_deadline`      DATETIME(3) NULL,
   `submission_deadline`    DATETIME(3) NULL,
-  `max_team_size`          INTEGER NOT NULL DEFAULT 5,
-  `min_team_size`          INTEGER NOT NULL DEFAULT 1,
   `location`               VARCHAR(191) NULL,
   `rules`                  TEXT NULL,
   `submission_requirements` TEXT NULL,
@@ -429,37 +427,7 @@ CREATE TABLE `hackathon_registrations` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- ============================================================================
--- 20. teams (Team)
--- ============================================================================
-CREATE TABLE `teams` (
-  `id`          VARCHAR(191) NOT NULL,
-  `hackathon_id` VARCHAR(191) NOT NULL,
-  `name`        VARCHAR(191) NOT NULL,
-  `slogan`      VARCHAR(191) NULL,
-  `captain_id`  VARCHAR(191) NOT NULL,
-  `created_at`  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  PRIMARY KEY (`id`),
-  INDEX `teams_hackathon_id_idx`(`hackathon_id`),
-  INDEX `teams_captain_id_idx`(`captain_id`),
-  CONSTRAINT `teams_hackathon_id_fkey` FOREIGN KEY (`hackathon_id`) REFERENCES `hackathons`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- ============================================================================
--- 21. team_members (TeamMember)
--- ============================================================================
-CREATE TABLE `team_members` (
-  `id`     VARCHAR(191) NOT NULL,
-  `team_id` VARCHAR(191) NOT NULL,
-  `user_id` VARCHAR(191) NOT NULL,
-  `role`   ENUM('captain', 'member') NOT NULL DEFAULT 'member',
-  PRIMARY KEY (`id`),
-  UNIQUE INDEX `team_members_team_id_user_id_key`(`team_id`, `user_id`),
-  CONSTRAINT `team_members_team_id_fkey` FOREIGN KEY (`team_id`) REFERENCES `teams`(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `team_members_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- ============================================================================
--- 22. judges (Judge)
+-- 20. judges (Judge)
 -- ============================================================================
 CREATE TABLE `judges` (
   `id`          VARCHAR(191) NOT NULL,
@@ -477,7 +445,7 @@ CREATE TABLE `judges` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- ============================================================================
--- 23. sponsors (Sponsor)
+-- 21. sponsors (Sponsor)
 -- ============================================================================
 CREATE TABLE `sponsors` (
   `id`          VARCHAR(191) NOT NULL,
@@ -495,12 +463,11 @@ CREATE TABLE `sponsors` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- ============================================================================
--- 24. submissions (Submission)
+-- 22. submissions (Submission)
 -- ============================================================================
 CREATE TABLE `submissions` (
   `id`          VARCHAR(191) NOT NULL,
   `hackathon_id` VARCHAR(191) NOT NULL,
-  `team_id`     VARCHAR(191) NULL,
   `user_id`     VARCHAR(191) NULL,
   `title`       VARCHAR(191) NOT NULL,
   `description` TEXT NOT NULL,
@@ -517,15 +484,13 @@ CREATE TABLE `submissions` (
   PRIMARY KEY (`id`),
   INDEX `submissions_hackathon_id_status_idx`(`hackathon_id`, `status`),
   INDEX `submissions_user_id_idx`(`user_id`),
-  INDEX `submissions_team_id_idx`(`team_id`),
   INDEX `submissions_status_submitted_at_idx`(`status`, `submitted_at`),
   CONSTRAINT `submissions_hackathon_id_fkey` FOREIGN KEY (`hackathon_id`) REFERENCES `hackathons`(`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `submissions_team_id_fkey` FOREIGN KEY (`team_id`) REFERENCES `teams`(`id`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `submissions_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- ============================================================================
--- 25. announcements (Announcement)
+-- 23. announcements (Announcement)
 -- ============================================================================
 CREATE TABLE `announcements` (
   `id`          VARCHAR(191) NOT NULL,

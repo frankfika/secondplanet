@@ -62,8 +62,6 @@ export type HackathonStatus = 'upcoming' | 'active' | 'judging' | 'finished' | '
 
 export type RegistrationStatus = 'registered' | 'cancelled' | 'checked_in';
 
-export type TeamRole = 'captain' | 'member';
-
 export type SubmissionStatus = 'draft' | 'submitted' | 'under_review' | 'shortlisted' | 'winner' | 'rejected';
 
 export type ProjectDifficulty = 'beginner' | 'intermediate' | 'advanced' | 'expert';
@@ -383,8 +381,6 @@ export interface Hackathon {
   endDate: Date | string;
   registerDeadline?: Date | string | null;
   submissionDeadline?: Date | string | null;
-  maxTeamSize: number;
-  minTeamSize: number;
   location?: string | null;
   rules?: string | null;
   submissionRequirements?: string | null;
@@ -423,26 +419,6 @@ export interface HackathonRegistration {
   user?: { id: string; name: string; email: string };
 }
 
-export interface Team {
-  id: string;
-  hackathonId: string;
-  name: string;
-  slogan?: string | null;
-  /**
-   * 队伍队长。匿名访问 GET /hackathons/:id/teams 时不返回成员明细,
-   * 此时为 null —— 该端点公开可达,匿名分支刻意不下发成员信息。
-   */
-  captainId: string | null;
-  createdAt: Date | string;
-}
-
-export interface TeamMember {
-  id: string;
-  teamId: string;
-  userId: string;
-  role: TeamRole;
-}
-
 export interface Judge {
   id: string;
   hackathonId: string;
@@ -460,7 +436,6 @@ export interface Judge {
 export interface Submission {
   id: string;
   hackathonId: string;
-  teamId?: string | null;
   userId?: string | null;
   title: string;
   description: string;
@@ -682,8 +657,6 @@ export interface CreateHackathonRequest {
   endDate: Date | string;
   registerDeadline?: Date | string | null;
   submissionDeadline?: Date | string | null;
-  minTeamSize?: number;
-  maxTeamSize?: number;
   location?: string;
   rules?: string;
   submissionRequirements?: string;
@@ -768,18 +741,12 @@ export interface HackathonInvitationSummary {
   invitees: number;
 }
 
-export interface CreateTeamRequest {
-  name: string;
-  slogan?: string;
-}
-
 export interface CreateSubmissionRequest {
   title: string;
   description: string;
   demoUrl?: string;
   repoUrl?: string;
   videoUrl?: string;
-  teamId?: string;
   status?: SubmissionStatus;
   attachments?: UploadedFileMeta[];
 }
@@ -795,7 +762,6 @@ export interface CreateAnnouncementRequest {
 export interface HackathonListItem extends Hackathon {
   _count?: {
     registrations?: number;
-    teams?: number;
   };
   organizer?: { id: string; name: string } | null;
   myRegistration?: HackathonRegistration | null;
@@ -804,15 +770,13 @@ export interface HackathonListItem extends Hackathon {
 export interface HackathonWithDetails extends Hackathon {
   _count?: {
     registrations?: number;
-    teams?: number;
     submissions?: number;
   };
   organizer?: { id: string; name: string } | null;
   myRegistration?: HackathonRegistration | null;
   judges?: Judge[];
   announcements?: Announcement[];
-  teams?: (Team & { members: (TeamMember & { user: { id: string; name: string; avatarUrl?: string | null } })[] })[];
-  submissions?: (Submission & { user?: { id: string; name: string } | null; team?: { id: string; name: string } | null })[];
+  submissions?: (Submission & { user?: { id: string; name: string } | null })[];
 }
 
 // ==================== API Response Wrappers ====================

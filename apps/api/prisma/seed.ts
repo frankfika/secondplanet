@@ -1,4 +1,4 @@
-import { Prisma, PrismaClient, UserRole, CourseLevel, CostType, CourseStatus, HackathonStatus, RegistrationMode, RegistrationStatus, ReviewStatus, TeamRole, SubmissionStatus } from '@prisma/client';
+import { Prisma, PrismaClient, UserRole, CourseLevel, CostType, CourseStatus, HackathonStatus, RegistrationMode, RegistrationStatus, ReviewStatus, SubmissionStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -36,8 +36,6 @@ export async function seed() {
     // Development-only reset keeps local demo data reproducible.
     await prisma.$transaction([
       prisma.submission.deleteMany(),
-      prisma.teamMember.deleteMany(),
-      prisma.team.deleteMany(),
       prisma.judge.deleteMany(),
       prisma.announcement.deleteMany(),
       prisma.hackathonRegistration.deleteMany(),
@@ -809,8 +807,6 @@ export async function seed() {
       endDate: addDays(9),
       registerDeadline: addDays(6),
       submissionDeadline: addDays(9),
-      minTeamSize: 2,
-      maxTeamSize: 4,
       location: '线上',
       rules: '1. 所有核心代码需在比赛期间编写\n2. 允许使用开源框架、MCP 工具与主流大模型 API\n3. 最终提交需包含在线可体验 Demo 或 3 分钟演示视频与代码仓库链接',
       submissionRequirements: '可访问的作品 Demo 链接\n代码仓库链接（含 README）\n3 分钟以内演示视频\n作品说明',
@@ -834,8 +830,6 @@ export async function seed() {
       endDate: addDays(2),
       registerDeadline: addDays(2),
       submissionDeadline: addDays(2),
-      minTeamSize: 1,
-      maxTeamSize: 5,
       location: '北京 + 线上',
       rules: '1. 必须使用至少一种开源或托管 LLM\n2. 提交需包含可运行的 Demo\n3. 作品需为活动周期内完成的原创工程实现',
       submissionRequirements: '线上可访问的 Demo\n代码仓库或技术方案\n使用的模型与数据说明\n产品演示视频',
@@ -853,8 +847,6 @@ export async function seed() {
       endDate: addDays(-2),
       registerDeadline: addDays(-6),
       submissionDeadline: addDays(-2),
-      minTeamSize: 2,
-      maxTeamSize: 3,
       location: '上海',
       rules: '1. 作品需体现至少两种模态的融合\n2. 提交 3 分钟演示视频\n3. 允许使用预训练模型',
       submissionRequirements: '多模态作品 Demo\n代码仓库链接\n3 分钟演示视频\n技术架构说明',
@@ -872,8 +864,6 @@ export async function seed() {
       endDate: addDays(-30),
       registerDeadline: addDays(-46),
       submissionDeadline: addDays(-30),
-      minTeamSize: 1,
-      maxTeamSize: 3,
       location: '线上',
       rules: '1. 模型需基于开源许可\n2. 提交训练代码与模型权重\n3. 在公开验证集上提交可复现的评测结果',
       submissionRequirements: '训练代码与配置\n模型权重或模型地址\n评测结果\n复现说明',
@@ -899,8 +889,6 @@ export async function seed() {
       endDate: addDays(16),
       registerDeadline: addDays(13),
       submissionDeadline: addDays(16),
-      minTeamSize: 2,
-      maxTeamSize: 5,
       location: '深圳',
       rules: '1. 使用指定评测数据集\n2. 允许使用任意向量数据库与重排模型\n3. 需提交技术方案文档',
       submissionRequirements: '可运行的 RAG Demo\n代码仓库链接\n技术方案文档\n评测结果与成本说明',
@@ -918,8 +906,6 @@ export async function seed() {
       endDate: addDays(23),
       registerDeadline: addDays(14),
       submissionDeadline: addDays(23),
-      minTeamSize: 1,
-      maxTeamSize: 4,
       location: '线上',
       rules: '1. 作品需有明确的教育场景\n2. 提交原型与教学设计说明\n3. 允许个人独立完成',
       submissionRequirements: '产品原型或 Demo\n教学设计说明\n代码仓库或交付物\n3 分钟演示视频',
@@ -965,22 +951,9 @@ export async function seed() {
       h.status === HackathonStatus.active ||
       h.status === HackathonStatus.finished
     ) {
-      const team = await prisma.team.create({
-        data: {
-          hackathonId: hackathon.id,
-          name: `${h.title} 先锋队`,
-          slogan: '用 AI 改变世界',
-          captainId: student.id,
-          members: {
-            create: [{ userId: student.id, role: TeamRole.captain }],
-          },
-        },
-      });
-
       await prisma.submission.create({
         data: {
           hackathonId: hackathon.id,
-          teamId: team.id,
           userId: student.id,
           title: `${h.title} 作品示例`,
           description: '这是一个示例作品，用于展示提交格式。',

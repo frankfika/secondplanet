@@ -489,19 +489,10 @@ export class UploadsService {
     if (!attachment || typeof attachment.key !== 'string') {
       throw new NotFoundException('作品附件不存在');
     }
-    const members = Array.isArray(submission.team?.members)
-      ? submission.team.members
-      : submission.teamId
-        ? await this.prisma.teamMember.findMany({
-            where: { teamId: submission.teamId },
-            select: { userId: true },
-          })
-        : [];
-    // uploadedBy 兜底: 上传者退出队伍后, 队友仍能下载其上传的附件。
+    // uploadedBy 兜底: 上传者将作品转让/代传场景下, 实际上传者仍能下载其上传的附件。
     const ownerIds = [
       submission.userId,
       attachment.uploadedBy,
-      ...members.map((member: any) => member.userId),
     ].filter((id: unknown): id is string => typeof id === 'string');
     if (user.role !== 'admin' && !ownerIds.includes(user.userId)) {
       throw new ForbiddenException('无权读取该作品附件');
@@ -566,14 +557,7 @@ export class UploadsService {
       where: {
         id: submissionId,
         deletedAt: null,
-        ...(user.role === 'admin'
-          ? {}
-          : {
-              OR: [
-                { userId: user.userId },
-                { team: { members: { some: { userId: user.userId } } } },
-              ],
-            }),
+        ...(user.role === 'admin' ? {} : { userId: user.userId }),
       },
       select: { id: true },
     });

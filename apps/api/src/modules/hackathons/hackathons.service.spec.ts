@@ -17,7 +17,7 @@ import { PointsService } from '../points/points.service';
 import { CertificatesService } from '../certificates/certificates.service';
 
 // Mock PrismaService. hackathons.service hits many tables; we lazy-add the
-// ones we use as we go. For $transaction (createTeam), we mirror orders.spec:
+// ones we use as we go. For $transaction, we mirror orders.spec:
 // run the callback against the same mockPrisma so conditional paths can run.
 const mockPrisma: any = {
   hackathon: {
@@ -35,22 +35,6 @@ const mockPrisma: any = {
     create: jest.fn(),
     update: jest.fn(),
     updateMany: jest.fn(),
-  },
-  team: {
-    findUnique: jest.fn(),
-    findFirst: jest.fn(),
-    findMany: jest.fn(),
-    count: jest.fn(),
-    create: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-  },
-  teamMember: {
-    findFirst: jest.fn(),
-    findMany: jest.fn().mockResolvedValue([]),
-    create: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
   },
   submission: {
     findMany: jest.fn(),
@@ -119,19 +103,6 @@ describe('HackathonsService', () => {
     mockPrisma.hackathonRegistration.create.mockReset();
     mockPrisma.hackathonRegistration.update.mockReset();
     mockPrisma.hackathonRegistration.updateMany.mockReset();
-    mockPrisma.team.findUnique.mockReset();
-    mockPrisma.team.findFirst.mockReset();
-    mockPrisma.team.findMany.mockReset();
-    mockPrisma.team.count.mockReset();
-    mockPrisma.team.create.mockReset();
-    mockPrisma.team.update.mockReset();
-    mockPrisma.team.delete.mockReset();
-    mockPrisma.teamMember.findFirst.mockReset();
-    mockPrisma.teamMember.findMany.mockReset();
-    mockPrisma.teamMember.findMany.mockResolvedValue([]);
-    mockPrisma.teamMember.create.mockReset();
-    mockPrisma.teamMember.update.mockReset();
-    mockPrisma.teamMember.delete.mockReset();
     mockPrisma.submission.findMany.mockReset();
     mockPrisma.submission.findFirst.mockReset();
     mockPrisma.submission.count.mockReset();
@@ -228,14 +199,12 @@ describe('HackathonsService', () => {
   // create
   // ============================================================
   describe('create', () => {
-    it('应创建黑客松 + 默认 min/max team size + 默认 upcoming status', async () => {
+    it('应创建黑客松 + 默认 upcoming status', async () => {
       service = await buildService();
       mockPrisma.hackathon.create.mockResolvedValue({
         id: 'h1',
         title: 'AI Hack 2026',
         status: HackathonStatus.upcoming,
-        minTeamSize: 1,
-        maxTeamSize: 5,
       });
 
       const result = await service.create(
@@ -258,8 +227,6 @@ describe('HackathonsService', () => {
           data: expect.objectContaining({
             title: 'AI Hack 2026',
             organizerId: 'organizer-1',
-            minTeamSize: 1,
-            maxTeamSize: 5,
             status: HackathonStatus.upcoming,
           }),
         }),
@@ -323,8 +290,6 @@ describe('HackathonsService', () => {
         endDate: new Date('2026-08-15T00:00:00.000Z'),
         registerDeadline: null,
         submissionDeadline: null,
-        minTeamSize: 1,
-        maxTeamSize: 5,
       });
       mockPrisma.hackathon.update
         .mockResolvedValueOnce({
@@ -386,8 +351,6 @@ describe('HackathonsService', () => {
         endDate: new Date('2026-08-15T00:00:00.000Z'),
         registerDeadline: null,
         submissionDeadline: null,
-        minTeamSize: 1,
-        maxTeamSize: 5,
       });
       mockPrisma.hackathon.update.mockResolvedValue({ id: 'h1', status: HackathonStatus.cancelled });
       mockPrisma.hackathonRegistration.updateMany.mockResolvedValue({ count: 3 });
@@ -415,8 +378,6 @@ describe('HackathonsService', () => {
         endDate: new Date('2026-08-15T00:00:00.000Z'),
         registerDeadline: null,
         submissionDeadline: null,
-        minTeamSize: 1,
-        maxTeamSize: 5,
       });
       mockPrisma.hackathon.update.mockResolvedValue({ id: 'h1', status: HackathonStatus.active });
       mockPrisma.hackathonRegistration.updateMany.mockResolvedValue({ count: 2 });
@@ -440,8 +401,6 @@ describe('HackathonsService', () => {
         endDate: new Date('2026-08-15T00:00:00.000Z'),
         registerDeadline: null,
         submissionDeadline: null,
-        minTeamSize: 1,
-        maxTeamSize: 5,
       });
       mockPrisma.hackathon.update.mockResolvedValue({ id: 'h1', status: HackathonStatus.judging });
 
@@ -459,7 +418,6 @@ describe('HackathonsService', () => {
       service = await buildService();
       mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
       mockPrisma.hackathonRegistration.count.mockResolvedValue(1);
-      mockPrisma.team.count.mockResolvedValue(0);
       mockPrisma.submission.count.mockResolvedValue(0);
 
       await expect(service.delete('h1')).rejects.toThrow(/报名记录/);
@@ -470,11 +428,10 @@ describe('HackathonsService', () => {
       });
     });
 
-    it('没有任何报名/队伍/作品时应允许删除', async () => {
+    it('没有任何报名/作品时应允许删除', async () => {
       service = await buildService();
       mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
       mockPrisma.hackathonRegistration.count.mockResolvedValue(0);
-      mockPrisma.team.count.mockResolvedValue(0);
       mockPrisma.submission.count.mockResolvedValue(0);
       mockPrisma.hackathon.delete.mockResolvedValue({ id: 'h1' });
 
@@ -486,11 +443,10 @@ describe('HackathonsService', () => {
       );
     });
 
-    it('存在队伍或作品时应拒绝删除', async () => {
+    it('存在作品时应拒绝删除', async () => {
       service = await buildService();
       mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
       mockPrisma.hackathonRegistration.count.mockResolvedValue(0);
-      mockPrisma.team.count.mockResolvedValue(2);
       mockPrisma.submission.count.mockResolvedValue(1);
 
       await expect(service.delete('h1')).rejects.toThrow(/不能删除/);
@@ -857,19 +813,12 @@ describe('HackathonsService', () => {
       );
     });
 
-    it('所在队伍已有 submitted/under_review/winner 作品时应阻止取消报名', async () => {
+    it('已有 submitted/under_review/winner 作品时应阻止取消报名', async () => {
       service = await buildService();
       mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         id: 'r1',
         status: 'registered',
-      });
-      mockPrisma.teamMember.findFirst.mockResolvedValue({
-        id: 'tm-1',
-        teamId: 't1',
-        userId: 'u1',
-        role: 'captain',
-        team: { id: 't1', captainId: 'u1', members: [{ id: 'tm-1', userId: 'u1', role: 'captain' }] },
       });
       mockPrisma.submission.findFirst.mockResolvedValue({
         id: 's1',
@@ -880,68 +829,33 @@ describe('HackathonsService', () => {
         BadRequestException,
       );
       expect(mockPrisma.hackathonRegistration.update).not.toHaveBeenCalled();
-      expect(mockPrisma.team.delete).not.toHaveBeenCalled();
     });
 
-    it('作为唯一成员且未提交有效作品时，取消报名应删除空队伍', async () => {
+    it('仅存在 draft 作品时应正常取消报名', async () => {
       service = await buildService();
       mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
       mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
         id: 'r1',
         status: 'registered',
-      });
-      mockPrisma.teamMember.findFirst.mockResolvedValue({
-        id: 'tm-1',
-        teamId: 't1',
-        userId: 'u1',
-        role: 'captain',
-        team: { id: 't1', captainId: 'u1', members: [{ id: 'tm-1', userId: 'u1', role: 'captain' }] },
       });
       mockPrisma.submission.findFirst.mockResolvedValue(null);
       mockPrisma.hackathonRegistration.update.mockResolvedValue({ id: 'r1', status: 'cancelled' });
 
       await expect(service.cancelRegistration('u1', 'h1')).resolves.toMatchObject({ status: 'cancelled' });
-      expect(mockPrisma.team.delete).toHaveBeenCalledWith({ where: { id: 't1' } });
-      expect(mockPrisma.teamMember.delete).not.toHaveBeenCalled();
-    });
-
-    it('队长取消报名且队伍还有其他成员时，应移交队长给下一位成员并移除本人成员记录', async () => {
-      service = await buildService();
-      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
-      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
-        id: 'r1',
-        status: 'registered',
-      });
-      mockPrisma.teamMember.findFirst.mockResolvedValue({
-        id: 'tm-1',
-        teamId: 't1',
-        userId: 'u1',
-        role: 'captain',
-        team: {
-          id: 't1',
-          captainId: 'u1',
-          members: [
-            { id: 'tm-1', userId: 'u1', role: 'captain' },
-            { id: 'tm-2', userId: 'u2', role: 'member' },
-            { id: 'tm-3', userId: 'u3', role: 'member' },
-          ],
-        },
-      });
-      mockPrisma.submission.findFirst.mockResolvedValue(null);
-      mockPrisma.hackathonRegistration.update.mockResolvedValue({ id: 'r1', status: 'cancelled' });
-
-      await service.cancelRegistration('u1', 'h1');
-
-      expect(mockPrisma.teamMember.delete).toHaveBeenCalledWith({ where: { id: 'tm-1' } });
-      expect(mockPrisma.teamMember.update).toHaveBeenCalledWith({
-        where: { id: 'tm-2' },
-        data: { role: 'captain' },
-      });
-      expect(mockPrisma.team.update).toHaveBeenCalledWith({
-        where: { id: 't1' },
-        data: { captainId: 'u2' },
-      });
-      expect(mockPrisma.team.delete).not.toHaveBeenCalled();
+      expect(mockPrisma.submission.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            hackathonId: 'h1',
+            userId: 'u1',
+            deletedAt: null,
+          }),
+        }),
+      );
+      expect(mockPrisma.hackathonRegistration.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { status: 'cancelled' },
+        }),
+      );
     });
   });
 
@@ -1078,203 +992,6 @@ describe('HackathonsService', () => {
   });
 
   // ============================================================
-  // createTeam
-  // ============================================================
-  describe('createTeam', () => {
-    it('应创建队伍 + captain teamMember (走 $transaction)', async () => {
-      service = await buildService();
-      mockPrisma.hackathon.findUnique.mockResolvedValue({
-        id: 'h1',
-        status: HackathonStatus.upcoming,
-      });
-      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
-        id: 'r1',
-        status: 'registered',
-        reviewStatus: ReviewStatus.approved,
-      });
-      mockPrisma.team.findFirst.mockResolvedValue(null); // 无重名
-      mockPrisma.teamMember.findFirst.mockResolvedValue(null); // 未加入其他队
-      const team = { id: 't1', hackathonId: 'h1', name: 'Alpha', captainId: 'u1' };
-      mockPrisma.team.create.mockResolvedValue(team);
-      mockPrisma.teamMember.create.mockResolvedValue({
-        teamId: 't1',
-        userId: 'u1',
-        role: 'captain',
-      });
-      mockPrisma.team.findUnique.mockResolvedValue({
-        ...team,
-        members: [{ teamId: 't1', userId: 'u1', role: 'captain' }],
-      });
-
-      const result = await service.createTeam('u1', 'h1', {
-        name: 'Alpha',
-        slogan: 'go',
-      });
-
-      expect(result).toMatchObject({ id: 't1', name: 'Alpha' });
-      // $transaction 必须被调用
-      expect(mockPrisma.$transaction).toHaveBeenCalled();
-      // tx.team.create + tx.teamMember.create 都在 callback 里跑
-      expect(mockPrisma.team.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            hackathonId: 'h1',
-            name: 'Alpha',
-            captainId: 'u1',
-          }),
-        }),
-      );
-      expect(mockPrisma.teamMember.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            teamId: 't1',
-            userId: 'u1',
-            role: 'captain',
-          }),
-        }),
-      );
-    });
-
-    it('未报名该 hackathon 应抛 ForbiddenException', async () => {
-      service = await buildService();
-      mockPrisma.hackathon.findUnique.mockResolvedValue({
-        id: 'h1',
-        status: HackathonStatus.upcoming,
-      });
-      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue(null);
-
-      await expect(
-        service.createTeam('u1', 'h1', { name: 'Alpha' }),
-      ).rejects.toThrow(ForbiddenException);
-    });
-
-    it('同 hackathon 已有同名队伍应抛 BadRequestException', async () => {
-      service = await buildService();
-      mockPrisma.hackathon.findUnique.mockResolvedValue({
-        id: 'h1',
-        status: HackathonStatus.upcoming,
-      });
-      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
-        status: 'registered',
-        reviewStatus: ReviewStatus.approved,
-      });
-      mockPrisma.team.findFirst.mockResolvedValue({ id: 't-other' });
-
-      await expect(
-        service.createTeam('u1', 'h1', { name: 'Alpha' }),
-      ).rejects.toThrow(BadRequestException);
-    });
-  });
-
-  // ============================================================
-  // joinTeam — 团队满员
-  // ============================================================
-  describe('joinTeam', () => {
-    it('应成功加入队伍 (未满员)', async () => {
-      service = await buildService();
-      mockPrisma.hackathon.findUnique.mockResolvedValue({
-        id: 'h1',
-        status: HackathonStatus.upcoming,
-        maxTeamSize: 5,
-      });
-      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
-        status: 'registered',
-        reviewStatus: ReviewStatus.approved,
-      });
-      mockPrisma.team.findUnique.mockResolvedValue({
-        id: 't1',
-        hackathonId: 'h1',
-        hackathon: { maxTeamSize: 5 },
-        members: [
-          { id: 'm1', userId: 'captain' },
-          { id: 'm2', userId: 'other' },
-        ],
-      });
-      mockPrisma.teamMember.findFirst.mockResolvedValue(null);
-      mockPrisma.teamMember.create.mockResolvedValue({
-        teamId: 't1',
-        userId: 'u1',
-        role: 'member',
-      });
-
-      const result = await service.joinTeam('u1', 'h1', 't1');
-
-      expect(result).toMatchObject({ teamId: 't1', userId: 'u1', role: 'member' });
-    });
-
-    it('队伍满员 (members.length >= maxTeamSize) 应抛 ForbiddenException', async () => {
-      service = await buildService();
-      mockPrisma.hackathon.findUnique.mockResolvedValue({
-        id: 'h1',
-        status: HackathonStatus.upcoming,
-        maxTeamSize: 2,
-      });
-      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
-        status: 'registered',
-        reviewStatus: ReviewStatus.approved,
-      });
-      // 队里 2 人 + hackathon maxTeamSize=2 → 满
-      mockPrisma.team.findUnique.mockResolvedValue({
-        id: 't1',
-        hackathonId: 'h1',
-        hackathon: { maxTeamSize: 2 },
-        members: [{ id: 'm1' }, { id: 'm2' }],
-      });
-      mockPrisma.teamMember.findFirst.mockResolvedValue(null);
-
-      await expect(service.joinTeam('u1', 'h1', 't1')).rejects.toThrow(
-        ForbiddenException,
-      );
-      expect(mockPrisma.teamMember.create).not.toHaveBeenCalled();
-    });
-
-    it('已加入其他队伍应抛 BadRequestException', async () => {
-      service = await buildService();
-      mockPrisma.hackathon.findUnique.mockResolvedValue({
-        id: 'h1',
-        status: HackathonStatus.upcoming,
-      });
-      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
-        status: 'registered',
-        reviewStatus: ReviewStatus.approved,
-      });
-      mockPrisma.team.findUnique.mockResolvedValue({
-        id: 't1',
-        hackathonId: 'h1',
-        hackathon: { maxTeamSize: 5 },
-        members: [],
-      });
-      mockPrisma.teamMember.findFirst.mockResolvedValue({ id: 'm-existing' });
-
-      await expect(service.joinTeam('u1', 'h1', 't1')).rejects.toThrow(
-        BadRequestException,
-      );
-    });
-
-    it('team 不属于该 hackathon 应抛 NotFoundException', async () => {
-      service = await buildService();
-      mockPrisma.hackathon.findUnique.mockResolvedValue({
-        id: 'h1',
-        status: HackathonStatus.upcoming,
-      });
-      mockPrisma.hackathonRegistration.findUnique.mockResolvedValue({
-        status: 'registered',
-        reviewStatus: ReviewStatus.approved,
-      });
-      mockPrisma.team.findUnique.mockResolvedValue({
-        id: 't1',
-        hackathonId: 'h-OTHER', // 跨 hackathon
-        hackathon: { maxTeamSize: 5 },
-        members: [],
-      });
-
-      await expect(service.joinTeam('u1', 'h1', 't1')).rejects.toThrow(
-        NotFoundException,
-      );
-    });
-  });
-
-  // ============================================================
   // judgeSubmission
   // ============================================================
   describe('judgeSubmission', () => {
@@ -1391,7 +1108,6 @@ describe('HackathonsService', () => {
         id: 's1',
         hackathonId: 'h1',
         userId: 'u1',
-        teamId: null,
       });
       mockPrisma.submission.update.mockResolvedValue({
         id: 's1',
@@ -1443,7 +1159,6 @@ describe('HackathonsService', () => {
         id: 's1',
         hackathonId: 'h1',
         userId: 'u1',
-        teamId: null,
       });
       mockPrisma.submission.update.mockResolvedValue({
         id: 's1',
@@ -1493,7 +1208,6 @@ describe('HackathonsService', () => {
         id: 's1',
         hackathonId: 'h1',
         userId: 'judge-1', // ← 评审人 = 作者
-        teamId: null,
       });
 
       await expect(
@@ -1511,38 +1225,6 @@ describe('HackathonsService', () => {
       expect(mockNotifications.create).not.toHaveBeenCalled();
     });
 
-    it('评审人是同队队友时: 403, 不写库, 不发证书', async () => {
-      service = await buildService();
-      judging();
-      mockPrisma.submission.findFirst.mockResolvedValue({
-        id: 's1',
-        hackathonId: 'h1',
-        userId: 'u1', // 作者是队友
-        teamId: 't1',
-      });
-      // 评审人是该队伍成员
-      mockPrisma.teamMember.findFirst.mockResolvedValue({ id: 'tm-1' });
-
-      await expect(
-        service.judgeSubmission(
-          'h1',
-          's1',
-          { score: 100, status: SubmissionStatus.winner },
-          'judge-1',
-          UserRole.instructor,
-        ),
-      ).rejects.toThrow(ForbiddenException);
-
-      // 队友判定必须限定在"该作品的队伍"上
-      expect(mockPrisma.teamMember.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { teamId: 't1', userId: 'judge-1' },
-        }),
-      );
-      expect(mockPrisma.submission.update).not.toHaveBeenCalled();
-      expect(mockCertificates.issueCertificate).not.toHaveBeenCalled();
-    });
-
     it('admin 同时是参赛者时同样不能自评(利益冲突)', async () => {
       service = await buildService();
       mockPrisma.hackathon.findUnique.mockResolvedValue({
@@ -1554,7 +1236,6 @@ describe('HackathonsService', () => {
         id: 's1',
         hackathonId: 'h1',
         userId: 'admin-1',
-        teamId: null,
       });
 
       await expect(
@@ -1578,10 +1259,7 @@ describe('HackathonsService', () => {
         id: 's1',
         hackathonId: 'h1',
         userId: 'u1',
-        teamId: 't1',
       });
-      // 评审人不在该队伍里
-      mockPrisma.teamMember.findFirst.mockResolvedValue(null);
       mockPrisma.submission.update.mockResolvedValue({
         id: 's1',
         score: 88,
@@ -1607,79 +1285,6 @@ describe('HackathonsService', () => {
   });
 
   // ============================================================
-  // P2-03: GET /hackathons/:id/teams 匿名可达, 不得泄露成员姓名/头像
-  // ============================================================
-  describe('getTeams — P2-03 匿名 PII 收窄', () => {
-    it('匿名访问只返回最小字段(队伍 id / 名称 / 人数), 不含成员姓名与头像', async () => {
-      service = await buildService();
-      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
-      mockPrisma.team.findMany.mockResolvedValue([
-        {
-          id: 't1',
-          hackathonId: 'h1',
-          name: '队伍 A',
-          slogan: null,
-          createdAt: new Date('2026-01-01T00:00:00.000Z'),
-          _count: { members: 3 },
-        },
-      ]);
-
-      const result = await service.getTeams('h1');
-
-      // 非 PII 字段照常返回(与登录分支同构), 成员明细仍不下发。
-      expect(result).toEqual([
-        {
-          id: 't1',
-          hackathonId: 'h1',
-          name: '队伍 A',
-          slogan: null,
-          createdAt: new Date('2026-01-01T00:00:00.000Z'),
-          memberCount: 3,
-          captainId: null,
-          members: [],
-        },
-      ]);
-      // 匿名分支连成员明细都不查
-      const args = mockPrisma.team.findMany.mock.calls[0][0];
-      expect(args.select.members).toBeUndefined();
-      expect(args.select._count).toEqual({ select: { members: true } });
-    });
-
-    it('已登录用户按原有结构返回(成员明细 + 姓名头像)', async () => {
-      service = await buildService();
-      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1' });
-      mockPrisma.team.findMany.mockResolvedValue([
-        {
-          id: 't1',
-          hackathonId: 'h1',
-          name: '队伍 A',
-          slogan: '冲',
-          captainId: 'u1',
-          createdAt: new Date(),
-          members: [
-            {
-              id: 'tm-1',
-              teamId: 't1',
-              userId: 'u1',
-              role: 'captain',
-              user: { id: 'u1', name: '张三', avatarUrl: 'https://x/a.png' },
-            },
-          ],
-          _count: { submissions: 1 },
-        },
-      ]);
-
-      const result = await service.getTeams('h1', 'u1');
-
-      expect(result[0].members[0].user.name).toBe('张三');
-      expect(result[0].members[0].user.avatarUrl).toBe('https://x/a.png');
-      expect(result[0].memberCount).toBe(1);
-      expect(result[0].captainId).toBe('u1');
-    });
-  });
-
-  // ============================================================
-  // submissions — P0-2 状态与越权编辑拦截
   // ============================================================
   describe('submissions (P0-2)', () => {
     const openHackathon = () => ({

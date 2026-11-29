@@ -1365,9 +1365,8 @@ func mountInstructors(v1 fiber.Router, cfg *config.Config, log *zap.Logger) {
 //	POST   /api/v1/hackathons/:id/cancel               auth cancel
 //	GET    /api/v1/hackathons/:id/my-registration      auth self-lookup
 //
-// Teams / submissions / judges / sponsors endpoints (~20 routes) are
-// deferred to T19.1. The schema tables exist; we just don't surface
-// HTTP endpoints yet.
+// Submissions / judges / sponsors endpoints were added in T19.1 (teams
+// removed — submissions are personal, user-owned).
 func mountHackathons(v1 fiber.Router, cfg *config.Config, log *zap.Logger) {
 	if cfg.DatabaseURL == "" || cfg.JWTSecret == "" {
 		log.Warn("DATABASE_URL or JWT_SECRET not set, hackathons endpoints will return 503")

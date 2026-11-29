@@ -452,8 +452,8 @@ func (s *Service) userExists(ctx context.Context, id string) error {
 }
 
 // submissionOwnedBy returns nil if the submission exists AND the user
-// owns it (or is admin / team member). Returns errs.NotFound otherwise.
-// Mirrors the NestJS findOwnedSubmission.
+// owns it (or is admin). Returns errs.NotFound otherwise. Submissions are
+// personal — the caller must be the author.
 func (s *Service) submissionOwnedBy(ctx context.Context, subID, userID string, isAdmin bool) error {
 	var n int64
 	if isAdmin {
@@ -464,10 +464,8 @@ func (s *Service) submissionOwnedBy(ctx context.Context, subID, userID string, i
 	} else {
 		err := s.repo.conn.QueryRowContext(ctx, `
 			SELECT COUNT(*) FROM submissions s
-			WHERE s.id = ? AND s.deleted_at IS NULL
-			  AND (s.user_id = ?
-			       OR EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id = s.team_id AND tm.user_id = ?))
-		`, subID, userID, userID).Scan(&n)
+			WHERE s.id = ? AND s.deleted_at IS NULL AND s.user_id = ?
+		`, subID, userID).Scan(&n)
 		if err != nil {
 			return errs.Internal("check submission", err)
 		}

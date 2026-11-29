@@ -2305,10 +2305,6 @@ type CreateHackathonDto struct {
 	SubmissionDeadline OptString `json:"submissionDeadline"`
 	// 报名截止时间 ISO 字符串.
 	RegisterDeadline OptString `json:"registerDeadline"`
-	// 最小团队人数.
-	MinTeamSize OptFloat64 `json:"minTeamSize"`
-	// 最大团队人数.
-	MaxTeamSize OptFloat64 `json:"maxTeamSize"`
 	// 地点.
 	Location OptString `json:"location"`
 	// 比赛规则.
@@ -2361,16 +2357,6 @@ func (s *CreateHackathonDto) GetSubmissionDeadline() OptString {
 // GetRegisterDeadline returns the value of RegisterDeadline.
 func (s *CreateHackathonDto) GetRegisterDeadline() OptString {
 	return s.RegisterDeadline
-}
-
-// GetMinTeamSize returns the value of MinTeamSize.
-func (s *CreateHackathonDto) GetMinTeamSize() OptFloat64 {
-	return s.MinTeamSize
-}
-
-// GetMaxTeamSize returns the value of MaxTeamSize.
-func (s *CreateHackathonDto) GetMaxTeamSize() OptFloat64 {
-	return s.MaxTeamSize
 }
 
 // GetLocation returns the value of Location.
@@ -2441,16 +2427,6 @@ func (s *CreateHackathonDto) SetSubmissionDeadline(val OptString) {
 // SetRegisterDeadline sets the value of RegisterDeadline.
 func (s *CreateHackathonDto) SetRegisterDeadline(val OptString) {
 	s.RegisterDeadline = val
-}
-
-// SetMinTeamSize sets the value of MinTeamSize.
-func (s *CreateHackathonDto) SetMinTeamSize(val OptFloat64) {
-	s.MinTeamSize = val
-}
-
-// SetMaxTeamSize sets the value of MaxTeamSize.
-func (s *CreateHackathonDto) SetMaxTeamSize(val OptFloat64) {
-	s.MaxTeamSize = val
 }
 
 // SetLocation sets the value of Location.
@@ -4386,8 +4362,6 @@ type CreateSubmissionDto struct {
 	RepoUrl OptString `json:"repoUrl"`
 	// 视频链接.
 	VideoUrl OptString `json:"videoUrl"`
-	// 所属队伍 ID，为空则个人参赛.
-	TeamId OptString `json:"teamId"`
 	// 作品状态.
 	Status OptCreateSubmissionDtoStatus `json:"status"`
 }
@@ -4415,11 +4389,6 @@ func (s *CreateSubmissionDto) GetRepoUrl() OptString {
 // GetVideoUrl returns the value of VideoUrl.
 func (s *CreateSubmissionDto) GetVideoUrl() OptString {
 	return s.VideoUrl
-}
-
-// GetTeamId returns the value of TeamId.
-func (s *CreateSubmissionDto) GetTeamId() OptString {
-	return s.TeamId
 }
 
 // GetStatus returns the value of Status.
@@ -4450,11 +4419,6 @@ func (s *CreateSubmissionDto) SetRepoUrl(val OptString) {
 // SetVideoUrl sets the value of VideoUrl.
 func (s *CreateSubmissionDto) SetVideoUrl(val OptString) {
 	s.VideoUrl = val
-}
-
-// SetTeamId sets the value of TeamId.
-func (s *CreateSubmissionDto) SetTeamId(val OptString) {
-	s.TeamId = val
 }
 
 // SetStatus sets the value of Status.
@@ -4530,34 +4494,6 @@ func (s *CreateSubmissionDtoStatus) UnmarshalText(data []byte) error {
 	default:
 		return errors.Errorf("invalid value: %q", data)
 	}
-}
-
-// Ref: #/components/schemas/CreateTeamDto
-type CreateTeamDto struct {
-	// 队伍名称.
-	Name string `json:"name"`
-	// 队伍口号.
-	Slogan OptString `json:"slogan"`
-}
-
-// GetName returns the value of Name.
-func (s *CreateTeamDto) GetName() string {
-	return s.Name
-}
-
-// GetSlogan returns the value of Slogan.
-func (s *CreateTeamDto) GetSlogan() OptString {
-	return s.Slogan
-}
-
-// SetName sets the value of Name.
-func (s *CreateTeamDto) SetName(val string) {
-	s.Name = val
-}
-
-// SetSlogan sets the value of Slogan.
-func (s *CreateTeamDto) SetSlogan(val OptString) {
-	s.Slogan = val
 }
 
 // Ref: #/components/schemas/CreateTestimonialDto
@@ -5000,9 +4936,6 @@ type HackathonsControllerCreateAnnouncementV1Created struct{}
 // HackathonsControllerCreateSubmissionV1Created is response for HackathonsControllerCreateSubmissionV1 operation.
 type HackathonsControllerCreateSubmissionV1Created struct{}
 
-// HackathonsControllerCreateTeamV1Created is response for HackathonsControllerCreateTeamV1 operation.
-type HackathonsControllerCreateTeamV1Created struct{}
-
 // HackathonsControllerCreateV1Created is response for HackathonsControllerCreateV1 operation.
 type HackathonsControllerCreateV1Created struct{}
 
@@ -5089,17 +5022,8 @@ type HackathonsControllerGetMyRegistrationV1OK struct{}
 // HackathonsControllerGetMySubmissionsV1OK is response for HackathonsControllerGetMySubmissionsV1 operation.
 type HackathonsControllerGetMySubmissionsV1OK struct{}
 
-// HackathonsControllerGetTeamsV1OK is response for HackathonsControllerGetTeamsV1 operation.
-type HackathonsControllerGetTeamsV1OK struct{}
-
-// HackathonsControllerJoinTeamV1Created is response for HackathonsControllerJoinTeamV1 operation.
-type HackathonsControllerJoinTeamV1Created struct{}
-
 // HackathonsControllerJudgeSubmissionV1Created is response for HackathonsControllerJudgeSubmissionV1 operation.
 type HackathonsControllerJudgeSubmissionV1Created struct{}
-
-// HackathonsControllerLeaveTeamV1Created is response for HackathonsControllerLeaveTeamV1 operation.
-type HackathonsControllerLeaveTeamV1Created struct{}
 
 // HackathonsControllerListJudgesV1OK is response for HackathonsControllerListJudgesV1 operation.
 type HackathonsControllerListJudgesV1OK struct{}
@@ -9136,10 +9060,6 @@ type UpdateHackathonDto struct {
 	SubmissionDeadline OptString `json:"submissionDeadline"`
 	// 报名截止时间 ISO 字符串.
 	RegisterDeadline OptString `json:"registerDeadline"`
-	// 最小团队人数.
-	MinTeamSize OptFloat64 `json:"minTeamSize"`
-	// 最大团队人数.
-	MaxTeamSize OptFloat64 `json:"maxTeamSize"`
 	// 地点.
 	Location OptString `json:"location"`
 	// 比赛规则.
@@ -9192,16 +9112,6 @@ func (s *UpdateHackathonDto) GetSubmissionDeadline() OptString {
 // GetRegisterDeadline returns the value of RegisterDeadline.
 func (s *UpdateHackathonDto) GetRegisterDeadline() OptString {
 	return s.RegisterDeadline
-}
-
-// GetMinTeamSize returns the value of MinTeamSize.
-func (s *UpdateHackathonDto) GetMinTeamSize() OptFloat64 {
-	return s.MinTeamSize
-}
-
-// GetMaxTeamSize returns the value of MaxTeamSize.
-func (s *UpdateHackathonDto) GetMaxTeamSize() OptFloat64 {
-	return s.MaxTeamSize
 }
 
 // GetLocation returns the value of Location.
@@ -9272,16 +9182,6 @@ func (s *UpdateHackathonDto) SetSubmissionDeadline(val OptString) {
 // SetRegisterDeadline sets the value of RegisterDeadline.
 func (s *UpdateHackathonDto) SetRegisterDeadline(val OptString) {
 	s.RegisterDeadline = val
-}
-
-// SetMinTeamSize sets the value of MinTeamSize.
-func (s *UpdateHackathonDto) SetMinTeamSize(val OptFloat64) {
-	s.MinTeamSize = val
-}
-
-// SetMaxTeamSize sets the value of MaxTeamSize.
-func (s *UpdateHackathonDto) SetMaxTeamSize(val OptFloat64) {
-	s.MaxTeamSize = val
 }
 
 // SetLocation sets the value of Location.

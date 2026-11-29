@@ -156,8 +156,8 @@ func TestSite_Stats_Aggregations(t *testing.T) {
 	// active hackathon — MIN(start_date) drives term label, so pick a
 	// month that pins the label: April → 春季.
 	_, err = env.db.ExecContext(context.Background(), `
-		INSERT INTO hackathons (id, title, description, status, start_date, end_date, max_team_size, min_team_size, created_at, updated_at)
-		VALUES (?, 'HK', 'x', 'active', '2025-04-15 00:00:00', '2025-05-15 00:00:00', 5, 1, ?, ?)
+		INSERT INTO hackathons (id, title, description, status, start_date, end_date, created_at, updated_at)
+		VALUES (?, 'HK', 'x', 'active', '2025-04-15 00:00:00', '2025-05-15 00:00:00', ?, ?)
 	`, uuid.NewString(), now, now)
 	require.NoError(t, err)
 

@@ -1405,15 +1405,6 @@ func (UnimplementedHandler) HackathonsControllerCreateSubmissionV1(ctx context.C
 	return ht.ErrNotImplemented
 }
 
-// HackathonsControllerCreateTeamV1 implements HackathonsController_createTeam_v1 operation.
-//
-// 创建队伍.
-//
-// POST /api/v1/hackathons/{id}/teams
-func (UnimplementedHandler) HackathonsControllerCreateTeamV1(ctx context.Context, req *CreateTeamDto, params HackathonsControllerCreateTeamV1Params) error {
-	return ht.ErrNotImplemented
-}
-
 // HackathonsControllerCreateV1 implements HackathonsController_create_v1 operation.
 //
 // 创建黑客松（管理员）.
@@ -1486,39 +1477,12 @@ func (UnimplementedHandler) HackathonsControllerGetMySubmissionsV1(ctx context.C
 	return ht.ErrNotImplemented
 }
 
-// HackathonsControllerGetTeamsV1 implements HackathonsController_getTeams_v1 operation.
-//
-// 获取队伍列表.
-//
-// GET /api/v1/hackathons/{id}/teams
-func (UnimplementedHandler) HackathonsControllerGetTeamsV1(ctx context.Context, params HackathonsControllerGetTeamsV1Params) error {
-	return ht.ErrNotImplemented
-}
-
-// HackathonsControllerJoinTeamV1 implements HackathonsController_joinTeam_v1 operation.
-//
-// 加入队伍.
-//
-// POST /api/v1/hackathons/{id}/teams/{teamId}/join
-func (UnimplementedHandler) HackathonsControllerJoinTeamV1(ctx context.Context, params HackathonsControllerJoinTeamV1Params) error {
-	return ht.ErrNotImplemented
-}
-
 // HackathonsControllerJudgeSubmissionV1 implements HackathonsController_judgeSubmission_v1 operation.
 //
 // 作品评分（管理员/评委）.
 //
 // POST /api/v1/hackathons/{id}/submissions/{submissionId}/judge
 func (UnimplementedHandler) HackathonsControllerJudgeSubmissionV1(ctx context.Context, req *JudgeSubmissionDto, params HackathonsControllerJudgeSubmissionV1Params) error {
-	return ht.ErrNotImplemented
-}
-
-// HackathonsControllerLeaveTeamV1 implements HackathonsController_leaveTeam_v1 operation.
-//
-// 退出队伍.
-//
-// POST /api/v1/hackathons/{id}/teams/{teamId}/leave
-func (UnimplementedHandler) HackathonsControllerLeaveTeamV1(ctx context.Context, params HackathonsControllerLeaveTeamV1Params) error {
 	return ht.ErrNotImplemented
 }
 
