@@ -6,9 +6,13 @@
 
 ---
 
-## Unreleased
+## v1.12.0 (2026-11-29)
 
 ### Release Readiness — 全仓 Code Review、清理、安全加固与文档收敛
+
+> 上线前终审（`review/RELEASE-QA-2026-11-29.md`）：Web 400 / API 771 单测全绿、Go 门禁通过、全量构建成功、docs:check 0 断链。发现并修复 1 项 P1：
+>
+> - **修复 `leaveTeam` 解散队伍缺锁定（P1）**：队长在队伍已有 `submitted` / `under_review` / `winner` 作品时退出即解散队伍，作品 `teamId` 被 SetNull 成孤儿、其余队员被无同意踢出；现复用 `cancelRegistration` 的锁定校验在事务内阻断，并补 4 例单测（`hackathons.service.ts`）。
 
 > **覆盖范围**：7 项 P0 + 14 项 P1 缺陷修复、30 条 MySQL 8.0 真库验证迁移、前端 4,301 行死代码清理与 WCAG AA / Playwright E2E 收敛、黑客松提交闭环加固，以及 20 篇产品/用户旅程文档与 `pnpm docs:check` CI 门禁上线。详见 [合并报告](./review/CODE-REVIEW-REPORT-2026-11-28.md)。
 
