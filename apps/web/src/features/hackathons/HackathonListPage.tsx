@@ -12,9 +12,10 @@ import { SearchInput } from '../../components/ui/SearchInput';
 import { QueryErrorState } from '../../components/QueryErrorState';
 import { usePagination } from '../../hooks/usePagination';
 
-type SimpleFilter = 'open' | 'past';
+type SimpleFilter = 'all' | 'open' | 'past';
 
 const SIMPLE_TABS: { key: SimpleFilter; label: string }[] = [
+  { key: 'all', label: '全部' },
   { key: 'open', label: '正在报名' },
   { key: 'past', label: '往期活动' },
 ];
@@ -29,7 +30,7 @@ const STATUS_PRIORITY: Record<HackathonStatus, number> = {
 
 export function HackathonListPage() {
   const [search, setSearch] = useState('');
-  const [activeTab, setActiveTab] = useState<SimpleFilter>('open');
+  const [activeTab, setActiveTab] = useState<SimpleFilter>('all');
   const { t } = useI18n();
 
   const { data: hackathons, isLoading, isError, error, refetch } = useQuery({
@@ -44,6 +45,7 @@ export function HackathonListPage() {
   const filteredHackathons = useMemo(() => {
     const list = (hackathons ?? []).filter((h) => {
       if (h.status === 'cancelled') return false;
+      if (activeTab === 'all') return true;
       if (activeTab === 'open') return h.status === 'active' || h.status === 'upcoming';
       return h.status === 'judging' || h.status === 'finished';
     });
@@ -205,7 +207,7 @@ export function HackathonListPage() {
                 type="button"
                 onClick={() => {
                   setSearch('');
-                  setActiveTab('open');
+                  setActiveTab('all');
                 }}
                 className="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-brand-900 hover:underline"
               >

@@ -70,18 +70,46 @@ beforeEach(() => {
 });
 
 describe('HackathonListPage', () => {
-  it('默认渲染正在报名与往期活动两枚简明 tab，且进行中赛事优先', async () => {
+  it('默认渲染全部 tab（含正在报名与往期活动），且进行中赛事优先', async () => {
     renderList();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('黑客松');
     expect(screen.getByRole('tablist', { name: '黑客松筛选' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: '正在报名' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: '全部' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: '正在报名' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: '往期活动' })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: '已取消' })).toBeNull();
 
     const headings = await screen.findAllByRole('heading', { level: 3 });
-    expect(headings).toHaveLength(2);
+    expect(headings).toHaveLength(3);
     expect(headings[0]).toHaveTextContent('RAG 挑战赛');
     expect(headings[1]).toHaveTextContent('AI Agent 黑客松');
+    expect(headings[2]).toHaveTextContent('开源模型微调挑战');
+  });
+
+  it('全部为已结束赛事时默认 tab 也能看到黑客松', async () => {
+    vi.mocked(hackathonsApi.getAll).mockResolvedValue([
+      {
+        id: 'h4',
+        title: '往期 AI 编程大赛',
+        description: '已经结束的比赛',
+        status: 'finished',
+        startDate: '2026-04-01T00:00:00Z',
+        endDate: '2026-04-03T00:00:00Z',
+      },
+      {
+        id: 'h5',
+        title: '已取消的测试赛',
+        description: '不该被展示',
+        status: 'cancelled',
+        startDate: '2026-03-01T00:00:00Z',
+        endDate: '2026-03-03T00:00:00Z',
+      },
+    ] as never[]);
+    renderList();
+    expect(
+      await screen.findByRole('heading', { level: 3, name: '往期 AI 编程大赛' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 3, name: '已取消的测试赛' })).toBeNull();
   });
 
   it('卡片展示报名状态、直达链接，且隐藏组队人数和数字奖金统计', async () => {
