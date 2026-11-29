@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ArrowUpRight, Gift, Sparkles, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Gift, Share2, Sparkles, UserPlus, X } from 'lucide-react';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { AnnouncementList } from './AnnouncementList';
 import { HackathonInviteDrawer } from './HackathonInviteDrawer';
@@ -45,6 +45,23 @@ export function HackathonDetailPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [posterFallback, setPosterFallback] = useState(false);
   const [posterZoomOpen, setPosterZoomOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const copyShareLink = async () => {
+    const url = `${window.location.origin}/hackathons/${hackathon.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+    setLinkCopied(true);
+    window.setTimeout(() => setLinkCopied(false), 2000);
+  };
   const [zoomVariant, setZoomVariant] = useState<'portrait' | 'landscape'>('portrait');
   const participationRef = useRef<HTMLDivElement>(null);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -216,7 +233,7 @@ export function HackathonDetailPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 items-start">
           {/* 1. 海报（支持点击放大预览） */}
-          <div className="md:col-span-5 md:col-start-1 md:row-start-1">
+          <div className="md:col-span-4 md:col-start-1 md:row-start-1">
             <button
               type="button"
               onClick={() => {
@@ -224,7 +241,7 @@ export function HackathonDetailPage() {
                 setPosterZoomOpen(true);
               }}
               aria-label={`查看大图海报：${hackathon.title}`}
-              className="group relative block w-full aspect-[3/4] max-h-[440px] rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-200/70 text-left focus:outline-none focus:ring-2 focus:ring-brand-500/40 shadow-sm"
+              className="group relative block w-full max-w-[320px] aspect-[3/4] max-h-[360px] rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-200/70 text-left focus:outline-none focus:ring-2 focus:ring-brand-500/40 shadow-sm"
             >
               <img
                 src={posterSrc}
@@ -241,7 +258,7 @@ export function HackathonDetailPage() {
           </div>
 
           {/* 2. 主内容：标题 + 一行元信息 + 直接报名按钮 + 简明文字 */}
-          <main className="md:col-span-7 md:col-start-6 md:row-start-1 md:row-span-2 space-y-6 min-w-0">
+          <main className="md:col-span-8 md:col-start-5 md:row-start-1 md:row-span-2 space-y-6 min-w-0">
             <div>
               {invitePreview && invitePreview.hackathon?.id === hackathon.id && (
                 <div className="mb-4 rounded-2xl border border-brand-300/80 bg-brand-50/80 px-4 py-3 flex items-start gap-2.5">
@@ -264,6 +281,14 @@ export function HackathonDetailPage() {
                   {hackathon.title}
                 </h1>
                 <HackathonChannelBadge channel={hackathon.channel} />
+                <button
+                  type="button"
+                  onClick={copyShareLink}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-brand-500 hover:text-brand-700 transition-colors"
+                >
+                  <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  {linkCopied ? '链接已复制' : '分享'}
+                </button>
               </div>
               {hackathon.tagline?.trim() && (
                 <div className="mt-3.5 rounded-2xl bg-neutral-950 text-ink-fg border border-neutral-800 border-l-4 border-l-brand-500 px-4 sm:px-5 py-3.5 shadow-sm">

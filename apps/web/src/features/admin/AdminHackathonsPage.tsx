@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { useSearchParams, useParams } from 'react-router-dom';
+import { useSearchParams, useParams, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, Edit2, FileText, Gavel, ListChecks, Plus, Save, Sparkles, Trash2, Trophy, UserPlus, Users, X } from 'lucide-react';
 import type { HackathonChannel, HackathonStatus } from '@secondplanet/shared-types';
@@ -171,6 +171,7 @@ export function AdminHackathonsPage() {
   const [pendingCancel, setPendingCancel] = useState<AdminHackathon | null>(null);
   const [pendingDelete, setPendingDelete] = useState<AdminHackathon | null>(null);
   const routeParams = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const editId = searchParams.get('edit') ?? routeParams.id ?? null;
 
   const { data: hackathons, isLoading, isError, error, refetch } = useQuery({
@@ -240,6 +241,7 @@ export function AdminHackathonsPage() {
     setEditingId(hackathon.id);
     setIsCreating(true);
     setWorkspace(tab);
+    navigate(`/admin/hackathons/${hackathon.id}`);
     setForm({
       title: hackathon.title,
       tagline: hackathon.tagline || '',
@@ -274,6 +276,7 @@ export function AdminHackathonsPage() {
     setIsCreating(false);
     setWorkspace('basic');
     setForm(emptyForm());
+    navigate('/admin/hackathons');
   }
 
   function buildPayload() {
@@ -586,6 +589,14 @@ export function AdminHackathonsPage() {
                         {label}
                       </button>
                     ))}
+                    <a
+                      href={`/hackathons/${hackathon.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-neutral-500 hover:text-neutral-700 hover:underline underline-offset-2"
+                    >
+                      公开页 ↗
+                    </a>
                   </div>
                 </div>
                 <div role="cell" className="col-span-1"><HackathonChannelBadge channel={hackathon.channel} /></div>
