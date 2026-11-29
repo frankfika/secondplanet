@@ -632,23 +632,22 @@ flowchart TB
 
 完整 SOP + 回滚 + 备份:见 [`deploy/README.md`](./deploy/README.md)
 
-**测试环境与演示账号**：线上站点同时作为测试环境（演示数据由 `pnpm db:seed:demo` 灌入）。
+**测试环境与演示账号**：线上站点同时作为测试环境（生产库已绑定下述测试账号，2026-11-29 验证可登录；Swagger 仅开发环境暴露，生产不开放）。
 
 | 链接 | 用途 |
 |------|------|
 | `https://www.secondplanet.cc` | 站点首页 |
 | `https://www.secondplanet.cc/hackathons` | 黑客松列表（本次上线重点功能） |
 | `https://www.secondplanet.cc/admin` | 管理后台（需管理员账号） |
-| `https://www.secondplanet.cc/api/docs` | API 文档（Swagger UI） |
+| `https://www.secondplanet.cc/api/v1/health/ready` | 就绪探针，预期 `{"status":"ok"}` |
 | `https://www.secondplanet.cc/healthz` | 存活探针，预期返回 `ok` |
 
-演示账号（重跑 `pnpm db:seed:demo` 即重置）：
+演示账号（线上生产库实测可用；Swagger/API 调试走本地开发环境的 `/api/docs`）：
 
 | 账号 | 密码 | 角色 |
 |------|------|------|
-| `admin@opencsg.com` | `admin123` | 管理员 |
-| `admin@secondplanet.local` | `admin123` | 管理员（别名） |
-| `student@test.com` | `123456` | 学员 |
+| `test-admin@secondplanet.cc` | `admin123` | 管理员 |
+| `test-student@secondplanet.cc` | `123456` | 学员 |
 
 **支付上线前置条件**(未完成前不要开启):
 1. 接入真实支付网关 SDK

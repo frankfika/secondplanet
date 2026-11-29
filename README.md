@@ -256,23 +256,22 @@ The production workflow expects configured GitHub environments and deployment se
 
 ### Test environment & demo accounts
 
-The live site doubles as the test environment (demo data from `pnpm db:seed:demo`):
+The live site doubles as the test environment. Test accounts below are bound in the production database and verified working on 2026-11-29. Swagger UI is available in local development only (`/api/docs`) and is intentionally not exposed in production.
 
 | Link | Purpose |
 |------|---------|
 | `https://www.secondplanet.cc` | Site home |
 | `https://www.secondplanet.cc/hackathons` | Hackathon list (key launch feature) |
 | `https://www.secondplanet.cc/admin` | Admin dashboard (requires admin account) |
-| `https://www.secondplanet.cc/api/docs` | API documentation (Swagger UI) |
+| `https://www.secondplanet.cc/api/v1/health/ready` | Readiness probe, expected `{"status":"ok"}` |
 | `https://www.secondplanet.cc/healthz` | Liveness probe, expected `ok` |
 
-Demo accounts (reset by re-running `pnpm db:seed:demo`):
+Demo accounts (live in production; verified login on 2026-11-29):
 
 | Account | Password | Role |
 |---------|----------|------|
-| `admin@opencsg.com` | `admin123` | Admin |
-| `admin@secondplanet.local` | `admin123` | Admin (alias) |
-| `student@test.com` | `123456` | Student |
+| `test-admin@secondplanet.cc` | `admin123` | Admin |
+| `test-student@secondplanet.cc` | `123456` | Student |
 
 ## Release policy
 
