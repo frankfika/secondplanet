@@ -305,8 +305,8 @@ export function AdminHackathonsPage() {
       showToast('请填写有效时间，结束时间必须晚于开始时间', 'error');
       return;
     }
-    if (form.registerDeadline && new Date(form.registerDeadline) > start) {
-      showToast('报名截止时间不能晚于活动开始时间', 'error');
+    if (form.registerDeadline && new Date(form.registerDeadline) > end) {
+      showToast('报名截止时间不能晚于活动结束时间', 'error');
       return;
     }
     if (form.submissionDeadline && (new Date(form.submissionDeadline) < start || new Date(form.submissionDeadline) > end)) {

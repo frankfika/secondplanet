@@ -200,6 +200,42 @@ describe('HackathonsService', () => {
   // create
   // ============================================================
   describe('create', () => {
+    it('允许报名截止时间在活动开始之后、结束之前（活动期间可持续报名）', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.create.mockResolvedValue({ id: 'h1' });
+
+      await expect(
+        service.create(
+          {
+            title: 'AI Hack 2026',
+            description: 'desc',
+            startDate: '2026-08-01T00:00:00.000Z',
+            endDate: '2026-08-15T00:00:00.000Z',
+            registerDeadline: '2026-08-10T00:00:00.000Z',
+          } as any,
+          'organizer-1',
+        ),
+      ).resolves.toMatchObject({ id: 'h1' });
+    });
+
+    it('报名截止时间晚于活动结束时间应报 400', async () => {
+      service = await buildService();
+
+      await expect(
+        service.create(
+          {
+            title: 'AI Hack 2026',
+            description: 'desc',
+            startDate: '2026-08-01T00:00:00.000Z',
+            endDate: '2026-08-15T00:00:00.000Z',
+            registerDeadline: '2026-08-16T00:00:00.000Z',
+          } as any,
+          'organizer-1',
+        ),
+      ).rejects.toThrow('报名截止时间不能晚于活动结束时间');
+      expect(mockPrisma.hackathon.create).not.toHaveBeenCalled();
+    });
+
     it('应创建黑客松 + 默认 upcoming status', async () => {
       service = await buildService();
       mockPrisma.hackathon.create.mockResolvedValue({

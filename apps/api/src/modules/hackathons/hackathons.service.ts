@@ -100,8 +100,8 @@ export class HackathonsService {
     }
     if (input.registerDeadline) {
       const deadline = new Date(input.registerDeadline);
-      if (deadline > start) {
-        throw new BadRequestException('报名截止时间不能晚于活动开始时间');
+      if (deadline > end) {
+        throw new BadRequestException('报名截止时间不能晚于活动结束时间');
       }
     }
     if (input.submissionDeadline) {
