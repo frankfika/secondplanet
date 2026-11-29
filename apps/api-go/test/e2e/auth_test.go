@@ -4,7 +4,7 @@
 //
 //	register → me → refresh → reuse detection → logout → me
 //
-// This is a self-contained test that spins a real MySQL via dockertest,
+// This is a self-contained test that uses the package-shared MySQL,
 // applies the full Prisma-derived schema, then drives a Fiber app that
 // has the auth routes mounted exactly as cmd/server/main.go does.
 //
@@ -51,12 +51,11 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
 	"github.com/google/uuid"
-	"github.com/ory/dockertest/v3"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
 
-// authTestEnv holds the per-test wiring (MySQL container, Fiber app, log).
+// authTestEnv holds the per-test wiring (MySQL database, Fiber app, log).
 type authTestEnv struct {
 	app *fiber.App
 	db  *sql.DB
@@ -65,33 +64,9 @@ type authTestEnv struct {
 
 func setupAuthEnv(t *testing.T) *authTestEnv {
 	t.Helper()
-	pool, err := dockertest.NewPool("")
-	require.NoError(t, err, "dockertest pool")
-	pool.MaxWait = 180 * time.Second
 
-	resource, err := pool.Run("mysql", "8.0", []string{
-		"MYSQL_ROOT_PASSWORD=root_pw",
-		"MYSQL_DATABASE=ai_academy_auth_test",
-		"MYSQL_USER=ai_academy",
-		"MYSQL_PASSWORD=ai_academy_pass",
-	})
-	require.NoError(t, err, "run mysql container")
-
-	dsn := fmt.Sprintf("ai_academy:ai_academy_pass@tcp(127.0.0.1:%s)/ai_academy_auth_test?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci&multiStatements=true",
-		resource.GetPort("3306/tcp"))
-
-	var db *sql.DB
-	require.NoError(t, pool.Retry(func() error {
-		var oerr error
-		db, oerr = sql.Open("mysql", dsn)
-		if oerr != nil {
-			return oerr
-		}
-		return db.Ping()
-	}), "mysql never came up")
-
-	// Apply the real schema.
-	applySchema(t, db)
+	// connectTestDB 负责建库并铺好真实的 Prisma schema。
+	db, dsn := connectTestDB(t, "ai_academy_auth_test")
 
 	// Wire the Fiber app with auth routes.
 	cfg, err := config.Load()
@@ -129,7 +104,6 @@ func setupAuthEnv(t *testing.T) *authTestEnv {
 
 	t.Cleanup(func() {
 		_ = db.Close()
-		_ = pool.Purge(resource)
 		_ = log.Sync()
 	})
 

@@ -15,7 +15,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http/httptest"
 	"testing"
@@ -32,7 +31,6 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
 	"github.com/google/uuid"
-	"github.com/ory/dockertest/v3"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
@@ -47,7 +45,7 @@ type learningEventsTestEnv struct {
 	adminID  string
 }
 
-// setupLearningEventsEnv spins up a fresh dockertest MySQL, applies the
+// setupLearningEventsEnv uses a dedicated database on the package-shared MySQL, applies the
 // shared 0001_init.sql schema, mounts the auth + learning_events
 // handlers, and seeds one admin and one instructor (via insertUserDirect
 // — see auth_test.go / courses_test.go for the convention). The student
@@ -55,36 +53,7 @@ type learningEventsTestEnv struct {
 // sign-up path.
 func setupLearningEventsEnv(t *testing.T) *learningEventsTestEnv {
 	t.Helper()
-	pool, err := dockertest.NewPool("")
-	require.NoError(t, err, "dockertest pool")
-	// dockertest's default MaxWait is 60s; bump to 300s so a transient
-	// host-load spike (load avg 4-15 on this dev box) does not flake
-	// the MySQL container boot. (Hard requirement per Phase 2 T23
-	// lesson, mirrored from cms_test.go.)
-	pool.MaxWait = 300 * time.Second
-
-	resource, err := pool.Run("mysql", "8.0", []string{
-		"MYSQL_ROOT_PASSWORD=root_pw",
-		"MYSQL_DATABASE=ai_academy_le_test",
-		"MYSQL_USER=ai_academy",
-		"MYSQL_PASSWORD=ai_academy_pass",
-	})
-	require.NoError(t, err, "dockertest run mysql")
-
-	dsn := fmt.Sprintf("ai_academy:ai_academy_pass@tcp(127.0.0.1:%s)/ai_academy_le_test?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci&multiStatements=true",
-		resource.GetPort("3306/tcp"))
-
-	var db *sql.DB
-	require.NoError(t, pool.Retry(func() error {
-		var oerr error
-		db, oerr = sql.Open("mysql", dsn)
-		if oerr != nil {
-			return oerr
-		}
-		return db.Ping()
-	}))
-
-	applySchema(t, db)
+	db, dsn := connectTestDB(t, "ai_academy_le_test")
 
 	cfg, err := config.Load()
 	require.NoError(t, err)
@@ -137,7 +106,6 @@ func setupLearningEventsEnv(t *testing.T) *learningEventsTestEnv {
 
 	t.Cleanup(func() {
 		_ = db.Close()
-		_ = pool.Purge(resource)
 		_ = log.Sync()
 	})
 

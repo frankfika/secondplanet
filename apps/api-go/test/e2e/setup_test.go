@@ -1,7 +1,7 @@
 // Package e2e runs end-to-end tests against a fully wired apps/api-go instance.
 //
 // Phase 0 scope: in-process Fiber app + httptest client. No external services.
-// Phase 1 scope: docker-compose up MySQL/Redis/MinIO + dockertest harness.
+// Phase 1 scope: shared MySQL server + dockertest harness.
 package e2e
 
 import (
@@ -126,7 +126,20 @@ func TestMain(m *testing.M) {
 	_ = os.Setenv("LOG_LEVEL", "warn")
 	// Enable only email_password for the auth e2e (avoids OAuth/SSO env checks).
 	_ = os.Setenv("AUTH_PROVIDERS", "email_password")
-	os.Exit(m.Run())
+
+	// The shared MySQL server is prepared lazily on the first test that
+	// needs a database (see shared_mysql_test.go). Doing it here instead
+	// would also spin up a container for the "compile only" CI gate
+	// (go test -run '^$' ./test/e2e), which runs TestMain too.
+	code := m.Run()
+
+	if sharedServer != nil {
+		sharedServer.Close()
+	}
+	if sharedAdminPool != nil {
+		_ = sharedAdminPool.Close()
+	}
+	os.Exit(code)
 }
 
 // _ keeps zap import live even if no test logs yet.

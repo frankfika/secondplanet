@@ -14,9 +14,7 @@ package e2e
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http/httptest"
 	"testing"
@@ -34,7 +32,6 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
 	"github.com/google/uuid"
-	"github.com/ory/dockertest/v3"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
@@ -44,33 +41,11 @@ import (
 // what mountNotifications in main.go does in production.
 func setupNotifOrdersEnv(t *testing.T) *notifTestEnv {
 	t.Helper()
-	pool, err := dockertest.NewPool("")
-	require.NoError(t, err)
-	pool.MaxWait = 180 * time.Second
-
-	resource, err := pool.Run("mysql", "8.0", []string{
-		"MYSQL_ROOT_PASSWORD=root_pw",
-		"MYSQL_DATABASE=ai_academy_ntord_test",
-		"MYSQL_USER=ai_academy",
-		"MYSQL_PASSWORD=ai_academy_pass",
-	})
-	require.NoError(t, err)
-
-	dsn := fmt.Sprintf("ai_academy:ai_academy_pass@tcp(127.0.0.1:%s)/ai_academy_ntord_test?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci&multiStatements=true",
-		resource.GetPort("3306/tcp"))
 
 	env := &notifTestEnv{}
 
-	require.NoError(t, pool.Retry(func() error {
-		var oerr error
-		env.db, oerr = sql.Open("mysql", dsn)
-		if oerr != nil {
-			return oerr
-		}
-		return env.db.Ping()
-	}))
-
-	applySchema(t, env.db)
+	db, dsn := connectTestDB(t, "ai_academy_ntord_test")
+	env.db = db
 
 	cfg, err := config.Load()
 	require.NoError(t, err)
@@ -135,7 +110,6 @@ func setupNotifOrdersEnv(t *testing.T) *notifTestEnv {
 
 	t.Cleanup(func() {
 		_ = env.db.Close()
-		_ = pool.Purge(resource)
 		_ = env.log.Sync()
 	})
 

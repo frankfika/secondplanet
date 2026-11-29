@@ -4,7 +4,7 @@
 // and the original Go migration aliases kept for backwards compatibility.
 //
 // Strategy:
-//   - All DB operations hit a real MySQL container (dockertest).
+//   - All DB operations hit the package-shared MySQL.
 //   - Provider verification and generation return 503 rather than fake success.
 //   - The 7 config endpoints (4 admin + 3 user) verify DB persistence,
 //     masking of apiKey, and the role gate (admin vs student).
@@ -17,7 +17,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http/httptest"
 	"testing"
@@ -34,7 +33,6 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
 	"github.com/google/uuid"
-	"github.com/ory/dockertest/v3"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
@@ -48,32 +46,8 @@ type aiTestEnv struct {
 
 func setupAIEnv(t *testing.T) *aiTestEnv {
 	t.Helper()
-	pool, err := dockertest.NewPool("")
-	require.NoError(t, err)
-	pool.MaxWait = 180 * time.Second
 
-	resource, err := pool.Run("mysql", "8.0", []string{
-		"MYSQL_ROOT_PASSWORD=root_pw",
-		"MYSQL_DATABASE=ai_academy_ai_test",
-		"MYSQL_USER=ai_academy",
-		"MYSQL_PASSWORD=ai_academy_pass",
-	})
-	require.NoError(t, err)
-
-	dsn := fmt.Sprintf("ai_academy:ai_academy_pass@tcp(127.0.0.1:%s)/ai_academy_ai_test?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci&multiStatements=true",
-		resource.GetPort("3306/tcp"))
-
-	var db *sql.DB
-	require.NoError(t, pool.Retry(func() error {
-		var oerr error
-		db, oerr = sql.Open("mysql", dsn)
-		if oerr != nil {
-			return oerr
-		}
-		return db.Ping()
-	}))
-
-	applySchema(t, db)
+	db, dsn := connectTestDB(t, "ai_academy_ai_test")
 
 	cfg, err := config.Load()
 	require.NoError(t, err)
@@ -114,7 +88,6 @@ func setupAIEnv(t *testing.T) *aiTestEnv {
 
 	t.Cleanup(func() {
 		_ = db.Close()
-		_ = pool.Purge(resource)
 		_ = log.Sync()
 	})
 
@@ -339,16 +312,19 @@ func TestAI_AdminUpsert_RejectsShortKey(t *testing.T) {
 	require.Equal(t, 400, status)
 }
 
-func TestAI_AdminTest_StubOk(t *testing.T) {
+// TestAI_AdminTest_Unavailable 断言未实现的 provider 探测返回 503，而不是伪造成功。
+//
+// Go API 目前没有真实的 provider 往返（见 internal/ai/ai.go 的 TestConnection）：
+// 一个从不联系 provider 的「探测成功」会让未经验证的配置看起来可以上线。
+// 同文件的 TestAI_AdminCompatibilityPathsShareCRUDState / TestAI_GenerateCourse_Unavailable
+// 已经按这个口径断言，这里保持一致。
+func TestAI_AdminTest_Unavailable(t *testing.T) {
 	env := setupAIEnv(t)
 	tok, _ := env.registerAdmin(t, makeEmail("ai-test"))
 
 	status, raw := env.do(t, "POST", "/api/v1/admin/ai-config/test", tok, nil)
-	require.Equal(t, 200, status, "test: %s", string(raw))
-	var resp map[string]any
-	require.NoError(t, json.Unmarshal(raw, &resp))
-	require.Equal(t, true, resp["ok"])
-	require.NotEmpty(t, resp["sample"])
+	require.Equal(t, 503, status, "unimplemented provider probe must not report success: %s", string(raw))
+	require.Contains(t, string(raw), "SERVICE_UNAVAILABLE")
 }
 
 func TestAI_AdminDelete(t *testing.T) {

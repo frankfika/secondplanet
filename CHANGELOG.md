@@ -20,6 +20,18 @@
   - 人员邀请面板新增「邀请与报名概览」统计区，邀请成功人数突出显示，与记录条数并列，并标注口径说明；统计请求失败时不影响列表渲染，创建 / 撤销邀请后同步失效缓存。
 - **测试**：新增 6 个统计口径服务层单测（jest 风格断言）与 6 个端到端用例（`apps/web/e2e/hackathon-invitation-tracking.spec.ts`），覆盖分享链接追踪、邀请奖励与同人去重、前后台人数一致、取消报名后同步 −1、后台审核 UI 数字一致、分享与提交不断链 —— chromium 6/6 + mobile-chrome 4/6 全绿；既有 `hackathon-registration-integrity.spec.ts` 回归 6 passed。
 
+### Fixed — Go API E2E 套件：33 个容器 → 1 个共享服务端（CI 配额被烧穿的真正根因）
+
+- **根因不是 cron 频率太低，是测试基建本身**：这套 e2e 有 33 个测试文件，每个都复制粘贴了一段 dockertest 代码（`NewPool` → `Run("mysql","8.0")` → `Retry` 等端口就绪 → 铺 schema → 退出时 `Purge`）。整套串行跑（`go test -parallel=1`）就是**串行起 33 个 MySQL 容器**，每个最长等 90~300 秒。作者自己在 `admin_test.go` 里就记过 —— *"the default deadline flakes TestAdmin_Stats_* on the **2nd+ container**"*：**docker host 一忙，第 2 个及以后的容器就必然 flake**。这正是 2026-11-12 起该 job 连续 17 次全败、每次烧满 45~64 分钟 runner 额度、11 月累计烧掉 1022 分钟（占私有仓月额度 51%）、**0 分钟花在成功的运行上**的直接原因。
+- **改造**：全包共用一个 MySQL 服务端，每个测试文件在同一个服务实例上建出自己专属的库 —— 库之间天然隔离，隔离语义与改造前「一文件一容器」完全一致。
+  - 容器数 **33 → 1**；启动等待 **33 × (最长 300s) → 1 ×**
+  - 服务端**懒加载**：只有真的有测试要连库才准备。CI 里那道「只编译不运行」的门禁（`go test -run '^$' ./test/e2e`）不再白起一个 MySQL（实测 0.014s 通过）
+  - 每个测试用完即重建库（`DROP` + `CREATE`），保证拿到的是**空库** —— 与改造前「全新容器」的语义一致，不会有上一个测试的数据残留
+  - 连接句柄改由 helper 统一在 `t.Cleanup` 里关闭（改造中途踩到的坑：每个测试新建一个 `*sql.DB` 却不关，150+ 个测试把 `max_connections` 撑爆成 `Error 1040: Too many connections`）
+- **顺带修正一处过时的测试期望**：`TestAI_AdminTest_StubOk` 期望 provider 探测返回 200，但实现是**刻意**返回 503 的（`internal/ai/ai.go`：一个从不联系 provider 的「探测成功」会让未经验证的配置看起来可以上线），同文件其它用例早已按 503 断言 —— 改为与之一致。
+- **CI 配置**：`go-e2e` 改用 GitHub `services:` 的 MySQL 8.0（不再逐文件 dockertest 起容器），并显式钉死 `TZ: UTC`（官方镜像默认即 UTC；测试用 `NOW(3)` 造过期令牌，服务器时区一旦不是 UTC，MySQL 本地时间就会和 Go 的 UTC 比较对不上，「过期令牌被拒绝」这类断言会假失败）。
+- **对外可用**：设置 `SP2_E2E_MYSQL_HOST` / `_PORT` / `_USER` / `_PASSWORD`（可选 `_ADMIN_USER` / `_ADMIN_PASSWORD`）即可让套件连外部 MySQL —— 本地没有 Docker 也能跑。
+
 ### Fixed — 类型门禁、队伍列表契约与依赖审计修复
 
 - **API spec 类型门禁恢复**：`apps/api/jest.config.ts` 开启 ts-jest `isolatedModules` 后，ts-jest 只转译不做类型检查，而配套注释声称「类型安全仍由 `pnpm lint` (tsc --noEmit, tsconfig 未 exclude spec 文件) 全量把关」—— 实际 `apps/api` 的 `lint` 脚本只是 `eslint`（默认不做类型检查），且 `tsconfig.build.json` 明确 `exclude: ["**/*spec.ts"]`，因此 **85 个 spec 的类型错误不会被任何环节拦截**。现已把 `apps/api` 的 `lint` 改为 `eslint && tsc --noEmit -p tsconfig.json`（另提供独立 `typecheck` 脚本），并改写注释说明真实门禁位置（build 用的 tsconfig 排除 spec，不能拿 build 当类型门禁）。

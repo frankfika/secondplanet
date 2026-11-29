@@ -20,12 +20,10 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
 
 	"github.com/frankfika/secondplanet/api-go/internal/auth"
 	"github.com/frankfika/secondplanet/api-go/internal/config"
@@ -38,7 +36,6 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/recover"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
 	"github.com/google/uuid"
-	"github.com/ory/dockertest/v3"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 )
@@ -59,35 +56,8 @@ type urlImportTestEnv struct {
 
 func setupUrlImportEnv(t *testing.T) *urlImportTestEnv {
 	t.Helper()
-	pool, err := dockertest.NewPool("")
-	require.NoError(t, err, "dockertest pool")
 
-	resource, err := pool.Run("mysql", "8.0", []string{
-		"MYSQL_ROOT_PASSWORD=root_pw",
-		"MYSQL_DATABASE=ai_academy_urlimport_test",
-		"MYSQL_USER=ai_academy",
-		"MYSQL_PASSWORD=ai_academy_pass",
-	})
-	require.NoError(t, err, "run mysql container")
-
-	dsn := fmt.Sprintf("ai_academy:ai_academy_pass@tcp(127.0.0.1:%s)/ai_academy_urlimport_test?parseTime=true&charset=utf8mb4&collation=utf8mb4_unicode_ci&multiStatements=true",
-		resource.GetPort("3306/tcp"))
-
-	var db *sql.DB
-	// Slightly bump the dockertest retry window — default is 60s, but
-	// on busy CI machines the host port-mapping can take a bit longer
-	// when many tests in parallel try to spin up their own MySQL.
-	pool.MaxWait = 90 * time.Second
-	require.NoError(t, pool.Retry(func() error {
-		var oerr error
-		db, oerr = sql.Open("mysql", dsn)
-		if oerr != nil {
-			return oerr
-		}
-		return db.Ping()
-	}), "mysql never came up")
-
-	applySchema(t, db)
+	db, dsn := connectTestDB(t, "ai_academy_urlimport_test")
 
 	cfg, err := config.Load()
 	require.NoError(t, err)
@@ -178,7 +148,6 @@ func setupUrlImportEnv(t *testing.T) *urlImportTestEnv {
 		youtubeSrv.Close()
 		biliSrv.Close()
 		_ = db.Close()
-		_ = pool.Purge(resource)
 		_ = log.Sync()
 	})
 
