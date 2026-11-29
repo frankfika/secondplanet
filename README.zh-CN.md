@@ -634,6 +634,8 @@ flowchart TB
 
 **测试环境与演示账号**：线上站点同时作为测试环境（生产库已绑定下述测试账号，2026-11-29 验证可登录；Swagger 仅开发环境暴露，生产不开放）。
 
+**完整测试手册（分步操作 + curl 冒烟脚本 + 黑客松报名检查清单）：[docs/QA_TEST_GUIDE.md](./docs/QA_TEST_GUIDE.md)。**
+
 | 链接 | 用途 |
 |------|------|
 | `https://www.secondplanet.cc` | 站点首页 |

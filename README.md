@@ -258,6 +258,8 @@ The production workflow expects configured GitHub environments and deployment se
 
 The live site doubles as the test environment. Test accounts below are bound in the production database and verified working on 2026-11-29. Swagger UI is available in local development only (`/api/docs`) and is intentionally not exposed in production.
 
+**Full QA guide (step-by-step, with curl smoke scripts and the hackathon registration checklist): [docs/QA_TEST_GUIDE.md](./docs/QA_TEST_GUIDE.md).**
+
 | Link | Purpose |
 |------|---------|
 | `https://www.secondplanet.cc` | Site home |
