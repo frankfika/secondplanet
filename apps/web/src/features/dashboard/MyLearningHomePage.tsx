@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookOpen, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { aiCoursesApi } from '../ai-courses/aiCoursesApi';
@@ -8,6 +8,8 @@ import { Button, buttonClassName } from '../../components/ui/Button';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useAiCourseCapability } from '../ai-courses/aiCourseCapability';
 import { CourseCoverArt } from '../home/WorkspaceCovers';
+import { hackathonsApi } from '../../lib/hackathonsApi';
+import { MyHackathonsSection } from './MyHackathonsSection';
 
 export function MyLearningHomePage() {
   const aiCourseCapability = useAiCourseCapability();
@@ -17,6 +19,15 @@ export function MyLearningHomePage() {
     queryFn: ({ pageParam }) => aiCoursesApi.getLearningHome(pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+  // 「我的黑客松」—— 独立 query, 自带加载/失败/空态, 不影响课程列表的三态
+  const myHackathons = useQuery({
+    queryKey: ['hackathons', 'my-registrations'],
+    queryFn: async () => {
+      const res = await hackathonsApi.getMyRegistrations();
+      return Array.isArray(res) ? res : [];
+    },
+    staleTime: 60_000,
   });
   const items = useMemo(() => {
     const merged = home.data?.pages.flatMap((page) => page.items) ?? [];
@@ -43,6 +54,16 @@ export function MyLearningHomePage() {
               <span>创建自己的课程</span>
             </Link>
           )}
+        </div>
+
+        <div className="mt-6">
+          <MyHackathonsSection
+            registrations={myHackathons.data ?? []}
+            isLoading={myHackathons.isPending}
+            isError={myHackathons.isError}
+            error={myHackathons.error}
+            onRetry={() => void myHackathons.refetch()}
+          />
         </div>
 
         {home.isPending ? (

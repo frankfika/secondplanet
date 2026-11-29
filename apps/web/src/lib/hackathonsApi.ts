@@ -16,6 +16,7 @@ import type {
   HackathonRegistrationList,
   HackathonRegistrationSummary,
   HackathonInvitationSummary,
+  MyHackathonRegistration,
   ReviewStatus,
   SubmissionStatus,
 } from '@secondplanet/shared-types';
@@ -312,6 +313,12 @@ export const hackathonsApi = {
 
   getMyReceivedInvitations: async (): Promise<ReceivedHackathonInvitation[]> => {
     const { data } = await api.get(`${PREFIX}/invitations/mine`);
+    return data;
+  },
+
+  /** 我报名的黑客松(后端已过滤已取消/软删, 并按报名时间倒序) */
+  getMyRegistrations: async (): Promise<MyHackathonRegistration[]> => {
+    const { data } = await api.get(`${PREFIX}/registrations/mine`);
     return data;
   },
 };

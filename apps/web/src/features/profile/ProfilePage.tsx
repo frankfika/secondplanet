@@ -7,17 +7,14 @@ import {
   Bell,
   BookOpen,
   Bot,
-  Calendar,
   Flame,
   GraduationCap,
   LogOut,
-  MapPin,
   Pencil,
   Save,
   Settings,
   ShieldCheck,
   ShoppingBag,
-  Trophy,
   User as UserIcon,
   UserPlus,
   X,
@@ -31,8 +28,9 @@ import { badgesApi } from '../../lib/badgesApi';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { pointsApi } from '../../lib/pointsApi';
 import { progressApi } from '../../lib/progressApi';
-import { CourseCoverArt, isRealCoverImage, resolveHackathonArtwork } from '../home/WorkspaceCovers';
-import type { BadgeWithStatus, HackathonListItem, HackathonRegistration, UserPoints } from '@secondplanet/shared-types';
+import { CourseCoverArt } from '../home/WorkspaceCovers';
+import { MyHackathonsSection } from '../dashboard/MyHackathonsSection';
+import type { BadgeWithStatus, UserPoints } from '@secondplanet/shared-types';
 
 type Enrollment = {
   courseId?: string | null;
@@ -54,22 +52,6 @@ type CourseProgress = {
   isCompleted: boolean;
 };
 
-type FormFieldMeta = {
-  id: string;
-  label?: string;
-};
-
-type RegisteredHackathon = HackathonListItem & {
-  registrationFields?: FormFieldMeta[] | null;
-  myRegistration?: (HackathonRegistration & {
-    reviewStatus?: string | null;
-    reviewNote?: string | null;
-    formSnapshot?: FormFieldMeta[] | { fields?: FormFieldMeta[] } | null;
-    answers?: Record<string, unknown> | null;
-    registeredAt?: string | Date | null;
-  }) | null;
-};
-
 const personalLinks = [
   { to: '/dashboard', label: '学习中心', description: '继续课程与学习进度', icon: GraduationCap },
   { to: '/dashboard/notifications', label: '通知中心', description: '查看课程与系统消息', icon: Bell },
@@ -78,62 +60,6 @@ const personalLinks = [
   { to: '/dashboard/settings/bindings', label: '账号与安全', description: '密码与第三方账号绑定', icon: ShieldCheck },
   { to: '/dashboard/settings/ai', label: 'AI 助手设置', description: '配置个人 AI 服务', icon: Bot },
 ];
-
-function extractAnswerEntries(hackathon: RegisteredHackathon): Array<{ label: string; value: string }> {
-  const answers = hackathon.myRegistration?.answers;
-  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return [];
-
-  const rawSnapshot = hackathon.myRegistration?.formSnapshot;
-  const snapshotObj =
-    rawSnapshot && !Array.isArray(rawSnapshot) && typeof rawSnapshot === 'object'
-      ? (rawSnapshot as { fields?: FormFieldMeta[] })
-      : null;
-  const snapshotFields = Array.isArray(rawSnapshot)
-    ? rawSnapshot
-    : Array.isArray(snapshotObj?.fields)
-      ? snapshotObj.fields
-      : [];
-  const baseFields = Array.isArray(hackathon.registrationFields) ? hackathon.registrationFields : [];
-  const labelMap = new Map<string, string>();
-  for (const field of [...baseFields, ...snapshotFields]) {
-    if (field?.id && field?.label) labelMap.set(field.id, field.label);
-  }
-
-  const rows: Array<{ label: string; value: string }> = [];
-  for (const [key, raw] of Object.entries(answers)) {
-    if (raw === null || raw === undefined || raw === '') continue;
-    let formatted = '';
-    if (Array.isArray(raw)) {
-      formatted = raw
-        .map((item) => (typeof item === 'object' && item !== null && 'name' in item ? String((item as { name: unknown }).name) : String(item)))
-        .filter(Boolean)
-        .join('、');
-    } else if (typeof raw === 'object') {
-      if ('name' in raw && (raw as { name?: unknown }).name) {
-        formatted = String((raw as { name: unknown }).name);
-      }
-    } else {
-      formatted = String(raw).trim();
-    }
-    if (!formatted) continue;
-    rows.push({ label: labelMap.get(key) ?? key, value: formatted });
-  }
-  return rows;
-}
-
-function getReviewBadge(reviewStatus?: string | null): { label: string; cls: string } {
-  if (reviewStatus === 'approved') return { label: '已通过', cls: 'bg-brand-50 text-brand-700' };
-  if (reviewStatus === 'pending') return { label: '待审核', cls: 'bg-cert-100 text-cert-700' };
-  if (reviewStatus === 'waitlisted') return { label: '候补中', cls: 'bg-warning-100 text-warning-700' };
-  if (reviewStatus === 'rejected') return { label: '未通过', cls: 'bg-danger-100 text-danger-700' };
-  return { label: '已报名', cls: 'bg-neutral-100 text-neutral-700' };
-}
-
-function formatShortDateRange(start: string | Date, end: string | Date): string {
-  const s = new Date(start);
-  const e = new Date(end);
-  return `${s.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })} – ${e.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}`;
-}
 
 export function ProfilePage() {
   const { user, signOut, updateUser } = useAuth();
@@ -158,16 +84,18 @@ export function ProfilePage() {
     staleTime: 60_000,
   });
 
+  // 「我的黑客松」—— 只拉当前用户的报名记录, 不再全量扫描黑客松列表
   const {
-    data: hackathons = [],
+    data: myRegistrations = [],
+    isPending: hackathonsPending,
     isError: hackathonsError,
     error: hackathonsErrObj,
     refetch: refetchHackathons,
   } = useQuery({
-    queryKey: ['profile', 'hackathons', user?.id],
+    queryKey: ['profile', 'hackathon-registrations', user?.id],
     queryFn: async () => {
-      const res = await hackathonsApi.getAll();
-      return Array.isArray(res) ? (res as RegisteredHackathon[]) : [];
+      const res = await hackathonsApi.getMyRegistrations();
+      return Array.isArray(res) ? res : [];
     },
     enabled: !!user,
     staleTime: 60_000,
@@ -278,7 +206,6 @@ export function ProfilePage() {
           progress: p,
         }));
 
-  const registeredHackathons = hackathons.filter((h) => h.myRegistration?.status === 'registered');
   const unlockedBadges = badges.filter((badge) => badge.unlocked).length;
   const roleLabel =
     user?.role === 'admin' ? '管理员' : user?.role === 'instructor' ? '讲师' : '学员';
@@ -454,174 +381,56 @@ export function ProfilePage() {
 
       <div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 lg:px-8 py-8">
         {/* 我的黑客松报名与详情 */}
-        <section className="rounded-2xl border border-neutral-200/80 bg-neutral-0 overflow-hidden">
-          <div className="flex items-center justify-between border-b border-neutral-200/70 px-5 py-4">
-            <div className="flex items-center gap-2">
-              <Trophy className="h-4 w-4 text-brand-700" />
-              <h2 className="text-base font-semibold tracking-tight text-neutral-900">我的黑客松</h2>
-              {registeredHackathons.length > 0 && (
-                <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-mono text-neutral-600">
-                  {registeredHackathons.length}
-                </span>
-              )}
-            </div>
-            <Link
-              to="/hackathons"
-              className="inline-flex items-center gap-1 text-xs font-medium text-neutral-600 hover:text-neutral-900"
+        <MyHackathonsSection
+          registrations={myRegistrations}
+          isLoading={hackathonsPending}
+          isError={hackathonsError}
+          error={hackathonsErrObj ?? invitationsErrObj}
+          onRetry={() => void refetchHackathons()}
+          buildHref={(hackathonId) => `/hackathons/${hackathonId}?tab=participation`}
+        >
+          {invitationsError ? (
+            <div
+              role="alert"
+              className="rounded-xl border border-danger-500/30 bg-danger-100/60 px-4 py-3 text-xs text-danger-700 flex items-center justify-between gap-2"
             >
-              全部黑客松 <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <div className="p-4 sm:p-5 space-y-4">
-            {invitationsError ? (
-              <div
-                role="alert"
-                className="rounded-xl border border-danger-500/30 bg-danger-100/60 px-4 py-3 text-xs text-danger-700 flex items-center justify-between gap-2"
-              >
-                <span>黑客松邀请列表加载失败</span>
-                <button type="button" onClick={() => void refetchInvitations()} className="font-semibold underline shrink-0">
-                  重试
-                </button>
+              <span>黑客松邀请列表加载失败</span>
+              <button type="button" onClick={() => void refetchInvitations()} className="font-semibold underline shrink-0">
+                重试
+              </button>
+            </div>
+          ) : receivedInvitations.length > 0 && (
+            <div className="rounded-2xl border border-brand-300/70 bg-brand-50/70 p-4 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-700">
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>收到的黑客松邀请 ({receivedInvitations.length})</span>
               </div>
-            ) : receivedInvitations.length > 0 && (
-              <div className="rounded-2xl border border-brand-300/70 bg-brand-50/70 p-4 space-y-2.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-700">
-                  <UserPlus className="w-3.5 h-3.5" />
-                  <span>收到的黑客松邀请 ({receivedInvitations.length})</span>
-                </div>
-                <div className="space-y-2">
-                  {receivedInvitations.map((inv) => (
-                    <div
-                      key={inv.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-brand-100 bg-neutral-0 px-3.5 py-2.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-neutral-900 truncate">
-                          {inv.inviter.name} 邀请你参加「{inv.hackathon.title}」
-                        </p>
-                        {inv.message && (
-                          <p className="text-xs text-neutral-500 truncate mt-0.5">“{inv.message}”</p>
-                        )}
-                      </div>
-                      <Link
-                        to={`/hackathons/${inv.hackathon.id}?invite=${encodeURIComponent(inv.token)}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-900 shrink-0 transition-colors"
-                      >
-                        查看并报名 <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {hackathonsError ? (
-              <QueryErrorState
-                error={hackathonsErrObj ?? invitationsErrObj}
-                onRetry={() => void refetchHackathons()}
-                title="黑客松报名记录加载失败"
-                description="暂时无法获取黑客松记录，请稍后重试。"
-                className="border-0 py-8 bg-transparent"
-              />
-            ) : registeredHackathons.length > 0 ? (
-              <div className="space-y-4">
-                {registeredHackathons.map((hackathon) => {
-                  const posterSrc = isRealCoverImage(hackathon.bannerUrl)
-                    ? hackathon.bannerUrl!.trim()
-                    : resolveHackathonArtwork(hackathon.title);
-                  const badge = getReviewBadge(hackathon.myRegistration?.reviewStatus);
-                  const answers = extractAnswerEntries(hackathon);
-                  const reviewNote = hackathon.myRegistration?.reviewNote;
-                  const registeredAt = hackathon.myRegistration?.registeredAt
-                    ? new Date(hackathon.myRegistration.registeredAt).toLocaleDateString('zh-CN', {
-                        month: 'numeric',
-                        day: 'numeric',
-                      })
-                    : null;
-
-                  return (
-                    <article
-                      key={hackathon.id}
-                      className="rounded-2xl border border-neutral-200/80 bg-neutral-50/70 p-4 space-y-3"
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                        <div className="flex items-start gap-3.5 min-w-0">
-                          <Link
-                            to={`/hackathons/${hackathon.id}?tab=participation`}
-                            className="w-24 h-20 sm:w-28 sm:h-20 rounded-xl overflow-hidden bg-neutral-100 shrink-0 block"
-                          >
-                            <img src={posterSrc} alt={hackathon.title} className="w-full h-full object-cover" />
-                          </Link>
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
-                                {badge.label}
-                              </span>
-                              {registeredAt && (
-                                <span className="text-[11px] text-neutral-400">报名于 {registeredAt}</span>
-                              )}
-                            </div>
-                            <Link to={`/hackathons/${hackathon.id}?tab=participation`} className="block mt-1">
-                              <h3 className="text-base font-bold text-neutral-900 hover:text-brand-700 transition-colors truncate">
-                                {hackathon.title}
-                              </h3>
-                            </Link>
-                            <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-neutral-500">
-                              <span className="inline-flex items-center gap-1 tabular-nums">
-                                <Calendar className="w-3.5 h-3.5" />
-                                {formatShortDateRange(hackathon.startDate, hackathon.endDate)}
-                              </span>
-                              <span className="inline-flex items-center gap-1">
-                                <MapPin className="w-3.5 h-3.5" />
-                                {hackathon.location || '线上'}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <Link
-                          to={`/hackathons/${hackathon.id}?tab=participation`}
-                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-neutral-900 px-4 text-xs font-semibold text-neutral-0 hover:bg-neutral-800 transition-colors shrink-0"
-                        >
-                          查看详情与提交 <ArrowRight className="w-3.5 h-3.5" />
-                        </Link>
-                      </div>
-
-                      {(answers.length > 0 || reviewNote) && (
-                        <div className="rounded-xl border border-neutral-200/70 bg-neutral-0 p-3.5 space-y-2 text-xs">
-                          {reviewNote && (
-                            <div className="text-brand-700 font-medium">审核说明：{reviewNote}</div>
-                          )}
-                          {answers.length > 0 && (
-                            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
-                              {answers.map((row, idx) => (
-                                <div key={`${row.label}-${idx}`} className="min-w-0">
-                                  <dt className="text-[11px] text-neutral-400">{row.label}</dt>
-                                  <dd className="text-neutral-800 font-medium break-words line-clamp-2">{row.value}</dd>
-                                </div>
-                              ))}
-                            </dl>
-                          )}
-                        </div>
+              <div className="space-y-2">
+                {receivedInvitations.map((inv) => (
+                  <div
+                    key={inv.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-brand-100 bg-neutral-0 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-neutral-900 truncate">
+                        {inv.inviter.name} 邀请你参加「{inv.hackathon.title}」
+                      </p>
+                      {inv.message && (
+                        <p className="text-xs text-neutral-500 truncate mt-0.5">“{inv.message}”</p>
                       )}
-                    </article>
-                  );
-                })}
+                    </div>
+                    <Link
+                      to={`/hackathons/${inv.hackathon.id}?invite=${encodeURIComponent(inv.token)}`}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-900 shrink-0 transition-colors"
+                    >
+                      查看并报名 <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                ))}
               </div>
-            ) : (
-              <div className="py-8 text-center">
-                <p className="mb-3 text-sm text-neutral-600">还没有报名黑客松</p>
-                <Link
-                  to="/hackathons"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-900 px-4 text-xs font-semibold text-neutral-0 hover:bg-neutral-800 transition-colors"
-                >
-                  浏览黑客松 <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            )}
-          </div>
-        </section>
-
+            </div>
+          )}
+        </MyHackathonsSection>
         {/* 我的课程 */}
         <section className="rounded-2xl border border-neutral-200/80 bg-neutral-0 overflow-hidden">
           <div className="flex items-center justify-between border-b border-neutral-200/70 px-5 py-4">

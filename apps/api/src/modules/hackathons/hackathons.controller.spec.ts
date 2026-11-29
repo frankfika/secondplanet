@@ -218,3 +218,45 @@ describe('HackathonsController — 限流器 (P2-01)', () => {
 });
 
 // ==========================================================================
+
+// ==========================================================================
+// 「我的黑客松」路由 —— 「我的学习」页/个人中心用
+// ==========================================================================
+describe('HackathonsController — 我的报名路由', () => {
+  const service = {
+    listMyRegistrations: jest.fn(),
+  } as unknown as HackathonsService;
+
+  let controller: HackathonsController;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [HackathonsController],
+      providers: [
+        { provide: HackathonsService, useValue: service },
+        { provide: Reflector, useValue: new Reflector() },
+      ],
+    }).compile();
+    controller = module.get<HackathonsController>(HackathonsController);
+  });
+
+  it('listMyRegistrations 把当前登录用户 id 转发给 service', async () => {
+    (service.listMyRegistrations as jest.Mock).mockResolvedValue([{ id: 'r1' }]);
+
+    const result = await controller.listMyRegistrations({
+      user: { userId: 'u-1', role: 'student' },
+    });
+
+    expect(result).toEqual([{ id: 'r1' }]);
+    expect(service.listMyRegistrations).toHaveBeenCalledWith('u-1');
+  });
+
+  it('我的报名路由挂在 JwtAuthGuard 上(未登录不可达)', () => {
+    const guards = Reflect.getMetadata(
+      '__guards__',
+      HackathonsController.prototype.listMyRegistrations,
+    );
+    expect(guards).toContain(JwtAuthGuard);
+  });
+});

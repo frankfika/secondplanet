@@ -1692,6 +1692,62 @@ export class HackathonsService {
     });
   }
 
+  /**
+   * 我报名的黑客松 —— 「我的学习」页与个人中心的「我的黑客松」区块用。
+   *
+   * 口径说明:
+   * - 只返回有效报名。取消报名落库写的是 `status='cancelled'`
+   *   (cancelRegistration 里 tx.hackathonRegistration.update data:{status:'cancelled'}),
+   *   软删 `deletedAt` 是另一条路径留下的, 两者都要排除。
+   * - 排序按报名时间倒序(与「我收到的邀请」一致), 前端不再二次排序。
+   * - hackathon.status 过一遍 effectiveStatus(), 与列表页/详情页口径保持一致。
+   */
+  async listMyRegistrations(userId: string) {
+    const registrations = await this.prisma.hackathonRegistration.findMany({
+      where: {
+        userId,
+        status: { not: 'cancelled' },
+        deletedAt: null,
+      },
+      orderBy: { registeredAt: 'desc' },
+      include: {
+        hackathon: {
+          select: {
+            id: true,
+            title: true,
+            tagline: true,
+            status: true,
+            channel: true,
+            startDate: true,
+            endDate: true,
+            location: true,
+            bannerUrl: true,
+            portraitBannerUrl: true,
+            registrationFields: true,
+          },
+        },
+      },
+    });
+
+    const now = new Date();
+    return registrations.map((registration) => ({
+      id: registration.id,
+      hackathonId: registration.hackathonId,
+      status: registration.status,
+      registeredAt: registration.registeredAt,
+      checkedInAt: registration.checkedInAt,
+      answers: registration.answers,
+      formSnapshot: registration.formSnapshot,
+      reviewStatus: registration.reviewStatus,
+      reviewNote: registration.reviewNote,
+      reviewedAt: registration.reviewedAt,
+      hackathon: {
+        ...registration.hackathon,
+        status: this.effectiveStatus(registration.hackathon, now),
+      },
+    }));
+  }
+
   private async acceptMatchingInvitations(
     userId: string,
     hackathonId: string,

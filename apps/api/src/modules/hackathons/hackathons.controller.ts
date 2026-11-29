@@ -82,6 +82,14 @@ export class HackathonsController {
     return this.hackathonsService.getInvitationByToken(token);
   }
 
+  @Get('registrations/mine')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '获取我报名的黑客松' })
+  async listMyRegistrations(@Request() req: any) {
+    return this.hackathonsService.listMyRegistrations(this.getUserId(req)!);
+  }
+
   @Get(':id')
   @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: '获取黑客松详情' })

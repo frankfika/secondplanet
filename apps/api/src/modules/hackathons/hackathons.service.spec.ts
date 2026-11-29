@@ -1019,6 +1019,112 @@ describe('HackathonsService', () => {
     });
   });
 
+  // ============================================================
+  // listMyRegistrations —— 「我的黑客松」
+  // ============================================================
+  describe('listMyRegistrations', () => {
+    it('我报名的黑客松按报名时间倒序返回且排除已取消的报名', async () => {
+      service = await buildService();
+      mockPrisma.hackathonRegistration.findMany.mockResolvedValue([
+        {
+          id: 'r1',
+          hackathonId: 'h1',
+          status: 'registered',
+          registeredAt: new Date('2026-10-01T00:00:00Z'),
+          checkedInAt: null,
+          answers: { team: 'A 队' },
+          formSnapshot: null,
+          reviewStatus: 'approved',
+          reviewNote: null,
+          reviewedAt: null,
+          hackathon: {
+            id: 'h1',
+            title: 'RAG 黑客松',
+            tagline: null,
+            status: 'judging',
+            channel: 'partner',
+            startDate: new Date('2026-10-01T00:00:00Z'),
+            endDate: new Date('2026-10-03T00:00:00Z'),
+            location: '上海',
+            bannerUrl: null,
+            portraitBannerUrl: null,
+            registrationFields: [],
+          },
+        },
+      ]);
+
+      const result = await service.listMyRegistrations('u-1');
+
+      expect(mockPrisma.hackathonRegistration.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            userId: 'u-1',
+            status: { not: 'cancelled' },
+            deletedAt: null,
+          }),
+          orderBy: { registeredAt: 'desc' },
+          include: expect.objectContaining({
+            hackathon: expect.objectContaining({
+              select: expect.objectContaining({
+                id: true,
+                title: true,
+                status: true,
+                channel: true,
+                startDate: true,
+                endDate: true,
+              }),
+            }),
+          }),
+        }),
+      );
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        id: 'r1',
+        hackathonId: 'h1',
+        status: 'registered',
+        reviewStatus: 'approved',
+        answers: { team: 'A 队' },
+      });
+      // judging 归一成 finished, 与列表页/详情页口径一致
+      expect(result[0].hackathon.status).toBe('finished');
+    });
+
+    it('活动已过结束时间时状态归一为 finished(不因库里状态陈旧而显示进行中)', async () => {
+      service = await buildService();
+      mockPrisma.hackathonRegistration.findMany.mockResolvedValue([
+        {
+          id: 'r2',
+          hackathonId: 'h2',
+          status: 'registered',
+          registeredAt: new Date('2025-10-01T00:00:00Z'),
+          checkedInAt: null,
+          answers: null,
+          formSnapshot: null,
+          reviewStatus: 'pending',
+          reviewNote: null,
+          reviewedAt: null,
+          hackathon: {
+            id: 'h2',
+            title: '旧黑客松',
+            tagline: null,
+            status: 'active',
+            channel: 'open',
+            startDate: new Date('2025-10-01T00:00:00Z'),
+            endDate: new Date('2025-10-03T00:00:00Z'),
+            location: null,
+            bannerUrl: null,
+            portraitBannerUrl: null,
+            registrationFields: [],
+          },
+        },
+      ]);
+
+      const result = await service.listMyRegistrations('u-1');
+
+      expect(result[0].hackathon.status).toBe('finished');
+    });
+  });
+
   describe('reviewRegistration', () => {
     it('更新审核状态/备注并写审计 + 通知', async () => {
       service = await buildService();

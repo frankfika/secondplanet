@@ -192,16 +192,33 @@ describe('ProfilePage', () => {
 
   it('waitlisted 黑客松报名展示候补中徽章', async () => {
     vi.mocked(api.get).mockImplementation(async (url: string) => {
-      if (url === '/api/v1/hackathons') {
+      if (url === '/api/v1/hackathons/registrations/mine') {
         return {
           data: [
             {
-              id: 'h1',
-              title: '候补黑客松',
-              status: 'active',
-              startDate: '2026-10-01T00:00:00Z',
-              endDate: '2026-10-03T00:00:00Z',
-              myRegistration: { status: 'registered', reviewStatus: 'waitlisted' },
+              id: 'r1',
+              hackathonId: 'h1',
+              status: 'registered',
+              registeredAt: '2026-10-01T00:00:00Z',
+              checkedInAt: null,
+              answers: null,
+              formSnapshot: null,
+              reviewStatus: 'waitlisted',
+              reviewNote: null,
+              reviewedAt: null,
+              hackathon: {
+                id: 'h1',
+                title: '候补黑客松',
+                tagline: null,
+                status: 'active',
+                channel: 'open',
+                startDate: '2026-10-01T00:00:00Z',
+                endDate: '2026-10-03T00:00:00Z',
+                location: '线上',
+                bannerUrl: null,
+                portraitBannerUrl: null,
+                registrationFields: [],
+              },
             },
           ],
         };
@@ -210,6 +227,7 @@ describe('ProfilePage', () => {
     });
     renderProfile();
     expect(await screen.findByText('候补中')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '候补黑客松' })).toBeInTheDocument();
   });
 
   it('查询失败时展示错误提示与重试按钮，而非静默空态', async () => {

@@ -17,6 +17,7 @@ export type PaymentMethod = 'wechat' | 'alipay' | 'stripe';
 export type EnrollmentSource = 'direct' | 'degree' | 'hackathon' | 'promotion' | 'order';
 export type ProgressStatus = 'not_started' | 'in_progress' | 'completed';
 export type HackathonStatus = 'upcoming' | 'active' | 'judging' | 'finished' | 'cancelled';
+export type HackathonChannel = 'open' | 'partner';
 export type RegistrationStatus = 'registered' | 'cancelled' | 'checked_in';
 export type SubmissionStatus = 'draft' | 'submitted' | 'under_review' | 'shortlisted' | 'winner' | 'rejected';
 export type ProjectDifficulty = 'beginner' | 'intermediate' | 'advanced' | 'expert';
@@ -48,6 +49,8 @@ export interface User {
     role: UserRole;
     avatarUrl?: string;
     passwordResetRequired: boolean;
+    /** 黑客松报名用户标记（后台列表筛选/徽章用） */
+    isHackathonParticipant: boolean;
     createdAt: Date | string;
     updatedAt: Date | string;
     lastLoginAt?: Date | string | null;
@@ -283,6 +286,8 @@ export interface Hackathon {
     bannerUrl?: string | null;
     portraitBannerUrl?: string | null;
     status: HackathonStatus;
+    /** 渠道: open=自由报名, partner=合作黑客松 */
+    channel?: HackathonChannel;
     startDate: Date | string;
     endDate: Date | string;
     registerDeadline?: Date | string | null;
@@ -552,6 +557,8 @@ export interface CreateHackathonRequest {
     bannerUrl?: string;
     portraitBannerUrl?: string | null;
     status?: HackathonStatus;
+    /** 渠道: open=自由报名(默认), partner=合作 */
+    channel?: HackathonChannel;
     startDate: Date | string;
     endDate: Date | string;
     registerDeadline?: Date | string | null;
@@ -649,6 +656,39 @@ export interface CreateAnnouncementRequest {
     title: string;
     content: string;
     isPinned?: boolean;
+}
+/**
+ * 「我的黑客松」列表项 —— GET /api/v1/hackathons/registrations/mine
+ *
+ * 只包含有效报名(已取消 / 软删的记录后端不返回),按报名时间倒序。
+ * hackathon.status 已按活动时间归一(judging -> finished, upcoming/active/finished 修正)。
+ */
+export interface MyHackathonRegistration {
+    id: string;
+    hackathonId: string;
+    status: RegistrationStatus;
+    registeredAt: Date | string;
+    checkedInAt?: Date | string | null;
+    answers?: Record<string, unknown> | null;
+    formSnapshot?: HackathonFormField[] | {
+        fields?: HackathonFormField[];
+    } | null;
+    reviewStatus: ReviewStatus;
+    reviewNote?: string | null;
+    reviewedAt?: Date | string | null;
+    hackathon: {
+        id: string;
+        title: string;
+        tagline?: string | null;
+        status: HackathonStatus;
+        channel?: HackathonChannel | null;
+        startDate: Date | string;
+        endDate: Date | string;
+        location?: string | null;
+        bannerUrl?: string | null;
+        portraitBannerUrl?: string | null;
+        registrationFields?: HackathonFormField[] | null;
+    };
 }
 export interface HackathonListItem extends Hackathon {
     _count?: {

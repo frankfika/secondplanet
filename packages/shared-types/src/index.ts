@@ -767,6 +767,38 @@ export interface CreateAnnouncementRequest {
   isPinned?: boolean;
 }
 
+/**
+ * 「我的黑客松」列表项 —— GET /api/v1/hackathons/registrations/mine
+ *
+ * 只包含有效报名(已取消 / 软删的记录后端不返回),按报名时间倒序。
+ * hackathon.status 已按活动时间归一(judging -> finished, upcoming/active/finished 修正)。
+ */
+export interface MyHackathonRegistration {
+  id: string;
+  hackathonId: string;
+  status: RegistrationStatus;
+  registeredAt: Date | string;
+  checkedInAt?: Date | string | null;
+  answers?: Record<string, unknown> | null;
+  formSnapshot?: HackathonFormField[] | { fields?: HackathonFormField[] } | null;
+  reviewStatus: ReviewStatus;
+  reviewNote?: string | null;
+  reviewedAt?: Date | string | null;
+  hackathon: {
+    id: string;
+    title: string;
+    tagline?: string | null;
+    status: HackathonStatus;
+    channel?: HackathonChannel | null;
+    startDate: Date | string;
+    endDate: Date | string;
+    location?: string | null;
+    bannerUrl?: string | null;
+    portraitBannerUrl?: string | null;
+    registrationFields?: HackathonFormField[] | null;
+  };
+}
+
 export interface HackathonListItem extends Hackathon {
   _count?: {
     registrations?: number;
