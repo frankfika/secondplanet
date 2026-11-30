@@ -93,13 +93,20 @@ async function waitForApi() {
 }
 
 async function status(path, user, method = 'GET', body) {
-  const response = await fetch(`${base}${path}`, {
-    method,
-    headers: { ...(user ? { Authorization: `Bearer ${token(user)}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  await response.arrayBuffer();
-  return response.status;
+  // 路由级限流按 IP 计数（如 POST /progress/lessons/:id/complete 的 2 次/秒、
+  // POST /courses/:id/reviews 的 1 次/3 秒）。同一测试里 owner / studentB / anonymous
+  // 连发会撞限流，拿到 429 而不是被断言的 401/404 —— 那是限流在生效，不是本用例
+  // 要测的授权结果。429 由限流守卫在业务处理之前拦截，不产生副作用，退避后重试安全。
+  for (let attempt = 0; ; attempt += 1) {
+    const response = await fetch(`${base}${path}`, {
+      method,
+      headers: { ...(user ? { Authorization: `Bearer ${token(user)}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    await response.arrayBuffer();
+    if (response.status !== 429 || attempt >= 2) return response.status;
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 3_200));
+  }
 }
 
 async function requestJson(path, user, method = 'GET', body) {
