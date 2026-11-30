@@ -85,6 +85,29 @@ const installStorage = () => {
 };
 installStorage();
 
+// ───── jsdom object URL stub ─────
+// jsdom 没有实现 URL.createObjectURL / URL.revokeObjectURL。组件（海报上传等）
+// 在 effect 清理里会调用 URL.revokeObjectURL，而测试文件自己的 afterEach 可能
+// 先把 URL 全局还原成 jsdom 原版（没有这两个方法），于是 RTL cleanup 阶段抛
+// "URL.revokeObjectURL is not a function" —— 表现为与业务无关的随机红。
+// 这里给 URL 类补上幂等默认实现：测试文件自行 stubGlobal 覆盖后，
+// unstubAllGlobals 还原回来的也是这份带默认实现的对象。
+const urlCtor = URL as unknown as { createObjectURL?: unknown; revokeObjectURL?: unknown };
+if (typeof urlCtor.createObjectURL !== 'function') {
+  Object.defineProperty(urlCtor, 'createObjectURL', {
+    configurable: true,
+    writable: true,
+    value: () => 'blob:mock-object-url',
+  });
+}
+if (typeof urlCtor.revokeObjectURL !== 'function') {
+  Object.defineProperty(urlCtor, 'revokeObjectURL', {
+    configurable: true,
+    writable: true,
+    value: () => {},
+  });
+}
+
 // 每个 test 前重置 storage
 import { beforeEach } from 'vitest';
 beforeEach(() => {
