@@ -381,12 +381,19 @@ The live site doubles as the test environment. Test accounts below are bound in 
 | `https://www.secondplanet.cc/api/v1/health/ready` | Readiness probe, expected `{"status":"ok"}` |
 | `https://www.secondplanet.cc/healthz` | Liveness probe, expected `ok` |
 
-Demo accounts (live in production; verified login on 2026-11-29):
+Demo accounts (live in production; all verified login on 2026-11-30):
 
-| Account | Password | Role |
-|---------|----------|------|
-| `test-admin@secondplanet.cc` | `admin123` | Admin |
-| `test-student@secondplanet.cc` | `123456` | Student |
+| Account | Password | Role | Notes |
+|---------|----------|------|-------|
+| `test-admin@secondplanet.cc` | `admin123` | Admin | Primary admin account |
+| `test-admin2@secondplanet.cc` | `Sp@Test2026!` | Admin | Second admin — for permission-scope tests |
+| `test-instructor@secondplanet.cc` | `Sp@Test2026!` | Instructor | Instructor console / course authoring |
+| `test-student@secondplanet.cc` | `123456` | Student | Standard student path |
+| `test-newcomer@secondplanet.cc` | `Sp@Test2026!` | Student | Zero points, level 1 — empty-state tests |
+| `test-veteran@secondplanet.cc` | `Sp@Test2026!` | Student | 2000 points, level 5 — progress / badge tests |
+| `test-participant@secondplanet.cc` | `Sp@Test2026!` | Student | 150 points, level 2, hackathon participant flag |
+
+Passwords for accounts created through the admin API must be at least 12 characters and contain uppercase, lowercase, digits, and a symbol. Accounts created this way do **not** require a password reset on first login.
 
 ## Release policy
 

@@ -22,7 +22,26 @@
 | 账号 | 密码 | 角色 | 用途 |
 |------|------|------|------|
 | `test-admin@secondplanet.cc` | `admin123` | 管理员 | 管理后台、审核、统计、运维接口 |
+| `test-admin2@secondplanet.cc` | `Sp@Test2026!` | 管理员 | 第二个管理员，测权限边界 / 双管理员协作 |
+| `test-instructor@secondplanet.cc` | `Sp@Test2026!` | 讲师 | 讲师后台、课程创作、审核队列 |
 | `test-student@secondplanet.cc` | `123456` | 学员 | 学员端全部流程（报名/提交/学习） |
+| `test-newcomer@secondplanet.cc` | `Sp@Test2026!` | 学员 | 0 积分 / 1 级，空状态与新手引导测试 |
+| `test-veteran@secondplanet.cc` | `Sp@Test2026!` | 学员 | 2000 积分 / 5 级，进度条 / 徽章 / 积分流水测试 |
+| `test-participant@secondplanet.cc` | `Sp@Test2026!` | 学员 | 150 积分 / 2 级，已标记黑客松参赛者 |
+
+账号状态（2026-11-30 建号并验证）：
+
+| 账号 | level | points | 黑客松参赛标记 |
+|------|-------|--------|---------------|
+| `test-admin@secondplanet.cc` | 1 | 0 | 是 |
+| `test-admin2@secondplanet.cc` | 1 | 0 | 否 |
+| `test-instructor@secondplanet.cc` | 1 | 0 | 否 |
+| `test-student@secondplanet.cc` | 1 | 50 | 是 |
+| `test-newcomer@secondplanet.cc` | 1 | 0 | 否 |
+| `test-veteran@secondplanet.cc` | 5 | 2000 | 是 |
+| `test-participant@secondplanet.cc` | 2 | 150 | 是 |
+
+新建账号密码规则：至少 12 位，含大写字母、小写字母、数字和符号。通过管理员 API（`POST /api/v1/users`）建的号首次登录不会强制改密。
 
 ## 3. 登录方式
 

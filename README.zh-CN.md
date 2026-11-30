@@ -757,12 +757,19 @@ API_IMAGE=$old_api WEB_IMAGE=$old_web \
 | `https://www.secondplanet.cc/api/v1/health/ready` | 就绪探针，预期 `{"status":"ok"}` |
 | `https://www.secondplanet.cc/healthz` | 存活探针，预期返回 `ok` |
 
-演示账号（线上生产库实测可用；Swagger/API 调试走本地开发环境的 `/api/docs`）：
+演示账号（线上生产库实测可用，2026-11-30 全部验证登录通过；Swagger/API 调试走本地开发环境的 `/api/docs`）：
 
-| 账号 | 密码 | 角色 |
-|------|------|------|
-| `test-admin@secondplanet.cc` | `admin123` | 管理员 |
-| `test-student@secondplanet.cc` | `123456` | 学员 |
+| 账号 | 密码 | 角色 | 说明 |
+|------|------|------|------|
+| `test-admin@secondplanet.cc` | `admin123` | 管理员 | 主管理员账号 |
+| `test-admin2@secondplanet.cc` | `Sp@Test2026!` | 管理员 | 第二个管理员 —— 测权限边界用 |
+| `test-instructor@secondplanet.cc` | `Sp@Test2026!` | 讲师 | 讲师后台 / 课程创作 |
+| `test-student@secondplanet.cc` | `123456` | 学员 | 标准学员流程 |
+| `test-newcomer@secondplanet.cc` | `Sp@Test2026!` | 学员 | 0 积分 / 1 级 —— 空状态测试 |
+| `test-veteran@secondplanet.cc` | `Sp@Test2026!` | 学员 | 2000 积分 / 5 级 —— 进度 / 徽章测试 |
+| `test-participant@secondplanet.cc` | `Sp@Test2026!` | 学员 | 150 积分 / 2 级 / 已标记黑客松参赛者 |
+
+通过管理员 API 建号时，密码至少 12 位且必须含大写、小写、数字和符号。这样建出来的账号**首次登录不会被强制改密**，固定密码可直接用于测试。
 
 **支付上线前置条件**(未完成前不要开启):
 1. 接入真实支付网关 SDK
