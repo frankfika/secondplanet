@@ -40,7 +40,12 @@ export class LearningProjectsController {
   @HttpCode(HttpStatus.ACCEPTED)
   // 高频可刷写入口:AI 自建课程项目创建会实际触发模型调用与算力开销,
   // 必须具名限流,不能只靠全局兜底(medium 600/分钟)。
-  @Throttle({ short: { limit: 2, ttl: 1000 }, medium: { limit: 20, ttl: 60000 } })
+  // 默认值不变(2 次/秒、20 次/分钟)。env 逃生口给 load 测试用:
+  // 压测要连打 100 次,默认限额必然先撞 429,测不出真实 p95。
+  @Throttle({
+    short: { limit: Number(process.env.THROTTLE_LEARNING_PROJECTS_SHORT) || 2, ttl: 1000 },
+    medium: { limit: Number(process.env.THROTTLE_LEARNING_PROJECTS_MEDIUM) || 20, ttl: 60000 },
+  })
   @ApiOperation({ summary: '创建 AI 自建课程项目' })
   @ApiHeader({ name: 'Idempotency-Key', required: true, description: '客户端生成的 UUID v4' })
   @ApiResponse({
