@@ -1011,6 +1011,7 @@ export class HackathonsService {
       throw new BadRequestException('报名表字段 id 不能重复');
     }
     for (const field of fields) {
+      if (field.type === 'file') throw new BadRequestException('报名不支持上传附件，请使用链接字段');
       if (!field.id.trim() || !field.label.trim()) {
         throw new BadRequestException('报名表字段 id 和 label 不能为空');
       }
@@ -1050,6 +1051,10 @@ export class HackathonsService {
       const value = answers[field.id];
       const missing = value === undefined || value === null || value === '' ||
         (Array.isArray(value) && value.length === 0);
+      if (field.type === 'file') {
+        if (!missing) throw new BadRequestException('报名不支持上传附件，请使用链接字段');
+        continue;
+      }
       if (missing) {
         if (field.required) throw new BadRequestException(`${field.label} 为必填项`);
         continue;
@@ -1086,12 +1091,6 @@ export class HackathonsService {
           if (typeof value !== 'string') throw new BadRequestException(`${field.label} 必须是 URL`);
           this.validateLength(value, field.maxLength ?? 2048, field.label);
           this.validateHttpUrl(value, field.label);
-          break;
-        case 'file':
-          this.validateFileMeta(value, field.label, {
-            ...owner,
-            scope: 'hackathon-application-file',
-          });
           break;
       }
     }

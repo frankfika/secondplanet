@@ -725,7 +725,14 @@ describe('HackathonsService', () => {
       expect(mockPrisma.hackathonRegistration.update).not.toHaveBeenCalled();
     });
 
-    it('已盖章 uploadedBy 的历史答案与客户端未盖章答案视为等价, 且不触碰存储校验', async () => {
+    it('停用的必填文件题不再阻止报名，后台不能再保存文件题', async () => {
+      service = await buildService();
+      const fields = [{ id: 'resume', label: '简历', type: 'file', required: true }];
+      expect(() => (service as any).validateAnswers(fields, {}, { hackathonId: 'h1', userId: 'u1' })).not.toThrow();
+      expect(() => (service as any).validateFormFields(fields)).toThrow();
+    });
+
+    it('拒绝通过报名答案重新提交历史附件', async () => {
       service = await buildService();
       const snapshot = [{ id: 'f_cv', label: '简历', type: 'file', required: true }];
       mockPrisma.hackathon.findUnique.mockResolvedValue({
@@ -747,9 +754,8 @@ describe('HackathonsService', () => {
         throw new Error('storage unavailable');
       });
 
-      const result = await service.register('u1', 'h1', { f_cv: file });
-
-      expect(result).toEqual(existing);
+      await expect(service.register('u1', 'h1', { f_cv: file })).rejects.toThrow('报名不支持上传附件');
+      expect(mockUploads.verifyPrivateAttachment).not.toHaveBeenCalled();
       expect(mockPrisma.hackathonRegistration.update).not.toHaveBeenCalled();
     });
 

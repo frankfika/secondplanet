@@ -136,60 +136,14 @@ describe('RegistrationForm', () => {
     await waitFor(() => expect(onSuccess).toHaveBeenCalled());
   });
 
-  it('文件上传成功后把元数据写入答案', async () => {
-    const file = new File(['hello'], 'cv.pdf', { type: 'application/pdf' });
-    vi.mocked(uploadsApi.upload).mockImplementation(async (opts) => {
-      opts.onProgress?.({ loaded: 50, total: 100, percent: 50 });
-      return {
-        key: 'k1',
-        name: opts.file.name,
-        size: opts.file.size,
-        mimeType: opts.file.type,
-        writtenBack: true,
-      };
-    });
+  it('旧必填文件题不显示上传入口，草稿附件不会重新提交', async () => {
     const fields: HackathonFormField[] = [{ id: 'resume', label: '简历', type: 'file', required: true }];
-    renderWithProviders(<RegistrationForm hackathonId="h1" fields={fields} onSuccess={vi.fn()} />);
-
-    fireEvent.change(screen.getByLabelText(/简历/), { target: { files: [file] } });
-
-    await waitFor(() =>
-      expect(uploadsApi.upload).toHaveBeenCalledWith(
-        expect.objectContaining({ scope: 'hackathon-application-file', refId: 'h1', file }),
-      ),
-    );
-    expect(await screen.findByText('cv.pdf')).toBeInTheDocument();
-
+    const { container } = renderWithProviders(<RegistrationForm hackathonId="h1" fields={fields} initialPrefill={{ resume: { key: 'old', name: 'cv.pdf', size: 5, mimeType: 'application/pdf' } }} onSuccess={vi.fn()} />);
+    expect(container.querySelector('input[type="file"]')).toBeNull();
+    expect(screen.queryByText(/上传文件/)).not.toBeInTheDocument();
     submitRegistration();
-    await waitFor(() =>
-      expect(hackathonsApi.register).toHaveBeenCalledWith('h1', {
-        answers: { resume: { key: 'k1', name: 'cv.pdf', size: 5, mimeType: 'application/pdf' } },
-      }),
-    );
-  });
-
-  it('上传失败后重试成功并写入答案', async () => {
-    const file = new File(['hello'], 'cv.pdf', { type: 'application/pdf' });
-    vi.mocked(uploadsApi.upload)
-      .mockRejectedValueOnce(new Error('network down'))
-      .mockResolvedValueOnce({ key: 'k2', name: 'cv.pdf', size: 5, mimeType: 'application/pdf', writtenBack: true });
-    const fields: HackathonFormField[] = [{ id: 'resume', label: '简历', type: 'file', required: true }];
-    renderWithProviders(<RegistrationForm hackathonId="h1" fields={fields} onSuccess={vi.fn()} />);
-
-    fireEvent.change(screen.getByLabelText(/简历/), { target: { files: [file] } });
-    // 错误文案统一中文, 不暴露英文原始错误
-    expect(await screen.findByRole('alert')).toHaveTextContent('文件上传中断，请检查网络后重试');
-
-    fireEvent.click(screen.getByRole('button', { name: /重试/ }));
-    await waitFor(() => expect(uploadsApi.upload).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
-
-    submitRegistration();
-    await waitFor(() =>
-      expect(hackathonsApi.register).toHaveBeenCalledWith('h1', {
-        answers: { resume: { key: 'k2', name: 'cv.pdf', size: 5, mimeType: 'application/pdf' } },
-      }),
-    );
+    await waitFor(() => expect(hackathonsApi.register).toHaveBeenCalledWith('h1', { answers: {} }));
+    expect(uploadsApi.upload).not.toHaveBeenCalled();
   });
 
   it('canvas 模式支持单选胶囊、实时必填进度、自动预填与本地草稿恢复', async () => {

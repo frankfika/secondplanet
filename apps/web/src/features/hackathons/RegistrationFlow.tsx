@@ -12,7 +12,6 @@ import { QueryErrorState } from '../../components/QueryErrorState';
 import { Drawer } from '../../components/ui/Drawer';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { AttachmentUpload } from './AttachmentUpload';
 import { cn } from '../../lib/cn';
 import {
   isActiveRegistration,
@@ -279,7 +278,7 @@ function readDraftAnswers(key: string): RegistrationAnswers | null {
 
 export function RegistrationForm({
   hackathonId,
-  fields,
+  fields: configuredFields,
   onSuccess,
   onCancel,
   variant = 'default',
@@ -300,6 +299,7 @@ export function RegistrationForm({
   enableDraft?: boolean;
   onAskAiAssist?: (fieldLabel: string) => void;
 }) {
+  const fields = useMemo(() => configuredFields.filter((field) => field.type !== 'file'), [configuredFields]);
   const userId = useAuthStore((state) => state.user?.id);
   const draftKey = `${DRAFT_PREFIX}${hackathonId}:${userId ?? 'anonymous'}`;
   const recommendationDraftKey = `${draftKey}:recommendation`;
@@ -421,7 +421,7 @@ export function RegistrationForm({
       requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
-    mutation.mutate(answers);
+    mutation.mutate(Object.fromEntries(Object.entries(answers).filter(([id]) => fields.some((field) => field.id === id))));
   };
 
   const isCanvas = variant === 'canvas';
@@ -476,7 +476,6 @@ export function RegistrationForm({
       {fields.map((field) => (
         <RegistrationField
           key={field.id}
-          hackathonId={hackathonId}
           field={field}
           value={answers[field.id]}
           error={errors[field.id]}
@@ -519,8 +518,7 @@ export function RegistrationForm({
 
 const inputClass = 'w-full rounded-xl border border-neutral-300 bg-neutral-0 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 aria-[invalid=true]:border-danger-500';
 
-function RegistrationField({ hackathonId, field, value, error, variant = 'default', onAskAiAssist, onChange }: {
-  hackathonId: string;
+function RegistrationField({ field, value, error, variant = 'default', onAskAiAssist, onChange }: {
   field: HackathonFormField;
   value: RegistrationAnswer | undefined;
   error?: string;
@@ -537,21 +535,7 @@ function RegistrationField({ hackathonId, field, value, error, variant = 'defaul
     'aria-describedby': describedBy,
   };
 
-  if (field.type === 'file') {
-    const files = value && !Array.isArray(value) && typeof value !== 'string' && typeof value !== 'number' ? [value] : [];
-    return (
-      <AttachmentUpload
-        hackathonId={hackathonId}
-        scope="hackathon-application-file"
-        label={field.label}
-        files={files}
-        required={field.required}
-        error={error}
-        onUploaded={(file) => onChange(file)}
-        onRemove={() => onChange(null)}
-      />
-    );
-  }
+  if (field.type === 'file') return null;
 
   if (field.type === 'multiselect') {
     const selected = Array.isArray(value) ? value : [];

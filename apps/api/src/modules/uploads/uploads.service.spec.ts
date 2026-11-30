@@ -89,68 +89,15 @@ describe('UploadsService', () => {
     ).rejects.toThrow('不接受 image/svg+xml');
   });
 
-  it('private application-file scope requires hackathonId and scopes key to hackathon+user', async () => {
-    await expect(
-      service.sign(
-        { scope: 'hackathon-application-file', filename: 'cv.pdf', mimeType: 'application/pdf', size: 1024 },
-        user,
-      ),
-    ).rejects.toThrow('必须传 hackathonId');
-
-    mockPrisma.hackathon.findUnique.mockResolvedValue({
-      id: 'h-1',
-      registrationMode: 'internal',
-      status: 'upcoming',
-      registerDeadline: null,
-    });
-    mockStorage.presignUpload.mockResolvedValue({ uploadUrl: 'https://signed/put', key: 'k', expiresIn: 600 });
-    const res = await service.sign(
-      { scope: 'hackathon-application-file', filename: 'cv.pdf', mimeType: 'application/pdf', size: 1024, refId: 'h-1' },
-      user,
-    );
-    expect(res.key).toBe('k');
-    expect(mockStorage.presignUpload.mock.calls[0][0]).toContain('hackathons/applications/files/h-1/user-1/');
-    expect(mockStorage.presignUpload.mock.calls[0][3]).toBe(false);
-  });
-
-  it('rejects application-file sign for external-registration hackathons', async () => {
-    mockPrisma.hackathon.findUnique.mockResolvedValue({
-      id: 'h-1',
-      registrationMode: 'external',
-      status: 'upcoming',
-      registerDeadline: null,
-    });
-    await expect(
-      service.sign(
-        { scope: 'hackathon-application-file', filename: 'cv.pdf', mimeType: 'application/pdf', size: 1024, refId: 'h-1' },
-        user,
-      ),
-    ).rejects.toThrow('外部报名');
-  });
-
-  it('private complete returns metadata without publicUrl and enforces scoped key ownership', async () => {
-    const pkey = 'hackathons/applications/files/h-1/user-1/123-abcd.pdf';
-    mockPrisma.hackathon.findUnique.mockResolvedValue({
-      id: 'h-1', registrationMode: 'internal', status: 'upcoming', registerDeadline: null,
-    });
-    mockStorage.headObject.mockResolvedValue({ key: pkey, size: 2048, contentType: 'application/pdf' });
-
-    const res = await service.complete(
-      { scope: 'hackathon-application-file', key: pkey, refId: 'h-1', filename: 'cv.pdf' },
-      user,
-    );
-    expect(res.publicUrl).toBeUndefined();
-    expect(res.key).toBe(pkey);
-    expect(res.name).toBe('cv.pdf');
-    expect(res.mimeType).toBe('application/pdf');
-    expect(res.writtenBack).toBe(false);
-
-    await expect(
-      service.complete(
-        { scope: 'hackathon-application-file', key: 'hackathons/applications/files/h-1/user-2/123-x.pdf', refId: 'h-1' },
-        user,
-      ),
-    ).rejects.toThrow('不属于当前用户或活动');
+  it.each(['student', 'admin'])('rejects registration attachment writes for %s', async (role) => {
+    await expect(service.sign({
+      scope: 'hackathon-application-file', filename: 'cv.pdf', mimeType: 'application/pdf', size: 1024, refId: 'h-1',
+    }, { ...user, role })).rejects.toThrow('报名不支持上传附件');
+    await expect(service.complete({
+      scope: 'hackathon-application-file', key: 'unused', refId: 'h-1',
+    }, { ...user, role })).rejects.toThrow('报名不支持上传附件');
+    expect(mockStorage.presignUpload).not.toHaveBeenCalled();
+    expect(mockStorage.headObject).not.toHaveBeenCalled();
   });
 
   it('registration attachment download: owner and admin allowed, other users rejected', async () => {
@@ -277,36 +224,6 @@ describe('UploadsService', () => {
       where: { id: 'h-1' },
       data: { portraitBannerUrl: `https://assets.example.test/ai-academy/${pkey}` },
     });
-  });
-
-  it('hackathon-application-file sign rejects judging, finished, cancelled, and closed registration (P1-8)', async () => {
-    for (const status of ['judging', 'finished', 'cancelled']) {
-      mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
-        id: 'h-1',
-        registrationMode: 'internal',
-        status,
-        registerDeadline: null,
-      });
-      await expect(
-        service.sign(
-          { scope: 'hackathon-application-file', filename: 'cv.pdf', mimeType: 'application/pdf', size: 1024, refId: 'h-1' },
-          user,
-        ),
-      ).rejects.toThrow(ForbiddenException);
-    }
-
-    mockPrisma.hackathon.findUnique.mockResolvedValueOnce({
-      id: 'h-1',
-      registrationMode: 'internal',
-      status: 'upcoming',
-      registerDeadline: new Date(Date.now() - 60_000),
-    });
-    await expect(
-      service.sign(
-        { scope: 'hackathon-application-file', filename: 'cv.pdf', mimeType: 'application/pdf', size: 1024, refId: 'h-1' },
-        user,
-      ),
-    ).rejects.toThrow('报名已截止');
   });
 
   it.each(['submission-attachment', 'submission-video'] as const)('rejects new writes for retired %s', async (scope) => {

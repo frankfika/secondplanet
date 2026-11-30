@@ -57,6 +57,9 @@ export class UploadsService {
     dto: SignUploadDto,
     user: { userId: string; role: string },
   ): Promise<PresignResult & { scope: UploadScope }> {
+    if (dto.scope === 'hackathon-application-file') {
+      throw new BadRequestException('报名不支持上传附件，请使用链接字段');
+    }
     if (dto.scope === 'submission-attachment' || dto.scope === 'submission-video') {
       throw new BadRequestException('作品材料请填写网盘分享链接或视频地址');
     }
@@ -205,6 +208,9 @@ export class UploadsService {
     mimeType: string;
     writtenBack: boolean;
   }> {
+    if (dto.scope === 'hackathon-application-file') {
+      throw new BadRequestException('报名不支持上传附件，请使用链接字段');
+    }
     if (dto.scope === 'submission-attachment' || dto.scope === 'submission-video') {
       throw new BadRequestException('作品材料请填写网盘分享链接或视频地址');
     }

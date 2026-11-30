@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Eye, Plus, Save, Trash2, Upload } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, Plus, Save, Trash2 } from 'lucide-react';
 import type { RegistrationField, RegistrationFieldType, RegistrationMode } from './types';
 import {
   AdminField,
@@ -17,10 +17,10 @@ const FIELD_TYPES: Array<{ value: RegistrationFieldType; label: string }> = [
   { value: 'multiselect', label: '多选' },
   { value: 'number', label: '数字' },
   { value: 'url', label: '链接' },
-  { value: 'file', label: '文件' },
 ];
 
 export function validateRegistrationFields(fields: RegistrationField[]): string | null {
+  if (fields.some((field) => field.type === 'file')) return '附件上传已停用，请删除文件字段或改为链接';
   if (fields.some((field) => !field.label.trim())) return '每个报名字段都需要填写名称';
   if (fields.some((field) => ['select', 'multiselect'].includes(field.type) && !field.options?.some((option) => option.trim()))) {
     return '单选和多选字段至少需要一个选项';
@@ -143,7 +143,7 @@ export function RegistrationFormBuilder({
                     </div>
                     <div className="grid md:grid-cols-2 gap-3">
                       <AdminField label="字段名称" value={field.label} onChange={(label) => updateField(field.id, { label })} required />
-                      <AdminSelect label="字段类型" value={field.type} options={FIELD_TYPES} onChange={(type) => updateField(field.id, { type: type as RegistrationFieldType, ...(['select', 'multiselect'].includes(type) ? { options: field.options?.length ? field.options : [''] } : { options: undefined }) })} />
+                      <AdminSelect label="字段类型" value={field.type} options={field.type === 'file' ? [...FIELD_TYPES, { value: 'file', label: '文件（已停用，请改为链接）' }] : FIELD_TYPES} onChange={(type) => updateField(field.id, { type: type as RegistrationFieldType, ...(['select', 'multiselect'].includes(type) ? { options: field.options?.length ? field.options : [''] } : { options: undefined }) })} />
                       {field.type !== 'file' && <AdminField label="占位提示" value={field.placeholder ?? ''} onChange={(placeholder) => updateField(field.id, { placeholder: placeholder || undefined })} />}
                       {['text', 'textarea', 'url'].includes(field.type) && <AdminField label="最大长度" type="number" min={1} value={field.maxLength?.toString() ?? ''} onChange={(value) => updateField(field.id, { maxLength: value ? Number(value) : undefined })} />}
                     </div>
@@ -194,19 +194,7 @@ function RegistrationPreview({ fields }: { fields: RegistrationField[] }) {
               </fieldset>
             );
           }
-          // 文件预览: 与学员端一致的附件上传按钮(不是浏览器原生文件控件)
-          if (field.type === 'file') {
-            return (
-              <div key={field.id} className="block text-xs font-medium text-neutral-700">
-                <span className="block mb-2">
-                  {field.label || '未命名字段'}{field.required && <span className="text-danger-700"> *</span>}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 bg-neutral-900 text-neutral-0 text-xs font-semibold">
-                  <Upload className="w-3.5 h-3.5" /> 上传文件
-                </span>
-              </div>
-            );
-          }
+          if (field.type === 'file') return <p key={field.id} className="text-xs text-neutral-600">{field.label}：附件上传已停用，请改为链接字段。</p>;
           return (
             <label key={field.id} className="block text-xs font-medium text-neutral-700">
               <span className="block mb-2">{field.label || '未命名字段'}{field.required && <span className="text-danger-700"> *</span>}</span>
