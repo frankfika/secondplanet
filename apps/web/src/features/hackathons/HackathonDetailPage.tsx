@@ -290,7 +290,7 @@ export function HackathonDetailPage() {
                   type="button"
                   onClick={() => canInvite ? setInviteOpen(true) : void copyShareLink()}
                   title={canInvite ? '分享与邀请' : '复制活动链接'}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-brand-500 hover:text-brand-700 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-neutral-0 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:border-brand-500 hover:text-brand-700 transition-colors"
                 >
                   <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
                   {linkCopied ? '链接已复制' : canInvite ? '分享 / 邀请' : '分享'}

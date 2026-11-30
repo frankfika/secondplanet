@@ -95,6 +95,15 @@ interface InvitationRecord {
   rewardPointsAwarded: number;
 }
 
+/** 后台「邀请统计」面板的数据源: 按邀请人汇总(GET /invitations/statistics) */
+interface InvitationStatisticsRow {
+  inviter: { id: string; name: string; email: string };
+  registeredCount: number;
+  cancelledCount: number;
+  rewardedCount: number;
+  awardedPoints: number;
+}
+
 interface RegistrationRecord {
   id: string;
   userId: string;
@@ -233,6 +242,21 @@ async function fetchInvitationSummary(context: BrowserContext): Promise<Invitati
     `/api/v1/hackathons/${inviteHackathonId}/invitations/summary?scope=all`,
   );
   return readJson<InvitationSummary>(res, '读取后台邀请统计');
+}
+
+/**
+ * 后台「邀请统计」面板的数据源: 按邀请人汇总的统计端点。
+ * 「N 位邀请人」= 去重后的邀请人数(≠ 邀请记录条数),
+ * 「共带来 M 位有效报名者」= 各邀请人有效报名数之和。
+ */
+async function fetchInvitationStatistics(context: BrowserContext): Promise<InvitationStatisticsRow[]> {
+  const res = await authedRequest(
+    context,
+    adminToken,
+    'GET',
+    `/api/v1/hackathons/${inviteHackathonId}/invitations/statistics`,
+  );
+  return readJson<InvitationStatisticsRow[]>(res, '读取后台邀请统计(按邀请人汇总)');
 }
 
 /** 管理员视角的邀请记录列表 */
@@ -572,18 +596,25 @@ test.describe.serial('黑客松邀请追踪与前后台报名口径一致', () =
     // 本用例的前提: 通用链接 + 受邀者的 accepted 记录 = 2 条记录, 但只有 1 个人
     expect(summary.total, '前提: 记录条数 > 邀请人数').toBeGreaterThan(summary.invitees);
 
+    // 面板的两个口径来自「按邀请人汇总」的统计端点, 不是邀请记录条数:
+    //   「N 位邀请人」 = 去重后的邀请人数(统计端点的行数)
+    //   「共带来 M 位有效报名者」 = 各邀请人有效报名数之和
+    // 曾经的缺陷是面板只显示「邀请记录条数」, 管理员会把 2 条记录误读成邀请了 2 个人。
+    const statistics = await fetchInvitationStatistics(context);
+    const inviterCount = statistics.length;
+    const activeCount = statistics.reduce((sum, row) => sum + row.registeredCount, 0);
+    expect(inviterCount, '前提: 邀请人数必须小于记录条数, 两个口径才真的分开了').toBeLessThan(summary.total);
+
     await gotoStable(page, `/admin/hackathons/${inviteHackathonId}/people?tab=invitations`);
     await expect(page.getByRole('tab', { name: '邀请统计' })).toBeVisible({ timeout: 15_000 });
 
-    // 面板必须同时给出两个口径 —— 曾经的缺陷是只显示「邀请记录条数」,
-    // 管理员会把「2 条记录」误读成「邀请了 2 个人」。
     await expect(
-      page.getByText(new RegExp(`${summary.total} 位邀请人`)),
-      '后台应展示邀请人数(记录条数)',
+      page.getByText(new RegExp(`${inviterCount} 位邀请人`)),
+      '后台应展示去重后的邀请人数, 而不是邀请记录条数',
     ).toBeVisible({ timeout: 15_000 });
     await expect(
-      page.getByText(new RegExp(`共带来\\s*${summary.invitees}\\s*位有效报名者`)),
-      '后台应展示去重后的有效报名人数 invitees',
+      page.getByText(new RegExp(`共带来\\s*${activeCount}\\s*位有效报名者`)),
+      '后台应展示有效报名人数(各邀请人有效报名数之和)',
     ).toBeVisible();
   });
 

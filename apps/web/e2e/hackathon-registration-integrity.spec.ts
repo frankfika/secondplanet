@@ -169,7 +169,8 @@ test.describe.serial('黑客松报名数据保全', () => {
 
     await page.goto('/admin/hackathons');
     // 列表里活动标题本身就是编辑入口(不再有单独的「管理」按钮)
-    await page.getByRole('button', { name: TITLE }).click();
+    // exact: true —— 「取消活动 {标题}」「删除活动 {标题}」的 aria-label 也含标题, 子串匹配会命中多个
+    await page.getByRole('button', { name: TITLE, exact: true }).click();
     await expect(page.getByText(`编辑 · ${TITLE}`)).toBeVisible();
 
     // 只改标题, 不碰报名表 —— 这正是最容易把 registrationFields 覆盖成空数组的操作
@@ -193,7 +194,7 @@ test.describe.serial('黑客松报名数据保全', () => {
     const context = page.context();
 
     await page.goto('/admin/hackathons');
-    await page.getByRole('button', { name: TITLE_EDITED }).click();
+    await page.getByRole('button', { name: TITLE_EDITED, exact: true }).click();
     await page.getByRole('tab', { name: '报名表' }).click();
 
     // 表单里两个字段都在

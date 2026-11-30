@@ -81,7 +81,7 @@ export function RegistrationsPanel({ hackathonId }: { hackathonId: string }) {
           {items.map((registration) => (
             <div key={registration.id} className="min-w-[680px] grid grid-cols-12 gap-3 px-4 py-3.5 border-b border-neutral-100 last:border-b-0 items-center text-sm hover:bg-neutral-50/70 transition-colors">
               <div className="col-span-3 min-w-0"><div className="font-semibold text-neutral-900 truncate">{registration.user?.name || '未命名用户'}</div><div className="text-xs text-neutral-500 truncate">{registration.user?.email || registration.userId}</div></div>
-              <div className="col-span-3 text-xs text-neutral-600 truncate">{registration.invitedBy?.name || registration.invitedBy?.id || <span className="text-neutral-400">{registration.invitedBy === null ? '直接报名' : '来源待确认'}</span>}</div>
+              <div className="col-span-3 text-xs text-neutral-600 truncate">{registration.invitedBy?.name || registration.invitedBy?.id || <span className="text-neutral-500">{registration.invitedBy === null ? '直接报名' : '来源待确认'}</span>}</div>
               <div className="col-span-3 text-xs text-neutral-600 tabular-nums">{new Date(registration.registeredAt).toLocaleString('zh-CN')}</div>
               <div className="col-span-2"><RegistrationStatusBadge status={registration.status} /></div>
               <div className="col-span-1 text-right"><button type="button" title="查看报名详情" aria-label="查看报名详情" onClick={() => setSelected(registration)} className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"><Eye className="w-4 h-4" /></button></div>

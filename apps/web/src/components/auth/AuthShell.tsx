@@ -70,9 +70,13 @@ export function AuthShell({ children }: { children: ReactNode }) {
     'zh-CN',
     '{count} 名工程师、创业者、CTO 在这里把 AI 能力变成可被验证的作品。',
   );
-  const shellSub = stats
-    ? shellSubTpl.replace('{count}', formatStatNumber(stats.activeLearners))
-    : shellSubTpl.replace('{count}', '数千');
+  // 统计接口返回不完整结构时不能让整页崩掉(此前 undefined.toString() 直接白屏)——
+  // 拿不到可靠数字就退回兜底文案。
+  const learnerCount =
+    typeof stats?.activeLearners === 'number' && Number.isFinite(stats.activeLearners)
+      ? formatStatNumber(stats.activeLearners)
+      : '数千';
+  const shellSub = shellSubTpl.replace('{count}', learnerCount);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-brand-50/70 via-neutral-0 to-neutral-50 text-neutral-900 flex flex-col">

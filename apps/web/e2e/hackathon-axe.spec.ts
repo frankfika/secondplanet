@@ -3,7 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 const STUDENT = { email: process.env.E2E_STUDENT_EMAIL ?? 'student@test.com', password: process.env.E2E_STUDENT_PASSWORD ?? '123456' };
 const ADMIN = { email: process.env.E2E_ADMIN_EMAIL ?? 'admin@opencsg.com', password: process.env.E2E_ADMIN_PASSWORD ?? 'admin123' };
-const TITLE = 'axe 门禁自包含测试赛';
+// 每次 worker 跑都用独立标题: Playwright 重试会在同一个库里留下上一轮的 fixture,
+// 固定标题会让「列表里的标题按钮」命中多个元素(strict mode violation)。
+const TITLE = `axe 门禁自包含测试赛 ${Date.now()}`;
 
 async function login(page: Page, email: string, password: string) {
   await page.goto('/auth/login');
@@ -65,8 +67,9 @@ test.beforeAll(async ({ browser }) => {
   const studentContext = await browser.newContext();
   const studentPage = await studentContext.newPage();
   await login(studentPage, STUDENT.email, STUDENT.password);
-  // 报名表留空时后端回落到默认字段(姓名 / 联系方式必填), 这里按默认字段给答案
-  const registerRes = await authedRequest(studentContext, studentPage, 'POST', `/api/v1/hackathons/${hackathonId}/register`, { answers: { name: 'axe 学员', contact: 'axe@example.com' } });
+  // 报名表留空时后端回落到默认字段(姓名 / 联系方式必填), 这里按默认字段给答案。
+  // 兜底「联系方式」字段按手机号/微信号校验(邮箱不算), 用一个合法微信号。
+  const registerRes = await authedRequest(studentContext, studentPage, 'POST', `/api/v1/hackathons/${hackathonId}/register`, { answers: { name: 'axe 学员', contact: 'axe_wechat01' } });
   expect(registerRes.ok(), `register failed: ${await registerRes.text()}`).toBeTruthy();
   await studentContext.close();
 });
@@ -133,8 +136,10 @@ test.describe('hackathon pages axe gate', () => {
     await login(page, ADMIN.email, ADMIN.password);
     await page.goto('/admin/hackathons');
     // 列表里活动标题本身就是编辑入口(不再有单独的「管理」按钮)
-    await expect(page.getByRole('button', { name: TITLE })).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: TITLE }).click();
+    // exact: true —— 「取消活动 {标题}」「删除活动 {标题}」的 aria-label 也含标题, 子串匹配会命中多个
+    const titleButton = page.getByRole('button', { name: TITLE, exact: true });
+    await expect(titleButton).toBeVisible({ timeout: 15_000 });
+    await titleButton.click();
     // 页签已从 7 个收敛为 4 个: 基础信息 / 报名表 / 作品设置 / 邀请设置
     await expect(page.getByRole('tab', { name: '基础信息' })).toBeVisible({ timeout: 10_000 });
     await axe(page, 'admin-basic');

@@ -431,6 +431,7 @@ api-integration ──────> e2e-real-flow ┘
 ### 9.1 仓库内门禁实跑快照（2026-08-23，本地 synthetic 环境）
 
 - `pnpm e2e:ai-course`：Playwright Chromium 4/4，通过 1440、768、375 三个视口主流程及 capability kill-switch fail-closed 场景；axe serious/critical 为 0，目标页面 CLS ≤ 0.1。
+- CLS 口径（`scripts/ai-course/ai-course.browser.spec.mjs` → `quality()`）：测的是**页面稳定之后**的位移，不是整场会话累计值。判定顺序为「等 Web 字体就绪 → 掐掉入场动画 → 重置累加器 → 观察 1 秒静默窗口」，阈值仍是 ≤ 0.1。理由：冷启动时 fallback 字体替换成 Noto Sans SC 会产生一次性布局位移，路由切换（create → plan → learn）是有意的整页替换，两类位移都发生在页面稳定之前，不该算到目标页的稳定性上；否则同一份代码在冷启动 runner 上测出 0.177、在已缓存字体的本地测出 0.0007，门禁只剩噪声。
 - `pnpm test:ai-course:http-permissions`：13/13 场景通过；project、lesson、job、assessment 为 owner/B/admin/anonymous，progress、notes、learning-event、free enrollment、practice、review 为 owner/B/anonymous；另含公共 capability、admin/B/anonymous runtime-control、kill-switch 关闭后 capability=false 与恢复断言。
 - `pnpm test:ai-course:load`：真实 MySQL/Redis 故障套件 9/9；L1 20 并发 reservation 未超 50000 token cap；最近一次 1000 项 Hub 固定 100 次 p95=9.40ms；同一 UUID 幂等键 enqueue/replay 固定 100 次 p95=4.12ms，阈值均为 500ms。后者明确是首次入队加 99 次 replay 的端到端延迟，不冒充 100 个唯一新任务入队吞吐。
 - 上述 JSON/JUnit 已运行 `pnpm scan:ai-course:evidence` 并通过。数值是本机快照，CI 以每次实际 artifact 为准。

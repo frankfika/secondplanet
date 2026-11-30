@@ -90,7 +90,7 @@ export function InvitationRecords({ hackathonId }: { hackathonId: string }) {
         placeholder="搜索邀请人姓名、邮箱或 ID"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
-        className="w-full sm:max-w-sm rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+        className="w-full sm:max-w-sm rounded-lg border border-neutral-300 bg-neutral-0 px-3 py-2 text-sm"
       />
       <div className="overflow-x-auto rounded-xl border border-neutral-200">
         <table className="w-full min-w-[720px] text-left text-sm">

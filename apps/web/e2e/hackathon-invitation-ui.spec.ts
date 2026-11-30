@@ -47,19 +47,26 @@ test('invitation survives login and reaches registration; sharing uses the curre
     if (path.endsWith('/invitations')) return route.fulfill({
       json: request.method() === 'POST' ? ownInvite : [ownInvite],
     });
-    if (/site-settings|page-settings|site\/stats/.test(path)) return route.fulfill({ json: {} });
+    // 公开站点统计 —— AuthShell 拿它渲染「N 名工程师」, 字段缺失会让整页崩掉
+    if (path.endsWith('/site/stats')) return route.fulfill({ json: {
+      activeLearners: 1234, totalCourses: 12, totalProjects: 34, totalDegrees: 5,
+      activeHackathonCount: 2, currentTermLabel: '2026 Q4', featuredCourse: null,
+    } });
+    if (/site-settings|page-settings/.test(path)) return route.fulfill({ json: {} });
     return route.fulfill({ json: [] });
   });
   await page.goto('/hackathons/invitation-ui?invite=original-inviter-token');
   await page.getByRole('link', { name: '报名参赛', exact: true }).click();
   await expect(page).toHaveURL(/auth\/login\?from=/);
   expect(new URL(page.url()).searchParams.get('from')).toContain('invite=original-inviter-token');
-  // 登录页的 label 带必填星号, 可访问名是「邮箱*」/「密码*」, 不能用 exact 匹配
-  await page.getByLabel('邮箱').fill(user.email);
-  await page.getByLabel('密码').fill('TestPassword123!');
+  // 登录页的 label 带必填星号, 可访问名是「邮箱*」/「密码*」, 不能用 exact 匹配。
+  // 密码框必须用 /^密码/ —— 页面还有 aria-label="显示密码" 的显隐按钮, 子串匹配会命中两个元素。
+  await page.getByLabel(/^邮箱/).fill(user.email);
+  await page.getByLabel(/^密码/).fill('TestPassword123!');
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await page.getByLabel(/项目名称/).fill('邀请归因回归');
-  await page.getByRole('button', { name: '提交报名', exact: true }).click();
+  // 详情页的报名抽屉是 quick 变体, 提交按钮文案是「确认报名」(不是「提交报名」)
+  await page.getByRole('button', { name: '确认报名', exact: true }).click();
   await expect.poll(() => submitted).toEqual({
     answers: { project: '邀请归因回归' }, inviteToken: 'original-inviter-token',
   });

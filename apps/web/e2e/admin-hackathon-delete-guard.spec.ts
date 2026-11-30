@@ -123,8 +123,9 @@ test.describe.serial('后台黑客松删除守卫', () => {
     const studentContext = await browser.newContext();
     const studentToken = await cachedToken(studentContext, STUDENT.email, STUDENT.password);
     const registerRes = await apiFetch(studentContext, studentToken, 'POST', `/api/v1/hackathons/${hackathonId}/register`, {
-      // 报名表留空时后端回落到默认字段(姓名 / 联系方式必填), 这里按默认字段给答案
-      answers: { name: '删除守卫学员', contact: 'guard@example.com' },
+      // 报名表留空时后端回落到默认字段(姓名 / 联系方式必填), 这里按默认字段给答案。
+      // 兜底「联系方式」字段按手机号/微信号校验(邮箱不算), 用一个合法微信号。
+      answers: { name: '删除守卫学员', contact: 'guard_wechat01' },
     });
     expect(registerRes.ok(), `学员报名失败: ${await registerRes.text()}`).toBeTruthy();
     registrationId = ((await registerRes.json()) as { id: string }).id;
