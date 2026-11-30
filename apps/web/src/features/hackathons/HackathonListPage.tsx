@@ -1,3 +1,5 @@
+import { useRegistrationClock } from './useRegistrationClock';
+import { isHackathonRegistrationOpen } from './registrationAvailability';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -5,7 +7,7 @@ import { ArrowRight } from 'lucide-react';
 import type { HackathonStatus } from '@secondplanet/shared-types';
 import { Seo } from '../../components/Seo';
 import { hackathonsApi } from '../../lib/hackathonsApi';
-import { HackathonPosterTicket, isHackathonRegistrationOpen } from './HackathonPosterTicket';
+import { HackathonPosterTicket } from './HackathonPosterTicket';
 import { useI18n } from '../../lib/cms';
 import { Tabs } from '../../components/ui/Tabs';
 import { SearchInput } from '../../components/ui/SearchInput';
@@ -29,6 +31,7 @@ const STATUS_PRIORITY: Record<HackathonStatus, number> = {
 };
 
 export function HackathonListPage() {
+  const now = useRegistrationClock();
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<SimpleFilter>('all');
   const { t } = useI18n();
@@ -52,11 +55,11 @@ export function HackathonListPage() {
     return [...list].sort(
       (a, b) => (STATUS_PRIORITY[a.status] ?? 9) - (STATUS_PRIORITY[b.status] ?? 9),
     );
-  }, [activeTab, hackathons]);
+  }, [activeTab, hackathons, now]);
 
   const openCount = useMemo(
     () => (hackathons ?? []).filter(isHackathonRegistrationOpen).length,
-    [hackathons],
+    [hackathons, now],
   );
 
   const pagination = usePagination(filteredHackathons, { pageSize: 24 });

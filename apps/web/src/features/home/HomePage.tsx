@@ -1,3 +1,5 @@
+import { useRegistrationClock } from '../hackathons/useRegistrationClock';
+import { formatRegistrationDeadline, isHackathonRegistrationOpen } from '../hackathons/registrationAvailability';
 /**
  * HomePage — 黑客松（现场活动舞台）与 课程（沉静书架式课程网格）视觉强区分首页
  */
@@ -15,7 +17,7 @@ import {
   isRealCoverImage,
   resolveHackathonArtwork,
 } from './WorkspaceCovers';
-import { formatHackathonLocation, isHackathonRegistrationOpen, type HackathonPosterItem } from '../hackathons/HackathonPosterTicket';
+import { formatHackathonLocation, type HackathonPosterItem } from '../hackathons/HackathonPosterTicket';
 import api from '../../lib/api';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { useAuthStore } from '../../stores/authStore';
@@ -48,7 +50,7 @@ function formatCoursePrice(costType: 'free' | 'paid' | 'charity', price: number)
 function formatDateRange(start: string | Date, end: string | Date): string {
   const s = new Date(start);
   const e = new Date(end);
-  return `${s.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })} – ${e.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}`;
+  return `${s.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric', day: 'numeric' })} – ${e.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric', day: 'numeric' })}`;
 }
 
 function hasEventRegistration(hackathon: HackathonPosterItem): boolean {
@@ -148,7 +150,8 @@ function SpotlightEventBanner({ hackathon }: { hackathon: HackathonPosterItem })
   const registrations = hackathon._count?.registrations ?? 0;
   const countdown = isOpen ? formatCountdownTag(hackathon.registerDeadline) : null;
   const metaParts = [
-    formatDateRange(hackathon.startDate, hackathon.endDate),
+    `活动时间：${formatDateRange(hackathon.startDate, hackathon.endDate)}`,
+    formatRegistrationDeadline(hackathon),
     formatHackathonLocation(hackathon),
     registrations > 0 ? `${registrations} 人已加入` : null,
   ].filter(Boolean);
@@ -208,7 +211,7 @@ function SpotlightEventBanner({ hackathon }: { hackathon: HackathonPosterItem })
                   : 'bg-neutral-800 text-neutral-0 hover:bg-neutral-700',
             )}
           >
-            <span>{registered ? '已报名 · 查看详情' : isOpen ? '立即报名' : '查看活动'}</span>
+            <span>{registered ? '已报名 · 查看详情' : isOpen ? '立即报名' : '查看详情（不可报名）'}</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
 
@@ -228,7 +231,8 @@ function SecondaryEventStrip({ hackathon, seed }: { hackathon: HackathonPosterIt
       ? `${detailHref}?register=1`
       : detailHref;
   const metaParts = [
-    formatDateRange(hackathon.startDate, hackathon.endDate),
+    `活动时间：${formatDateRange(hackathon.startDate, hackathon.endDate)}`,
+    formatRegistrationDeadline(hackathon),
     formatHackathonLocation(hackathon),
   ].filter(Boolean);
 
@@ -279,7 +283,7 @@ function SecondaryEventStrip({ hackathon, seed }: { hackathon: HackathonPosterIt
                   : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200',
             )}
           >
-            {registered ? '已报名 · 查看详情' : isOpen ? '立即报名' : '查看活动'}
+            {registered ? '已报名 · 查看详情' : isOpen ? '立即报名' : '查看详情（不可报名）'}
           </Link>
         </div>
       </div>
@@ -508,6 +512,7 @@ function parseHomeModuleOrder(raw: unknown): HomeModuleKey[] {
 }
 
 export function HomePage() {
+  useRegistrationClock();
   const user = useAuthStore((state) => state.user);
   const { data: heroSite } = useSiteSettings([
     'brand.hero.headline',

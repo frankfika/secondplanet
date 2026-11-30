@@ -1,3 +1,5 @@
+import { useRegistrationClock } from './useRegistrationClock';
+import { isHackathonRegistrationOpen } from './registrationAvailability';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -33,6 +35,7 @@ export function RegistrationFlow({
   onOpenChange,
   inviteToken,
 }: RegistrationFlowProps) {
+  useRegistrationClock();
   const user = useAuthStore((state) => state.user);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const { data: registration, isLoading, isError, error, refetch } = useQuery({
@@ -50,7 +53,7 @@ export function RegistrationFlow({
   });
 
   const activeRegistration = isActiveRegistration(registration) ? registration : null;
-  const closed = !!hackathon.registerDeadline && new Date(hackathon.registerDeadline).getTime() < Date.now();
+  const closed = !isHackathonRegistrationOpen(hackathon);
   // 已取消/已结束/评审中的活动不再开放任何报名入口(避免外部 CTA 把用户带去失效页面)
   const openForRegistration = hackathon.status !== 'cancelled' && hackathon.status !== 'finished' && hackathon.status !== 'judging';
   const submissionOpen = hackathon.submissionConfig?.enabled !== false &&
@@ -131,7 +134,7 @@ export function RegistrationFlow({
               : user ? '填写并提交报名信息后，可在这里查看报名状态。' : '登录后填写报名信息，提交后可在这里查看报名状态。'}
           </p>
         )}
-        {openForRegistration && hackathon.registrationUrl && (
+        {!closed && openForRegistration && hackathon.registrationUrl && (
           <a href={hackathon.registrationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 px-4 py-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors">
             <span>{hackathon.registrationLabel || '访问活动外部页面'}</span><ArrowUpRight className="w-3.5 h-3.5" />
           </a>

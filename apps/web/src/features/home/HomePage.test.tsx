@@ -192,7 +192,7 @@ describe('HomePage', () => {
     renderHome();
     const registerLink = await screen.findByRole('link', { name: '立即报名' });
     expect(registerLink).toHaveAttribute('href', '/hackathons/h2?register=1');
-    expect(await screen.findByRole('link', { name: '查看活动' })).toHaveAttribute('href', '/hackathons/h1');
+    expect(await screen.findByRole('link', { name: '查看详情（不可报名）' })).toHaveAttribute('href', '/hackathons/h1');
     expect(screen.getByText('报名已截止')).toBeInTheDocument();
     expect(screen.queryByText(/距截止|仅剩/)).toBeNull();
   });

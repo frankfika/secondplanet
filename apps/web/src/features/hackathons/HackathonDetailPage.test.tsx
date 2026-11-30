@@ -181,3 +181,22 @@ it('shows a closed notice instead of an external registration action after the d
   expect(await screen.findByText('报名已截止，请留意后续活动安排。')).toBeInTheDocument();
   expect(screen.queryByRole('link', { name: '前往外部页面报名' })).toBeNull();
 });
+
+
+describe('报名截止规则', () => {
+  it.each(['internal', 'external'])('未配置截止时间的 %s 活动结束后关闭入口', async (registrationMode) => {
+    vi.mocked(hackathonsApi.getMyRegistration).mockResolvedValue(null);
+    vi.mocked(hackathonsApi.getById).mockResolvedValue({
+      ...HACKATHON,
+      registrationMode,
+      endDate: '2020-01-02T00:00:00Z',
+      registerDeadline: null,
+      registrationUrl: 'https://example.com/register',
+      registrationLabel: '外部报名',
+    } as HackathonWithDetails);
+    renderWithProviders(<HackathonDetailPage />);
+    expect(await screen.findByText(/报名已截止/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '外部报名' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '报名参赛' })).toBeNull();
+  });
+});

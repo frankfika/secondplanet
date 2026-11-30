@@ -1,3 +1,5 @@
+import { useRegistrationClock } from './useRegistrationClock';
+import { formatRegistrationDeadline, isHackathonRegistrationOpen } from './registrationAvailability';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -12,7 +14,6 @@ import {
 } from '../home/WorkspaceCovers';
 import type { HackathonWithDetails } from '@secondplanet/shared-types';
 import { useI18n } from '../../lib/cms';
-import { useLocaleDate } from '../../hooks/useLocaleDate';
 import { MarkdownContent } from '../../components/MarkdownContent';
 import { markdownSummary } from '../../lib/markdownSummary';
 import { Seo } from '../../components/Seo';
@@ -44,6 +45,7 @@ function splitLines(raw?: string | null): string[] {
 }
 
 export function HackathonDetailPage() {
+  useRegistrationClock();
   const { id } = useParams<{ id: string }>();
   const { showToast } = useToast();
   const [registrationOpen, setRegistrationOpen] = useState(false);
@@ -144,7 +146,6 @@ export function HackathonDetailPage() {
   }, [posterZoomOpen]);
 
   const { t } = useI18n();
-  const { formatDateTime } = useLocaleDate();
   const prizeItems = useMemo(() => parsePrizeDescriptions(hackathon?.prizes), [hackathon?.prizes]);
 
   if (isError) {
@@ -180,10 +181,8 @@ export function HackathonDetailPage() {
   const endDate = new Date(hackathon.endDate);
   const regUrl = hackathon.registrationUrl;
   const regLabel = (hackathon.registrationLabel || '').trim() || '前往外部页面报名';
-  const deadline = hackathon.registerDeadline ? new Date(hackathon.registerDeadline) : null;
-  const registrationOpenNow =
-    (hackathon.status === 'upcoming' || hackathon.status === 'active') &&
-    (!deadline || deadline.getTime() >= Date.now());
+  const deadline = new Date(hackathon.registerDeadline || hackathon.endDate);
+  const registrationOpenNow = isHackathonRegistrationOpen(hackathon);
   const registrations = hackathon._count?.registrations ?? 0;
   const submissionItems = splitLines(hackathon.submissionRequirements);
   const rulesItems = splitLines(hackathon.rules);
@@ -197,9 +196,9 @@ export function HackathonDetailPage() {
   const customBanner = isRealCoverImage(hackathon.bannerUrl) ? hackathon.bannerUrl.trim() : null;
   const landscapePosterSrc = customBanner ?? resolveHackathonArtwork(hackathon.title);
 
-  const dateRange = `${startDate.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })} – ${endDate.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}`;
+  const dateRange = `${startDate.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric', day: 'numeric' })} – ${endDate.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric', day: 'numeric' })}`;
   const metaParts = [
-    dateRange,
+    `活动时间：${dateRange}`,
     formatHackathonLocation(hackathon),
     registrations > 0 ? `${registrations} 人已报名` : null,
   ].filter(Boolean);
@@ -324,7 +323,7 @@ export function HackathonDetailPage() {
                   ) : (
                     <p className="rounded-2xl bg-neutral-0 border border-neutral-200 px-4 py-3 text-sm text-neutral-600">
                       {!registrationOpenNow
-                        ? deadline && deadline.getTime() < Date.now() ? '报名已截止，请留意后续活动安排。' : '报名已关闭，请留意主办方公告。'
+                        ? deadline && deadline.getTime() <= Date.now() ? '报名已截止，请留意后续活动安排。' : '报名已关闭，请留意主办方公告。'
                         : '报名入口暂未开放，请留意公告。'}
                     </p>
                   )}
@@ -332,10 +331,11 @@ export function HackathonDetailPage() {
 
                 </div>
 
-                {!registered && registrationOpenNow && deadline && (
-                  <p className="mt-2 text-xs text-neutral-500 text-center sm:text-left tabular-nums">
-                    报名截止 {formatDateTime(deadline, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                  </p>
+                <p className="mt-2 text-xs text-neutral-500 text-center sm:text-left tabular-nums">
+                    {formatRegistrationDeadline(hackathon)}
+                </p>
+                {!registrationOpenNow && (
+                  <p className="mt-2 text-xs text-neutral-600">当前仅可查看活动详情，不能新增报名；已报名用户仍可查看参赛信息。</p>
                 )}
               </div>
             </div>

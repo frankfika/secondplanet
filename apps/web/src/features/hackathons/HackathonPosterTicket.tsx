@@ -1,3 +1,4 @@
+import { formatRegistrationDeadline, isHackathonRegistrationOpen } from './registrationAvailability';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { HackathonChannel, HackathonStatus } from '@secondplanet/shared-types';
@@ -38,11 +39,6 @@ export function formatHackathonLocation(hackathon: Pick<HackathonPosterItem, 'ev
   return location && location !== format ? `${format} · ${location}` : format;
 }
 
-export function isHackathonRegistrationOpen(hackathon: Pick<HackathonPosterItem, 'status' | 'registerDeadline' | 'endDate'>): boolean {
-  if (hackathon.status !== 'active' && hackathon.status !== 'upcoming') return false;
-  const deadline = new Date(hackathon.registerDeadline || hackathon.endDate).getTime();
-  return Number.isFinite(deadline) && deadline > Date.now();
-}
 
 export function HackathonPosterTicket({
   hackathon,
@@ -76,7 +72,7 @@ export function HackathonPosterTicket({
   const endDate = new Date(hackathon.endDate);
   const calMonth = `${startDate.getMonth() + 1}月`;
   const calDay = String(startDate.getDate()).padStart(2, '0');
-  const dateRange = `${startDate.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })} – ${endDate.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' })}`;
+  const dateRange = `${startDate.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric', day: 'numeric' })} – ${endDate.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric', day: 'numeric' })}`;
 
   const registered = hackathon.myRegistration?.status === 'registered' || hackathon.myRegistration?.status === 'checked_in' || hackathon.myRegistration?.status === 'approved';
   const isOpen = isHackathonRegistrationOpen(hackathon);
@@ -98,7 +94,7 @@ export function HackathonPosterTicket({
       : detailHref;
 
   const metaParts = [
-    dateRange,
+    `活动时间：${dateRange}`,
     formatHackathonLocation(hackathon),
     registrations > 0 ? `${registrations} 人已报名` : null,
   ].filter(Boolean);
@@ -176,6 +172,7 @@ export function HackathonPosterTicket({
               <span>{hackathon.tagline.trim()}</span>
             </p>
           )}
+          <p className="mt-2 text-xs text-neutral-600 tabular-nums">{formatRegistrationDeadline(hackathon)}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2 min-w-0">
             {countdown && (
               <span className="shrink-0 rounded-full bg-brand-50 text-brand-900 px-2 py-0.5 text-[10px] font-semibold">
@@ -205,7 +202,7 @@ export function HackathonPosterTicket({
             to={ctaHref}
             className="inline-flex w-full h-11 items-center justify-center rounded-md bg-neutral-100 text-neutral-700 hover:bg-neutral-200 text-sm font-semibold transition-colors motion-reduce:transition-none"
           >
-            查看活动
+            查看详情（不可报名）
           </Link>
         )}
       </div>

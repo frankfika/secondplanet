@@ -34,7 +34,7 @@ import type { AdminHackathon, RegistrationField, RegistrationMode } from './hack
 
 const STATUS_OPTIONS: HackathonStatus[] = ['upcoming', 'active', 'judging', 'finished', 'cancelled'];
 const STATUS_LABELS: Record<HackathonStatus, string> = {
-  upcoming: '报名中',
+  upcoming: '即将开始',
   active: '进行中',
   judging: '评审中',
   finished: '已结束',
@@ -409,7 +409,7 @@ export function AdminHackathonsPage() {
                   <AdminField label="结束时间" type="datetime-local" value={form.endDate} onChange={(endDate) => setForm({ ...form, endDate })} required />
                   <AdminField label="报名截止（选填）" type="datetime-local" value={form.registerDeadline} onChange={(registerDeadline) => setForm({ ...form, registerDeadline })} />
                 </div>
-                <p className="text-xs text-neutral-500">时间仅活动开始、结束必填。报名截止留空时，报名开放至活动结束；作品截止在「作品设置」中配置。</p>
+                <p className="text-xs text-neutral-500">输入时间按当前设备时区（{Intl.DateTimeFormat().resolvedOptions().timeZone}）保存，前台报名截止统一显示北京时间。活动开始、结束时间必填。报名截止留空时，报名开放至活动结束；作品截止在「作品设置」中配置。</p>
                 <MarkdownEditor label="活动介绍" value={form.description} onChange={(description) => setForm((current) => ({ ...current, description }))} required disabled={saving} />
 
                 <div className="flex flex-wrap items-center gap-4 rounded-xl border border-neutral-200 p-4">
