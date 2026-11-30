@@ -49,6 +49,30 @@
 1. 打开 https://www.secondplanet.cc ，右上角「登录」；
 2. 输入上表账号密码；管理员登录后访问 `/admin` 进后台。
 
+### 管理后台链接速查（全部需管理员登录，2026-11-30 实测可达）
+
+| 链接 | 页面 |
+|------|------|
+| `https://www.secondplanet.cc/admin` | 后台入口 |
+| `https://www.secondplanet.cc/admin/dashboard` | 数据看板 |
+| `https://www.secondplanet.cc/admin/courses` | 课程管理 |
+| `https://www.secondplanet.cc/admin/instructors` | 讲师管理 |
+| `https://www.secondplanet.cc/admin/degrees` | 学习路径 |
+| `https://www.secondplanet.cc/admin/users` | 用户管理 |
+| `https://www.secondplanet.cc/admin/hackathons` | 黑客松管理 |
+| `https://www.secondplanet.cc/admin/hackathons/a27f1569-7e51-47d9-bf2e-614cf8cf9e98` | 黑客松编辑器（测试黑客松） |
+| `https://www.secondplanet.cc/admin/hackathons/a27f1569-7e51-47d9-bf2e-614cf8cf9e98/people` | 黑客松人员页（测试黑客松） |
+| `https://www.secondplanet.cc/admin/hackathons/f25d370d-f2d9-4971-9049-ca4c25521dee` | 黑客松编辑器（QA 验收场） |
+| `https://www.secondplanet.cc/admin/hackathons/f25d370d-f2d9-4971-9049-ca4c25521dee/people` | 黑客松人员页（QA 验收场） |
+| `https://www.secondplanet.cc/admin/enterprise` | 企业咨询 |
+| `https://www.secondplanet.cc/admin/badges` | 徽章管理 |
+| `https://www.secondplanet.cc/admin/reviews` | 评价管理 |
+| `https://www.secondplanet.cc/admin/audit` | 审计日志 |
+| `https://www.secondplanet.cc/admin/ai` | AI 配置 |
+| `https://www.secondplanet.cc/admin/settings` | 系统设置 |
+
+`/admin/cms` → `/admin/settings`，`/admin/audit-logs` → `/admin/audit`（重定向）。
+
 ### API 登录（拿 Token 调接口）
 ```bash
 curl -X POST https://www.secondplanet.cc/api/v1/auth/login \

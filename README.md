@@ -377,9 +377,39 @@ The live site doubles as the test environment. Test accounts below are bound in 
 |------|---------|
 | `https://www.secondplanet.cc` | Site home |
 | `https://www.secondplanet.cc/hackathons` | Hackathon list (key launch feature) |
-| `https://www.secondplanet.cc/admin` | Admin dashboard (requires admin account) |
+| `https://www.secondplanet.cc/admin` | Admin console root (requires an admin account) |
 | `https://www.secondplanet.cc/api/v1/health/ready` | Readiness probe, expected `{"status":"ok"}` |
 | `https://www.secondplanet.cc/healthz` | Liveness probe, expected `ok` |
+
+Admin console pages (all require an admin login; verified reachable on 2026-11-30):
+
+| Link | Page |
+|------|------|
+| `https://www.secondplanet.cc/admin/dashboard` | 数据看板 — KPI overview |
+| `https://www.secondplanet.cc/admin/courses` | 课程管理 — course management |
+| `https://www.secondplanet.cc/admin/instructors` | 讲师管理 — instructor management |
+| `https://www.secondplanet.cc/admin/degrees` | 学习路径 — degree / learning path management |
+| `https://www.secondplanet.cc/admin/users` | 用户管理 — user management |
+| `https://www.secondplanet.cc/admin/hackathons` | 黑客松管理 — hackathon management |
+| `https://www.secondplanet.cc/admin/hackathons/:id` | Hackathon editor (open one from the list) |
+| `https://www.secondplanet.cc/admin/hackathons/:id/people` | Hackathon people — registrations, invitations, submissions |
+| `https://www.secondplanet.cc/admin/enterprise` | 企业咨询 — enterprise inquiries |
+| `https://www.secondplanet.cc/admin/badges` | 徽章管理 — badge management |
+| `https://www.secondplanet.cc/admin/reviews` | 评价管理 — review moderation |
+| `https://www.secondplanet.cc/admin/audit` | 审计日志 — audit log |
+| `https://www.secondplanet.cc/admin/ai` | AI 配置 — AI provider configuration |
+| `https://www.secondplanet.cc/admin/settings` | 系统设置 — system settings |
+
+`/admin/cms` redirects to `/admin/settings`, and `/admin/audit-logs` redirects to `/admin/audit`.
+
+Two production hackathons are handy for testing the admin console (IDs verified on 2026-11-30):
+
+| Link | Hackathon |
+|------|-----------|
+| `https://www.secondplanet.cc/admin/hackathons/a27f1569-7e51-47d9-bf2e-614cf8cf9e98` | 测试黑客松 (active) |
+| `https://www.secondplanet.cc/admin/hackathons/f25d370d-f2d9-4971-9049-ca4c25521dee` | 测试专用黑客松（QA 验收场）(active) |
+| `https://www.secondplanet.cc/admin/hackathons/a27f1569-7e51-47d9-bf2e-614cf8cf9e98/people` | People view for 测试黑客松 |
+| `https://www.secondplanet.cc/admin/hackathons/f25d370d-f2d9-4971-9049-ca4c25521dee/people` | People view for 测试专用黑客松 |
 
 Demo accounts (live in production; all verified login on 2026-11-30):
 

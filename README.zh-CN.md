@@ -753,9 +753,39 @@ API_IMAGE=$old_api WEB_IMAGE=$old_web \
 |------|------|
 | `https://www.secondplanet.cc` | 站点首页 |
 | `https://www.secondplanet.cc/hackathons` | 黑客松列表（本次上线重点功能） |
-| `https://www.secondplanet.cc/admin` | 管理后台（需管理员账号） |
+| `https://www.secondplanet.cc/admin` | 管理后台入口（需管理员账号） |
 | `https://www.secondplanet.cc/api/v1/health/ready` | 就绪探针，预期 `{"status":"ok"}` |
 | `https://www.secondplanet.cc/healthz` | 存活探针，预期返回 `ok` |
+
+管理后台各页面（均需管理员登录，2026-11-30 实测全部可达）：
+
+| 链接 | 页面 |
+|------|------|
+| `https://www.secondplanet.cc/admin/dashboard` | 数据看板 —— KPI 总览 |
+| `https://www.secondplanet.cc/admin/courses` | 课程管理 |
+| `https://www.secondplanet.cc/admin/instructors` | 讲师管理 |
+| `https://www.secondplanet.cc/admin/degrees` | 学习路径（学位）管理 |
+| `https://www.secondplanet.cc/admin/users` | 用户管理 |
+| `https://www.secondplanet.cc/admin/hackathons` | 黑客松管理 |
+| `https://www.secondplanet.cc/admin/hackathons/:id` | 黑客松编辑器（从列表点进去，`:id` 换成实际活动 ID） |
+| `https://www.secondplanet.cc/admin/hackathons/:id/people` | 黑客松人员 —— 报名 / 邀请 / 作品 |
+| `https://www.secondplanet.cc/admin/enterprise` | 企业咨询 |
+| `https://www.secondplanet.cc/admin/badges` | 徽章管理 |
+| `https://www.secondplanet.cc/admin/reviews` | 评价管理 |
+| `https://www.secondplanet.cc/admin/audit` | 审计日志 |
+| `https://www.secondplanet.cc/admin/ai` | AI 配置 |
+| `https://www.secondplanet.cc/admin/settings` | 系统设置 |
+
+`/admin/cms` 会重定向到 `/admin/settings`，`/admin/audit-logs` 会重定向到 `/admin/audit`。
+
+两个可直接点开测试的生产黑客松（ID 于 2026-11-30 核对）：
+
+| 链接 | 黑客松 |
+|------|--------|
+| `https://www.secondplanet.cc/admin/hackathons/a27f1569-7e51-47d9-bf2e-614cf8cf9e98` | 测试黑客松（进行中） |
+| `https://www.secondplanet.cc/admin/hackathons/f25d370d-f2d9-4971-9049-ca4c25521dee` | 测试专用黑客松（QA 验收场）（进行中） |
+| `https://www.secondplanet.cc/admin/hackathons/a27f1569-7e51-47d9-bf2e-614cf8cf9e98/people` | 测试黑客松 —— 人员页 |
+| `https://www.secondplanet.cc/admin/hackathons/f25d370d-f2d9-4971-9049-ca4c25521dee/people` | 测试专用黑客松 —— 人员页 |
 
 演示账号（线上生产库实测可用，2026-11-30 全部验证登录通过；Swagger/API 调试走本地开发环境的 `/api/docs`）：
 
