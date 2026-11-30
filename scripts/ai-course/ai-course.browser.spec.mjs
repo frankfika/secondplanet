@@ -97,7 +97,7 @@ test('dark AI course surfaces retain accessible contrast', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await mocks(page);
   await page.goto('/ai-courses');
-  await expect(page.getByRole('heading', { name: /把每一个好问题.*变成自己的课程/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /把每一个好问题.*变成专属课程/ })).toBeVisible();
   await quality(page, false);
   await page.goto(`/ai-courses/${projectId}/learn/${lessonId}`);
   await page.getByRole('button', { name: '换个例子' }).click();
