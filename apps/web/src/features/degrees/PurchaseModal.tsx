@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X, CheckCircle2, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { extractErrorMessage, getHttpStatus } from '../../lib/apiError';
 import { ordersApi } from '../../lib/ordersApi';
 import { useAuthStore } from '../../stores/authStore';
 import { usePageSettings, useI18n, pickPage } from '../../lib/cms';
@@ -81,6 +82,15 @@ export function PurchaseModal({
   });
 
   const busy = createMutation.isPending || payMutation.isPending;
+  const requestError = payMutation.error ?? createMutation.error;
+  const errorFallback = payMutation.isError
+    ? t('purchase.error.payment', '支付失败，请检查网络后重试')
+    : t('purchase.error.fail', '操作失败，请稍后重试');
+  const errorMessage = getHttpStatus(requestError) === 429
+    ? '操作太频繁，请稍后再试'
+    : getHttpStatus(requestError)
+      ? extractErrorMessage(requestError, errorFallback)
+      : errorFallback;
 
   const close = () => {
     if (busy) return;
@@ -267,9 +277,7 @@ export function PurchaseModal({
                 aria-live="assertive"
                 className="text-sm text-danger-700 mt-3 text-center"
               >
-                {payMutation.isError
-                  ? t('purchase.error.payment', '支付失败，请检查网络后重试')
-                  : t('purchase.error.fail', '操作失败，请稍后重试')}
+                {errorMessage}
               </div>
             )}
           </>

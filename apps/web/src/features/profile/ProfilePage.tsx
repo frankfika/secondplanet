@@ -350,13 +350,19 @@ export function ProfilePage() {
             { icon: Flame, label: '连续学习', value: statsError ? '—' : `${stats?.streakDays ?? 0} 天` },
             { icon: Award, label: '已获徽章', value: badgesError ? '—' : `${unlockedBadges}/${badges.length}` },
             { icon: UserIcon, label: '我的积分', value: pointsError ? '—' : (points?.points ?? 0) },
-          ].map(({ icon: Icon, label, value }) => (
-            <div key={label} className="p-4 sm:p-5">
+          ].map(({ icon: Icon, label, value }) => {
+            const content = <>
               <Icon className="mb-1.5 h-4 w-4 text-brand-700" />
               <div className="mb-0.5 text-xs text-neutral-500">{label}</div>
               <div className="text-xl sm:text-2xl font-bold font-mono tracking-tight text-neutral-900">{value}</div>
-            </div>
-          ))}
+            </>;
+            return label === '我的积分' ? (
+              <a key={label} href="#points-details" aria-label="我的积分，查看积分用途与记录" className="p-4 sm:p-5 transition-colors hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-700">
+                {content}
+                <span className="mt-1 block text-xs text-brand-700">查看用途与记录 ↗</span>
+              </a>
+            ) : <div key={label} className="p-4 sm:p-5">{content}</div>;
+          })}
         </div>
         {hasStatsError && (
           <div
@@ -538,6 +544,7 @@ export function ProfilePage() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
+            <section id="points-details" tabIndex={-1} aria-label="积分详情" className="scroll-mt-24">
             {pointsError ? (
               <QueryErrorState
                 error={pointsErrObj}
@@ -549,6 +556,7 @@ export function ProfilePage() {
             ) : (
               points && <LevelPanel points={points} />
             )}
+            </section>
 
             <section className="rounded-2xl border border-neutral-200/80 bg-neutral-0 overflow-hidden">
               <div className="flex items-center justify-between border-b border-neutral-200/70 px-5 py-4">
@@ -635,6 +643,27 @@ function LevelPanel({ points }: { points: UserPoints }) {
         <p className="mt-3 text-xs text-neutral-600">
           距升级还需 <span className="font-mono font-semibold text-neutral-900">{points.pointsToNextLevel}</span> 积分
         </p>
+        <div className="mt-5 border-t border-neutral-200/70 pt-5 text-sm leading-6 text-neutral-600">
+          <h3 className="font-semibold text-neutral-900">积分可以做什么？</h3>
+          <p className="mt-2">积分用于记录学习成长、提升个人等级。目前不支持兑换商品、抵扣课程费用或提现。</p>
+          <p className="mt-2">完成课时、实践项目、解锁徽章，以及参与设有积分奖励的活动，可获得积分。具体以实际到账记录为准。</p>
+          <h3 className="mt-5 font-semibold text-neutral-900">最近积分记录</h3>
+          {points.recentTransactions.length > 0 ? (
+            <ul className="mt-2 divide-y divide-neutral-200/70">
+              {points.recentTransactions.map((transaction) => (
+                <li key={transaction.id} className="flex items-start justify-between gap-4 py-3">
+                  <div>
+                    <p className="text-neutral-900">{transaction.reason}</p>
+                    <time dateTime={new Date(transaction.createdAt).toISOString()} className="text-xs text-neutral-500">
+                      {new Date(transaction.createdAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}
+                    </time>
+                  </div>
+                  <span className="shrink-0 font-mono font-semibold text-brand-700">{transaction.amount > 0 ? '+' : ''}{transaction.amount}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-2 text-xs text-neutral-500">暂无积分记录，完成学习任务后可在这里查看。</p>}
+        </div>
       </div>
     </section>
   );

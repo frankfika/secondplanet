@@ -158,7 +158,7 @@ describe('OrdersService', () => {
       expect(mockPrisma.order.create).not.toHaveBeenCalled();
     });
 
-    it('should throw ConflictException if already enrolled', async () => {
+    it('returns existing access when a free enrollment is retried', async () => {
       mockPrisma.course.findUnique.mockResolvedValue({
         id: 'c1',
         costType: CostType.free,
@@ -168,7 +168,9 @@ describe('OrdersService', () => {
 
       await expect(
         service.createOrder('u1', { type: OrderType.course, courseId: 'c1' }),
-      ).rejects.toThrow(ConflictException);
+      ).resolves.toEqual({ enrolled: true, enrollment: { id: 'e1' } });
+      expect(mockPrisma.order.create).not.toHaveBeenCalled();
+      expect(mockPrisma.enrollment.upsert).not.toHaveBeenCalled();
     });
 
     it('should reactivate a soft-deleted free enrollment', async () => {

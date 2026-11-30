@@ -122,7 +122,12 @@ export class OrdersService {
       const existing = await this.prisma.enrollment.findUnique({
         where: { userId_courseId: { userId, courseId: dto.courseId } },
       });
-      if (this.isEnrollmentActive(existing)) throw new ConflictException('Already enrolled');
+      if (this.isEnrollmentActive(existing)) {
+        if (costType === CostType.free || costType === CostType.charity) {
+          return { enrolled: true, enrollment: existing };
+        }
+        throw new ConflictException('Already enrolled');
+      }
 
       if (costType === CostType.free || costType === CostType.charity) {
         // 免费/公益课程直接注册: 报名行与授权账本同事务写入, 避免"有报名行

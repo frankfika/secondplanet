@@ -115,6 +115,16 @@ describe('ProfilePage', () => {
     expect((await screen.findAllByText('250')).length).toBeGreaterThan(0); // 我的积分
   });
 
+  it('积分卡片链接到用途、升级进度和积分记录', async () => {
+    renderProfile();
+    const link = screen.getByRole('link', { name: '我的积分，查看积分用途与记录' });
+    expect(link).toHaveAttribute('href', '#points-details');
+    expect(screen.getByRole('region', { name: '积分详情' })).toHaveAttribute('id', 'points-details');
+    expect(await screen.findByText('积分可以做什么？')).toBeInTheDocument();
+    expect(screen.getByText(/目前不支持兑换商品/)).toBeInTheDocument();
+    expect(screen.getByText(/暂无积分记录/)).toBeInTheDocument();
+  });
+
   it('渲染 6 个个人服务入口链接', () => {
     renderProfile();
     const hrefs = screen.getAllByRole('link').map((l) => l.getAttribute('href'));

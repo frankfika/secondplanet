@@ -92,6 +92,17 @@ describe('PurchaseModal', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
+  it.each([
+    [409, '课程暂不可报名', '课程暂不可报名'],
+    [429, 'ThrottlerException: Too Many Requests', '操作太频繁，请稍后再试'],
+  ])('shows the actionable error for HTTP %s', async (status, message, expected) => {
+    vi.mocked(ordersApi.create).mockRejectedValue({ response: { status, data: { message } } });
+    renderPurchase();
+    fireEvent.click(screen.getByRole('button', { name: '打开购买窗口' }));
+    fireEvent.click(screen.getByRole('button', { name: '立即报名' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(expected);
+  });
+
   it('moves focus to the success state after the confirm controls are replaced', async () => {
     vi.mocked(ordersApi.create).mockResolvedValue({ enrolled: true } as never);
     renderPurchase();
