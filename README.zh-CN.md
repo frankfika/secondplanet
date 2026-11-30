@@ -620,6 +620,131 @@ flowchart TB
 
 完整 SOP + 回滚 + 备份:见 [`deploy/README.md`](./deploy/README.md)
 
+### 10.1 生产部署实操(当前路径:直连 SSH,不走 GitHub Actions)
+
+> **本仓库的 GitHub Actions 目前不可用。** 组织账单被锁,所有 job —— 包括 `Deploy production` 的 `workflow_dispatch` —— 根本没启动就失败,原始报错:
+>
+> > The job was not started because recent account payments have failed or your spending limit needs to be increased.
+>
+> 账单修好之前,**一律走 SSH 手工部署**。工作流文件 `.github/workflows/deploy-production.yml` 仍然描述了发版的标准形态,可作参考,但不要浪费一次 run 去试。
+
+生产机自己拉源码:仓库已注册只读 deploy key,服务器直接 clone 对应 commit,不需要上传压缩包。
+
+| 项 | 值 |
+|------|------|
+| 主机 | `49.234.25.35`(腾讯云轻量应用服务器,上海) |
+| 账号 | `ubuntu`(`sudo` 免密;root 的 SSH 已禁用) |
+| 本机私钥 | `~/Documents/secretkey/serverdeploy.pem`(RSA 2048,权限 `0600`) |
+| 部署根目录 | `/opt/secondplanet-enterprise/`(`current` 软链 → `releases/<40 位 SHA>`) |
+| 生产配置 | `shared/.env.production`(`0600`;所有 secret 都在这里 —— 只在服务器上 grep,绝不把值写进仓库或文档) |
+| 备份 | `shared/backups/<UTC 时间戳>/`(`mysql.sql` + `minio/` + `manifest.txt`) |
+| 服务器 deploy key | `~/.ssh/sp_git_deploy`(只读;已在 GitHub 注册为 deploy key) |
+
+**第 1 步 —— 提交并推送。** release 目录以 commit SHA 命名,所以服务器 fetch 之前这个 commit 必须已经在远端:
+
+```bash
+git add -A && git commit -m "..." && git push origin main
+```
+
+推送用 HTTPS:GitHub 的 SSH 端点会拒绝部分网络来源的连接(`Connection closed by <ip> port 22`)。用 `gh auth setup-git` 配好 HTTPS remote。
+
+**第 2 步 —— 清磁盘。** 40G 盘常年 85–93%。占空间的是 Docker 镜像,不是 `releases/`(每个 release 才 ~15M):每个 API 镜像 1.4G,旧版本堆着不动。**构建前必须清**,否则直接 `no space left`:
+
+```bash
+ssh -i ~/Documents/secretkey/serverdeploy.pem ubuntu@49.234.25.35 \
+  'docker image prune -f && docker builder prune -f'
+```
+
+**当前正在运行**的那版镜像要留着 —— 它是回滚目标,而且运行中的容器引用着它,`docker image prune` 不会动它。
+
+**第 3 步 —— 在服务器上拉源码。** release 目录名用完整 40 位 SHA:
+
+```bash
+SHA=$(git rev-parse main)
+ssh -i ~/Documents/secretkey/serverdeploy.pem ubuntu@49.234.25.35 "
+  R=/opt/secondplanet-enterprise/releases/$SHA
+  mkdir -p \"\$R\" && cd \"\$R\"
+  git init -q
+  git remote add origin git@github.com:frankfika/secondplanet.git 2>/dev/null
+  git fetch --depth 1 origin main
+  git checkout -q FETCH_HEAD
+  git rev-parse HEAD"
+```
+
+**第 4 步 —— 先备份再校验。** 动任何东西之前先备份正在跑的那版:
+
+```bash
+DEPLOY=/opt/secondplanet-enterprise; ENV=$DEPLOY/shared/.env.production
+current=$(readlink -f $DEPLOY/current)
+RELEASE_SHA=$(basename "$current") "$current/deploy/backup-production.sh" "$ENV" "$DEPLOY/shared/backups" </dev/null
+node $DEPLOY/releases/$SHA/deploy/validate-production-env.mjs $ENV
+```
+
+**第 5 步 —— 在主机上构建镜像。** 中国区构建走国内镜像源,缓存热了也要 10–20 分钟:
+
+```bash
+ARGS="--build-arg BUILDKIT_SYNTAX=docker.m.daocloud.io/docker/dockerfile:1.7 \
+  --build-arg NODE_IMAGE=docker.m.daocloud.io/library/node:22.18.0-bookworm-slim \
+  --build-arg NGINX_IMAGE=docker.m.daocloud.io/library/nginx:1.28.0-alpine \
+  --build-arg DEBIAN_MIRROR=mirrors.tencentyun.com \
+  --build-arg NPM_CONFIG_REGISTRY=https://registry.npmmirror.com"
+DOCKER_BUILDKIT=1 docker build --progress=plain $ARGS --target api -t secondplanet-api:$SHA $RELEASE
+DOCKER_BUILDKIT=1 docker build --progress=plain $ARGS --target web -t secondplanet-web:$SHA $RELEASE
+```
+
+`NPM_CONFIG_REGISTRY` **对 pnpm 无效** —— 镜像里 pnpm 仍走 `registry.npmjs.org`。单个包 17–23 秒、偶尔 `error 23` 重试是正常的,不是网络故障。
+
+**第 6 步 —— 切流并做健康检查。** 一次性 `migration` 服务负责 `prisma migrate deploy`;它干净退出后 API 和 `ai-worker` 才启动:
+
+```bash
+API_IMAGE=secondplanet-api:$SHA WEB_IMAGE=secondplanet-web:$SHA \
+  docker compose --env-file $ENV -f $RELEASE/docker-compose.production.yml \
+  up -d --no-build --wait --wait-timeout 240
+curl --fail http://127.0.0.1:8088/healthz
+curl --fail http://127.0.0.1:8088/api/v1/health/ready
+```
+
+**第 7 步 —— 收尾。** 健康检查过了再写镜像清单、切 `current` 软链:
+
+```bash
+printf 'API_IMAGE=secondplanet-api:%s\nWEB_IMAGE=secondplanet-web:%s\n' "$SHA" "$SHA" > $RELEASE/.release-images
+ln -sfn $RELEASE $DEPLOY/current
+docker image prune -f
+```
+
+**第 8 步 —— 确认迁移真的落库。** compose 绿灯**不等于** schema 变了:`prisma migrate deploy` 退出 0 只代表命令没报错,必须查账本和字段:
+
+```bash
+ENV=$DEPLOY/shared/.env.production
+DBU=$(grep -oP 'DATABASE_URL=mysql://\K[^:]+' $ENV)
+DBP=$(grep -oP 'DATABASE_URL=mysql://[^:]+\:\K[^@]+' $ENV)
+DBN=$(grep -oP 'DATABASE_URL=mysql://[^/]+/\K[^?]+' $ENV)
+docker exec ai-academy-mysql-1 mysql --default-character-set=utf8mb4 -u"$DBU" -p"$DBP" "$DBN" \
+  -e "SELECT migration_name, finished_at IS NOT NULL AS applied, rolled_back_at IS NOT NULL AS rolled
+      FROM _prisma_migrations ORDER BY started_at DESC LIMIT 8;"
+```
+
+MySQL CLI **必须**加 `--default-character-set=utf8mb4`,否则写进去的中文会变乱码。
+
+**回滚。** `current/.release-images` 里存着上一版的镜像 tag。健康检查失败时,用上一版镜像 + 上一版 compose 文件重新拉起,并确认站点恢复。数据库迁移只前向执行 —— 回滚镜像前先确认新迁移和旧代码兼容。
+
+```bash
+current=$(readlink -f $DEPLOY/current)
+old_api=$(sed -n 's/^API_IMAGE=//p' "$current/.release-images")
+old_web=$(sed -n 's/^WEB_IMAGE=//p' "$current/.release-images")
+API_IMAGE=$old_api WEB_IMAGE=$old_web \
+  docker compose --env-file $ENV -f "$current/docker-compose.production.yml" \
+  up -d --no-build --wait --wait-timeout 240
+```
+
+**运维注意事项**:
+
+- 生产 `sshd` **只认 RSA 客户端密钥**;ed25519 会在 preauth 阶段被静默拒绝(`auth.log` 里没有 `Failed publickey`)。
+- `docker image prune -a` 会把上一版镜像删掉。`current/.release-images` 只记了当前在跑的那版,想多留一级回滚点就先记下旧 tag 再清。
+- `.env.production` 里按 digest 钉住的基础镜像(`repo:tag@sha256:...`)在 prune 后依然可用;`docker images` 显示成 `<none>` tag 只是列表显示问题,用 `docker image inspect "<完整 digest 引用>"` 验证。
+- 服务器到 GitHub 的 SSH 带宽很慢(每分钟几十 MB)。release 大的时候,上传压缩包比让服务器 clone 快。
+- 备份目录里有 `.incomplete` 标记的说明没跑完,**不能**用来恢复。
+
 **测试环境与演示账号**：线上站点同时作为测试环境（生产库已绑定下述测试账号，2026-11-29 验证可登录；Swagger 仅开发环境暴露，生产不开放）。
 
 **完整测试手册（分步操作 + curl 冒烟脚本 + 黑客松报名检查清单）：[docs/QA_TEST_GUIDE.md](./docs/QA_TEST_GUIDE.md)。**

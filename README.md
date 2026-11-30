@@ -230,7 +230,7 @@ Only advertise a provider after its complete start, callback, account-linking, a
 
 Production runs the NestJS API behind Nginx with MySQL, Redis, and MinIO. The deployment workflow is manually dispatched and creates an immutable release directory before switching the `current` symlink.
 
-The live production environment is hosted on Tencent Cloud at `https://www.secondplanet.cc` (GitHub Actions workflow `.github/workflows/deploy-production.yml`, manually dispatched from `main`; images are pulled from the Tencent registry). Verify a deployment with `https://www.secondplanet.cc/healthz` (expected: `ok`). Note that the local `.env.production` targets a local test domain (`academy.test.local`) and is not the production configuration.
+The live production environment is hosted on Tencent Cloud at `https://www.secondplanet.cc`. Verify a deployment with `https://www.secondplanet.cc/healthz` (expected: `ok`). Note that the local `.env.production` targets a local test domain (`academy.test.local`) and is not the production configuration.
 
 Before deployment:
 
@@ -241,6 +241,131 @@ docker compose --env-file .env.production -f docker-compose.production.yml confi
 ```
 
 The production workflow expects configured GitHub environments and deployment secrets. Creating a GitHub release does not automatically deploy production.
+
+### Deploying to production (current path: direct SSH, no GitHub Actions)
+
+> **GitHub Actions is currently unusable for this repository.** The organization's billing is locked, so every job — including `workflow_dispatch` on `Deploy production` — fails before it starts with:
+>
+> > The job was not started because recent account payments have failed or your spending limit needs to be increased.
+>
+> Until billing is fixed, **deploy manually over SSH**. The workflow file `.github/workflows/deploy-production.yml` still describes the intended shape of a release and remains useful as reference, but do not spend a run on it.
+
+The production host pulls its own source. A read-only deploy key is registered on the repository, so the server clones the commit itself instead of receiving an uploaded archive.
+
+| Item | Value |
+| --- | --- |
+| Host | `49.234.25.35` (Tencent Cloud Lighthouse, Shanghai) |
+| User | `ubuntu` (passwordless `sudo`; root SSH disabled) |
+| Local private key | `~/Documents/secretkey/serverdeploy.pem` (RSA 2048, mode `0600`) |
+| Deploy root | `/opt/secondplanet-enterprise/` (`current` symlink → `releases/<40-char SHA>`) |
+| Production env | `shared/.env.production` (`0600`; all secrets live here — grep on the server, never copy values into a repo or a doc) |
+| Backups | `shared/backups/<UTC timestamp>/` (`mysql.sql` + `minio/` + `manifest.txt`) |
+| Server-side deploy key | `~/.ssh/sp_git_deploy` (read-only; registered as a GitHub deploy key) |
+
+**Step 1 — commit and push.** The release directory is named after the commit SHA, so the commit must exist on the remote before the server fetches it.
+
+```bash
+git add -A && git commit -m "..." && git push origin main
+```
+
+Push over HTTPS: GitHub's SSH endpoint rejects connections from some networks (`Connection closed by <ip> port 22`). Use `gh auth setup-git` and an `https://` remote.
+
+**Step 2 — free disk space.** The 40 GB disk routinely sits at 85–93 %. Space is consumed by Docker images, not by `releases/` (each release is ~15 MB): every API image is ~1.4 GB and old ones accumulate. **Prune before building**, or the build dies with `no space left`:
+
+```bash
+ssh -i ~/Documents/secretkey/serverdeploy.pem ubuntu@49.234.25.35 \
+  'docker image prune -f && docker builder prune -f'
+```
+
+Keep the **currently running** release images — they are the rollback target, and the running containers pin them so `docker image prune` will not remove them.
+
+**Step 3 — fetch the source on the server.** Use the full 40-character SHA as the release directory name:
+
+```bash
+SHA=$(git rev-parse main)
+ssh -i ~/Documents/secretkey/serverdeploy.pem ubuntu@49.234.25.35 "
+  R=/opt/secondplanet-enterprise/releases/$SHA
+  mkdir -p \"\$R\" && cd \"\$R\"
+  git init -q
+  git remote add origin git@github.com:frankfika/secondplanet.git 2>/dev/null
+  git fetch --depth 1 origin main
+  git checkout -q FETCH_HEAD
+  git rev-parse HEAD"
+```
+
+**Step 4 — back up, then validate.** Back up the running release before touching anything:
+
+```bash
+DEPLOY=/opt/secondplanet-enterprise; ENV=$DEPLOY/shared/.env.production
+current=$(readlink -f $DEPLOY/current)
+RELEASE_SHA=$(basename "$current") "$current/deploy/backup-production.sh" "$ENV" "$DEPLOY/shared/backups" </dev/null
+node $DEPLOY/releases/$SHA/deploy/validate-production-env.mjs $ENV
+```
+
+**Step 5 — build the images on the host.** The China-region build uses domestic mirrors and takes 10–20 minutes with a warm cache:
+
+```bash
+ARGS="--build-arg BUILDKIT_SYNTAX=docker.m.daocloud.io/docker/dockerfile:1.7 \
+  --build-arg NODE_IMAGE=docker.m.daocloud.io/library/node:22.18.0-bookworm-slim \
+  --build-arg NGINX_IMAGE=docker.m.daocloud.io/library/nginx:1.28.0-alpine \
+  --build-arg DEBIAN_MIRROR=mirrors.tencentyun.com \
+  --build-arg NPM_CONFIG_REGISTRY=https://registry.npmmirror.com"
+DOCKER_BUILDKIT=1 docker build --progress=plain $ARGS --target api -t secondplanet-api:$SHA $RELEASE
+DOCKER_BUILDKIT=1 docker build --progress=plain $ARGS --target web -t secondplanet-web:$SHA $RELEASE
+```
+
+`NPM_CONFIG_REGISTRY` does **not** affect pnpm inside the image — pnpm still resolves through `registry.npmjs.org`. Individual packages taking 17–23 s and occasional `error 23` retries are normal, not a network fault.
+
+**Step 6 — switch traffic and check health.** The one-shot `migration` service runs `prisma migrate deploy`; the API and `ai-worker` only start after it exits cleanly:
+
+```bash
+API_IMAGE=secondplanet-api:$SHA WEB_IMAGE=secondplanet-web:$SHA \
+  docker compose --env-file $ENV -f $RELEASE/docker-compose.production.yml \
+  up -d --no-build --wait --wait-timeout 240
+curl --fail http://127.0.0.1:8088/healthz
+curl --fail http://127.0.0.1:8088/api/v1/health/ready
+```
+
+**Step 7 — finalize the release.** Write the image manifest and move the `current` symlink only after the health checks pass:
+
+```bash
+printf 'API_IMAGE=secondplanet-api:%s\nWEB_IMAGE=secondplanet-web:%s\n' "$SHA" "$SHA" > $RELEASE/.release-images
+ln -sfn $RELEASE $DEPLOY/current
+docker image prune -f
+```
+
+**Step 8 — verify the migrations actually landed.** A green compose start does **not** prove the schema changed: `prisma migrate deploy` exiting 0 only means the command did not error. Check the ledger and the columns:
+
+```bash
+ENV=$DEPLOY/shared/.env.production
+DBU=$(grep -oP 'DATABASE_URL=mysql://\K[^:]+' $ENV)
+DBP=$(grep -oP 'DATABASE_URL=mysql://[^:]+\:\K[^@]+' $ENV)
+DBN=$(grep -oP 'DATABASE_URL=mysql://[^/]+/\K[^?]+' $ENV)
+docker exec ai-academy-mysql-1 mysql --default-character-set=utf8mb4 -u"$DBU" -p"$DBP" "$DBN" \
+  -e "SELECT migration_name, finished_at IS NOT NULL AS applied, rolled_back_at IS NOT NULL AS rolled
+      FROM _prisma_migrations ORDER BY started_at DESC LIMIT 8;"
+```
+
+Always pass `--default-character-set=utf8mb4`; without it, Chinese text written to the database becomes mojibake.
+
+**Rollback.** `current/.release-images` holds the previous image tags. If the health check fails, redeploy the previous release images through the previous release's compose file, then confirm the site is serving again. Database migrations only run forward — before rolling back an image, check that the newer migration is compatible with the older code.
+
+```bash
+current=$(readlink -f $DEPLOY/current)
+old_api=$(sed -n 's/^API_IMAGE=//p' "$current/.release-images")
+old_web=$(sed -n 's/^WEB_IMAGE=//p' "$current/.release-images")
+API_IMAGE=$old_api WEB_IMAGE=$old_web \
+  docker compose --env-file $ENV -f "$current/docker-compose.production.yml" \
+  up -d --no-build --wait --wait-timeout 240
+```
+
+**Operational notes.**
+
+- The production `sshd` accepts **RSA** client keys only; ed25519 keys are silently rejected during pre-auth (no `Failed publickey` in `auth.log`).
+- `docker image prune -a` can drop the previous release's image. `current/.release-images` only records the running release — capture the older tags before pruning if you want a second rollback step.
+- Images pinned by digest in `.env.production` (`repo:tag@sha256:...`) still resolve after a prune; `docker images` shows them as `<none>` tags, which is a listing artifact, not a broken reference. Verify with `docker image inspect "<full digest reference>"`.
+- Server-to-GitHub SSH throughput is slow (tens of MB per minute). For large releases, uploading an archive is faster than letting the server clone.
+- A backup directory containing an `.incomplete` marker did not finish and must not be used for recovery.
 
 ### Test environment & demo accounts
 
