@@ -1,19 +1,17 @@
 /**
- * 黑客松「报名 → 组队 → 提交作品」学员主链路 E2E
+ * 黑客松「报名 → 提交作品」学员主链路 E2E
  *
  * 覆盖功能ID(见 docs/PRODUCT_MANUAL.md 第 3 节):
  *   F-25 7 类字段自定义报名表 —— **学员端**报名 UI(此前只有后台侧有 E2E 覆盖)
- *   F-26 报名审核 —— 审核通过后组队区才可见
- *   F-28 自由组队 —— 建队 → 队伍卡片 → 队长可邀请成员
- *   F-29 作品提交 + teamId 自动关联 —— 队伍作品必须挂在队伍上
+ *   F-29 作品提交 —— 报名后即可建作品、提交作品
+ *
+ * v1.12.0 起组队功能下线、v1.13.0 起报名即通过(不再有审核态),
+ * 所以本文件覆盖的链路是「报名 → 直接建作品 → 提交 → 评审态锁审」。
  *
  * 断言全是行为断言(不是「页面能打开」):
- *   ① 报名答案一字不差落库, 审核状态为 pending;
- *   ② 建队后队伍真的落库, 且我是队长(出现「邀请成员」入口);
- *   ③ 新建作品的 POST body **带 teamId** —— 队伍作品静默变成个人作品是本项目的红线
- *      (后端 createSubmission 只在传了 teamId 时才校验成员关系, 不传就当成个人作品,
- *        队友因此拿不到获奖证书);
- *   ④ 提交作品后状态变「已提交」, 评审态下编辑/提交入口消失(6 态锁审)。
+ *   ① 报名答案一字不差落库, 报名状态为 registered 且审核状态直接 approved;
+ *   ② 报名后作品区可见, 新建作品的 POST body 带上作品标题并真的落库;
+ *   ③ 提交作品后状态变「已提交」, 评审态下编辑/提交入口消失(6 态锁审)。
  *
  * 本文件用真实 API + 真实数据库跑完整链路, 不做任何 mock。
  */
@@ -29,7 +27,6 @@ const STUDENT = {
 };
 
 const TITLE = `学员主链路 ${Date.now()}`;
-const TEAM_NAME = `观测小队 ${Date.now()}`;
 const WORK_TITLE = `第二星球观测站 ${Date.now()}`;
 
 /** 报名表字段配置 —— 学员端会按 label 渲染成真实控件 */
@@ -43,8 +40,6 @@ const ANSWERS = { f_project: '第二星球观测站', f_track: '智能体' };
 const inDays = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString();
 
 let hackathonId = '';
-let registrationId = '';
-let teamId = '';
 
 /**
  * 冷启动时 Vite 的依赖优化器会触发整页 reload, 首次导航会被 abort(ERR_ABORTED)。
@@ -149,7 +144,7 @@ async function authedRequest(
   });
 }
 
-test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作品', () => {
+test.describe.serial('黑客松学员主链路: 报名 → 提交作品', () => {
   // 冷启动下 Vite 首次编译整站 SPA 较慢(NFS), 单个用例放宽到 120s
   test.describe.configure({ timeout: 120_000 });
 
@@ -183,8 +178,6 @@ test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作�
    * 清理 fixture。
    * 只「下架」不删除: 存在报名记录时后端删除守卫会 400(外键 Cascade 会清掉报名答案),
    * 这正是「报名数据保全」红线。
-   * 队伍也不能删 —— Submission.team 外键是 SetNull, 删队会让作品静默变成个人作品,
-   * 与本文件第 ③ 条断言同源。
    */
   test.afterAll(async ({ browser }) => {
     // 清理 hook 默认超时只有 30s, 登录接口慢的时候容易踩线
@@ -199,12 +192,12 @@ test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作�
     await adminContext.close();
   });
 
-  test('学员填表报名: 答案一字不差落库, 状态为待审核', async ({ page }) => {
+  test('学员填表报名: 答案一字不差落库, 报名即通过', async ({ page }) => {
     await signIn(page, STUDENT.email, STUDENT.password);
 
     await gotoStable(page, `/hackathons/${hackathonId}`);
     await page.getByRole('button', { name: '立即报名' }).click();
-    await expect(page.getByText(`拿票报名 · ${TITLE}`)).toBeVisible();
+    await expect(page.getByText(`报名 · ${TITLE}`)).toBeVisible();
 
     // 表单控件用无障碍名定位(不依赖 DOM 结构)。
     // 报名抽屉是 quick 变体: 单选字段渲染成 radiogroup 胶囊(不是 <select>), 提交按钮是「确认报名」。
@@ -215,8 +208,8 @@ test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作�
       .click();
     await page.getByRole('button', { name: '确认报名' }).click();
 
-    // UI 反馈: 报名成功进入待审核状态
-    await expect(page.getByText('已报名 · 待审核')).toBeVisible({ timeout: 15_000 });
+    // UI 反馈: 报名即通过, 直接给出成功态
+    await expect(page.getByText('报名成功')).toBeVisible({ timeout: 15_000 });
 
     // 落库断言(管理员视角读报名列表): 答案不能丢、不能被改写
     const adminContext = await page.context().browser()!.newContext();
@@ -229,68 +222,25 @@ test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作�
     };
     expect(body.total, '应当只有本用例这一条报名记录').toBe(1);
     const registration = body.items[0];
-    registrationId = registration.id;
     expect(registration.answers, '报名答案必须原样落库').toEqual(ANSWERS);
-    expect(registration.reviewStatus, '新报名应为待审核').toBe('pending');
+    expect(registration.reviewStatus, '报名即通过, 审核状态应直接是已通过').toBe('approved');
     expect(registration.status, '报名状态应为已报名').toBe('registered');
 
     await adminContext.close();
   });
 
-  test('审核通过后学员建队: 队伍落库且我是队长', async ({ page }) => {
-    // 审核这一步在后台面板(管理员视角), 用 API 完成 —— 后台 UI 由
-    // hackathon-registration-integrity.spec.ts 覆盖
-    const adminContext = await page.context().browser()!.newContext();
-    const adminToken = await cachedToken(adminContext, ADMIN.email, ADMIN.password);
-    const reviewRes = await apiFetch(
-      adminContext,
-      adminToken,
-      'PATCH',
-      `/api/v1/hackathons/${hackathonId}/registrations/${registrationId}/review`,
-      { reviewStatus: 'approved' },
-    );
-    expect(reviewRes.ok(), `审核报名失败: ${await reviewRes.text()}`).toBeTruthy();
-    await adminContext.close();
-
+  test('报名后新建作品: 请求与落库都带作品标题', async ({ page }) => {
     await signIn(page, STUDENT.email, STUDENT.password);
     const failures = trackApiFailures(page);
     await gotoStable(page, `/hackathons/${hackathonId}`);
 
-    // 审核通过才解锁组队区
-    await expect(
-      page.getByRole('heading', { name: '我的队伍' }),
-      `接口失败清单: ${failures.join(' | ') || '(无)'}`,
-    ).toBeVisible({ timeout: 15_000 });
-
-    await page.getByRole('button', { name: /创建队伍/ }).click();
-    await page.getByLabel(/队伍名称/).fill(TEAM_NAME);
-    await page.getByRole('button', { name: '确认创建' }).click();
-
-    // UI 反馈: 我的队伍卡片出现, 队长能看到「邀请成员」
-    await expect(
-      page.getByRole('heading', { name: TEAM_NAME }),
-      `接口失败清单: ${failures.join(' | ') || '(无)'}`,
-    ).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('button', { name: '邀请成员' })).toBeVisible();
-
-    // 落库断言: 队伍真的建出来了, 且我是队长
-    const studentToken = await cachedToken(page.context(), STUDENT.email, STUDENT.password);
-    const teamsRes = await apiFetch(page.context(), studentToken, 'GET', `/api/v1/hackathons/${hackathonId}/teams`);
-    expect(teamsRes.ok(), `读取队伍列表失败: ${await teamsRes.text()}`).toBeTruthy();
-    const teams = (await teamsRes.json()) as Array<{ id: string; name: string; captainId: string }>;
-    const myTeam = teams.find((team) => team.name === TEAM_NAME);
-    expect(myTeam, '队伍应已落库').toBeTruthy();
-    teamId = myTeam!.id;
-  });
-
-  test('组队后新建作品: 请求与落库都带 teamId(不会静默变成个人作品)', async ({ page }) => {
-    await signIn(page, STUDENT.email, STUDENT.password);
-    await gotoStable(page, `/hackathons/${hackathonId}`);
-
     // 作品区
-    await expect(page.getByRole('heading', { name: '参赛作品' })).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.getByRole('heading', { name: '参赛作品' }),
+      `接口失败清单: ${failures.join(' | ') || '(无)'}`,
+    ).toBeVisible({ timeout: 15_000 });
 
-    // 抓真实请求体 —— 直接断言「客户端确实带上了 teamId」
+    // 抓真实请求体 —— 直接断言「客户端确实带上了作品标题」
     const createRequest = page.waitForRequest(
       (req) => req.method() === 'POST' && req.url().includes(`/api/v1/hackathons/${hackathonId}/submissions`),
     );
@@ -301,9 +251,8 @@ test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作�
     await page.getByRole('button', { name: '保存' }).click();
 
     const request = await createRequest;
-    const payload = JSON.parse(request.postData() ?? '{}') as { title?: string; teamId?: string };
+    const payload = JSON.parse(request.postData() ?? '{}') as { title?: string };
     expect(payload.title, '请求体应带作品标题').toBe(WORK_TITLE);
-    expect(payload.teamId, '队伍作品必须带 teamId, 否则后端会当成个人作品(队友拿不到证书)').toBe(teamId);
 
     // 落库断言
     await expect(page.getByText(WORK_TITLE)).toBeVisible({ timeout: 15_000 });
@@ -316,13 +265,10 @@ test.describe.serial('黑客松学员主链路: 报名 → 组队 → 提交作�
       id: string;
       title: string;
       status: string;
-      teamId?: string | null;
-      team?: { id: string; name: string } | null;
     }>;
     const work = submissions.find((item) => item.title === WORK_TITLE);
     expect(work, '作品应已落库').toBeTruthy();
-    expect(work!.teamId, '作品必须挂在队伍上').toBe(teamId);
-    expect(work!.team?.name, '作品应带出队伍名').toBe(TEAM_NAME);
+    expect(work!.status, '新建作品应为草稿(未提交)').toBe('draft');
   });
 
   test('提交作品后状态变已提交; 进入评审态后编辑与提交入口消失', async ({ page }) => {

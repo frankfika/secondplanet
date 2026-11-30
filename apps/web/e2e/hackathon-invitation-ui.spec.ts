@@ -54,8 +54,9 @@ test('invitation survives login and reaches registration; sharing uses the curre
   await page.getByRole('link', { name: '报名参赛', exact: true }).click();
   await expect(page).toHaveURL(/auth\/login\?from=/);
   expect(new URL(page.url()).searchParams.get('from')).toContain('invite=original-inviter-token');
-  await page.getByLabel('邮箱', { exact: true }).fill(user.email);
-  await page.getByLabel('密码', { exact: true }).fill('TestPassword123!');
+  // 登录页的 label 带必填星号, 可访问名是「邮箱*」/「密码*」, 不能用 exact 匹配
+  await page.getByLabel('邮箱').fill(user.email);
+  await page.getByLabel('密码').fill('TestPassword123!');
   await page.getByRole('button', { name: '登录', exact: true }).click();
   await page.getByLabel(/项目名称/).fill('邀请归因回归');
   await page.getByRole('button', { name: '提交报名', exact: true }).click();

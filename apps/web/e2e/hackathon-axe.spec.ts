@@ -65,7 +65,8 @@ test.beforeAll(async ({ browser }) => {
   const studentContext = await browser.newContext();
   const studentPage = await studentContext.newPage();
   await login(studentPage, STUDENT.email, STUDENT.password);
-  const registerRes = await authedRequest(studentContext, studentPage, 'POST', `/api/v1/hackathons/${hackathonId}/register`, { answers: {} });
+  // 报名表留空时后端回落到默认字段(姓名 / 联系方式必填), 这里按默认字段给答案
+  const registerRes = await authedRequest(studentContext, studentPage, 'POST', `/api/v1/hackathons/${hackathonId}/register`, { answers: { name: 'axe 学员', contact: 'axe@example.com' } });
   expect(registerRes.ok(), `register failed: ${await registerRes.text()}`).toBeTruthy();
   await studentContext.close();
 });
@@ -104,7 +105,7 @@ test.afterAll(async ({ browser }) => {
 });
 
 test.describe('hackathon pages axe gate', () => {
-  // axe-core 要遍历整棵 DOM 并计算对比度,管理端工作台(报名审核列表 + 抽屉 + 表单)
+  // axe-core 要遍历整棵 DOM 并计算对比度,管理端工作台(报名人员列表 + 抽屉 + 表单)
   // 的 DOM 很大,单个页面的扫描实测可以超过默认的 30 秒 test timeout。
   // 这是扫描预算不足,不是可访问性问题 —— 给足时间让门禁能真正跑完并判定。
   test.describe.configure({ timeout: 180_000 });
@@ -131,15 +132,24 @@ test.describe('hackathon pages axe gate', () => {
     test.skip(isMobile, 'admin layout requires desktop viewport');
     await login(page, ADMIN.email, ADMIN.password);
     await page.goto('/admin/hackathons');
-    await expect(page.getByRole('button', { name: '管理' }).first()).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('button', { name: '管理' }).first().click();
-    await expect(page.getByRole('tab', { name: '报名审核' })).toBeVisible({ timeout: 10_000 });
+    // 列表里活动标题本身就是编辑入口(不再有单独的「管理」按钮)
+    await expect(page.getByRole('button', { name: TITLE })).toBeVisible({ timeout: 15_000 });
+    await page.getByRole('button', { name: TITLE }).click();
+    // 页签已从 7 个收敛为 4 个: 基础信息 / 报名表 / 作品设置 / 邀请设置
+    await expect(page.getByRole('tab', { name: '基础信息' })).toBeVisible({ timeout: 10_000 });
     await axe(page, 'admin-basic');
-    await page.getByRole('tab', { name: '报名审核' }).click();
-    await page.waitForTimeout(800);
-    await axe(page, 'admin-registrations');
     await page.getByRole('tab', { name: '报名表' }).click();
     await page.waitForTimeout(800);
     await axe(page, 'admin-form-builder');
+    await page.getByRole('tab', { name: '作品设置' }).click();
+    await page.waitForTimeout(800);
+    await axe(page, 'admin-submission');
+    await page.getByRole('tab', { name: '邀请设置' }).click();
+    await page.waitForTimeout(800);
+    await axe(page, 'admin-invitations');
+    // 报名人员 / 邀请统计 / 参赛作品 已拆到独立 people 页
+    await page.goto(`/admin/hackathons/${hackathonId}/people`);
+    await page.waitForTimeout(800);
+    await axe(page, 'admin-people');
   });
 });

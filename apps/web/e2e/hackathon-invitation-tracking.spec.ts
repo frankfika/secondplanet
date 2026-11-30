@@ -7,7 +7,7 @@
  *
  * 锁住的是两个已修缺陷(详见 apps/api/src/modules/hackathons/hackathons.service.ts):
  *
- *   ① 后台「报名审核 (N)」的 N 曾经取自分页列表的 items.length(默认 limit=20),
+ *   ① 后台「报名名单 (共 N 条)」的 N 曾经取自分页列表的 items.length(默认 limit=20),
  *      报名超过一页时后台停在 20、前台显示真实人数 → 管理员误判报名数据丢失。
  *      修复: 新增 GET /api/v1/hackathons/:id/registrations/summary(管理员),
  *      active = status='registered', 与前台详情页「N 人已报名」
@@ -72,10 +72,6 @@ interface RegistrationSummary {
   total: number;
   active: number;
   cancelled: number;
-  pending: number;
-  approved: number;
-  waitlisted: number;
-  rejected: number;
 }
 
 interface InvitationSummary {
@@ -281,12 +277,10 @@ async function signIn(page: Page, token: string) {
   }, token);
 }
 
-/** 打开后台「报名审核」面板 */
-async function openRegistrationsPanel(page: Page, title: string) {
-  await gotoStable(page, '/admin/hackathons');
-  await page.getByRole('button', { name: `管理 ${title}` }).click();
-  await expect(page.getByText(`编辑 · ${title}`)).toBeVisible({ timeout: 15_000 });
-  await page.getByRole('tab', { name: '报名审核' }).click();
+/** 打开后台「报名人员」页(people 页默认页签) */
+async function openRegistrationsPanel(page: Page, hackathonId: string) {
+  await gotoStable(page, `/admin/hackathons/${hackathonId}/people`);
+  await expect(page.getByRole('tab', { name: '报名人员' })).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe.serial('黑客松邀请追踪与前后台报名口径一致', () => {
@@ -500,11 +494,7 @@ test.describe.serial('黑客松邀请追踪与前后台报名口径一致', () =
     ).toBe(frontCount);
     expect(summary.total, '取消前 total = active + cancelled').toBe(frontCount);
     expect(summary.cancelled, '取消前没有已取消记录').toBe(0);
-    // 审核状态分项: 4 条报名都还没审核, 其余状态应为 0
-    expect(summary.pending, '4 条报名都还没审核').toBe(4);
-    expect(summary.approved, '还没有报名被审核通过').toBe(0);
-    expect(summary.waitlisted, '还没有报名被设为候补').toBe(0);
-    expect(summary.rejected, '还没有报名被拒绝').toBe(0);
+    // v1.13.0 起报名即通过, 后台 summary 不再返回审核状态分项(pending/approved/…)
 
     // 前台详情页 UI: 「N 人已报名」
     await gotoStable(page, `/hackathons/${inviteHackathonId}`);
@@ -542,7 +532,7 @@ test.describe.serial('黑客松邀请追踪与前后台报名口径一致', () =
     ).toBe(summaryAfter.total);
   });
 
-  test('后台管理页 UI: 「报名审核 (共 N 条 · 有效报名 M · 已取消 K)」与 summary 端点一致', async ({ page, isMobile }) => {
+  test('后台管理页 UI: 「报名名单 (共 N 条)」与 summary 端点一致', async ({ page, isMobile }) => {
     // AdminLayout 在 <md 视口拦截并提示桌面访问(产品行为), 移动端没有 admin 工作台可测
     test.skip(isMobile, 'admin layout requires desktop viewport');
     const context = page.context();
@@ -555,23 +545,25 @@ test.describe.serial('黑客松邀请追踪与前后台报名口径一致', () =
       'UI 断言的前提: 后台 active 与前台人数仍然一致',
     ).toBe(detail._count?.registrations);
 
-    await openRegistrationsPanel(page, TITLE_INVITE);
+    await openRegistrationsPanel(page, inviteHackathonId);
 
     // 后台面板标题必须用统计端点的数字, 而不是分页列表的 items.length
     // —— 曾经的缺陷就是标题里的 N 来自 items.length, 报名超过一页时会停在 20/50
     await expect(
-      page.getByText(
-        `报名审核 (共 ${summary.total} 条 · 有效报名 ${summary.active} · 已取消 ${summary.cancelled})`,
-      ),
-      '后台面板标题的「有效报名 N」必须等于 summary.active',
+      page.getByText(`报名名单 (共 ${summary.total} 条)`),
+      '后台面板标题的「共 N 条」必须等于 summary.total',
     ).toBeVisible({ timeout: 15_000 });
-
-    // 审核状态分项(待审核/已通过/候补/已拒绝/已取消)不在标题里, 它们的口径
-    // 由 API 层断言覆盖(见「前后台人数一致」用例), 这里不重复做 UI 文本断言 ——
-    // 「已取消 N」在面板标题里也会出现一次, getByText 会撞 strict mode。
+    await expect(
+      page.getByText(new RegExp(`有效报名\\s*${summary.active}`)),
+      '后台面板的「有效报名」必须等于 summary.active',
+    ).toBeVisible();
+    await expect(
+      page.getByText(new RegExp(`已取消\\s*${summary.cancelled}`)),
+      '后台面板的「已取消」必须等于 summary.cancelled',
+    ).toBeVisible();
   });
 
-  test('后台管理页 UI: 「人员邀请」面板把「邀请成功人数」与「邀请记录条数」分开显示', async ({ page, isMobile }) => {
+  test('后台管理页 UI: 「邀请统计」页把「邀请人数」与「有效报名人数」分开显示', async ({ page, isMobile }) => {
     test.skip(isMobile, 'admin layout requires desktop viewport');
     const context = page.context();
     await signIn(page, adminToken);
@@ -580,22 +572,19 @@ test.describe.serial('黑客松邀请追踪与前后台报名口径一致', () =
     // 本用例的前提: 通用链接 + 受邀者的 accepted 记录 = 2 条记录, 但只有 1 个人
     expect(summary.total, '前提: 记录条数 > 邀请人数').toBeGreaterThan(summary.invitees);
 
-    await gotoStable(page, '/admin/hackathons');
-    await page.getByRole('button', { name: `管理 ${TITLE_INVITE}` }).click();
-    await expect(page.getByText(`编辑 · ${TITLE_INVITE}`)).toBeVisible({ timeout: 15_000 });
-    await page.getByRole('tab', { name: '人员邀请' }).click();
+    await gotoStable(page, `/admin/hackathons/${inviteHackathonId}/people?tab=invitations`);
+    await expect(page.getByRole('tab', { name: '邀请统计' })).toBeVisible({ timeout: 15_000 });
 
     // 面板必须同时给出两个口径 —— 曾经的缺陷是只显示「邀请记录条数」,
     // 管理员会把「2 条记录」误读成「邀请了 2 个人」。
-    const inviteeLabel = page.getByText('邀请成功人数', { exact: true });
-    await expect(inviteeLabel, '后台应展示「邀请成功人数」(去重人数)').toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('邀请记录条数', { exact: true }), '后台应展示「邀请记录条数」').toBeVisible();
-
-    // 数字挂在标签的同级容器里: 该容器必须出现 invitees(1 人)而不是 total(2 条)
     await expect(
-      inviteeLabel.locator('xpath=..'),
-      '「邀请成功人数」旁必须是去重人数 invitees',
-    ).toContainText(String(summary.invitees));
+      page.getByText(new RegExp(`${summary.total} 位邀请人`)),
+      '后台应展示邀请人数(记录条数)',
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.getByText(new RegExp(`共带来\\s*${summary.invitees}\\s*位有效报名者`)),
+      '后台应展示去重后的有效报名人数 invitees',
+    ).toBeVisible();
   });
 
   test('提交不断链: 通过邀请报名后提交作品, 报名记录仍在且统计不变', async ({ page }) => {
@@ -618,16 +607,8 @@ test.describe.serial('黑客松邀请追踪与前后台报名口径一致', () =
     const registration = await readJson<RegistrationRecord>(regRes, '学员通过邀请链接报名(提交活动)');
     expect(registration.status, '报名状态应为已报名').toBe('registered');
 
-    // 提交作品要求报名审核通过 —— 管理员放行
-    const reviewRes = await authedRequest(
-      context,
-      adminToken,
-      'PATCH',
-      `/api/v1/hackathons/${submitHackathonId}/registrations/${registration.id}/review`,
-      { reviewStatus: 'approved' },
-    );
-    const reviewed = await readJson<RegistrationRecord>(reviewRes, '审核报名');
-    expect(reviewed.reviewStatus, '审核结论应为已通过').toBe('approved');
+    // v1.13.0 起报名即通过, 没有「管理员放行」这一步 —— 报名后直接就能提交作品
+    expect(registration.reviewStatus, '报名即通过, 审核状态应直接是已通过').toBe('approved');
 
     // 提交作品
     const workTitle = `邀请驱动作品 ${RUN_ID}`;

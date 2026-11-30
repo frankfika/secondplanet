@@ -29,7 +29,9 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('personnel page shows attribution and downloads the registration CSV', async ({ page }, testInfo) => {
+test('personnel page shows attribution and downloads the registration CSV', async ({ page, isMobile }, testInfo) => {
+  // AdminLayout 在 <md 视口整页拦截并提示桌面访问(产品行为), 移动端没有后台可测
+  test.skip(isMobile, 'admin layout requires desktop viewport');
   await page.goto('/admin/hackathons/ui-admin/people');
   await expect(page.getByText('邀请人甲', { exact: true })).toBeVisible();
   await expect(page.getByText('直接报名', { exact: true })).toBeVisible();
@@ -42,7 +44,9 @@ test('personnel page shows attribution and downloads the registration CSV', asyn
   await page.screenshot({ path: testInfo.outputPath('people.png'), fullPage: true });
 });
 
-test('poster crop preview confirms a real PNG before upload', async ({ page }, testInfo) => {
+test('poster crop preview confirms a real PNG before upload', async ({ page, isMobile }, testInfo) => {
+  // AdminLayout 在 <md 视口整页拦截并提示桌面访问(产品行为), 移动端没有后台可测
+  test.skip(isMobile, 'admin layout requires desktop viewport');
   let uploaded: Buffer | null = null;
   await page.route('**/api/v1/uploads/sign', (route) => route.fulfill({ json: { uploadUrl: 'http://127.0.0.1:5500/local-poster-upload', key: 'poster.png' } }));
   await page.route('**/local-poster-upload', async (route) => {
