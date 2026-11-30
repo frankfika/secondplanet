@@ -1,5 +1,6 @@
+import { registrationContactError } from '@secondplanet/shared-types';
 import { useRegistrationClock } from './useRegistrationClock';
-import { isHackathonRegistrationOpen } from './registrationAvailability';
+import { registrationClosedLabel, isHackathonRegistrationOpen } from './registrationAvailability';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -108,7 +109,7 @@ export function RegistrationFlow({
             onClick={() => onOpenChange(true)}
             className="inline-flex w-full md:w-auto md:min-w-[200px] h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-6 font-semibold text-sm hover:bg-neutral-800 transition-colors disabled:bg-neutral-100 disabled:text-neutral-500 disabled:cursor-not-allowed"
           >
-            <span>{!openForRegistration ? '报名未开放' : closed ? '报名已截止' : registration?.status === 'cancelled' ? '重新报名' : '报名参赛'}</span>
+            <span>{!openForRegistration ? '报名未开放' : closed ? registrationClosedLabel(hackathon) : registration?.status === 'cancelled' ? '重新报名' : '报名参赛'}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         ) : closed || !openForRegistration ? (
@@ -117,7 +118,7 @@ export function RegistrationFlow({
             disabled
             className="inline-flex w-full md:w-auto md:min-w-[200px] h-11 items-center justify-center rounded-full bg-neutral-100 text-neutral-500 px-6 font-semibold text-sm cursor-not-allowed"
           >
-            <span>{!openForRegistration ? '报名未开放' : '报名已截止'}</span>
+            <span>{!openForRegistration ? '报名未开放' : registrationClosedLabel(hackathon)}</span>
           </button>
         ) : (
           <Link to={loginHref} className="inline-flex w-full md:w-auto md:min-w-[200px] h-11 items-center justify-center gap-2 rounded-full bg-neutral-900 text-neutral-0 px-6 font-semibold text-sm hover:bg-neutral-800 transition-colors">
@@ -381,7 +382,7 @@ export function RegistrationForm({
 
   const requiredFields = useMemo(() => fields.filter((f) => f.required), [fields]);
   const completedRequired = useMemo(
-    () => requiredFields.filter((f) => !isAnswerEmpty(answers[f.id])).length,
+    () => requiredFields.filter((f) => !isAnswerEmpty(answers[f.id]) && !registrationContactError(f, answers[f.id])).length,
     [answers, requiredFields],
   );
   const progressPct =
@@ -413,6 +414,8 @@ export function RegistrationForm({
     fields.forEach((field) => {
       const value = answers[field.id];
       const empty = isAnswerEmpty(value);
+      const contactError = registrationContactError(field, value);
+      if (contactError) nextErrors[field.id] = contactError;
       if (field.required && empty) nextErrors[field.id] = `请填写${field.label}`;
       if (typeof value === 'string' && field.maxLength && value.length > field.maxLength) nextErrors[field.id] = `最多输入 ${field.maxLength} 个字符`;
     });

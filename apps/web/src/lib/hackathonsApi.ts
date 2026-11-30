@@ -73,6 +73,7 @@ export interface HackathonInvitationItem {
   inviteeEmail?: string | null;
   inviteeName?: string | null;
   inviteeUserId?: string | null;
+  inviteeKey?: string | null;
   token: string;
   message?: string | null;
   status: 'pending' | 'accepted' | 'revoked';

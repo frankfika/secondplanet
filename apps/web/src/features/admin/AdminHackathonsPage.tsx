@@ -69,7 +69,7 @@ function emptyForm() {
     channel: 'open' as HackathonChannel,
     eventFormat: 'online' as '' | 'online' | 'offline' | 'hybrid',
     isFeatured: false, featuredOrder: 0,
-    startDate: '', endDate: '', registerDeadline: '', submissionDeadline: '',
+    startDate: '', endDate: '', registerStartAt: '', registerDeadline: '', submissionDeadline: '',
     location: '', rules: '', submissionRequirements: '', prizes: '',
     registrationMode: 'internal' as RegistrationMode, registrationFields: [] as RegistrationField[],
     registrationUrl: '', registrationLabel: '',
@@ -259,6 +259,7 @@ export function AdminHackathonsPage() {
       featuredOrder: hackathon.featuredOrder ?? 0,
       startDate: toDateTimeLocal(hackathon.startDate),
       endDate: toDateTimeLocal(hackathon.endDate),
+      registerStartAt: toDateTimeLocal(hackathon.registerStartAt),
       registerDeadline: toDateTimeLocal(hackathon.registerDeadline),
       submissionDeadline: toDateTimeLocal(hackathon.submissionDeadline),
       location: hackathon.location || '',
@@ -296,6 +297,7 @@ export function AdminHackathonsPage() {
       portraitBannerUrl: form.portraitBannerUrl.trim() || null,
       startDate: toISOString(form.startDate)!,
       endDate: toISOString(form.endDate)!,
+      registerStartAt: toISOString(form.registerStartAt) || null,
       registerDeadline: toISOString(form.registerDeadline) || null,
       submissionDeadline: toISOString(form.submissionDeadline) || null,
       allowInvitations: Boolean(form.allowInvitations),
@@ -322,6 +324,10 @@ export function AdminHackathonsPage() {
     const end = new Date(form.endDate);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start >= end) {
       showToast('请填写有效时间，结束时间必须晚于开始时间', 'error');
+      return;
+    }
+    if (form.registerStartAt && new Date(form.registerStartAt) >= new Date(form.registerDeadline || form.endDate)) {
+      showToast('报名开始时间必须早于报名截止时间', 'error');
       return;
     }
     if (form.registerDeadline && new Date(form.registerDeadline) > end) {
@@ -407,6 +413,7 @@ export function AdminHackathonsPage() {
                 <div className="grid md:grid-cols-2 gap-4">
                   <AdminField label="开始时间" type="datetime-local" value={form.startDate} onChange={(startDate) => setForm({ ...form, startDate })} required />
                   <AdminField label="结束时间" type="datetime-local" value={form.endDate} onChange={(endDate) => setForm({ ...form, endDate })} required />
+                  <AdminField label="报名开始（选填，留空立即开放）" type="datetime-local" value={form.registerStartAt} onChange={(registerStartAt) => setForm({ ...form, registerStartAt })} />
                   <AdminField label="报名截止（选填）" type="datetime-local" value={form.registerDeadline} onChange={(registerDeadline) => setForm({ ...form, registerDeadline })} />
                 </div>
                 <p className="text-xs text-neutral-500">输入时间按当前设备时区（{Intl.DateTimeFormat().resolvedOptions().timeZone}）保存，前台报名截止统一显示北京时间。活动开始、结束时间必填。报名截止留空时，报名开放至活动结束；作品截止在「作品设置」中配置。</p>

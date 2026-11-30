@@ -323,7 +323,7 @@ export function HackathonDetailPage() {
                   ) : (
                     <p className="rounded-2xl bg-neutral-0 border border-neutral-200 px-4 py-3 text-sm text-neutral-600">
                       {!registrationOpenNow
-                        ? deadline && deadline.getTime() <= Date.now() ? '报名已截止，请留意后续活动安排。' : '报名已关闭，请留意主办方公告。'
+                        ? hackathon.registerStartAt && new Date(hackathon.registerStartAt).getTime() > Date.now() ? '报名尚未开始，请留意报名开始时间。' : deadline && deadline.getTime() <= Date.now() ? '报名已截止，请留意后续活动安排。' : '报名已关闭，请留意主办方公告。'
                         : '报名入口暂未开放，请留意公告。'}
                     </p>
                   )}
@@ -453,6 +453,15 @@ export function HackathonDetailPage() {
               横版海报 (16:10)
             </button>
           </div>
+          <a
+            href={zoomVariant === 'portrait' ? posterSrc : landscapePosterSrc}
+            download={`${hackathon.title}-${zoomVariant}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(event) => event.stopPropagation()}
+            className="rounded-full bg-neutral-0 px-4 py-2 text-sm font-semibold text-neutral-900"
+          >保存海报 / 打开原图</a>
+          <p className="text-xs text-neutral-0">若浏览器打开原图，请右键或长按保存，再发送给好友或发布朋友圈。</p>
           <button
             type="button"
             onClick={() => setPosterZoomOpen(false)}
@@ -465,7 +474,7 @@ export function HackathonDetailPage() {
             src={zoomVariant === 'portrait' ? posterSrc : landscapePosterSrc}
             alt={hackathon.title}
             onClick={(event) => event.stopPropagation()}
-            className="max-h-[78vh] max-w-4xl w-auto rounded-2xl object-contain shadow-2xl"
+            className="max-h-[65vh] max-w-full sm:max-w-4xl w-auto rounded-2xl object-contain shadow-2xl"
           />
         </div>
       )}

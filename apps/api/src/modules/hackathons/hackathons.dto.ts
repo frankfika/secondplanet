@@ -153,6 +153,11 @@ export class CreateHackathonDto {
   @IsDateString()
   submissionDeadline?: string;
 
+  @ApiPropertyOptional({ description: '报名开始时间 ISO 字符串，留空表示立即开放' })
+  @IsOptional()
+  @IsDateString()
+  registerStartAt?: string | null;
+
   @ApiPropertyOptional({ description: '报名截止时间 ISO 字符串' })
   @IsOptional()
   @IsDateString()

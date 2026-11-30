@@ -655,6 +655,7 @@ model Hackathon {
   channel                HackathonChannel @default(open)
   startDate              DateTime        @map("start_date")
   endDate                DateTime        @map("end_date")
+  registerStartAt        DateTime?       @map("register_start_at")
   registerDeadline       DateTime?       @map("register_deadline")
   submissionDeadline     DateTime?       @map("submission_deadline")
   location               String?

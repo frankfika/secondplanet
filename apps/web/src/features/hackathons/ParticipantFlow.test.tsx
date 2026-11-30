@@ -95,6 +95,14 @@ describe('RegistrationForm', () => {
     expect(hackathonsApi.register).not.toHaveBeenCalled();
   });
 
+  it('invalid contact stays in the form and does not submit', () => {
+    renderWithProviders(<RegistrationForm hackathonId="h1" fields={[{ id: 'contact', label: '联系方式', type: 'text', required: true }]} onSuccess={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/联系方式/), { target: { value: '123' } });
+    submitRegistration();
+    expect(screen.getByRole('alert')).toHaveTextContent('请填写有效手机号或微信号');
+    expect(hackathonsApi.register).not.toHaveBeenCalled();
+  });
+
   it('超过 maxLength 时展示长度错误', () => {
     const fields: HackathonFormField[] = [
       { id: 'bio', label: '简介', type: 'textarea', required: false, maxLength: 5 },

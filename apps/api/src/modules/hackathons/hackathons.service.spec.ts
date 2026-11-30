@@ -2401,4 +2401,46 @@ describe('HackathonsService', () => {
     });
   });
 
+  describe('registration report regressions', () => {
+    const fields = [{ id: 'contact', label: '联系方式', type: 'text', required: true }];
+    it('rejects short contact values, accepts phone and WeChat, and validates email fields', async () => {
+      service = await buildService();
+      const validate = (answers: Record<string, unknown>) => (service as any).validateAnswers(fields, answers, {});
+      expect(() => validate({ contact: '123' })).toThrow('有效手机号或微信号');
+      expect(() => validate({ contact: '+86 13800138000' })).not.toThrow();
+      expect(() => validate({ contact: 'wechat_123' })).not.toThrow();
+      expect(() => (service as any).validateAnswers([{ id: 'email', label: '邮箱', type: 'text', required: true }], { email: 'aaa' }, {})).toThrow('有效的邮箱');
+    });
+    it('rejects an equivalent phone held by another active registration before writing', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1', status: HackathonStatus.active, registrationFields: fields });
+      mockPrisma.hackathonRegistration.findMany.mockResolvedValue([{ answers: { contact: '13800138000' } }]);
+      await expect(service.register('u1', 'h1', { contact: '+86 13800138000' })).rejects.toThrow('该联系方式已报名');
+      expect(mockPrisma.hackathonRegistration.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { hackathonId: 'h1', userId: { not: 'u1' }, status: { not: 'cancelled' }, deletedAt: null } }));
+      expect(mockPrisma.$queryRaw).toHaveBeenCalled();
+      expect(mockPrisma.hackathonRegistration.create).not.toHaveBeenCalled();
+    });
+    it('blocks API registration before the configured opening time', async () => {
+      service = await buildService();
+      mockPrisma.hackathon.findUnique.mockResolvedValue({ id: 'h1', status: HackathonStatus.upcoming, registerStartAt: new Date(Date.now() + 86400000) });
+      await expect(service.register('u1', 'h1')).rejects.toThrow('报名尚未开始');
+      expect(mockPrisma.hackathonRegistration.create).not.toHaveBeenCalled();
+    });
+    it('validates registration start independently of event start', async () => {
+      service = await buildService();
+      const schedule = { startDate: '2030-02-01', endDate: '2030-03-01', registerStartAt: '2030-01-01', registerDeadline: '2030-01-20' };
+      expect(() => (service as any).validateSchedule(schedule)).not.toThrow();
+      expect(() => (service as any).validateSchedule({ ...schedule, registerStartAt: schedule.registerDeadline })).toThrow('报名开始时间');
+    });
+    it('provides a stable activity-scoped anonymous invitee key without revealing IDs', async () => {
+      service = await buildService();
+      const sanitize = (event: string) => (service as any).sanitizeInvitation({ hackathonId: event, inviteeUserId: 'private-user', inviteeUser: { id: 'private-user' } }, false);
+      expect(sanitize('h1').inviteeKey).toHaveLength(64);
+      expect(sanitize('h1').inviteeKey).toBe(sanitize('h1').inviteeKey);
+      expect(sanitize('h1').inviteeKey).not.toBe(sanitize('h2').inviteeKey);
+      expect(sanitize('h1')).not.toHaveProperty('inviteeUserId');
+      expect(sanitize('h1')).not.toHaveProperty('inviteeUser');
+    });
+  });
+
 });

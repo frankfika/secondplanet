@@ -1,5 +1,5 @@
 import { useRegistrationClock } from '../hackathons/useRegistrationClock';
-import { formatRegistrationDeadline, isHackathonRegistrationOpen } from '../hackathons/registrationAvailability';
+import { registrationClosedLabel, formatRegistrationDeadline, isHackathonRegistrationOpen } from '../hackathons/registrationAvailability';
 /**
  * HomePage — 黑客松（现场活动舞台）与 课程（沉静书架式课程网格）视觉强区分首页
  */
@@ -90,7 +90,7 @@ function HackathonEventStatusPill({ hackathon }: { hackathon: HackathonPosterIte
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-info-700 text-ink-fg px-2.5 py-0.5 text-[11px] font-semibold shadow-sm">
         <span className="w-1.5 h-1.5 rounded-full bg-ink-fg motion-safe:animate-pulse" aria-hidden="true" />
-        报名已截止
+        {registrationClosedLabel(hackathon)}
       </span>
     );
   }

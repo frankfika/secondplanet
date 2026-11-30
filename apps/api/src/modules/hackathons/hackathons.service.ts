@@ -1,3 +1,4 @@
+import { registrationContactKind, registrationContactError, normalizeRegistrationContact } from '@secondplanet/shared-types';
 import {
   Injectable,
   NotFoundException,
@@ -7,7 +8,7 @@ import {
   Logger,
   Optional,
 } from '@nestjs/common';
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { Prisma, RegistrationMode, ReviewStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditLogService } from '../audit/audit-log.service';
@@ -86,6 +87,7 @@ export class HackathonsService {
     channel: true,
     startDate: true,
     endDate: true,
+    registerStartAt: true,
     registerDeadline: true,
     submissionDeadline: true,
     location: true,
@@ -125,6 +127,7 @@ export class HackathonsService {
   private validateSchedule(input: {
     startDate: string | Date;
     endDate: string | Date;
+    registerStartAt?: string | Date | null;
     registerDeadline?: string | Date | null;
     submissionDeadline?: string | Date | null;
   }) {
@@ -132,6 +135,9 @@ export class HackathonsService {
     const end = new Date(input.endDate);
     if (start >= end) {
       throw new BadRequestException('结束时间必须晚于开始时间');
+    }
+    if (input.registerStartAt && new Date(input.registerStartAt) >= new Date(input.registerDeadline || input.endDate)) {
+      throw new BadRequestException('报名开始时间必须早于报名截止时间');
     }
     if (input.registerDeadline) {
       const deadline = new Date(input.registerDeadline);
@@ -287,7 +293,8 @@ export class HackathonsService {
     this.validateSchedule({
       startDate: dto.startDate ?? current.startDate,
       endDate: dto.endDate ?? current.endDate,
-      registerDeadline: dto.registerDeadline ?? current.registerDeadline,
+      registerStartAt: dto.registerStartAt !== undefined ? dto.registerStartAt : current.registerStartAt,
+      registerDeadline: dto.registerDeadline !== undefined ? dto.registerDeadline : current.registerDeadline,
       submissionDeadline: dto.submissionDeadline ?? current.submissionDeadline,
     });
     const hackathon = await this.prisma.hackathon.update({
@@ -402,6 +409,9 @@ export class HackathonsService {
       throw new ForbiddenException('该黑客松已结束，报名已关闭');
     }
 
+    if (hackathon.registerStartAt && new Date(hackathon.registerStartAt).getTime() > Date.now()) {
+      throw new ForbiddenException('报名尚未开始');
+    }
     const registrationDeadline = hackathon.registerDeadline ?? hackathon.endDate;
     if (registrationDeadline && new Date(registrationDeadline).getTime() <= Date.now()) {
       throw new ForbiddenException('报名已截止');
@@ -409,6 +419,21 @@ export class HackathonsService {
 
     const fields = (hackathon.registrationFields ?? []) as unknown as HackathonFormFieldDto[];
     this.validateAnswers(fields, answers, { hackathonId, userId });
+    const contactFields = fields.filter((field) => registrationContactKind(field) && typeof answers[field.id] === 'string' && (answers[field.id] as string).trim());
+    if (contactFields.length) {
+      // The activity row is locked by register(): concurrent accounts cannot pass this check together.
+      const others = await db.hackathonRegistration.findMany({
+        where: { hackathonId, userId: { not: userId }, status: { not: 'cancelled' }, deletedAt: null },
+        select: { answers: true },
+      });
+      for (const field of contactFields) {
+        const contact = normalizeRegistrationContact(answers[field.id] as string);
+        if (others.some((row) => contactFields.some((otherField) => {
+          const value = (row.answers as Record<string, unknown> | null)?.[otherField.id];
+          return typeof value === 'string' && normalizeRegistrationContact(value) === contact;
+        }))) throw new ConflictException('该联系方式已报名，请使用原账号查看报名信息');
+      }
+    }
     const snapshot = fields as unknown as Prisma.InputJsonValue;
     const existing = await db.hackathonRegistration.findUnique({
       where: { hackathonId_userId: { hackathonId, userId } },
@@ -1060,6 +1085,8 @@ export class HackathonsService {
         continue;
       }
 
+      const contactError = registrationContactError(field, value);
+      if (contactError) throw new BadRequestException(contactError);
       switch (field.type) {
         case 'text':
         case 'textarea': {
@@ -1440,10 +1467,11 @@ export class HackathonsService {
       avatarUrl: string | null;
     } | null;
     inviteeUserId?: string | null;
+    inviteeKey?: string | null;
   } {
     if (includeInviteeUser || !invitation) return invitation;
     const { inviteeUser: _inviteeUser, inviteeUserId: _inviteeUserId, ...rest } = invitation;
-    return rest;
+    return { ...rest, inviteeKey: _inviteeUserId ? createHash('sha256').update(`${invitation.hackathonId}:${_inviteeUserId}`).digest('hex') : null };
   }
 
   async createInvitation(

@@ -297,6 +297,7 @@ export interface Hackathon {
     channel?: HackathonChannel;
     startDate: Date | string;
     endDate: Date | string;
+    registerStartAt?: Date | string | null;
     registerDeadline?: Date | string | null;
     submissionDeadline?: Date | string | null;
     location?: string | null;
@@ -574,6 +575,7 @@ export interface CreateHackathonRequest {
     channel?: HackathonChannel;
     startDate: Date | string;
     endDate: Date | string;
+    registerStartAt?: Date | string | null;
     registerDeadline?: Date | string | null;
     submissionDeadline?: Date | string | null;
     location?: string;
@@ -780,4 +782,16 @@ export interface VerifyCertificateResult {
         revokedAt?: Date | string;
     };
 }
+/** Legacy contact fields are recognized by their explicit name, never by arbitrary text answers. */
+export declare function registrationContactKind(field: {
+    id: string;
+    label: string;
+    type: string;
+}): 'phone' | 'email' | 'contact' | null;
+export declare function normalizeRegistrationContact(value: string): string;
+export declare function registrationContactError(field: {
+    id: string;
+    label: string;
+    type: string;
+}, value: unknown): string | null;
 //# sourceMappingURL=index.d.ts.map

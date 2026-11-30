@@ -1,4 +1,4 @@
-import { formatRegistrationDeadline, isHackathonRegistrationOpen } from './registrationAvailability';
+import { registrationClosedLabel, formatRegistrationDeadline, isHackathonRegistrationOpen } from './registrationAvailability';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { HackathonChannel, HackathonStatus } from '@secondplanet/shared-types';
@@ -21,6 +21,7 @@ export interface HackathonPosterItem {
   channel?: HackathonChannel;
   startDate: string | Date;
   endDate: string | Date;
+  registerStartAt?: string | Date | null;
   registerDeadline?: string | Date | null;
   location?: string | null;
   eventFormat?: 'online' | 'offline' | 'hybrid' | null;
@@ -137,7 +138,7 @@ export function HackathonPosterTicket({
               已报名
             </span>
           ) : !isOpen && (hackathon.status === 'active' || hackathon.status === 'upcoming') ? (
-            <span className="rounded-full bg-neutral-0 px-2.5 py-1 text-xs text-neutral-700">报名已截止</span>
+            <span className="rounded-full bg-neutral-0 px-2.5 py-1 text-xs text-neutral-700">{registrationClosedLabel(hackathon)}</span>
           ) : hackathon.status === 'active' ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 text-ink-fg dark:text-neutral-950 px-2.5 py-0.5 text-[11px] font-semibold shadow-sm">
               <span className="w-1.5 h-1.5 rounded-full bg-ink-fg" aria-hidden="true" />

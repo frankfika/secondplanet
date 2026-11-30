@@ -182,4 +182,19 @@ describe('HackathonInviteDrawer — 黑客松分享与邀请', () => {
     fireEvent.click(screen.getByRole('button', { name: '重试' }));
     await waitFor(() => expect(hackathonsApi.listInvitations).toHaveBeenCalledTimes(2));
   });
+  it('counts anonymized accepted invitees once and exposes QQ sharing with environment guidance', async () => {
+    vi.mocked(hackathonsApi.listInvitations).mockResolvedValue([
+      makeInvitation(),
+      makeInvitation({ id: 'accepted-1', status: 'accepted', inviteeKey: 'anon-1', rewardPointsAwarded: 50 }),
+      makeInvitation({ id: 'accepted-duplicate', status: 'accepted', inviteeKey: 'anon-1' }),
+      makeInvitation({ id: 'accepted-2', status: 'accepted', inviteeKey: 'anon-2', rewardPointsAwarded: 50 }),
+    ]);
+    renderDrawer();
+    expect(await screen.findByText('已接受邀请 2 人 · 已获得 100 积分')).toBeInTheDocument();
+    expect(screen.getByText(/当前非微信环境/)).toBeInTheDocument();
+    const qq = screen.getByRole('link', { name: '分享到 QQ' });
+    expect(new URL(qq.getAttribute('href')!).searchParams.get('url')).toContain('invite=tok-link-1');
+    expect(screen.getByRole('link', { name: '分享到 QQ 空间' })).toBeInTheDocument();
+  });
+
 });

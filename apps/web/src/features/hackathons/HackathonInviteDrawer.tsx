@@ -38,8 +38,8 @@ export function HackathonInviteDrawer({ hackathon, open, onClose }: HackathonInv
 
   const acceptedInvitations = useMemo(
     () => [...new Map(invitations
-      .filter((item) => item.status === 'accepted' && item.inviteeUserId)
-      .map((item) => [item.inviteeUserId, item])).values()],
+      .filter((item) => item.status === 'accepted')
+      .map((item) => [item.inviteeKey || item.inviteeUserId || item.id, item])).values()],
     [invitations],
   );
   const earnedPoints = invitations.reduce((total, item) => total + (item.rewardPointsAwarded ?? 0), 0);
@@ -57,6 +57,9 @@ export function HackathonInviteDrawer({ hackathon, open, onClose }: HackathonInv
       invitationsEnabled && linkInvite ? `推荐码：${linkInvite.token}\n链接打不开时，可在报名表中填写此推荐码。` : '',
     ].filter(Boolean).join('\n\n')
     : !user ? '登录后生成包含本人邀请码的邀请文案。' : '正在获取专属邀请链接…';
+  const inWeChat = /MicroMessenger/i.test(navigator.userAgent);
+  const qqShareUrl = `https://connect.qq.com/widget/shareqq/index.html?${new URLSearchParams({ url: link, title: hackathon.title, summary: shortDescription, pics: hackathon.bannerUrl || '' })}`;
+  const qzoneShareUrl = `https://sns.qzone.qq.com/cgi-bin/qzshare/cgi_qzshare_onekey?${new URLSearchParams({ url: link, title: hackathon.title, summary: shortDescription, pics: hackathon.bannerUrl || '' })}`;
   const loginHref = `/auth/login?from=${encodeURIComponent(location.pathname + location.search + location.hash)}`;
 
   async function copy(text: string, key: string) {
@@ -99,7 +102,8 @@ export function HackathonInviteDrawer({ hackathon, open, onClose }: HackathonInv
           </div>
         ) : (
           <p className="text-sm text-neutral-600">
-            {invitationsEnabled ? '复制文案后，在微信聊天或群聊中粘贴发送。好友通过链接报名会关联到你。' : '复制活动文案，在微信聊天或群聊中粘贴发送。'}
+            {inWeChat ? '当前在微信内，可复制文案发送给好友；分享到朋友圈可保存海报后发布。' : '当前非微信环境，请复制链接或邀请文案，粘贴到微信、QQ 等应用发送。'}
+            {invitationsEnabled && ' 好友通过专属链接报名会关联到你。'}
           </p>
         )}
 
@@ -147,6 +151,10 @@ export function HackathonInviteDrawer({ hackathon, open, onClose }: HackathonInv
               {invitationsEnabled ? '复制链接' : '复制活动链接'}
             </button>
           </div>
+          {canCopy && <div className="flex flex-wrap gap-3">
+            <a href={qqShareUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline">分享到 QQ</a>
+            <a href={qzoneShareUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline">分享到 QQ 空间</a>
+          </div>}
           {invitationsEnabled && personalLinkReady && (
             <div className="space-y-2">
               <label htmlFor="invitation-code" className="block text-sm text-neutral-700">推荐码</label>

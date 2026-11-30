@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatRegistrationDeadline, isHackathonRegistrationOpen } from './registrationAvailability';
+import { registrationClosedLabel, formatRegistrationDeadline, isHackathonRegistrationOpen } from './registrationAvailability';
 
 afterEach(() => vi.useRealTimers());
 
@@ -35,4 +35,15 @@ it('keeps the registration cutoff distinct from event end and displays Beijing t
   expect(formatRegistrationDeadline(event)).toContain('2026/11/29 20:34');
   expect(formatRegistrationDeadline(event)).toContain('北京时间');
   expect(formatRegistrationDeadline({ ...event, registerDeadline: null })).toContain('随活动结束');
+});
+
+it('blocks before registration starts and opens at the exact start time', () => {
+  vi.useFakeTimers();
+  const event = { status: 'upcoming' as const, registerStartAt: '2030-01-10T00:00:00Z', endDate: '2030-03-01' };
+  vi.setSystemTime(new Date('2030-01-09T23:59:59Z'));
+  expect(isHackathonRegistrationOpen(event)).toBe(false);
+  expect(registrationClosedLabel(event)).toBe('报名尚未开始');
+  expect(formatRegistrationDeadline(event)).toContain('报名开始：2030/01/10 08:00');
+  vi.setSystemTime(new Date(event.registerStartAt));
+  expect(isHackathonRegistrationOpen(event)).toBe(true);
 });
