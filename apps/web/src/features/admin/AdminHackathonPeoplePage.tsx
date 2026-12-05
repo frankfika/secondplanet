@@ -1,16 +1,14 @@
 /** 活动报名、邀请统计与参赛作品管理。 */
-import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Download, FileText, ListChecks, UserPlus } from 'lucide-react';
+import { ArrowLeft, FileText, ListChecks, UserPlus } from 'lucide-react';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { Tabs, TabPanel } from '../../components/ui/Tabs';
-import { Button } from '../../components/ui/Button';
-import { useToast } from '../../components/auth/Toast';
 import { QueryErrorState } from '../../components/QueryErrorState';
 import { AdminPageHeader } from './components/AdminForm';
 import { RegistrationsPanel } from './hackathons/RegistrationsPanel';
 import { InvitationRecords } from './hackathons/InvitationRecords';
+import { InvitationLinksPanel } from './hackathons/InvitationLinksPanel';
 import { SubmissionsPanel } from './hackathons/SubmissionsPanel';
 
 const PEOPLE_TABS = [
@@ -20,31 +18,9 @@ const PEOPLE_TABS = [
 ] as const;
 type PeopleTab = (typeof PEOPLE_TABS)[number]['key'];
 
-/** 文件名非法字符: / \ : * ? " < > | 以及控制字符 */
-const ILLEGAL_FILENAME_CHARS = /[\\/:*?"<>|\u0000-\u001f]/g;
-
-/** 活动标题 → 文件名安全片段(非法字符替换成下划线, 空白压成一个空格) */
-function toFileNameSegment(input: string): string {
-  return input
-    .replace(ILLEGAL_FILENAME_CHARS, '_')
-    .replace(/\s+/g, ' ')
-    .trim()
-    // 去掉替换非法字符后残留的首尾下划线, 文件名好看一点
-    .replace(/^[_\s]+/, '')
-    .replace(/[_\s]+$/, '');
-}
-
-function todayStamp(): string {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 export function AdminHackathonPeoplePage() {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { showToast } = useToast();
-  const [exporting, setExporting] = useState(false);
 
   // 页签由 URL query 决定: ?tab=registrations(默认) / ?tab=invitations
   const requestedTab = searchParams.get('tab');
@@ -57,8 +33,8 @@ export function AdminHackathonPeoplePage() {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['hackathon', id],
-    queryFn: () => hackathonsApi.getById(id as string),
+    queryKey: ['hackathon', id, 'admin'],
+    queryFn: () => hackathonsApi.getById(id as string, { includeUnpublished: true }),
     enabled: !!id,
   });
 
@@ -67,29 +43,6 @@ export function AdminHackathonPeoplePage() {
 
   function handleTabChange(next: string) {
     setSearchParams(next === 'registrations' ? {} : { tab: next }, { replace: true });
-  }
-
-  async function handleExport() {
-    if (!id) return;
-    setExporting(true);
-    try {
-      const blob = await hackathonsApi.exportRegistrationsCsv(id);
-      // 原生 Blob 下载: 不引入 xlsx / papaparse 之类的额外依赖
-      const objectUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = `黑客松报名名单-${toFileNameSegment(hackathonTitle) || "黑客松"}-${todayStamp()}.csv`;
-      link.rel = 'noopener';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-      showToast('报名名单已导出', 'success');
-    } catch {
-      showToast('导出失败，请重试', 'error');
-    } finally {
-      setExporting(false);
-    }
   }
 
   return (
@@ -134,27 +87,14 @@ export function AdminHackathonPeoplePage() {
       ) : (
         <>
           <TabPanel value={tab} tabKey="registrations" idPrefix="admin-hackathon-people">
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-neutral-500">
-                  导出全部报名记录，包含已取消报名及邀请人信息。
-                </p>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  isLoading={exporting}
-                  onClick={handleExport}
-                  leftIcon={<Download className="w-4 h-4" />}
-                >
-                  导出 CSV
-                </Button>
-              </div>
-              {id && <RegistrationsPanel key={id} hackathonId={id} />}
-            </div>
+            {id && <RegistrationsPanel key={id} hackathonId={id} title={hackathonTitle} />}
           </TabPanel>
 
           <TabPanel value={tab} tabKey="invitations" idPrefix="admin-hackathon-people">
-            {id ? <InvitationRecords key={id} hackathonId={id} /> : null}
+            <div className="space-y-8">
+              {id ? <InvitationRecords key={id} hackathonId={id} /> : null}
+              {id ? <InvitationLinksPanel key={`links-${id}`} hackathonId={id} /> : null}
+            </div>
           </TabPanel>
           <TabPanel value={tab} tabKey="submissions" idPrefix="admin-hackathon-people">
             {id ? <SubmissionsPanel hackathonId={id} /> : null}

@@ -49,7 +49,8 @@ describe('PointsService (积分 / 等级)', () => {
       expect(result.pointsToNextLevel).toBe(150);
       expect(result.recentTransactions).toEqual([{ id: 'tx-a', amount: 50 }]);
       expect(prisma.pointTransaction.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: 'user-1' }, orderBy: { createdAt: 'desc' }, take: 10 }),
+        // 软删（退积分 / 修正错账）的流水不再展示
+        expect.objectContaining({ where: { userId: 'user-1', deletedAt: null }, orderBy: { createdAt: 'desc' }, take: 10 }),
       );
     });
 
@@ -122,6 +123,84 @@ describe('PointsService (积分 / 等级)', () => {
       expect(tx.user.update).toHaveBeenLastCalledWith(
         expect.objectContaining({ where: { id: 'user-1' }, data: { level: 2 } }),
       );
+    });
+
+    it('已被回收（软删）的同一来源重新发放时复活该行，而不是静默不发放', async () => {
+      const tx = {
+        pointTransaction: { update: jest.fn().mockResolvedValue({ id: 'tx-old', amount: 50 }) },
+        user: {
+          update: jest.fn().mockResolvedValue({}),
+          findUnique: jest.fn().mockResolvedValue({ points: 150 }),
+        },
+      };
+      const prisma = makePrisma();
+      prisma.$transaction = jest.fn(async (cb: (tx: unknown) => unknown) => cb(tx));
+      prisma.pointTransaction.findUnique.mockResolvedValueOnce({
+        id: 'tx-old',
+        deletedAt: new Date('2026-12-01T00:00:00.000Z'),
+      });
+      const service = new PointsService(prisma as never);
+
+      const result = await service.award('user-1', 50, '邀请好友报名', 'hackathon_invite', 'inv-1');
+
+      expect(result).toEqual({ id: 'tx-old', amount: 50 });
+      expect(tx.pointTransaction.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'tx-old' },
+          data: expect.objectContaining({ amount: 50, deletedAt: null }),
+        }),
+      );
+      expect(tx.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'user-1' }, data: { points: { increment: 50 } } }),
+      );
+    });
+  });
+
+  describe('revoke（回收积分：软删流水 + 扣余额 + 重算等级）', () => {
+    it('回收未软删的流水：deletedAt 置位、余额 decrement、等级按新余额重算', async () => {
+      const tx = {
+        pointTransaction: {
+          findUnique: jest.fn().mockResolvedValue({ id: 'tx-1', amount: 50, deletedAt: null }),
+          update: jest.fn().mockResolvedValue({ id: 'tx-1', deletedAt: new Date() }),
+        },
+        user: {
+          update: jest.fn().mockResolvedValue({}),
+          findUnique: jest.fn().mockResolvedValue({ points: 30 }),
+        },
+      };
+      const prisma = makePrisma();
+      prisma.$transaction = jest.fn(async (cb: (t: unknown) => unknown) => cb(tx));
+      const service = new PointsService(prisma as never);
+
+      const result = await service.revoke('user-1', 'hackathon_invite', 'inv-1');
+
+      expect(result).not.toBeNull();
+      expect(tx.pointTransaction.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'tx-1' }, data: { deletedAt: expect.any(Date) } }),
+      );
+      expect(tx.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'user-1' }, data: { points: { decrement: 50 } } }),
+      );
+      expect(tx.user.update).toHaveBeenLastCalledWith(
+        expect.objectContaining({ where: { id: 'user-1' }, data: { level: 1 } }),
+      );
+    });
+
+    it('已回收过或没有流水时返回 null，不重复扣余额（幂等）', async () => {
+      const tx = {
+        pointTransaction: {
+          findUnique: jest.fn().mockResolvedValue({ id: 'tx-1', amount: 50, deletedAt: new Date() }),
+          update: jest.fn(),
+        },
+        user: { update: jest.fn(), findUnique: jest.fn() },
+      };
+      const prisma = makePrisma();
+      prisma.$transaction = jest.fn(async (cb: (t: unknown) => unknown) => cb(tx));
+      const service = new PointsService(prisma as never);
+
+      await expect(service.revoke('user-1', 'hackathon_invite', 'inv-1')).resolves.toBeNull();
+      expect(tx.pointTransaction.update).not.toHaveBeenCalled();
+      expect(tx.user.update).not.toHaveBeenCalled();
     });
   });
 });

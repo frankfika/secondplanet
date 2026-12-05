@@ -44,7 +44,8 @@ export function InvitationRecords({ hackathonId }: { hackathonId: string }) {
         for (const registration of row.registrations) {
           rows.push([...identity, registration.userId, registration.name, registration.email ?? '',
             REGISTRATION_LABELS[registration.status] ?? registration.status,
-            registration.registeredAt]);
+            // 之前直接写 ISO 原文（2026-11-29T10:52:19.562Z），表格里既难读又占宽
+            new Date(registration.registeredAt).toLocaleString('zh-CN')]);
         }
       } else {
         rows.push([...identity, row.registeredCount, row.cancelledCount, row.rewardedCount, row.awardedPoints]);
@@ -78,6 +79,9 @@ export function InvitationRecords({ hackathonId }: { hackathonId: string }) {
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" disabled={!statistics.length} onClick={() => exportCsv(false)}>导出邀请统计</Button>
           <Button variant="secondary" size="sm" disabled={!statistics.length} onClick={() => exportCsv(true)}>导出报名明细</Button>
+          {!statistics.length && (
+            <span className="self-center text-xs text-neutral-500">暂无邀请数据，导出按钮不可用</span>
+          )}
         </div>
       </div>
       <p className="text-xs leading-relaxed text-neutral-500">

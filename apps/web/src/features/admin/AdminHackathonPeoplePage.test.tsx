@@ -21,6 +21,9 @@ vi.mock('../../lib/hackathonsApi', () => ({
     getRegistrations: vi.fn(),
     getRegistrationSummary: vi.fn(),
     listInvitations: vi.fn(),
+    getInvitationSummary: vi.fn(),
+    revokeInvitation: vi.fn(),
+    updateRegistration: vi.fn(),
     getInvitationStatistics: vi.fn(),
     getAllSubmissions: vi.fn(),
   },
@@ -118,7 +121,7 @@ describe('AdminHackathonPeoplePage — 人员管理页', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: /导出 CSV/ }));
 
-    await waitFor(() => expect(hackathonsApi.exportRegistrationsCsv).toHaveBeenCalledWith('h1'));
+    await waitFor(() => expect(hackathonsApi.exportRegistrationsCsv).toHaveBeenCalledWith('h1', {}));
     expect(clickSpy).toHaveBeenCalled();
     // 页面里还有「返回编辑」这个 <a>, 只取带 download 属性的那个下载链接
     const downloads = anchors.filter((a) => a.hasAttribute('download'));
@@ -130,11 +133,33 @@ describe('AdminHackathonPeoplePage — 人员管理页', () => {
     await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:mock-csv'), { timeout: 1500 });
   });
 
-  it('导出失败 → 提示「导出失败，请重试」', async () => {
+  it('导出失败 → 按原因给中文提示（不再一律「导出失败，请重试」）', async () => {
     vi.mocked(hackathonsApi.exportRegistrationsCsv).mockRejectedValue(new Error('network error'));
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: /导出 CSV/ }));
-    expect(await screen.findByText('导出失败，请重试')).toBeInTheDocument();
+    // 网络类错误给「网络异常」而不是笼统的「导出失败」
+    expect(await screen.findByText('网络异常，请检查连接后重试')).toBeInTheDocument();
+  });
+
+  it('导出被拒（403）→ 提示没有导出权限，而不是笼统失败', async () => {
+    const blob = new Blob([JSON.stringify({ statusCode: 403, message: 'Forbidden resource' })], {
+      type: 'application/json',
+    });
+    vi.mocked(hackathonsApi.exportRegistrationsCsv).mockRejectedValue({
+      response: { status: 403, data: blob },
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /导出 CSV/ }));
+    expect(await screen.findByText(/没有导出权限/)).toBeInTheDocument();
+  });
+
+  it('导出超时 → 提示导出超时', async () => {
+    vi.mocked(hackathonsApi.exportRegistrationsCsv).mockRejectedValue(
+      new Error('timeout of 120000ms exceeded'),
+    );
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /导出 CSV/ }));
+    expect(await screen.findByText(/导出超时/)).toBeInTheDocument();
   });
   it('?tab=submissions直接进入参赛作品', async () => {
     renderPage('/admin/hackathons/h1/people?tab=submissions');

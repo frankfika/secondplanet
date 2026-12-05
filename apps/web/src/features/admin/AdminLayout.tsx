@@ -15,6 +15,7 @@ import {
   Star,
   Presentation,
   Bot,
+  Coins,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { MobileBlocked } from '../../components/MobileBlocked';
@@ -38,6 +39,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     { path: '/admin/badges', label: '徽章管理', icon: Award },
     { path: '/admin/reviews', label: '评价管理', icon: Star },
     { path: '/admin/audit', label: '审计日志', icon: ScrollText },
+    { path: '/admin/points', label: '积分流水', icon: Coins },
     { path: '/admin/ai', label: 'AI 配置', icon: Bot },
     { path: '/admin/settings', label: '系统设置', icon: Settings },
   ];

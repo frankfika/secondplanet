@@ -41,9 +41,18 @@ export function formatHackathonLocation(hackathon: Pick<HackathonPosterItem, 'ev
 }
 
 
+/** 活动 id → 稳定的非负整数种子（同 id 永远同一张兜底图）。 */
+function hashHackathonId(id: string): number {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  return hash % 1000;
+}
+
 export function HackathonPosterTicket({
   hackathon,
-  seed = 0,
+  seed,
   className,
 }: {
   hackathon: HackathonPosterItem;
@@ -52,6 +61,10 @@ export function HackathonPosterTicket({
 }) {
   const [landscapeFallback, setLandscapeFallback] = useState(false);
   const [portraitFallback, setPortraitFallback] = useState(false);
+
+  // 兜底封面按活动 id 取稳定的图：原先列表传「当前页内序号」，翻页/切页签/筛选后
+  // 同一活动的封面会变。
+  const artworkSeed = seed ?? hashHackathonId(hackathon.id);
 
   useEffect(() => {
     setLandscapeFallback(false);
@@ -65,14 +78,20 @@ export function HackathonPosterTicket({
   const portraitSrc =
     !portraitFallback && customPortrait
       ? customPortrait
-      : resolveHackathonPortraitArtwork(hackathon.title, seed);
+      : resolveHackathonPortraitArtwork(hackathon.title, artworkSeed);
   const landscapeSrc =
-    !landscapeFallback && customBanner ? customBanner : customPortrait && !portraitFallback ? portraitSrc : resolveHackathonArtwork(hackathon.title, seed);
+    !landscapeFallback && customBanner ? customBanner : customPortrait && !portraitFallback ? portraitSrc : resolveHackathonArtwork(hackathon.title, artworkSeed);
 
   const startDate = new Date(hackathon.startDate);
   const endDate = new Date(hackathon.endDate);
-  const calMonth = `${startDate.getMonth() + 1}月`;
-  const calDay = String(startDate.getDate()).padStart(2, '0');
+  // 日历角标原先用设备本地时区，正文用北京时间 —— 跨时区访问会出现「角标和正文差一天」。
+  const shanghaiParts = new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    month: 'numeric',
+    day: '2-digit',
+  }).formatToParts(startDate);
+  const calMonth = `${shanghaiParts.find((part) => part.type === 'month')?.value ?? ''}月`;
+  const calDay = shanghaiParts.find((part) => part.type === 'day')?.value ?? '';
   const dateRange = `${startDate.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric', day: 'numeric' })} – ${endDate.toLocaleDateString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: 'numeric', day: 'numeric' })}`;
 
   const registered = hackathon.myRegistration?.status === 'registered' || hackathon.myRegistration?.status === 'checked_in' || hackathon.myRegistration?.status === 'approved';
@@ -119,8 +138,14 @@ export function HackathonPosterTicket({
             src={landscapeSrc}
             alt={hackathon.title}
             onError={() => {
-              if (!portraitFallback && customPortrait) setPortraitFallback(true);
-              if (!landscapeFallback && customBanner) setLandscapeFallback(true);
+              // 两个 fallback 拆开：横版 banner 挂掉不应该连带把竖版海报也降级。
+              // 只有当前渲染的就是竖版图时，竖版才跟着降级。
+              if (landscapeSrc === portraitSrc) {
+                if (!portraitFallback && customPortrait) setPortraitFallback(true);
+                if (!landscapeFallback && customBanner) setLandscapeFallback(true);
+                return;
+              }
+              if (!landscapeFallback) setLandscapeFallback(true);
             }}
             className="w-full h-full object-cover "
           />

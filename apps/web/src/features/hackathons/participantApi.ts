@@ -10,6 +10,8 @@ export type RegistrationAnswers = Record<string, RegistrationAnswer>;
 
 export type ParticipantRegistration = Omit<HackathonRegistration, 'answers'> & {
   answers?: RegistrationAnswers | null;
+  /** 带推荐码但没能归因时，后端给出的明确提示（原先是静默丢归因） */
+  inviteNotice?: string | null;
 };
 
 export interface ParticipantSubmission extends Omit<Submission, 'attachments'> {

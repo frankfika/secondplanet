@@ -54,6 +54,7 @@ const AdminHackathonPeoplePage = lazy(() => import('./features/admin/AdminHackat
 const AdminInstructorsPage = lazy(() => import('./features/admin/AdminInstructorsPage').then(m => ({ default: m.AdminInstructorsPage })));
 const AdminEnterprisePage = lazy(() => import('./features/admin/AdminEnterprisePage').then(m => ({ default: m.AdminEnterprisePage })));
 const AdminAuditLogsPage = lazy(() => import('./features/admin/AdminAuditLogsPage').then(m => ({ default: m.AdminAuditLogsPage })));
+const AdminPointsPage = lazy(() => import('./features/admin/AdminPointsPage').then(m => ({ default: m.AdminPointsPage })));
 const AdminReviewsPage = lazy(() => import('./features/admin/AdminReviewsPage').then(m => ({ default: m.AdminReviewsPage })));
 const AdminSettingsPage = lazy(() => import('./features/admin/AdminSettingsPage').then(m => ({ default: m.AdminSettingsPage })));
 const AdminAiPage = lazy(() => import('./features/admin/AdminAiPage').then(m => ({ default: m.AdminAiPage })));
@@ -138,6 +139,7 @@ export const router = createBrowserRouter([
           { path: 'enterprise', element: <PublicSuspense><AdminEnterprisePage /></PublicSuspense> },
           { path: 'reviews', element: <PublicSuspense><AdminReviewsPage /></PublicSuspense> },
           { path: 'audit', element: <PublicSuspense><AdminAuditLogsPage /></PublicSuspense> },
+          { path: 'points', element: <PublicSuspense><AdminPointsPage /></PublicSuspense> },
           { path: 'audit-logs', element: <Navigate to="/admin/audit" replace /> },
           { path: 'cms', element: <Navigate to="/admin/settings" replace /> },
           { path: 'ai', element: <PublicSuspense><AdminAiPage /></PublicSuspense> },

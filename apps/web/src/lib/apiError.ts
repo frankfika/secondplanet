@@ -73,6 +73,53 @@ export function getHttpStatus(err: unknown): number | undefined {
   return typeof status === 'number' ? status : undefined;
 }
 
+/**
+ * 导出类请求（responseType: 'blob'）的错误文案。
+ *
+ * 这类请求失败时后端返回的是 JSON，但 axios 已经把它包成 Blob，
+ * extractErrorMessage 读不到 `response.data.message`，于是所有失败都只剩
+ * 一句「导出失败，请重试」——用户看不出是没权限、超时还是服务挂了。
+ * 这里把 Blob 读回文本再解析；读不出来时按状态码给中文原因。
+ */
+export async function extractBlobErrorMessage(
+  err: unknown,
+  fallbackMessage = '导出失败，请重试',
+): Promise<string> {
+  const status = getHttpStatus(err);
+  const data = (err as { response?: { data?: unknown } })?.response?.data;
+
+  if (data instanceof Blob) {
+    try {
+      const text = await data.text();
+      const parsed = JSON.parse(text) as MaybeErrorPayload;
+      const message = parsed?.message;
+      if (Array.isArray(message)) {
+        const joined = message.filter(Boolean).join('; ');
+        if (joined) return joined;
+      } else if (typeof message === 'string' && message.length > 0) {
+        return message;
+      }
+    } catch {
+      // 不是 JSON（例如 nginx 的 502 HTML 页），落到下面的状态码文案
+    }
+  }
+
+  if (status === 401) return '登录已过期，请重新登录后再导出';
+  if (status === 403) return '没有导出权限（需要管理员账号）';
+  if (status === 404) return '导出接口不存在或该活动已被删除';
+  if (status === 429) return '操作太频繁，请稍等几秒再试';
+  if (status && status >= 500) return '服务暂时不可用，请稍后重试';
+
+  const raw = err instanceof Error ? err.message : '';
+  if (/timeout of \d+ms exceeded|ECONNABORTED/i.test(raw)) {
+    return '导出超时，数据量较大时请稍后重试';
+  }
+  if (/Network Error|ERR_NETWORK|ECONNRESET|ETIMEDOUT/i.test(raw)) {
+    return '网络异常，请检查连接后重试';
+  }
+  return fallbackMessage;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;

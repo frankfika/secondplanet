@@ -172,7 +172,13 @@ export function HackathonInviteDrawer({ hackathon, open, onClose }: HackathonInv
             <h3 className="text-sm font-semibold text-neutral-900">邀请记录</h3>
             {isLoading ? <p className="text-sm text-neutral-600">加载中…</p> : (
               <>
-                <p className="text-sm text-neutral-600">已接受邀请 {acceptedInvitations.length} 人{earnedPoints > 0 ? ` · 已获得 ${earnedPoints} 积分` : ''}</p>
+                <p className="text-sm text-neutral-600">
+                  已接受邀请 {acceptedInvitations.length} 人
+                  {earnedPoints > 0 ? ` · 净获得 ${earnedPoints} 积分` : ''}
+                </p>
+                <p className="text-xs text-neutral-500">
+                  积分按「当前仍有效的邀请」计：受邀者取消报名后，对应积分会被回收。
+                </p>
                 {acceptedInvitations.length > 0 && (
                   <ul className="divide-y divide-neutral-200">
                     {acceptedInvitations.map((item) => <li key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">

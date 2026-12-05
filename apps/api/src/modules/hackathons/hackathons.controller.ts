@@ -32,6 +32,7 @@ import {
   UpdateSponsorDto,
   RegisterHackathonDto,
   ListRegistrationsDto,
+  UpdateRegistrationDto,
   CreateHackathonInvitationDto,
   JudgeSubmissionDto,
   CreateJudgeDto,
@@ -56,15 +57,18 @@ export class HackathonsController {
   @ApiOperation({ summary: '获取黑客松列表' })
   @ApiQuery({ name: 'status', required: false, enum: HackathonStatus })
   @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'includeUnpublished', required: false, description: '仅管理员有效：连同已下架/已取消活动一起返回' })
   async findAll(
     @Query('status') status?: HackathonStatus,
     @Query('search') search?: string,
+    @Query('includeUnpublished') includeUnpublished?: string,
     @Request() req?: any,
   ) {
     return this.hackathonsService.findAll({
       status,
       search,
       userId: req ? this.getUserId(req) : undefined,
+      includeUnpublished: includeUnpublished === 'true' && this.isAdmin(req),
     });
   }
 
@@ -95,8 +99,17 @@ export class HackathonsController {
   @UseGuards(OptionalJwtAuthGuard)
   @ApiOperation({ summary: '获取黑客松详情' })
   @ApiParam({ name: 'id', description: '黑客松ID' })
-  async findOne(@Param('id') id: string, @Request() req: any) {
-    return this.hackathonsService.findOne(id, this.getUserId(req));
+  @ApiQuery({ name: 'includeUnpublished', required: false, description: '仅管理员有效：已下架活动也返回' })
+  async findOne(
+    @Param('id') id: string,
+    @Query('includeUnpublished') includeUnpublished?: string,
+    @Request() req?: any,
+  ) {
+    return this.hackathonsService.findOne(
+      id,
+      this.getUserId(req),
+      includeUnpublished === 'true' && this.isAdmin(req),
+    );
   }
 
   @Post()
@@ -264,14 +277,39 @@ export class HackathonsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.admin)
   @ApiBearerAuth()
-  @ApiOperation({ summary: '导出报名名单 CSV（管理员）：含报名表答案与邀请人' })
-  async exportRegistrations(@Param('id') id: string, @Res({ passthrough: true }) res: Response) {
-    const csv = await this.hackathonsService.exportRegistrationsCsv(id);
+  @ApiOperation({ summary: '导出报名名单 CSV（管理员）：含报名表答案与邀请人，可按当前筛选导出' })
+  async exportRegistrations(
+    @Param('id') id: string,
+    @Query() query: ListRegistrationsDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const csv = await this.hackathonsService.exportRegistrationsCsv(id, query);
     res.set({
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': `attachment; filename="registrations-${id}.csv"`,
     });
     return csv;
+  }
+
+  @Patch(':id/registrations/:registrationId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.admin)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '报名操作（管理员）：签到 / 代取消' })
+  @ApiParam({ name: 'id', description: '黑客松ID' })
+  @ApiParam({ name: 'registrationId', description: '报名记录ID' })
+  async updateRegistration(
+    @Param('id') id: string,
+    @Param('registrationId') registrationId: string,
+    @Body() dto: UpdateRegistrationDto,
+    @Request() req: any,
+  ) {
+    return this.hackathonsService.updateRegistrationByAdmin(
+      id,
+      registrationId,
+      dto.action,
+      this.getUserId(req)!,
+    );
   }
 
   @Get(':id/registrations/summary')

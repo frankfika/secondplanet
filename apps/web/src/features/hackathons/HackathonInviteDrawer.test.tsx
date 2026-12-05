@@ -190,7 +190,7 @@ describe('HackathonInviteDrawer — 黑客松分享与邀请', () => {
       makeInvitation({ id: 'accepted-2', status: 'accepted', inviteeKey: 'anon-2', rewardPointsAwarded: 50 }),
     ]);
     renderDrawer();
-    expect(await screen.findByText('已接受邀请 2 人 · 已获得 100 积分')).toBeInTheDocument();
+    expect(await screen.findByText('已接受邀请 2 人 · 净获得 100 积分')).toBeInTheDocument();
     expect(screen.getByText(/当前非微信环境/)).toBeInTheDocument();
     const qq = screen.getByRole('link', { name: '分享到 QQ' });
     expect(new URL(qq.getAttribute('href')!).searchParams.get('url')).toContain('invite=tok-link-1');

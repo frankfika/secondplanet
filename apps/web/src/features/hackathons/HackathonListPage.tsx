@@ -136,8 +136,8 @@ export function HackathonListPage() {
             <>
               <p className="mb-5 text-sm text-neutral-600">先了解活动规则与时间，再完成报名。已报名的活动可继续查看参赛进度。</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {pagination.pageItems.map((h, idx) => (
-                  <HackathonPosterTicket key={h.id} hackathon={h} seed={idx} />
+                {pagination.pageItems.map((h) => (
+                  <HackathonPosterTicket key={h.id} hackathon={h} />
                 ))}
               </div>
               {pagination.totalPages > 1 && (

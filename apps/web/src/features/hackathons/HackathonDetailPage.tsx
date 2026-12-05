@@ -149,13 +149,26 @@ export function HackathonDetailPage() {
   const prizeItems = useMemo(() => parsePrizeDescriptions(hackathon?.prizes), [hackathon?.prizes]);
 
   if (isError) {
+    // 404 = 活动不存在或已下架（后端对已下架活动一律 404），不能显示成「请检查网络」。
+    // 其余错误交给 QueryErrorState 按 status 分流（401/403/429/5xx/网络异常）。
+    const status = (error as { response?: { status?: number } } | null | undefined)?.response?.status;
+    if (status === 404) {
+      return (
+        <div className="text-center py-32">
+          <p className="text-2xl font-bold tracking-tight">{t('hackathon.not_found', '黑客松不存在')}</p>
+          <p className="mt-2 text-sm text-neutral-600">该活动可能已下架，或链接已失效。</p>
+          <Link to="/hackathons" className="mt-4 inline-flex items-center gap-1.5 text-sm text-brand-900 hover:underline">
+            返回黑客松列表
+          </Link>
+        </div>
+      );
+    }
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <QueryErrorState
           error={error}
           onRetry={() => refetch()}
           title="无法加载黑客松详情"
-          description="请检查网络后重试"
         />
       </div>
     );
@@ -218,8 +231,17 @@ export function HackathonDetailPage() {
           description: hackathon.description,
           startDate: startDate.toISOString(),
           endDate: endDate.toISOString(),
-          eventStatus: 'https://schema.org/EventScheduled',
-          eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
+          eventStatus: hackathon.status === 'cancelled'
+            ? 'https://schema.org/EventCancelled'
+            : 'https://schema.org/EventScheduled',
+          eventAttendanceMode: hackathon.eventFormat === 'offline'
+            ? 'https://schema.org/OfflineEventAttendanceMode'
+            : hackathon.eventFormat === 'hybrid'
+              ? 'https://schema.org/MixedEventAttendanceMode'
+              : hackathon.eventFormat === 'online' || !hackathon.location
+                ? 'https://schema.org/OnlineEventAttendanceMode'
+                // eventFormat 未设置时按「填了地点 = 线下」推断，避免线下活动被标成纯线上
+                : 'https://schema.org/OfflineEventAttendanceMode',
           location: hackathon.location
             ? { '@type': 'Place', name: hackathon.location }
             : { '@type': 'VirtualLocation', url: hackathon.registrationUrl || undefined },

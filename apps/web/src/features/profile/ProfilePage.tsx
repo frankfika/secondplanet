@@ -411,27 +411,42 @@ export function ProfilePage() {
                 <span>收到的黑客松邀请 ({receivedInvitations.length})</span>
               </div>
               <div className="space-y-2">
-                {receivedInvitations.map((inv) => (
-                  <div
-                    key={inv.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-brand-100 bg-neutral-0 px-3.5 py-2.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-neutral-900 truncate">
-                        {inv.inviter.name} 邀请你参加「{inv.hackathon.title}」
-                      </p>
-                      {inv.message && (
-                        <p className="text-xs text-neutral-500 truncate mt-0.5">“{inv.message}”</p>
+                {receivedInvitations.map((inv) => {
+                  // 已接受的邀请不再消失：展示为「我通过邀请参加的活动」，链接也不再带邀请码
+                  const accepted = inv.status === 'accepted';
+                  return (
+                    <div
+                      key={inv.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-brand-100 bg-neutral-0 px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-neutral-900 truncate">
+                          {accepted
+                            ? `你通过 ${inv.inviter.name} 的邀请参加了「${inv.hackathon.title}」`
+                            : `${inv.inviter.name} 邀请你参加「${inv.hackathon.title}」`}
+                        </p>
+                        {inv.message && (
+                          <p className="text-xs text-neutral-500 truncate mt-0.5">“{inv.message}”</p>
+                        )}
+                      </div>
+                      {accepted ? (
+                        <Link
+                          to={`/hackathons/${inv.hackathon.id}`}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-600 hover:text-neutral-900 shrink-0 transition-colors"
+                        >
+                          查看活动 <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      ) : (
+                        <Link
+                          to={`/hackathons/${inv.hackathon.id}?invite=${encodeURIComponent(inv.token)}`}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-900 shrink-0 transition-colors"
+                        >
+                          查看并报名 <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
                       )}
                     </div>
-                    <Link
-                      to={`/hackathons/${inv.hackathon.id}?invite=${encodeURIComponent(inv.token)}`}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-900 shrink-0 transition-colors"
-                    >
-                      查看并报名 <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

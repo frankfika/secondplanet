@@ -389,6 +389,8 @@ export interface Hackathon {
   bannerUrl?: string | null;
   portraitBannerUrl?: string | null;
   status: HackathonStatus;
+  /** 发布态: false = 已下架，公开列表/详情/分享页不可见，后台仍可管理 */
+  published?: boolean;
   /** 渠道: open=自由报名, partner=合作黑客松 */
   channel?: HackathonChannel;
   startDate: Date | string;
@@ -698,6 +700,8 @@ export interface CreateHackathonRequest {
   inviteRewardPoints?: number;
   inviteRewardText?: string | null;
   inviteRewardMaxCount?: number | null;
+  /** 是否公开展示；false = 已下架（公开列表/详情/分享页/邀请链接 404，报名 403） */
+  published?: boolean;
 }
 
 export interface UpdateHackathonRequest extends Partial<CreateHackathonRequest> {}

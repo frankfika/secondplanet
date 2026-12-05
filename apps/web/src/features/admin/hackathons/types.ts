@@ -61,15 +61,27 @@ type Page<T> = T[] | {
   total?: number;
 };
 
+/** 报名状态筛选：active = 有效报名（已报名 + 已签到），与前台「N 人已报名」口径一致 */
+export type RegistrationStatusFilter = 'registered' | 'checked_in' | 'cancelled' | 'active';
+
 interface AdminApi {
   getRegistrations: (
     hackathonId: string,
-    params: { search?: string; page?: number; limit?: number },
+    params: { search?: string; status?: RegistrationStatusFilter; page?: number; limit?: number },
   ) => Promise<Page<AdminRegistration>>;
   /** 报名统计概览 —— 真实总数/有效报名/已取消, 不受分页影响 */
   getRegistrationSummary: (hackathonId: string) => Promise<HackathonRegistrationSummary>;
-  /** 报名名单 CSV 导出 —— 后端返回 text/csv(带 BOM), 前端直接存成文件 */
-  exportRegistrationsCsv: (hackathonId: string) => Promise<Blob>;
+  /** 报名名单 CSV 导出 —— 后端返回 text/csv(带 BOM), 前端直接存成文件; 可按当前筛选导出 */
+  exportRegistrationsCsv: (
+    hackathonId: string,
+    params?: { search?: string; status?: RegistrationStatusFilter },
+  ) => Promise<Blob>;
+  /** 管理员报名操作：签到 / 代取消（都写审计） */
+  updateRegistration: (
+    hackathonId: string,
+    registrationId: string,
+    action: 'check_in' | 'cancel',
+  ) => Promise<AdminRegistration>;
   /** 邀请统计概览 —— 已接受/待接受/邀请人数/已发积分 */
   getInvitationSummary: (
     hackathonId: string,

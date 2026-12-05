@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams, useParams, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, FileText, ListChecks, Plus, Save, Trash2, UserPlus, X } from 'lucide-react';
+import { Archive, Award, FileText, ListChecks, Plus, Save, Trash2, UserPlus, X } from 'lucide-react';
 import type { HackathonChannel, HackathonStatus } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { HackathonStatusBadge } from '../hackathons/HackathonStatusBadge';
@@ -30,6 +30,7 @@ import {
 import { RegistrationFormBuilder, validateRegistrationFields } from './hackathons/RegistrationFormBuilder';
 import { SubmissionSettings, defaultSubmissionConfig } from './hackathons/SubmissionSettings';
 import { InvitationsPanel } from './hackathons/InvitationsPanel';
+import { JudgesPanel, SponsorsPanel } from './hackathons/JudgesSponsorsPanel';
 import type { AdminHackathon, RegistrationField, RegistrationMode } from './hackathons/types';
 
 const STATUS_OPTIONS: HackathonStatus[] = ['upcoming', 'active', 'judging', 'finished', 'cancelled'];
@@ -45,8 +46,61 @@ const WORKSPACES = [
   { key: 'registration', label: '报名表', icon: ListChecks },
   { key: 'submission', label: '作品设置', icon: FileText },
   { key: 'invitations', label: '邀请设置', icon: UserPlus },
+  { key: 'judges', label: '评委与赞助商', icon: Award },
 ] as const;
 type Workspace = (typeof WORKSPACES)[number]['key'];
+
+/**
+ * 报名窗口的可读状态 —— 后台原先只能看「流程状态」，看不出「现在还能不能报名」。
+ * 口径与后端 register() 的拦截保持一致：已取消 / 评审中 / 已结束 / 截止后都不可报。
+ */
+function registrationWindow(
+  input: {
+    status: HackathonStatus;
+    registerStartAt?: string | Date | null;
+    registerDeadline?: string | Date | null;
+  },
+  now: number,
+): { label: string; tone: 'ok' | 'warn' | 'muted' } {
+  if (input.status === 'cancelled') return { label: '不接受报名', tone: 'muted' };
+  if (input.status === 'judging' || input.status === 'finished') return { label: '报名已关闭', tone: 'muted' };
+  const deadline = input.registerDeadline ? new Date(input.registerDeadline).getTime() : null;
+  if (deadline !== null && !Number.isNaN(deadline) && now > deadline) return { label: '报名已截止', tone: 'warn' };
+  const start = input.registerStartAt ? new Date(input.registerStartAt).getTime() : null;
+  if (start !== null && !Number.isNaN(start) && now < start) return { label: '报名未开始', tone: 'muted' };
+  return { label: '报名中', tone: 'ok' };
+}
+
+/**
+ * 配置警示 —— 这类问题不是代码缺陷，是配置错配（实测「黑客松演出站」报名截止已过、
+ * 活动跑到 2027-02、邀请关闭、0 人报名，后台完全看不出来）。
+ */
+function configWarnings(
+  input: {
+    status: HackathonStatus;
+    startDate?: string | Date | null;
+    endDate?: string | Date | null;
+    registerDeadline?: string | Date | null;
+    allowInvitations?: boolean | null;
+    registrationCount?: number;
+  },
+  now: number,
+): string[] {
+  const warnings: string[] = [];
+  const end = input.endDate ? new Date(input.endDate).getTime() : null;
+  const start = input.startDate ? new Date(input.startDate).getTime() : null;
+  const deadline = input.registerDeadline ? new Date(input.registerDeadline).getTime() : null;
+  const open = input.status !== 'cancelled' && input.status !== 'finished';
+
+  if (open && deadline !== null && !Number.isNaN(deadline) && now > deadline && end !== null && !Number.isNaN(end) && now < end) {
+    warnings.push('报名已截止，但活动还没结束');
+  }
+  if (input.status === 'active' && start !== null && !Number.isNaN(start) && now >= start && (input.registrationCount ?? 0) === 0) {
+    warnings.push('活动进行中，但 0 人报名');
+  }
+  if (!input.allowInvitations) warnings.push('邀请未开启');
+  return warnings;
+}
 
 function toDateTimeLocal(iso?: string | Date | null) {
   if (!iso) return '';
@@ -76,6 +130,7 @@ function emptyForm() {
     submissionConfig: defaultSubmissionConfig(),
     allowInvitations: false, inviteRewardEnabled: false, inviteRewardPoints: 0,
     inviteRewardText: '', inviteRewardMaxCount: '' as string,
+    published: true,
   };
 }
 
@@ -172,7 +227,7 @@ export function AdminHackathonsPage() {
 
   const { data: hackathons, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin-hackathons'],
-    queryFn: () => hackathonsApi.getAll(),
+    queryFn: () => hackathonsApi.getAll({ includeUnpublished: true }),
   });
 
   useEffect(() => {
@@ -277,6 +332,7 @@ export function AdminHackathonsPage() {
       inviteRewardText: hackathon.inviteRewardText || '',
       inviteRewardMaxCount:
         hackathon.inviteRewardMaxCount != null ? String(hackathon.inviteRewardMaxCount) : '',
+      published: hackathon.published ?? true,
     });
   }
 
@@ -305,6 +361,9 @@ export function AdminHackathonsPage() {
       inviteRewardPoints: Number(form.inviteRewardPoints) || 0,
       inviteRewardText: form.inviteRewardText.trim() || null,
       inviteRewardMaxCount: maxCountRaw ? Number(maxCountRaw) || 0 : null,
+      // published 必须始终随表单提交: 下架开关在「基础信息」里, 编辑态也要能改,
+      // 所以不要放进下面 editingId 的 undefined 分支。
+      published: Boolean(form.published),
       ...(editingId ? {
         allowInvitations: undefined,
         inviteRewardEnabled: undefined,
@@ -394,7 +453,10 @@ export function AdminHackathonsPage() {
               onChange={(key) => setWorkspace(key as Workspace)}
               ariaLabel="活动配置"
               idPrefix="admin-hackathon"
-              items={WORKSPACES.map((item) => ({ ...item, disabled: !editingId && item.key === 'invitations' }))}
+              items={WORKSPACES.map((item) => ({
+                ...item,
+                disabled: !editingId && (item.key === 'invitations' || item.key === 'judges'),
+              }))}
               className="flex gap-1 overflow-x-auto border-b border-neutral-200/80"
               itemClassName={(_, active) => `shrink-0 px-3.5 py-2.5 text-xs font-semibold flex items-center gap-1.5 border-b-2 transition-colors disabled:opacity-40 ${active ? 'border-brand-700 text-brand-900' : 'border-transparent text-neutral-500 hover:text-neutral-900'}`}
             />
@@ -417,6 +479,32 @@ export function AdminHackathonsPage() {
                   <AdminField label="报名截止（选填）" type="datetime-local" value={form.registerDeadline} onChange={(registerDeadline) => setForm({ ...form, registerDeadline })} />
                 </div>
                 <p className="text-xs text-neutral-500">输入时间按当前设备时区（{Intl.DateTimeFormat().resolvedOptions().timeZone}）保存，前台报名截止统一显示北京时间。活动开始、结束时间必填。报名截止留空时，报名开放至活动结束；作品截止在「作品设置」中配置。</p>
+                {(() => {
+                  const editing = editingId ? hackathons?.find((item) => item.id === editingId) : undefined;
+                  const warnings = configWarnings(
+                    {
+                      status: form.status,
+                      startDate: form.startDate,
+                      endDate: form.endDate,
+                      registerDeadline: form.registerDeadline,
+                      allowInvitations: editingId ? editing?.allowInvitations : form.allowInvitations,
+                      registrationCount: editing?._count?.registrations,
+                    },
+                    Date.now(),
+                  );
+                  if (warnings.length === 0) return null;
+                  return (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 space-y-1">
+                      <div className="text-xs font-semibold text-amber-900">当前配置提示</div>
+                      {warnings.map((warning) => (
+                        <div key={warning} className="text-xs text-amber-800">
+                          ⚠ {warning}
+                          {warning === '邀请未开启' && editingId && '（在「邀请设置」页签开启）'}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
                 <MarkdownEditor label="活动介绍" value={form.description} onChange={(description) => setForm((current) => ({ ...current, description }))} required disabled={saving} />
 
                 <div className="flex flex-wrap items-center gap-4 rounded-xl border border-neutral-200 p-4">
@@ -425,6 +513,15 @@ export function AdminHackathonsPage() {
                     在首页精选展示
                   </label>
                   {form.isFeatured && <AdminField label="精选排序（数字越小越靠前）" type="number" value={String(form.featuredOrder)} onChange={(value) => setForm((current) => ({ ...current, featuredOrder: Math.max(0, Math.trunc(Number(value) || 0)) }))} />}
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <input type="checkbox" checked={form.published} onChange={(event) => setForm((current) => ({ ...current, published: event.target.checked }))} />
+                    公开展示
+                  </label>
+                  {!form.published && (
+                    <span className="text-xs text-amber-700">
+                      已下架：公开列表、详情页、分享页与邀请链接都不再展示，报名接口返回「该活动已下架」。后台仍可管理。
+                    </span>
+                  )}
                 </div>
                 <AdminField label="活动简短介绍" value={form.tagline} onChange={(tagline) => setForm((current) => ({ ...current, tagline: tagline.slice(0, 120) }))} placeholder="用一句话介绍活动，最多 120 字" />
 
@@ -529,6 +626,19 @@ export function AdminHackathonsPage() {
                 onSave={handleSave}
               />
             </TabPanel>
+            {/* 评委/赞助商面板此前全仓只有它自己的测试引用 —— 后台没有入口，
+                导致外部评委无法任命（assertCanJudge 要求非 admin 命中 Judge 记录），评审只能 admin 扛。 */}
+            <TabPanel value={workspace} tabKey="judges" idPrefix="admin-hackathon">
+              {editingId ? (
+                <div className="space-y-6">
+                  <JudgesPanel hackathonId={editingId} />
+                  <SponsorsPanel hackathonId={editingId} />
+                </div>
+              ) : (
+                <p>请先保存基础信息</p>
+              )}
+            </TabPanel>
+
             <TabPanel value={workspace} tabKey="invitations" idPrefix="admin-hackathon">
               {editingId && form.registrationMode === 'external' ? (
                 <p className="text-sm text-neutral-600">外部报名无法同步报名结果。使用站内报名后可设置推荐码、邀请统计和积分奖励。</p>
@@ -614,9 +724,61 @@ export function AdminHackathonsPage() {
                       公开页 ↗
                     </a>
                   </div>
+                  {(() => {
+                    // 「邀请未开启」在邀请列已经显式写着，这里只提示错配类的两条，避免噪音
+                    const warnings = configWarnings(
+                      {
+                        status: hackathon.status,
+                        startDate: hackathon.startDate,
+                        endDate: hackathon.endDate,
+                        registerDeadline: hackathon.registerDeadline,
+                        allowInvitations: true,
+                        registrationCount: hackathon._count?.registrations,
+                      },
+                      Date.now(),
+                    );
+                    if (warnings.length === 0) return null;
+                    return (
+                      <div className="mt-1.5 space-y-0.5">
+                        {warnings.map((warning) => (
+                          <div key={warning} className="text-[11px] font-medium text-amber-700">
+                            ⚠ {warning}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
                 <div role="cell" className="col-span-2 whitespace-nowrap"><HackathonChannelBadge channel={hackathon.channel} /></div>
-                <div role="cell" className="col-span-2"><HackathonStatusBadge status={hackathon.status} /></div>
+                <div role="cell" className="col-span-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <HackathonStatusBadge status={hackathon.status} />
+                    {hackathon.published === false && (
+                      <span
+                        title="公开列表、详情页、分享页与邀请链接均不再展示；报名接口拒绝"
+                        className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800"
+                      >
+                        已下架
+                      </span>
+                    )}
+                    {(() => {
+                      const regWindow = registrationWindow(
+                        { status: hackathon.status, registerStartAt: hackathon.registerStartAt, registerDeadline: hackathon.registerDeadline },
+                        Date.now(),
+                      );
+                      const tone = regWindow.tone === 'ok'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : regWindow.tone === 'warn'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-neutral-100 text-neutral-600';
+                      return (
+                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${tone}`}>
+                          {regWindow.label}
+                        </span>
+                      );
+                    })()}
+                  </div>
+                </div>
                 <div role="cell" className="col-span-2 text-xs text-neutral-600 tabular-nums">{new Date(hackathon.startDate).toLocaleDateString('zh-CN')} - {new Date(hackathon.endDate).toLocaleDateString('zh-CN')}</div>
                 <div role="cell" className="col-span-2">
                   {hackathon.allowInvitations ? (

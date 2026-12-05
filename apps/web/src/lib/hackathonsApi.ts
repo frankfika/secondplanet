@@ -128,13 +128,20 @@ export interface ReceivedHackathonInvitation extends HackathonInvitationPreview 
 }
 
 export const hackathonsApi = {
-  getAll: async (params?: { status?: string; search?: string }): Promise<HackathonListItem[]> => {
+  getAll: async (params?: {
+    status?: string;
+    search?: string;
+    includeUnpublished?: boolean;
+  }): Promise<HackathonListItem[]> => {
     const { data } = await api.get(PREFIX, { params });
     return data;
   },
 
-  getById: async (id: string): Promise<HackathonWithDetails> => {
-    const { data } = await api.get(`${PREFIX}/${id}`);
+  getById: async (
+    id: string,
+    params?: { includeUnpublished?: boolean },
+  ): Promise<HackathonWithDetails> => {
+    const { data } = await api.get(`${PREFIX}/${id}`, { params });
     return data;
   },
 
@@ -193,8 +200,27 @@ export const hackathonsApi = {
    * 报名名单 CSV 导出 —— 后端返回 text/csv(带 UTF-8 BOM), 前端直接存成文件。
    * 不引入 xlsx/papaparse 之类的额外依赖, 用原生 Blob 下载。
    */
-  exportRegistrationsCsv: async (id: string): Promise<Blob> => {
-    const { data } = await api.get(`${PREFIX}/${id}/registrations/export`, { responseType: 'blob' });
+  exportRegistrationsCsv: async (
+    id: string,
+    params?: { search?: string; status?: 'registered' | 'checked_in' | 'cancelled' | 'active' },
+  ): Promise<Blob> => {
+    // 全量导出（报名表答案 + 邀请人回填）在大活动上会超过 axios 默认的 10s，
+    // 之前的表现是「导出失败，请重试」且看不到原因。导出类请求单独放宽到 120s。
+    const { data } = await api.get(`${PREFIX}/${id}/registrations/export`, {
+      responseType: 'blob',
+      params,
+      timeout: 120_000,
+    });
+    return data;
+  },
+
+  /** 管理员报名操作：签到 / 代取消 */
+  updateRegistration: async (
+    id: string,
+    registrationId: string,
+    action: 'check_in' | 'cancel',
+  ) => {
+    const { data } = await api.patch(`${PREFIX}/${id}/registrations/${registrationId}`, { action });
     return data;
   },
 

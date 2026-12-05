@@ -8,6 +8,7 @@ import { ArrowRight, ArrowUpRight, Check, CheckCircle2, RotateCcw, Sparkles } fr
 import type { HackathonFormField, HackathonWithDetails } from '@secondplanet/shared-types';
 import { hackathonsApi } from '../../lib/hackathonsApi';
 import { useApiMutation } from '../../hooks/useApiMutation';
+import { useToast } from '../../components/auth/Toast';
 import { useAuthStore } from '../../stores/authStore';
 import { QueryErrorState } from '../../components/QueryErrorState';
 import { Drawer } from '../../components/ui/Drawer';
@@ -302,6 +303,7 @@ export function RegistrationForm({
 }) {
   const fields = useMemo(() => configuredFields.filter((field) => field.type !== 'file'), [configuredFields]);
   const userId = useAuthStore((state) => state.user?.id);
+  const { showToast } = useToast();
   const draftKey = `${DRAFT_PREFIX}${hackathonId}:${userId ?? 'anonymous'}`;
   const recommendationDraftKey = `${draftKey}:recommendation`;
   const [recommendationCode, setRecommendationCode] = useState(() => {
@@ -367,7 +369,7 @@ export function RegistrationForm({
       ['profile', 'hackathon-invitations'],
       ['hackathon-invite-preview'],
     ],
-    onSuccess: () => {
+    onSuccess: (result) => {
       if (enableDraft) {
         try {
           localStorage.removeItem(draftKey);
@@ -376,6 +378,15 @@ export function RegistrationForm({
           // ignore
         }
       }
+      // 推荐码草稿不能永久驻留：否则下次报别的活动会自动带上上一次的码
+      try {
+        localStorage.removeItem(recommendationDraftKey);
+      } catch {
+        // ignore
+      }
+      // 后端在「带码但没能归因」时返回明确提示（原先是静默丢归因、零反馈）
+      const notice = (result as { inviteNotice?: string | null } | undefined)?.inviteNotice;
+      if (notice) showToast(notice, 'info');
       onSuccess();
     },
   });
@@ -501,7 +512,7 @@ export function RegistrationForm({
             placeholder="填写邀请人的推荐码"
           />
           <span className="block text-xs font-normal leading-relaxed text-neutral-600">
-            从邀请链接进入时已自动填写。报名后推荐关系固定，请确认推荐码无误。
+            从邀请链接进入时已自动填写。选填：填了才会关联邀请人；码无效时报名仍会提交成功，但不会关联。
           </span>
         </label>
       )}

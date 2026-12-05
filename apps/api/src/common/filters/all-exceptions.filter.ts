@@ -79,6 +79,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
       this.logger.error(exception);
     }
 
+    // 限流默认抛英文 ThrottlerException: Too Many Requests, 前端原样弹给用户
+    // (实测报名接口连点两次就弹出英文)。无业务 code 的 429 统一给中文提示。
+    if (status === HttpStatus.TOO_MANY_REQUESTS && !code) {
+      message = '操作太频繁，请稍等几秒再试';
+    }
+
     res.status(status).json({
       statusCode: status,
       ...(code ? { code } : {}),

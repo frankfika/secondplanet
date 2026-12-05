@@ -38,8 +38,9 @@ export class HackathonPageController {
 
   @Get(':id')
   async page(@Param('id') id: string, @Res() res: Response) {
-    const event = await this.prisma.hackathon.findUnique({
-      where: { id },
+    // 已下架活动不对外提供分享页（与列表/详情口径一致）
+    const event = await this.prisma.hackathon.findFirst({
+      where: { id, published: true },
       select: { id: true, title: true, tagline: true, description: true, bannerUrl: true, portraitBannerUrl: true, status: true },
     });
     if (!event) throw new NotFoundException('活动不存在');

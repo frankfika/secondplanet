@@ -135,6 +135,11 @@ export class CreateHackathonDto {
   @IsEnum(HackathonStatus)
   status?: HackathonStatus;
 
+  @ApiPropertyOptional({ description: '发布态：false = 已下架（公开列表/详情/分享页/邀请链接不可见，后台仍可管理）' })
+  @IsOptional()
+  @IsBoolean()
+  published?: boolean;
+
   @ApiPropertyOptional({ enum: HackathonChannel, description: '渠道: open=自由报名, partner=合作' })
   @IsOptional()
   @IsEnum(HackathonChannel)
@@ -286,6 +291,14 @@ export class ListRegistrationsDto {
   @MaxLength(200)
   search?: string;
 
+  /**
+   * 报名状态筛选 —— 后台原先只能「看全部」，没法只看有效报名或已签到。
+   * active = registered + checked_in（与前台「N 人已报名」口径一致）。
+   */
+  @IsOptional()
+  @IsIn(['registered', 'checked_in', 'cancelled', 'active'])
+  status?: 'registered' | 'checked_in' | 'cancelled' | 'active';
+
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -298,6 +311,12 @@ export class ListRegistrationsDto {
   @Min(1)
   @Max(100)
   limit?: number;
+}
+
+/** 管理员对单条报名执行的操作：签到 / 代取消（都写审计） */
+export class UpdateRegistrationDto {
+  @IsIn(['check_in', 'cancel'])
+  action: 'check_in' | 'cancel';
 }
 
 export class UploadedFileMetaDto {

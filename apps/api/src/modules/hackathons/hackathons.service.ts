@@ -32,6 +32,23 @@ import { HackathonStatus, SubmissionStatus, UserRole } from '@prisma/client';
 import { CertificatesService } from '../certificates/certificates.service';
 
 /**
+ * 邀请归因结果（报名接口据此给用户明确提示，不再静默丢归因）。
+ * - attributed: 本次成功关联到邀请人
+ * - already_attributed: 之前已关联过，本次不重复关联
+ * - no_match: 没找到可关联的邀请记录
+ * - disabled: 该活动没开邀请
+ * - invalid_token: 带了码但码无效（已有报名记录时不阻断整单）
+ */
+type AttributionOutcome = 'attributed' | 'already_attributed' | 'no_match' | 'disabled' | 'invalid_token';
+
+/** 报名状态中文名 —— 导出与后台列表共用，避免把枚举原值直接给人看 */
+const REGISTRATION_STATUS_LABELS: Record<string, string> = {
+  registered: '有效报名',
+  checked_in: '已签到',
+  cancelled: '已取消',
+};
+
+/**
  * 报名表兜底配置：主办方没设置报名问题时使用。
  * 报名只收集联系方式, 作品内容走参赛区的提交表单(两者分开)。
  */
@@ -84,6 +101,7 @@ export class HackathonsService {
     bannerUrl: true,
     portraitBannerUrl: true,
     status: true,
+    published: true,
     channel: true,
     startDate: true,
     endDate: true,
@@ -181,6 +199,8 @@ export class HackathonsService {
     status?: HackathonStatus;
     search?: string;
     userId?: string;
+    /** 仅管理员可传 true：连同已下架 / 已取消的活动一起返回（后台列表用） */
+    includeUnpublished?: boolean;
   }) {
     const where: any = {};
     if (params.search) {
@@ -189,6 +209,12 @@ export class HackathonsService {
         { description: { contains: params.search } },
         { location: { contains: params.search } },
       ];
+    }
+    // 公开口径：只出「已发布 + 未取消」的活动。测试活动靠 published 下架，
+    // 已取消活动不再对外（原先 API 照常返回，只靠前端过滤）。
+    if (!params.includeUnpublished) {
+      where.published = true;
+      where.status = { not: HackathonStatus.cancelled };
     }
 
     const hackathons = await this.prisma.hackathon.findMany({
@@ -224,7 +250,7 @@ export class HackathonsService {
       .filter((h) => !params.status || h.status === params.status);
   }
 
-  async findOne(id: string, userId?: string) {
+  async findOne(id: string, userId?: string, includeUnpublished = false) {
     const hackathon = await this.prisma.hackathon.findUnique({
       where: { id },
       select: {
@@ -240,7 +266,10 @@ export class HackathonsService {
       },
     });
 
-    if (!hackathon) throw new NotFoundException('Hackathon not found');
+    // 已下架活动对外一律 404（后台传 includeUnpublished 才可见）
+    if (!hackathon || (!includeUnpublished && hackathon.published === false)) {
+      throw new NotFoundException('Hackathon not found');
+    }
 
     let myRegistration = null;
     if (userId) {
@@ -331,11 +360,34 @@ export class HackathonsService {
       });
     }
 
+    // 字段级 diff：原先 details 只有 {"title": …}，事后无法还原「谁改了什么」
+    // （实测演出站那 4 次 PATCH 看不出是否动过邀请开关）。只记真正变化的字段。
+    const changedFields: Record<string, { from: unknown; to: unknown }> = {};
+    const diffSource: Record<string, unknown> = {
+      ...rest,
+      ...(dto.tagline !== undefined ? { tagline: dto.tagline?.trim() || null } : {}),
+      ...(dto.portraitBannerUrl !== undefined ? { portraitBannerUrl: dto.portraitBannerUrl?.trim() || null } : {}),
+      ...(incomingFields !== undefined ? { registrationFields: this.resolveRegistrationFields(incomingFields) } : {}),
+    };
+    const currentRecord = current as unknown as Record<string, unknown>;
+    for (const [key, next] of Object.entries(diffSource)) {
+      if (next === undefined) continue;
+      const prev = currentRecord[key];
+      const normalizedPrev = prev instanceof Date ? prev.toISOString() : prev;
+      const normalizedNext = next instanceof Date ? next.toISOString() : next;
+      if (JSON.stringify(normalizedPrev) === JSON.stringify(normalizedNext)) continue;
+      changedFields[key] = { from: normalizedPrev ?? null, to: normalizedNext ?? null };
+    }
+
     await this.auditLog.log({
       action: 'HACKATHON_UPDATE',
       entity: 'hackathon',
       entityId: hackathon.id,
-      details: { title: hackathon.title },
+      details: {
+        title: hackathon.title,
+        changed: changedFields,
+        changedKeys: Object.keys(changedFields),
+      },
     });
 
     return hackathon;
@@ -381,6 +433,18 @@ export class HackathonsService {
       return this.registerInTransaction(userId, hackathonId, answers, inviteToken, db, afterCommit);
     });
     for (const effect of afterCommit) await effect();
+    // 报名此前完全没有审计记录
+    await this.auditLog.log({
+      userId,
+      action: 'HACKATHON_REGISTRATION_CREATE',
+      entity: 'hackathon_registration',
+      entityId: (registration as { id?: string }).id,
+      details: {
+        hackathonId,
+        usedInviteToken: Boolean(inviteToken?.trim()),
+        inviteNotice: (registration as { inviteNotice?: string | null }).inviteNotice ?? null,
+      },
+    });
     return registration;
   }
 
@@ -394,6 +458,9 @@ export class HackathonsService {
   ) {
     const hackathon = await this.ensureExists(hackathonId);
 
+    if (hackathon.published === false) {
+      throw new ForbiddenException('该活动已下架，暂不接受报名');
+    }
     if (hackathon.registrationMode === RegistrationMode.external) {
       throw new ForbiddenException('该黑客松使用外部报名');
     }
@@ -439,21 +506,43 @@ export class HackathonsService {
       where: { hackathonId_userId: { hackathonId, userId } },
     });
 
-    if (!existing && inviteToken?.trim()) {
+    // 推荐码校验不再被「有没有报名记录」卡住（原先已报名用户带码提交会被静默跳过）。
+    // 首次报名仍按原契约 400 拦下无效码；已有报名记录时不阻断整单，改为在响应里给提示。
+    const trimmedToken = inviteToken?.trim() || undefined;
+    let invalidTokenReason: string | null = null;
+    if (trimmedToken) {
       const invitation = await db.hackathonInvitation.findUnique({
-        where: { token: inviteToken.trim() },
+        where: { token: trimmedToken },
       });
       if (!hackathon.allowInvitations || !invitation ||
           invitation.hackathonId !== hackathonId || invitation.status !== 'pending' ||
           invitation.inviterId === userId) {
-        throw new BadRequestException('推荐码无效或已停用，请核对后重试');
+        invalidTokenReason = '推荐码无效或已停用';
+      } else {
+        const invitee = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
+        if ((invitation.inviteeUserId && invitation.inviteeUserId !== userId) ||
+            (invitation.inviteeEmail && invitation.inviteeEmail.toLowerCase() !== invitee?.email.toLowerCase())) {
+          invalidTokenReason = '该推荐码已绑定其他报名人';
+        }
       }
-      const invitee = await db.user.findUnique({ where: { id: userId }, select: { email: true } });
-      if ((invitation.inviteeUserId && invitation.inviteeUserId !== userId) ||
-          (invitation.inviteeEmail && invitation.inviteeEmail.toLowerCase() !== invitee?.email.toLowerCase())) {
-        throw new BadRequestException('该推荐码已绑定其他报名人，请核对后重试');
+      if (invalidTokenReason && !existing) {
+        throw new BadRequestException(`${invalidTokenReason}，请核对后重试`);
       }
     }
+
+    // 归因口径：看「有没有已归因记录」，不是「有没有报名记录」。
+    // 取消后重报、先直接报名再带码报名，都应该能正常归因。
+    const attribute = async (): Promise<AttributionOutcome> =>
+      invalidTokenReason
+        ? 'invalid_token'
+        : this.acceptMatchingInvitationsLocked(userId, hackathonId, hackathon.title, trimmedToken, db, afterCommit);
+    const inviteNoticeFor = (outcome: AttributionOutcome): string | null => {
+      if (outcome === 'invalid_token') return `${invalidTokenReason}，本次报名未关联邀请人`;
+      if (!trimmedToken) return null;
+      if (outcome === 'already_attributed') return '你已关联过邀请人，本次未重复关联';
+      if (outcome === 'no_match' || outcome === 'disabled') return '未找到可关联的邀请记录，本次未关联邀请人';
+      return null;
+    };
 
     // 内容比较对键序和 uploadedBy 盖章不敏感; 未变重试直接返回, 不触碰对象存储。
     // P1-2: "取消后原样重报"也必须重置审核状态 —— 否则取消前已经 approved 的
@@ -466,8 +555,10 @@ export class HackathonsService {
 
     // 幂等: 内容未变直接返回, 避免并发双击/重试覆盖管理员的审核结果,
     // 也不因对象存储故障阻断纯幂等重试。
+    // 但归因仍要跑: 已报名用户事后带码提交, 之前会被静默丢掉归因。
     if (existing && existing.status !== 'cancelled' && !changed) {
-      return existing;
+      const outcome = await attribute();
+      return { ...existing, inviteNotice: inviteNoticeFor(outcome) };
     }
 
     await this.verifyAnswerFiles(fields, answers, hackathonId, userId);
@@ -501,7 +592,8 @@ export class HackathonsService {
             where: { hackathonId_userId: { hackathonId, userId } },
           });
           if (raced) {
-            return raced;
+            // 并发对手事务已经写过这条报名, 归因也由它完成, 这里不再重复尝试。
+            return { ...raced, inviteNotice: null };
           }
         }
         throw error;
@@ -510,14 +602,15 @@ export class HackathonsService {
 
     // 标记该用户为黑客松报名用户（幂等 UPDATE，与是否重报/审核状态无关）
     await db.user.updateMany({ where: { id: userId, isHackathonParticipant: false }, data: { isHackathonParticipant: true } });
-    if (!existing) await this.acceptMatchingInvitationsLocked(userId, hackathonId, hackathon.title, inviteToken, db, afterCommit);
-    return registration;
+    const outcome = await attribute();
+    return { ...registration, inviteNotice: inviteNoticeFor(outcome) };
   }
 
   async cancelRegistration(userId: string, hackathonId: string) {
-    await this.ensureExists(hackathonId);
+    const hackathon = await this.ensureExists(hackathonId);
+    const afterCommit: Array<() => Promise<void>> = [];
 
-    return this.prisma.$transaction(async (tx) => {
+    const registration = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.hackathonRegistration.findUnique({
         where: { hackathonId_userId: { hackathonId, userId } },
       });
@@ -545,11 +638,141 @@ export class HackathonsService {
         throw new BadRequestException('已有提交或评审中的作品，无法取消报名');
       }
 
-      return tx.hackathonRegistration.update({
+      const cancelled = await tx.hackathonRegistration.update({
         where: { hackathonId_userId: { hackathonId, userId } },
         data: { status: 'cancelled' },
       });
+
+      // D1-A：取消报名即回收邀请积分 —— 否则邀请人账上的分对应的是一次已失效的报名。
+      // 账务走软删（deletedAt），余额同步扣减；重新报名时 award 会「复活」同一行。
+      const rewarded = await tx.hackathonInvitation.findFirst({
+        where: {
+          hackathonId,
+          inviteeUserId: userId,
+          status: 'accepted',
+          rewardPointsAwarded: { gt: 0 },
+        },
+        select: { id: true, inviterId: true, rewardPointsAwarded: true },
+      });
+      if (rewarded) {
+        const revoked = this.points
+          ? await this.points.revoke(rewarded.inviterId, 'hackathon_invite', rewarded.id, tx)
+          : null;
+        if (revoked) {
+          await tx.hackathonInvitation.update({
+            where: { id: rewarded.id },
+            data: { rewardPointsAwarded: 0, rewardedAt: null },
+          });
+          afterCommit.push(async () => {
+            await this.auditLog.log({
+              userId,
+              action: 'HACKATHON_INVITE_REWARD_REVOKE',
+              entity: 'hackathon_invitation',
+              entityId: rewarded.id,
+              details: {
+                hackathonId,
+                inviterId: rewarded.inviterId,
+                inviteeUserId: userId,
+                points: rewarded.rewardPointsAwarded,
+              },
+            });
+            try {
+              await this.notifications?.create({
+                userId: rewarded.inviterId,
+                type: 'hackathon',
+                title: '邀请积分已回收',
+                body: `你邀请的用户已取消「${hackathon.title}」的报名，对应的 ${rewarded.rewardPointsAwarded} 积分已回收。`,
+                linkUrl: `/hackathons/${hackathonId}`,
+              });
+            } catch (err) {
+              this.logger.warn(`发送积分回收通知失败: ${(err as Error).message}`);
+            }
+          });
+        }
+      }
+
+      return cancelled;
     });
+
+    for (const effect of afterCommit) await effect();
+    await this.auditLog.log({
+      userId,
+      action: 'HACKATHON_REGISTRATION_CANCEL',
+      entity: 'hackathon_registration',
+      entityId: registration.id,
+      details: { hackathonId },
+    });
+    return registration;
+  }
+
+  /**
+   * 管理员对单条报名执行操作：签到 / 代取消。
+   *
+   * 签到此前全仓没有写入路径（界面上的「已签到」徽章永远出现不了）；
+   * 代取消让主办方能处理「用户联系不上但需要释放名额」的情况。两者都写审计。
+   */
+  async updateRegistrationByAdmin(
+    hackathonId: string,
+    registrationId: string,
+    action: 'check_in' | 'cancel',
+    adminId: string,
+  ) {
+    await this.ensureExists(hackathonId);
+    const existing = await this.prisma.hackathonRegistration.findFirst({
+      where: { id: registrationId, hackathonId, deletedAt: null },
+    });
+    if (!existing) throw new NotFoundException('报名记录不存在');
+
+    if (action === 'check_in') {
+      if (existing.status === 'cancelled') {
+        throw new BadRequestException('该报名已取消，无法签到');
+      }
+      if (existing.status === 'checked_in') {
+        return existing;
+      }
+      const updated = await this.prisma.hackathonRegistration.update({
+        where: { id: registrationId },
+        data: { status: 'checked_in', checkedInAt: new Date() },
+      });
+      await this.auditLog.log({
+        userId: adminId,
+        action: 'HACKATHON_REGISTRATION_CHECK_IN',
+        entity: 'hackathon_registration',
+        entityId: registrationId,
+        details: { hackathonId, userId: existing.userId },
+      });
+      return updated;
+    }
+
+    if (existing.status === 'cancelled') {
+      throw new BadRequestException('该报名已取消');
+    }
+    const lockedSubmission = await this.prisma.submission.findFirst({
+      where: {
+        hackathonId,
+        userId: existing.userId,
+        deletedAt: null,
+        status: {
+          in: [SubmissionStatus.submitted, SubmissionStatus.under_review, SubmissionStatus.winner],
+        },
+      },
+      select: { id: true },
+    });
+    if (lockedSubmission) {
+      throw new BadRequestException('该报名人已有提交或评审中的作品，无法代取消');
+    }
+    const updated = await this.prisma.hackathonRegistration.update({
+      where: { id: registrationId },
+      data: { status: 'cancelled', checkedInAt: null },
+    });
+    await this.auditLog.log({
+      userId: adminId,
+      action: 'HACKATHON_REGISTRATION_ADMIN_CANCEL',
+      entity: 'hackathon_registration',
+      entityId: registrationId,
+      details: { hackathonId, userId: existing.userId, previousStatus: existing.status },
+    });
+    return updated;
   }
 
   async getMyRegistration(userId: string, hackathonId: string) {
@@ -584,6 +807,9 @@ export class HackathonsService {
     const where: Prisma.HackathonRegistrationWhereInput = {
       hackathonId,
       deletedAt: null,
+      ...(query.status
+        ? { status: query.status === 'active' ? { in: ['registered', 'checked_in'] } : query.status }
+        : {}),
       ...(query.search
         ? {
             OR: [
@@ -1512,6 +1738,13 @@ export class HackathonsService {
       },
       include,
     });
+    await this.auditLog.log({
+      userId,
+      action: 'HACKATHON_INVITATION_CREATE',
+      entity: 'hackathon_invitation',
+      entityId: link.id,
+      details: { hackathonId },
+    });
     return this.sanitizeInvitation(link, isAdmin);
   }
 
@@ -1674,6 +1907,13 @@ export class HackathonsService {
         data: { status: 'revoked' },
         include: isAdmin ? this.invitationInclude : this.inviterOnlyInclude,
       });
+      await this.auditLog.log({
+        userId,
+        action: 'HACKATHON_INVITATION_REVOKE',
+        entity: 'hackathon_invitation',
+        entityId: invitationId,
+        details: { hackathonId, inviterId: invitation.inviterId, byAdmin: isAdmin },
+      });
       return this.sanitizeInvitation(updated, isAdmin);
     });
   }
@@ -1694,6 +1934,7 @@ export class HackathonsService {
             bannerUrl: true,
             portraitBannerUrl: true,
             allowInvitations: true,
+            published: true,
             inviteRewardEnabled: true,
             inviteRewardPoints: true,
             inviteRewardText: true,
@@ -1704,7 +1945,8 @@ export class HackathonsService {
         },
       },
     });
-    if (!invitation || invitation.status === 'revoked' || !invitation.hackathon.allowInvitations) {
+    if (!invitation || invitation.status === 'revoked' || !invitation.hackathon.allowInvitations ||
+        invitation.hackathon.published === false) {
       throw new NotFoundException('邀请链接无效或已关闭邀请');
     }
     return {
@@ -1714,11 +1956,26 @@ export class HackathonsService {
       message: invitation.message,
       inviteeName: invitation.inviteeName,
       createdAt: invitation.createdAt,
-      hackathon: invitation.hackathon,
+      // 状态口径与列表/详情统一：数据库里存的是「上次手动设置的值」，
+      // 活动过期后没人去改就会一直停在 active/upcoming（实测邀请预览与详情页显示不一致）。
+      hackathon: {
+        ...invitation.hackathon,
+        status: this.effectiveStatus(invitation.hackathon, new Date()),
+      },
       inviter: invitation.inviter,
     };
   }
 
+  /**
+   * 我收到的邀请。
+   *
+   * 口径变更（原先永远返回空）：创建邀请的 DTO 只能填附言，生成的都是「受邀人字段为 NULL」
+   * 的通用链接，所以按 `status='pending' AND (inviteeUserId=我 OR inviteeEmail=我)` 查永远是 []。
+   * 现在改成「与我相关」：
+   * - 已接受：我通过邀请报名的活动（acceptMatchingInvitationsLocked 会写 inviteeUserId=我），
+   *   接受后不再从列表消失；
+   * - 待接受：显式指定了我（账号或邮箱）的邀请，将来支持指定受邀人时直接可用。
+   */
   async listMyReceivedInvitations(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -1727,12 +1984,15 @@ export class HackathonsService {
     if (!user) return [];
 
     const email = user.email.toLowerCase();
-    return this.prisma.hackathonInvitation.findMany({
+    const now = new Date();
+    const invitations = await this.prisma.hackathonInvitation.findMany({
       where: {
-        status: 'pending',
         inviterId: { not: userId },
-        hackathon: { status: { not: HackathonStatus.cancelled }, allowInvitations: true },
-        OR: [{ inviteeUserId: userId }, { inviteeEmail: email }],
+        hackathon: { status: { not: HackathonStatus.cancelled }, allowInvitations: true, published: true },
+        OR: [
+          { status: 'accepted', inviteeUserId: userId },
+          { status: 'pending', OR: [{ inviteeUserId: userId }, { inviteeEmail: email }] },
+        ],
       },
       orderBy: { createdAt: 'desc' },
       include: {
@@ -1754,6 +2014,15 @@ export class HackathonsService {
         },
       },
     });
+
+    // 状态口径与列表/详情统一
+    return invitations.map((invitation) => ({
+      ...invitation,
+      hackathon: {
+        ...invitation.hackathon,
+        status: this.effectiveStatus(invitation.hackathon, now),
+      },
+    }));
   }
 
   /**
@@ -1819,11 +2088,51 @@ export class HackathonsService {
    * 列 = 基础信息 + 每个报名字段的答案; 邀请人一列标明是谁分享带来的报名。
    * 带 UTF-8 BOM, Excel / WPS 直接打开中文不乱码。
    */
-  async exportRegistrationsCsv(hackathonId: string) {
+  /**
+   * 报名名单 CSV。
+   *
+   * 改进（原先永远全量、状态列是英文原值、没有签到时间、联系方式混在答案列里）：
+   * - 支持按当前筛选（状态 / 关键词）导出，与后台列表看到的保持一致；
+   * - 状态列中文化；
+   * - 补签到时间与审核状态；
+   * - 联系方式类题目单独成列（registrationContactKind 识别），不再埋在答案列。
+   */
+  async exportRegistrationsCsv(hackathonId: string, query: ListRegistrationsDto = {}) {
     const hackathon = await this.ensureExists(hackathonId);
     const fields = (hackathon.registrationFields ?? []) as unknown as HackathonFormFieldDto[];
+
+    let answersMatchedIds: string[] | null = null;
+    if (query.search) {
+      const escaped = query.search.replace(/[\\%_]/g, (m) => `\\${m}`);
+      const rows = await this.prisma.$queryRawUnsafe<Array<{ id: string }>>(
+        `SELECT id FROM hackathon_registrations
+         WHERE hackathon_id = ? AND deleted_at IS NULL
+           AND CAST(answers AS CHAR) LIKE ? ESCAPE '\\\\'`,
+        hackathonId,
+        `%${escaped}%`,
+      );
+      answersMatchedIds = rows.map((row) => row.id);
+    }
+
+    const where: Prisma.HackathonRegistrationWhereInput = {
+      hackathonId,
+      deletedAt: null,
+      ...(query.status
+        ? { status: query.status === 'active' ? { in: ['registered', 'checked_in'] } : query.status }
+        : {}),
+      ...(query.search
+        ? {
+            OR: [
+              { user: { name: { contains: query.search } } },
+              { user: { email: { contains: query.search } } },
+              { id: { in: answersMatchedIds ?? [] } },
+            ],
+          }
+        : {}),
+    };
+
     const registrations = await this.prisma.hackathonRegistration.findMany({
-      where: { hackathonId, deletedAt: null },
+      where,
       include: { user: { select: { id: true, name: true, email: true } } },
       orderBy: { registeredAt: 'desc' },
     });
@@ -1852,27 +2161,51 @@ export class HackathonsService {
       }
     }
 
-    const header = [
+    // 联系方式类题目单独成列，其余答案仍按题目顺序跟在后面
+    const contactFields = exportFields.filter((field) => registrationContactKind(field));
+    const answerFields = exportFields.filter((field) => !registrationContactKind(field));
+
+    // 表头重名会让 Excel 里分不清哪列是账号、哪列是表单答案
+    // （实测「测试黑客松」导出里出现两个「姓名」列）。系统列改成「账号姓名/账号邮箱」，
+    // 表单列若仍与已有表头重名则补「（表单）」。
+    const header: string[] = [
       '报名人ID',
-      '姓名',
-      '邮箱',
+      '账号姓名',
+      '账号邮箱',
       '报名状态',
+      '签到时间',
       '邀请人ID',
       '邀请人',
       '报名时间',
-      ...exportFields.map((field) => field.label || field.id),
     ];
+    const seenHeaders = new Set(header);
+    const uniqueHeader = (label: string) => {
+      let candidate = label;
+      let suffix = 2;
+      while (seenHeaders.has(candidate)) {
+        candidate = `${label}（表单${suffix > 2 ? suffix : ''}）`;
+        suffix += 1;
+      }
+      seenHeaders.add(candidate);
+      return candidate;
+    };
+    const contactHeaders = contactFields.map((field) => uniqueHeader(`联系方式（${field.label || field.id}）`));
+    const answerHeaders = answerFields.map((field) => uniqueHeader(field.label || field.id));
+
+    header.push(...contactHeaders, ...answerHeaders);
     const rows = registrations.map((registration) => {
       const answers = (registration.answers ?? {}) as Record<string, unknown>;
       return [
         registration.userId,
         registration.user?.name ?? '',
         registration.user?.email ?? '',
-        registration.status,
+        REGISTRATION_STATUS_LABELS[registration.status] ?? registration.status,
+        registration.checkedInAt ? new Date(registration.checkedInAt).toLocaleString('zh-CN') : '',
         inviterByInvitee.get(registration.userId)?.id ?? '',
         inviterByInvitee.get(registration.userId)?.name ?? '直接报名',
         new Date(registration.registeredAt).toLocaleString('zh-CN'),
-        ...exportFields.map((field) => formatAnswerCell(answers[field.id])),
+        ...contactFields.map((field) => formatAnswerCell(answers[field.id])),
+        ...answerFields.map((field) => formatAnswerCell(answers[field.id])),
       ];
     });
 
@@ -1894,9 +2227,9 @@ export class HackathonsService {
     inviteToken: string | undefined,
     db: Prisma.TransactionClient,
     afterCommit: Array<() => Promise<void>>,
-  ) {
+  ): Promise<AttributionOutcome> {
     if (!db.hackathonInvitation?.findMany || !db.user?.findUnique) {
-      return;
+      return 'disabled';
     }
 
     try {
@@ -1909,18 +2242,18 @@ export class HackathonsService {
           inviteRewardMaxCount: true,
         },
       });
-      if (!hackathonConfig?.allowInvitations) return;
+      if (!hackathonConfig?.allowInvitations) return 'disabled';
 
       const user = await db.user.findUnique({
         where: { id: userId },
         select: { id: true, name: true, email: true },
       });
-      if (!user) return;
+      if (!user) return 'no_match';
 
       const priorAttribution = await db.hackathonInvitation.findFirst({
         where: { hackathonId, inviteeUserId: userId, status: 'accepted' },
       });
-      if (priorAttribution) return;
+      if (priorAttribution) return 'already_attributed';
 
       const userEmail = user.email.toLowerCase();
       const orClauses: Prisma.HackathonInvitationWhereInput[] = [
@@ -1939,7 +2272,7 @@ export class HackathonsService {
           OR: orClauses,
         },
       });
-      if (!matches.length) return;
+      if (!matches.length) return 'no_match';
 
       const acceptedRecordByInviter = new Map<string, string>();
       const acceptedAt = new Date();
@@ -2043,6 +2376,7 @@ export class HackathonsService {
         });
       }
 
+      return acceptedRecordByInviter.size > 0 ? 'attributed' : 'no_match';
     } catch (err) {
       throw err;
     }
